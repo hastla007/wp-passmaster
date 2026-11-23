@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Korrektur der USt je Satz in der Beleg-Schnittstelle (Rechnungskorrektur) aus dem Hauptbuch: `Api\Invoices::get( $id, 'correction' )` liefert Netto, USt und Brutto je Steuersatz wie Druckansicht, PDF und Buchhaltungsexport (`wpcap_credit_note_lines`); bisher wurde die USt nach Bruttoanteil verteilt, sodass etwa eine 0-%-Zeile USt erhalten konnte (P2-02).
+
 ## 1.7.0 – 2026-11-23
 
 ### Wichtige Verhaltensänderungen beim Update
