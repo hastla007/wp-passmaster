@@ -709,10 +709,12 @@ die Belegerstellung nicht ab.
 | `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
 | `notes[]`, `sales_model` | Hinweise des Belegs (Kleinunternehmer, Vermittlung, Leistungsort, Reverse Charge), Verkaufsmodell |
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
-| `lines_allocated` | (Korrektur) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze anteilig verteilt wurde |
+| `lines_allocated` | (Korrektur) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
 | `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, sonst `null`) |
 
-Korrekturen tragen negative Beträge; ihre Positionen sind je Steuersatz aus den erstatteten Tickets abgeleitet.
+Korrekturen tragen negative Beträge; ihre Positionen (Netto, USt, Brutto je Steuersatz) entsprechen den Zeilen
+des Belegs (`wpcap_credit_note_lines`, wie Druckansicht, PDF und Buchhaltungsexport). Fehlen diese Zeilen (ältere
+Belege) oder ergeben sie nicht die Belegsummen, gilt die Aufteilung der Druckansicht (`Invoices::credit_rates()`).
 Abrechnungen beschreiben die Rechnung über Plattformgebühren (Provision, Ticketgebühren) von der Plattform an den
 Veranstalter.
 
