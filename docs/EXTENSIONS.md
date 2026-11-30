@@ -51,6 +51,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.3.0 | 1.6.0 | zusätzlich die [Lesefassade für Zustände](#lesefassade-für-zustände) (`PassCaptain\Api\ReadFacade`, `wpcap_get_*_state()`); additiv, deshalb nur die zweite Stelle |
 | 1.4.0 | 1.7.0 | zusätzlich der Gutschein-Abgleich `PassCaptain\Integrations\Vouchers\Reconciliation::orders()` (`Reconciliation::VERSION` 1, [VOUCHERS.md](VOUCHERS.md#abgleich-für-das-gutscheinsystem-reconciliation-vertrag-v1)); der [Lesedienst für Connectoren](#lesedienst-für-connectoren) (`PassCaptain\Api\TicketDetails`, `wpcap_get_ticket_details()`, `wpcap_get_order_ticket_details()`; Capability `wpcap_read_holder_email`), der [Protokolleintrag eines Connectors](#protokolleintrag-eines-connectors) (`wpcap_connector_audit()`) und die [Freigabe eines Connectors](#freigabe-eines-connectors-opt-in) (`wpcap_set_connector_enabled()`, `wpcap_is_connector_enabled()`) (PASS-E17-01); außerdem die öffentlichen Aktionsfunktionen `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` (`PassCaptain\Api\Actions`, Vertrag `actions` 1.0.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)); die Filter `wp_pass_captain_settings_schema_v1` (Einstellungsregister), `wp_pass_captain_country_presets_v1` (Länderprofile, [HOOKS.md](HOOKS.md)) und `wp_pass_captain_payment_rules_v1` (Regeln für Zahlungsarten, [HOOKS.md](HOOKS.md)) sowie `wp_pass_captain_invoice_number_v1` (Belegnummer nach dem Nummernmuster, SET-PC-03, [HOOKS.md](HOOKS.md#rechnungsdaten)). Entfernt (Suite-Entscheidung D13, PC-7): der Workflow-Providervertrag `wp_pass_captain_workflow_provider_v1` samt Workflow-Commands und Mail-Übergabe – er wurde von Workflow Captain nie genutzt (dessen Adapter arbeitet nur mit den Actions und der Lesefassade); deshalb kein Sprung der ersten Stelle |
 | 1.5.0 | 1.7.0 | zusätzlich im [Lesedienst für Connectoren](#lesedienst-für-connectoren) (C9, Wunsch des LearnBoating-Ticket-Connectors): auf Anfrage der Veranstaltungsort am Termin (`include_location` → `location`, `venue_country`) und das Kennzeichen „Inhaber gewechselt“ (`include_holder_changes` → `holder_changed`, `holder_change_count`); die Ticket-IDs je Termin, Event oder Ticketart `wpcap_get_ticket_ids()` (`TicketDetails::ticket_ids()`) und die Liste der Events mit Ticketarten, auch ohne künftige Termine, `wpcap_get_event_catalog()` (`TicketDetails::catalog()`). Additiv: ohne die neuen Argumente liefern `wpcap_get_ticket_details()` und `wpcap_get_order_ticket_details()` genau die Arrays von 1.4.0 |
+| 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`. Additiv: bestehende Funktionen und Schlüssel bleiben unverändert |
 
 **Eine Bedeutung je Version (PC-8):** `1.2.0` bedeutet nur das Leistungsdatum in `Api\Invoices::get()`, `1.3.0` die
 Lesefassade `wpcap_get_*_state()`. Der Arbeitsstand `claude/plugin-todo-liste-2a83v4`, auf dem `1.2.0` schon „Lesefassade“
@@ -538,7 +539,7 @@ keine gesetzt ist):
 
 | Funktion | Schlüssel |
 |---|---|
-| Bestellung | `version`, `order_id`, `public_id`, `status`, `payment_status`, `payment_provider` (Schlüssel des Anbieters), `currency`, `total_minor`, `subtotal_minor`, `discount_minor`, `tax_minor`, `refunded_minor`, `ticket_count` (alle Tickets der Bestellung), `checked_in_count`, `customer_user_id`, `created_at`, `updated_at` |
+| Bestellung | `version`, `order_id`, `public_id`, `status`, `payment_status`, `payment_provider` (Schlüssel des Anbieters), `currency`, `total_minor`, `subtotal_minor`, `discount_minor`, `tax_minor`, `refunded_minor`, `ticket_count` (alle Tickets der Bestellung), `checked_in_count`, `customer_user_id`, `created_at`, `updated_at`, `order_reference` (seit Vertrag 1.6.0: kurze Bestellnummer wie in Mails und als Zahlungsreferenz, z. B. `3F2A-9C1E`, aus der `public_id` abgeleitet; `Frontend\Format::order_reference()`) |
 | Ticket | `version`, `ticket_id`, `public_id`, `order_id`, `order_public_id`, `ticket_type_id`, `occurrence_id`, `event_id`, `status`, `checked_in` (bool, Status `checked_in`), `refunded` (bool), `issued_at` |
 | Erstattung | `version`, `refund_id`, `order_id`, `order_public_id`, `status`, `currency`, `amount_minor`, `tax_minor`, `deducted_minor`, `ticket_count`, `requested_by_user_id`, `approved_by_user_id`, `created_at`, `updated_at` |
 | Termin | `version`, `occurrence_id`, `event_id`, `status`, `starts_at`, `ends_at`, `timezone`, `capacity`, `issued_ticket_count` (gültige und eingecheckte Tickets), `rescheduled_at` |
@@ -559,7 +560,8 @@ Regeln:
   darf (zum Beispiel mit `PassCaptain\Access::can_access_occurrence()`). Die `public_id` einer Bestellung allein
   gewährt keinen Zugriff auf das Bestellportal.
 - **Stabil innerhalb von Version 1.** Neue Schlüssel können dazukommen (zweite Stelle der Vertragsversion),
-  bestehende Schlüssel behalten Namen, Typ und Bedeutung.
+  bestehende Schlüssel behalten Namen, Typ und Bedeutung. `ReadFacade::VERSION` bleibt deshalb 1, auch mit `order_reference`
+  (Vertrag 1.6.0); wer den Schlüssel braucht, prüft `WPCAP_CONTRACT_VERSION` >= 1.6.0 oder `isset( $state['order_reference'] )`.
 - **Nicht enthalten:** Kontakt und Einwilligung zu einem Ticket. Ob und in welcher Form der Kern diese Daten über
   eine Lese-API herausgibt, ist offen (Frage F-13 der Suite-Spezifikation, Aufgabe PC-4b in `TODO.md`).
 
@@ -574,6 +576,27 @@ add_action( 'wpcap_ticket_checked_in', static function ( int $ticket_id ) {
 
 Test: `tests/integration/modules/zzzzzzzz_pc4_read_facade.php` (Positivliste der Schlüssel, beide ID-Arten,
 unbekannte IDs, Markierungswerte für E-Mail, Name, Code und Freitext erscheinen nicht, nur SELECT-Abfragen).
+
+### Zahlungshinweis und Bestellgrenzen
+
+Seit Vertragsversion 1.6.0 (P6-06) liest ein Add-on – etwa die schreibende Bestell-API von Pass Captain Pro – den
+Zahlungshinweis einer Überweisung und die Grenzen einer Bestellung über zwei Funktionen statt über
+`Payments\Registry::get( 'manual' )->create_payment()`, `Orders::max_lines()` und `Orders::max_line_quantity()`
+(die bleiben intern):
+
+| Funktion | Methode | Rückgabe |
+|---|---|---|
+| `wpcap_get_payment_instructions( $order )` | `PassCaptain\Api\OrderInfo::payment_instructions()` | Hinweistext der manuellen Zahlart (Einstellung „Zahlungshinweis“ `manual_instructions`, sonst der Standardtext) für eine Bestellung mit `payment_provider` = `manual`; `null` für unbekannte Bestellungen (ID oder `public_id`) und andere Zahlarten |
+| `wpcap_get_order_limits( $ticket_type_ids = [] )` | `OrderInfo::limits()` | `max_lines` (verschiedene Ticketarten je Bestellung, Filter `wpcap_max_lines`, 1–100, Standard 10; mehr Positionen lehnt der Checkout mit `wpcap_invalid_checkout` ab), `max_line_quantity` (Menge je Position, Einstellung `max_line_quantity`, Standard 100, Filter `wpcap_max_line_quantity`; mehr: `wpcap_invalid_item`, 400); mit Ticketart-IDs zusätzlich `ticket_types` (ID ⇒ `max_per_order` der Ticketart und `max_quantity`, der kleinere der beiden Werte; mehr als `max_per_order` lehnt der Checkout mit `wpcap_checkout_failed`, `data.reason` `quantity_limit`, 409 ab); unbekannte IDs fehlen, höchstens 100 IDs |
+
+- **Ohne Nebenwirkung.** Anders als `create_payment()` eines Gateways legt `wpcap_get_payment_instructions()` nichts
+  an: kein Zahlungsversuch, kein Datensatz, kein Audit, kein Hook (auch der Kern-Gateway `create_payment()` schreibt
+  nichts; beide nutzen denselben Text `ManualGateway::instructions()`). Kontodaten, Fälligkeit und GiroCode bleiben im
+  Bestellportal und in der Mail (`BankTransfer::details()`).
+- **Keine Rechteprüfung** wie bei der Lesefassade: Der Text ist der Hinweis der Verkäuferin (kann ihre Bankverbindung
+  nennen), keine Daten der Käuferin; wer ihn weitergibt, prüft selbst, wer ihn sehen darf.
+
+Test: `tests/integration/modules/zz_p606_actions.php`.
 
 ## Lesedienst für Connectoren
 

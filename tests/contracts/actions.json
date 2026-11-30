@@ -1,7 +1,7 @@
 {
     "contract": "actions",
-    "version": "1.0.0",
-    "description": "Öffentliche Aktionsfunktionen (PC-7, PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 503).",
+    "version": "1.1.0",
+    "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
     "endpoints": {
         "resend_ticket_mail": {
             "direction": "inbound",
@@ -92,6 +92,76 @@
                 "ticket_id": "string",
                 "status": "string",
                 "method": "string"
+            }
+        },
+        "reissue_ticket": {
+            "direction": "inbound",
+            "request": {
+                "ticket": "int|string",
+                "?args": {
+                    "?send_mail": "bool",
+                    "?reason": "string",
+                    "?user_id": "int",
+                    "?idempotency_key": "string"
+                }
+            },
+            "response": {
+                "action": "string",
+                "replayed": "bool",
+                "ticket_id": "string",
+                "status": "string",
+                "mailed": "bool"
+            }
+        },
+        "undo_checkin": {
+            "direction": "inbound",
+            "request": {
+                "ticket": "int|string",
+                "args": {
+                    "reason": "string",
+                    "?occurrence_id": "int",
+                    "?area_id": "int",
+                    "?user_id": "int",
+                    "?idempotency_key": "string"
+                }
+            },
+            "response": {
+                "action": "string",
+                "replayed": "bool",
+                "ticket_id": "string",
+                "status": "string",
+                "ticket_status": "string",
+                "remaining_entries": "int",
+                "admitted": "bool"
+            }
+        },
+        "check_in_code": {
+            "direction": "inbound",
+            "request": {
+                "code": "string",
+                "args": {
+                    "event_id": "int",
+                    "?occurrence_id": "int",
+                    "?area_id": "int",
+                    "?user_id": "int",
+                    "?idempotency_key": "string"
+                }
+            },
+            "response": {
+                "action": "string",
+                "replayed": "bool",
+                "ticket_id": "string",
+                "ticket_type_id": "int",
+                "event_id": "int",
+                "occurrence_id": "int",
+                "event": "string",
+                "ticket": "string",
+                "starts_at": "string",
+                "status": "string",
+                "result": "string",
+                "retry_later": "bool",
+                "reentry": "bool",
+                "message": "string"
             }
         }
     }

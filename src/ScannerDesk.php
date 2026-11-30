@@ -114,10 +114,7 @@ final class ScannerDesk {
 			if ( is_wp_error( $recent ) ) { return $recent; }
 		}
 		$context['source'] = sanitize_key( (string) ( $context['source'] ?? 'web' ) );
-		$policy = Policies::for_type( $found['ticket_type_id'] );
-		$result = $policy && 'single' !== $policy['policy']
-			? Engine::undo_last( $found, $reason, $context )
-			: TicketsPage::undo_checkin( array( 'ticket_id' => $found['ticket_id'], 'reason' => $reason ), $context );
+		$result = self::undo_ticket( $found, $reason, $context );
 		if ( is_wp_error( $result ) ) {
 			$data = (array) $result->get_error_data();
 			$codes = array( 'wpcap_undo_wrong_area' => 'wrong_area', 'wpcap_undo_refunded' => 'revoked', 'wpcap_ticket_not_checked_in' => 'not_checked_in', 'wpcap_admin_forbidden' => 'forbidden', 'wpcap_ticket_missing' => 'unknown', 'wpcap_undo_reason_required' => 'reason_required' );
@@ -129,6 +126,25 @@ final class ScannerDesk {
 		// A retried undo (same idempotency key) is reported as a replay, as the scan route does.
 		if ( ! empty( $result['replayed'] ) ) { $done['replayed'] = true; }
 		return $done;
+	}
+
+	/**
+	 * Takes back the latest admission of a found ticket, by its admission policy: a repeatable policy loses
+	 * its latest entry (Engine::undo_last(), the ticket stays valid), a single-entry ticket (no policy or
+	 * policy "single") is set back to valid (TicketsPage::undo_checkin()). Both apply the undo rules
+	 * (capability, window, area binding, refunded tickets). Shared by the scanners and the public action
+	 * wpcap_undo_checkin(); the caller has checked the occurrence access.
+	 *
+	 * @param array  $found   ticket_id, public_id, event_id, occurrence_id, ticket_type_id.
+	 * @param string $reason  Reason (required).
+	 * @param array  $context source, device_id, area_id, idempotency_key.
+	 * @return array|\WP_Error Result of the service (ticket_id, public_id; single entry also status, remaining_entries).
+	 */
+	public static function undo_ticket( array $found, $reason, array $context ) {
+		$policy = Policies::for_type( $found['ticket_type_id'] );
+		return $policy && 'single' !== $policy['policy']
+			? Engine::undo_last( $found, $reason, $context )
+			: TicketsPage::undo_checkin( array( 'ticket_id' => $found['ticket_id'], 'reason' => $reason ), $context );
 	}
 
 	/** Web scanner: only the user's own latest admission, shortly after the scan. */

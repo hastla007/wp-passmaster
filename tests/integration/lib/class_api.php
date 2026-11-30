@@ -19,6 +19,7 @@ if ( ! defined( 'WPCAP_PUBLIC_CLASSES' ) ) {
 			'PassCaptain\\Api\\Actions',
 			'PassCaptain\\Api\\Auth',
 			'PassCaptain\\Api\\Invoices',
+			'PassCaptain\\Api\\OrderInfo',
 			'PassCaptain\\Api\\ReadFacade',
 			'PassCaptain\\Api\\TicketDetails',
 			'PassCaptain\\Api\\Tickets',
