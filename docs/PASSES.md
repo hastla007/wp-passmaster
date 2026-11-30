@@ -75,7 +75,9 @@ für die bereits verkauften Pässe), sonst Fehler `wpcap_pass_capacity`.
 **Jeder verkaufte Pass belegt in JEDEM enthaltenen Termin einen Platz** – auch bei „N aus M“
 (Entscheidung: Reservierung in allen M Terminen; die Gäste wählen die N Termine erst beim Einlass,
 damit kann kein gewählter Tag überbucht sein. Nachteil: bei N < M bleiben Plätze ungenutzt; dafür
-gibt es das Pass-Kontingent je Termin).
+gibt es das Pass-Kontingent je Termin). Beim Kauf zählen nur enthaltene Termine, die weder abgesagt
+noch vorbei sind (seit 30.11.2026: ein ausgebuchter, bereits beendeter Festivaltag sperrt den Verkauf
+bis zum letzten Termin nicht mehr; ein laufender Tag zählt weiter).
 
 ```
 belegt(Termin) = Kern-belegt(Termin)                             (Ticketarten mit occurrence_id = Termin, inkl. dort verankerter Pässe)

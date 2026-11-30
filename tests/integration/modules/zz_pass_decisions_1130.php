@@ -119,6 +119,18 @@ check( 'a missed run catches up: the anchor goes to the last date', 1 === PassSa
 pd_at( '2028-06-03 14:01' );
 check( 'after the start of the last date no further move and no online sale', 0 === PassSales::advance() && 'ok' !== pd_code( pd_buy( $pd_last ) ) );
 
+// A full first day blocks the pass while it runs, not after it is over.
+$pd_evf = pd_event( 'Vollfestival' );
+$pd_f1 = pd_occ( $pd_evf, '2028-06-11', 1 );
+$pd_f2 = pd_occ( $pd_evf, '2028-06-12', 50 );
+$pd_ff = pd_pass( $pd_f2, array( $pd_f1, $pd_f2 ), array(), 0, 'Pass mit vollem Tag' );
+$wpdb->insert( "{$p}wpcap_ticket_types", array( 'occurrence_id' => $pd_f1, 'name' => 'Tag 1', 'price_minor' => 0, 'currency' => 'EUR', 'capacity' => 0, 'max_per_order' => 10, 'status' => 'active' ) );
+$pd_day1 = (int) $wpdb->insert_id;
+pd_at( '2028-06-10 12:00' );
+check( 'the only place of day 1 is sold as day ticket', 'ok' === pd_code( pd_buy( $pd_day1 ) ) && 'ok' !== pd_code( pd_buy( $pd_ff ) ) );
+pd_at( '2028-06-11 23:30' );
+check( 'after day 1 is over its full capacity no longer blocks the pass', 'ok' === pd_code( pd_buy( $pd_ff ) ) );
+
 /* ================================================================ sale end "first" */
 
 echo "Passes 30.11.: online sale until the start of the first date\n";
@@ -246,3 +258,4 @@ unset( $GLOBALS['wpcap_test_filters']['wpcap_offline_refresh_interval'] );
 pd_at( null );
 Settings::update( array( 'auto_refund_cancelled' => $pd_auto_before ) );
 $GLOBALS['wpcap_test_user_id'] = $pd_user_before;
+unset( $GLOBALS['wpcap_test_filters']['wpcap_admission_day_cutoff_hour'] );
