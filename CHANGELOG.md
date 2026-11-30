@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
+- Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
+- Add-on-Abschnitte (`wp_pass_captain_settings_sections_v1`) erscheinen auf dem angegebenen Reiter (`tab`) statt immer unter „Allgemein“; unbekannte Reiter fallen auf „Allgemein“ zurück.
+- Neue Aktion `wp_pass_captain_settings_saved_v1( $tab, $values )` nach dem Speichern eines Reiters (ohne Geheimnisse). Felder mit `'storage' => 'external'` prüft der Kern, speichert sie aber nicht in `wpcap_settings`; das Add-on erhält sie über die Aktion, auch beim Zurücksetzen auf den Standard.
+- Standardwerte von Add-ons (`wp_pass_captain_settings_defaults_v1`) werden nach `init` neu aufgelöst, damit übersetzte Standardwerte ankommen.
+
 ### Abhängigkeiten und Prüfungen
 - ESLint 10.15 (mit `@eslint/js` 10.0.1, `globals` 17.14), axe-core 4.14.1, WooCommerce-Stubs 11.3.1, PHPStan 2.3.7; die neue ESLint-Regel `no-useless-assignment` fand zwölf überflüssige Startwerte in den Skripten (ohne Verhaltensänderung).
 - Barrierefreiheit: Der Link „Buchungen“ in der Zeitfenster-Liste der Services steht in einem eigenen Absatz (Mindestabstand von Bedienelementen, WCAG 2.5.8).
