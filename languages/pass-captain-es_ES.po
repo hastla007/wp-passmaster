@@ -37184,3 +37184,7 @@ msgstr "Cuántos días después de la entrada se puede anular un check-in median
 msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
+
+#: src/Admin/ProHints.php:196
+msgid "Ausgeblendete Hinweise wieder anzeigen"
+msgstr "Volver a mostrar los avisos ocultos"

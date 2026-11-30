@@ -37185,3 +37185,7 @@ msgstr "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurü
 msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
+
+#: src/Admin/ProHints.php:196
+msgid "Ausgeblendete Hinweise wieder anzeigen"
+msgstr "Ausgeblendete Hinweise wieder anzeigen"

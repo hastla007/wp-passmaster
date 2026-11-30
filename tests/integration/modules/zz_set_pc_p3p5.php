@@ -2,6 +2,7 @@
 /**
  * SET-PC-P3 / SET-PC-P5: regression tests for the review findings (countries/tax/law, operation/language/accessibility).
  */
+use PassCaptain\Admin\ProHints;
 use PassCaptain\Admin\SettingsTools;
 use PassCaptain\CountryPresets;
 use PassCaptain\Settings;
@@ -169,6 +170,22 @@ check( 'P5-06: the typed confirmation error is a field error and stays in the ge
 check( 'P5-06: the error list links to the field; checkbox and confirmation input are described by the error', false !== strpos( $p35_adv, '<a href="#wpcap-set-delete_data_on_uninstall">' ) && 1 === preg_match( '#id="wpcap-set-delete_data_on_uninstall"[^>]*aria-describedby="[^"]*wpcap-set-delete_data_on_uninstall-error" aria-invalid="true"#', $p35_adv ) && 1 === preg_match( '#id="wpcap-set-delete-confirm"[^>]*aria-describedby="wpcap-set-delete_data_on_uninstall-error" aria-invalid="true"#', $p35_adv ) );
 check( 'P5-06: with LÖSCHEN it is switched on without an error', array() === PassCaptain\Admin\SettingsPage::save( array( 'wpcap_tab' => 'advanced', 'delete_data_on_uninstall' => '1', 'delete_data_on_uninstall_confirm' => 'LÖSCHEN' ) )['field_errors'] && Settings::deletes_data_on_uninstall() );
 Settings::update( array( 'delete_data_on_uninstall' => 0 ) );
+
+// P5-07: hidden Pro hints can be shown again per tab; hide and show return to the tab at the hint block.
+update_user_option( get_current_user_id(), ProHints::META, array() );
+$p35_hints = function () { ob_start(); ProHints::render( 'general' ); return (string) ob_get_clean(); };
+check( 'P5-07: without hidden lines there is no "show again" button', false === strpos( $p35_hints(), ProHints::SHOW_ACTION ) );
+ProHints::hide( 'pass_pro_white_label_name' );
+ProHints::hide( 'pass_pro_waiting_room_enabled' );
+ProHints::hide( 'pass_pro_write_api_undo_days' );
+$p35_h = $p35_hints();
+check( 'P5-07: with every line of the tab hidden, the block offers "Ausgeblendete Hinweise wieder anzeigen" (nonce form, anchor)', false !== strpos( $p35_h, 'id="wpcap-pro-hints" tabindex="-1"' ) && false !== strpos( $p35_h, 'Ausgeblendete Hinweise wieder anzeigen' ) && false !== strpos( $p35_h, 'value="' . ProHints::SHOW_ACTION . '"' ) && false !== strpos( $p35_h, '_wpnonce' ) && false === strpos( $p35_h, 'wpcap-pro-hint-badge' ) );
+check( 'P5-07: showing again restores the lines of that tab only', ProHints::show_tab( 'general' ) && array( 'pass_pro_white_label_name', 'pass_pro_waiting_room_enabled' ) === array_column( ProHints::for_tab( 'general' ), 'id' ) && array( 'pass_pro_write_api_undo_days' ) === ProHints::hidden() );
+check( 'P5-07: hide and show redirect back to the tab with the anchor of the hint block', str_ends_with( ProHints::return_url( 'advanced' ), '#wpcap-pro-hints' ) && false !== strpos( ProHints::return_url( 'advanced' ), 'tab=advanced' ) && isset( PassCaptain\Admin\Menu::handlers()[ ProHints::SHOW_ACTION ] ) );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+check( 'P5-07: only manage_options can show hidden lines again', false === ProHints::show_tab( 'advanced' ) && array() === ProHints::hidden_on_tab( 'advanced' ) );
+$GLOBALS['wpcap_test_denied_caps'] = array();
+update_user_option( get_current_user_id(), ProHints::META, array() );
 
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();
