@@ -37,7 +37,35 @@ final class CountryPresets {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function all() {
-		$presets = array(
+		$presets = self::builtin();
+		/**
+		 * Country presets (SET-PC-02): change values of a preset or add a preset.
+		 *
+		 * @param array $presets code => {label, review, note, values}.
+		 */
+		$filtered = function_exists( 'apply_filters' ) ? apply_filters( 'wp_pass_captain_country_presets_v1', $presets ) : $presets;
+		$defaults = Settings::defaults();
+		$out = array();
+		foreach ( is_array( $filtered ) ? $filtered : $presets as $code => $preset ) {
+			$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $code ) );
+			if ( '' === $code || ! is_array( $preset ) || ! is_array( $preset['values'] ?? null ) ) { continue; }
+			$out[ $code ] = array(
+				'label' => (string) ( $preset['label'] ?? $code ),
+				'review' => in_array( $preset['review'] ?? '', array( 'reviewed', 'needs_review' ), true ) ? $preset['review'] : 'unreviewed',
+				'note' => (string) ( $preset['note'] ?? '' ),
+				'values' => array_intersect_key( $preset['values'], $defaults ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * The built-in presets without the filter (SettingsSchema derives its "country" flag from them).
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function builtin() {
+		return array(
 			'DE' => array(
 				'label' => __( 'Deutschland', 'pass-captain' ),
 				'review' => 'needs_review',
@@ -128,25 +156,6 @@ final class CountryPresets {
 				),
 			),
 		);
-		/**
-		 * Country presets (SET-PC-02): change values of a preset or add a preset.
-		 *
-		 * @param array $presets code => {label, review, note, values}.
-		 */
-		$filtered = function_exists( 'apply_filters' ) ? apply_filters( 'wp_pass_captain_country_presets_v1', $presets ) : $presets;
-		$defaults = Settings::defaults();
-		$out = array();
-		foreach ( is_array( $filtered ) ? $filtered : $presets as $code => $preset ) {
-			$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $code ) );
-			if ( '' === $code || ! is_array( $preset ) || ! is_array( $preset['values'] ?? null ) ) { continue; }
-			$out[ $code ] = array(
-				'label' => (string) ( $preset['label'] ?? $code ),
-				'review' => in_array( $preset['review'] ?? '', array( 'reviewed', 'needs_review' ), true ) ? $preset['review'] : 'unreviewed',
-				'note' => (string) ( $preset['note'] ?? '' ),
-				'values' => array_intersect_key( $preset['values'], $defaults ),
-			);
-		}
-		return $out;
 	}
 
 	/** Labels of the review states. */

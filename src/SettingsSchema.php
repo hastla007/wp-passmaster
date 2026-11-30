@@ -5,7 +5,7 @@
  *
  * Every key of Settings::defaults() is described by an entry:
  *   key, type, default, min/max, options, tab, section, page, label, help, legal (needs legal review),
- *   secret, country (depends on the seller country, SET-PC-02), capability, source (core|module|addon),
+ *   secret, country (a built-in country preset proposes a value, SET-PC-02), capability, source (core|module|addon),
  *   internal (no form field, maintained by the plugin), fields (sub-fields of a group setting).
  *
  * Sources, in this order: the core settings screen (Admin\SettingsPage::all_sections(), including the
@@ -49,14 +49,6 @@ final class SettingsSchema {
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
 		// SET-PC-P3-01: a general deletion period for attendee data (data protection), never pre-selected by a preset.
 		'attendee_retention_days',
-	);
-
-	/** Settings a country preset (DE, AT, CH, EU, OTHER; SET-PC-02) proposes a value for. */
-	const COUNTRY = array(
-		'seller_country', 'withdrawal_notice_text', 'withdrawal_right_text', 'seller_small_business', 'seller_small_business_note',
-		'invoice_prefix', 'credit_note_prefix', 'billing_required_threshold_minor', 'retention_financial_years',
-		'retention_order_years', 'datev_chart', 'datev_contra_account', 'fiscal_allow_local_service', 'service_fee_tax_class',
-		'boxoffice_receipt_prefix', 'sms', 'mollie', 'default_currency', 'currencies',
 	);
 
 	/** @var array|null Per-request cache of all(). */
@@ -388,7 +380,7 @@ final class SettingsSchema {
 			'help' => $help,
 			'legal' => (bool) ( $def['legal'] ?? in_array( $key, self::LEGAL, true ) ),
 			'secret' => (bool) ( $def['secret'] ?? ( 'secret' === $type || Settings::is_secret( $key ) ) ),
-			'country' => (bool) ( $def['country'] ?? in_array( $key, self::COUNTRY, true ) ),
+			'country' => (bool) ( $def['country'] ?? in_array( $key, self::country_keys(), true ) ),
 			'capability' => (string) ( $def['capability'] ?? Admin\SettingsPage::CAP ),
 			'source' => (string) ( $def['source'] ?? 'core' ),
 			'module' => (string) ( $def['module'] ?? '' ),
@@ -401,6 +393,23 @@ final class SettingsSchema {
 		// Described: a label, and for anything a person edits also a help text or a self-explaining choice/flag.
 		$entry['described'] = ( $def['described'] ?? true ) && '' !== $label && ( '' !== $help || in_array( $type, array( 'bool', 'choice' ), true ) || $entry['internal'] );
 		return $entry;
+	}
+
+	/**
+	 * SET-PC-P3-09: keys a built-in country preset (DE, AT, CH, EU, OTHER) proposes a value for; the flag
+	 * "country" of an entry is derived from the presets, so it cannot drift from them. The preset filter is
+	 * not applied here (its callbacks may read the register).
+	 *
+	 * @return string[]
+	 */
+	private static function country_keys() {
+		static $keys = null;
+		if ( null === $keys ) {
+			$keys = array();
+			foreach ( CountryPresets::builtin() as $preset ) { $keys = array_merge( $keys, array_keys( (array) ( $preset['values'] ?? array() ) ) ); }
+			$keys = array_values( array_unique( array_map( 'strval', $keys ) ) );
+		}
+		return $keys;
 	}
 
 	/** Type guessed from the default (only for keys nobody described). */
