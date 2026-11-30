@@ -56,8 +56,10 @@ dem Lizenzserver WP License Captain.
    statische Textliste in `src/Admin/ProHints.php` – je verkaufter Pro-Funktion eine graue Textzeile am Ende
    eines Einstellungsreiters (Kennung, Reiter, Titel, Text, Link), ohne Feld, ohne Schalter, ohne Funktions-
    und ohne Lizenzcode, je Person ausblendbar. Meldet das Add-on ein Feld mit derselben Kennung an, ersetzt
-   das Feld die Zeile. Die Liste bleibt leer, bis eine Funktion verkauft wird. Der Lizenz-Wächter bleibt
-   unverändert streng.
+   das Feld die Zeile. Eine Zeile kommt erst dazu, wenn die Funktion verkauft wird. Freigegeben (30.11.2026) sind
+   drei Zeilen: `pass_pro_white_label_name` (Reiter Allgemein), `pass_pro_waiting_room_enabled` (Allgemein) und
+   `pass_pro_write_api_undo_days` (Erweitert); E-Rechnung und Kartenterminal bekommen vorerst keine Zeile. Jede Zeile
+   trägt sichtbar „Pro“. Der Lizenz-Wächter bleibt unverändert streng.
 5. **Inventar aktuell halten:** Jedes neue Modul unter `src/Modules/` und jeder neue Bereich unter `src/` wird
    hier eingetragen. `tests/consistency.php` schlägt fehl, wenn eine Modul-ID aus der Modulregistrierung
    (`PassCaptain\Modules::classes()`, Dateien `src/Modules/*.php`) oder ein Ordner unter `src/` fehlt.

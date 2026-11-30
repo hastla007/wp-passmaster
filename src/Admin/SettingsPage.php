@@ -1106,7 +1106,7 @@ final class SettingsPage {
 		<?php submit_button( __( 'Einstellungen speichern', 'pass-captain' ) ); ?>
 		</form>
 		<?php if ( 'privacy' === $tab ) { self::render_retention_overview(); } ?>
-		<?php ProHints::render( $tab ); // SET-PC-06: grey hint lines at the end of the tab (empty until a Pro function is sold). ?>
+		<?php ProHints::render( $tab ); // SET-PC-06: grey hint lines at the end of the tab (Pro functions approved for sale). ?>
 		<?php
 		foreach ( $sections as $def ) {
 			if ( ! empty( $def['webhook'] ) && Registry::get( (string) $def['provider'] ) && method_exists( Registry::get( (string) $def['provider'] ), 'test_connection' ) ) {
