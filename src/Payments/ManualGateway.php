@@ -27,13 +27,21 @@ final class ManualGateway implements GatewayInterface {
 		return in_array( 'manual', (array) Settings::get( 'enabled_providers' ), true ) && ! self::configured();
 	}
 
-	public function create_payment( array $order, array $items = array() ) {
+	/**
+	 * Payment instruction text shown to the buyer: the setting manual_instructions, else a default text.
+	 * Pure (no write, no hook); also behind wpcap_get_payment_instructions() and BankTransfer::details().
+	 */
+	public static function instructions() {
 		$instructions = trim( (string) Settings::get( 'manual_instructions' ) );
+		return '' !== $instructions ? $instructions : __( 'Die Zahlung wird vom Veranstalter bestätigt. Danach erhältst du deine Tickets per E-Mail.', 'pass-captain' );
+	}
+
+	public function create_payment( array $order, array $items = array() ) {
 		return array(
 			'provider' => 'manual',
 			'status' => 'pending',
 			'order_reference' => sanitize_text_field( $order['public_id'] ?? '' ),
-			'instructions' => '' !== $instructions ? $instructions : __( 'Die Zahlung wird vom Veranstalter bestätigt. Danach erhältst du deine Tickets per E-Mail.', 'pass-captain' ),
+			'instructions' => self::instructions(),
 		);
 	}
 

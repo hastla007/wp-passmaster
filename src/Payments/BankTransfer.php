@@ -64,7 +64,6 @@ final class BankTransfer {
 		$order = (object) $order;
 		$reference = Format::order_reference( $order->public_id ?? '' );
 		$due_at = self::due_at( (int) ( $order->order_id ?? 0 ) );
-		$instructions = trim( (string) Settings::get( 'manual_instructions' ) );
 		$details = array(
 			'reference' => $reference,
 			/* translators: %s: short order number */
@@ -78,7 +77,7 @@ final class BankTransfer {
 			'due_at' => $due_at,
 			// A608: in the event's time zone with the zone named, like the event date of the mail.
 			'due_date' => '' !== $due_at ? Format::deadline( $due_at, self::order_timezone( (int) ( $order->order_id ?? 0 ) ) ) : '',
-			'instructions' => '' !== $instructions ? $instructions : __( 'Die Zahlung wird vom Veranstalter bestätigt. Danach erhältst du deine Tickets per E-Mail.', 'pass-captain' ),
+			'instructions' => ManualGateway::instructions(),
 			'transfer' => true,
 		);
 		if ( ! self::has_account() ) {
