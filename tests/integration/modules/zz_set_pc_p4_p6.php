@@ -218,3 +218,60 @@ $p4_05_form = PassCaptain\Modules\Sms::sanitize_settings( PassCaptain\Modules\Sm
 check( 'P4-05: the SMS sanitizer is idempotent on stored values (form saves are unchanged)', $p4_05_form === PassCaptain\Modules\Sms::sanitize_settings( $p4_05_sms ) );
 update_option( Settings::OPTION, $p4_05_option, true );
 Settings::flush();
+
+/* ---- P4-03: uninstall removes the private print files (uninstall.php in a child process) ---- */
+require_once dirname( __DIR__ ) . '/lib/fixtures_shared.php';
+$p4_03_root = sys_get_temp_dir() . '/wpcap-p4-03-' . getmypid();
+$p4_03_rm = static function ( $path ) use ( &$p4_03_rm ) {
+	if ( is_link( $path ) || is_file( $path ) ) { unlink( $path ); return; }
+	if ( ! is_dir( $path ) ) { return; }
+	foreach ( array_diff( scandir( $path ), array( '.', '..' ) ) as $name ) { $p4_03_rm( $path . '/' . $name ); }
+	rmdir( $path );
+};
+$p4_03_file = static function ( $path, $age = 0 ) { if ( ! is_dir( dirname( $path ) ) ) { mkdir( dirname( $path ), 0700, true ); } file_put_contents( $path, 'Name;Code' ); touch( $path, time() - $age ); };
+$p4_03_setup = static function ( $private ) use ( $p4_03_root, $p4_03_file ) {
+	// Private directory with the usual files, a sub-directory and links pointing outside.
+	foreach ( array( '.htaccess', 'index.php', 'batch-aaaa.pdf', 'batch-aaaa.codes', 'batch-bbbb.pdf', 'batch-cccc.part', 'sub/x.txt' ) as $name ) { $p4_03_file( $private . '/' . $name ); }
+	foreach ( array( 'batch-aaaa.pdf', 'batch-aaaa.codes', 'batch-dddd.pdf' ) as $old ) { $p4_03_file( $private . '/' . $old, 20 * 86400 ); }
+	$p4_03_file( $private . '/batch-eeee.pdf' );
+	@symlink( $p4_03_root . '/outside/secret.txt', $private . '/link-file' );
+	@symlink( $p4_03_root . '/outside', $private . '/link-dir' );
+};
+$p4_03_reset = static function () use ( $p4_03_root, $p4_03_rm, $p4_03_file ) {
+	$p4_03_rm( $p4_03_root );
+	$p4_03_file( $p4_03_root . '/outside/secret.txt' );
+	$p4_03_file( $p4_03_root . '/uploads/2026/11/bild.jpg' );
+};
+$p4_03_batches = array( array( 'aaaa', 'ready', 10 * 86400 ), array( 'bbbb', 'ready', 86400 ), array( 'cccc', 'rendering', 10 * 86400 ) );
+$p4_03_outside_ok = static fn() => is_file( $p4_03_root . '/outside/secret.txt' ) && is_file( $p4_03_root . '/uploads/2026/11/bild.jpg' );
+
+// Single site, "remove data".
+$p4_03_reset();
+$p4_03_setup( $p4_03_root . '/uploads/pass-captain-private' );
+$p4_03_out = x2_uninstall_run( array( 'uploads' => $p4_03_root . '/uploads', 'sites' => array( 1 => array( 'data' => true, 'delete' => true, 'batches' => $p4_03_batches ) ) ) );
+check( 'P4-03: removing data deletes uploads/pass-captain-private recursively (batch PDFs, code files, sub-directories)', array() === ( $p4_03_out['sites'][1]['tables'] ?? array( 'x' ) ) && ! file_exists( $p4_03_root . '/uploads/pass-captain-private' ) );
+check( 'P4-03: … without following links: the target outside and other uploads stay', $p4_03_outside_ok() );
+
+// Single site, data kept: only expired batch files go (as the hourly cleanup would).
+$p4_03_reset();
+$p4_03_setup( $p4_03_root . '/uploads/pass-captain-private' );
+$p4_03_out = x2_uninstall_run( array( 'uploads' => $p4_03_root . '/uploads', 'sites' => array( 1 => array( 'data' => true, 'delete' => false, 'keep_days' => 7, 'batches' => $p4_03_batches ) ) ) );
+$p4_03_p = $p4_03_root . '/uploads/pass-captain-private/';
+check( 'P4-03: data kept: files of the expired batch and old files without a batch are deleted', ! file_exists( $p4_03_p . 'batch-aaaa.pdf' ) && ! file_exists( $p4_03_p . 'batch-aaaa.codes' ) && ! file_exists( $p4_03_p . 'batch-dddd.pdf' ) && array( 'bbbb', 'cccc' ) === ( $p4_03_out['sites'][1]['batches'] ?? array() ) );
+check( 'P4-03: data kept: batches still in their period, a batch still rendering, fresh files and the deny rules stay', is_file( $p4_03_p . 'batch-bbbb.pdf' ) && is_file( $p4_03_p . 'batch-cccc.part' ) && is_file( $p4_03_p . 'batch-eeee.pdf' ) && is_file( $p4_03_p . '.htaccess' ) && $p4_03_outside_ok() );
+
+// Multisite: decided per site (uploads/sites/N).
+$p4_03_reset();
+$p4_03_setup( $p4_03_root . '/uploads/pass-captain-private' );
+$p4_03_setup( $p4_03_root . '/uploads/sites/2/pass-captain-private' );
+$p4_03_out = x2_uninstall_run( array( 'multisite' => true, 'uploads' => $p4_03_root . '/uploads', 'sites' => array( 1 => array( 'data' => true, 'delete' => false, 'batches' => $p4_03_batches ), 2 => array( 'data' => true, 'delete' => true, 'batches' => $p4_03_batches ) ) ) );
+check( 'P4-03: multisite: the site that removes its data loses uploads/sites/2/pass-captain-private, the other keeps its live files', ! file_exists( $p4_03_root . '/uploads/sites/2/pass-captain-private' ) && is_file( $p4_03_p . 'batch-bbbb.pdf' ) && ! file_exists( $p4_03_p . 'batch-aaaa.pdf' ) && $p4_03_outside_ok() );
+
+// A symbolic link in place of the directory is never followed.
+$p4_03_reset();
+$p4_03_file( $p4_03_root . '/elsewhere/batch-ffff.pdf' );
+if ( ! is_dir( $p4_03_root . '/uploads' ) ) { mkdir( $p4_03_root . '/uploads', 0700, true ); }
+@symlink( $p4_03_root . '/elsewhere', $p4_03_root . '/uploads/pass-captain-private' );
+x2_uninstall_run( array( 'uploads' => $p4_03_root . '/uploads', 'sites' => array( 1 => array( 'data' => true, 'delete' => true ) ) ) );
+check( 'P4-03: a link in place of pass-captain-private is not followed (target directory untouched)', is_file( $p4_03_root . '/elsewhere/batch-ffff.pdf' ) );
+$p4_03_rm( $p4_03_root );
