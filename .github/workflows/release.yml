@@ -116,10 +116,13 @@ jobs:
         with:
           php-version: '8.5'
           # Same exact Composer version as ci.yml (COMPOSER_VERSION), so the ZIP is byte-identical.
-          # wp-cli: script translations (wp i18n make-json) in build/release.sh.
-          tools: composer:2.8.12, wp-cli
+          tools: composer:2.8.12
           extensions: mbstring
           coverage: none
+      # WP-CLI: script translations (wp i18n make-json) in build/release.sh.
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        if: env.SKIP == ''
+        run: bash build/ci-install-wp-cli.sh
 
       - name: Release gate – all translations complete
         if: env.SKIP == ''
