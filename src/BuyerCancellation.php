@@ -39,7 +39,7 @@ final class BuyerCancellation {
 	const SOURCE = 'portal_cancel';
 	/** EventOverrides area of the per-event deadline and fee. */
 	const AREA = 'cancellation';
-	const NONCE = 'wpcap_cancellation_event';
+	const NONCE = 'wpcap_storno_rules';
 	const CAP = 'wpcap_manage_events';
 
 	public static function register() {
@@ -49,7 +49,7 @@ final class BuyerCancellation {
 
 	/** admin-post handlers (Admin\Menu). */
 	public static function handlers() {
-		return array( 'wpcap_cancellation_event' => array( __CLASS__, 'handle_event' ) );
+		return array( 'wpcap_storno_rules' => array( __CLASS__, 'handle_event' ) );
 	}
 
 	public static function register_routes() {
@@ -577,7 +577,7 @@ final class BuyerCancellation {
 			self::fee_label( $global )
 		) ) . '</p>';
 		if ( ! $editable ) { return; }
-		Admin\Forms::open_form( 'wpcap_cancellation_event', self::NONCE );
+		Admin\Forms::open_form( 'wpcap_storno_rules', self::NONCE );
 		Admin\Forms::hidden( 'event_id', $event_id );
 		echo '<table class="form-table"><tbody>';
 		echo '<tr><th scope="row"><label for="wpcap-cancel-hours">' . esc_html__( 'Stornofrist: Stunden vor Beginn', 'pass-captain' ) . '</label></th><td><input type="number" min="0" max="8760" class="small-text" id="wpcap-cancel-hours" name="hours" value="' . esc_attr( isset( $own['hours'] ) ? (string) (int) $own['hours'] : '' ) . '"></td></tr>';

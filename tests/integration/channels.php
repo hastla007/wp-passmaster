@@ -29,6 +29,7 @@ function wpcap_test_rest_registrars() {
 		'src/Exchange/Portal.php' => array( PassCaptain\Exchange\Portal::class, 'register_routes' ),
 		'src/Admission/Rest.php' => array( PassCaptain\Admission\Rest::class, 'routes' ),
 		'src/PortalSelfService.php' => array( PassCaptain\PortalSelfService::class, 'register_routes' ),
+		'src/BuyerCancellation.php' => array( PassCaptain\BuyerCancellation::class, 'register_routes' ),
 		'src/ScannerDesk.php' => array( PassCaptain\ScannerDesk::class, 'routes' ),
 		'src/TicketRecovery.php' => array( PassCaptain\TicketRecovery::class, 'register_routes' ),
 		'src/OrderLinkRequest.php' => array( PassCaptain\OrderLinkRequest::class, 'register_routes' ),
@@ -98,6 +99,8 @@ function wpcap_test_public_rest() {
 		'POST pass-captain/v1/orders/(?P<public_id>[a-f0-9]{32})/payout-account',
 		'POST pass-captain/v1/orders/(?P<public_id>[a-f0-9]{32})/exchange',
 		'POST pass-captain/v1/orders/(?P<public_id>[a-f0-9]{32})/refund-request',
+		'POST pass-captain/v1/orders/(?P<public_id>[a-f0-9]{32})/cancel-quote', // SET-PC-16: access token + form proof.
+		'POST pass-captain/v1/orders/(?P<public_id>[a-f0-9]{32})/cancel',
 		'GET pass-captain/v1/events/(?P<event_id>\d+)/service-slots',
 		'POST pass-captain/v1/service-slots/(?P<slot_id>\d+)/bookings',
 		'POST pass-captain/v1/campaigns/preview',
