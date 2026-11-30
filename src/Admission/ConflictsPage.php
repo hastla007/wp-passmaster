@@ -51,6 +51,7 @@ final class ConflictsPage {
 			'offline_expired' => __( 'Offline-Dauer überschritten (Offline-Scanner)', 'pass-captain' ),
 			'backdated_admission' => __( 'Zurückdatierter Offline-Einlass (wäre beim Upload abgelehnt worden)', 'pass-captain' ),
 			'area_full' => __( 'Einlassbereich voll (offline eingelassen)', 'pass-captain' ),
+			'pass_limit_reached' => __( 'Pass „N aus M“ überschritten (offline eingelassen)', 'pass-captain' ),
 		);
 		return $labels[ (string) $result ] ?? Forms::status_label( $result );
 	}

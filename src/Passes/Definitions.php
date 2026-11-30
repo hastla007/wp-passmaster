@@ -14,7 +14,15 @@
  *  - area_ids         allowed entrance areas (of any linked event); none for an event = all areas;
  *  - refund_per_day_minor  partial refund per pass when a linked occurrence is cancelled;
  *  - on_cancel        'keep' (pass stays valid for the remaining occurrences, default) or
- *                     'revoke' (whole pass is revoked and – with auto refund – refunded).
+ *                     'revoke' (whole pass is revoked and – with auto refund – refunded);
+ *  - sale_end         end of online sales (decision 30.11.2026): 'last' (start of the last included
+ *                     date, default for new passes; the anchor follows the next date, see Sales) or
+ *                     'first' (start of the first included date). Passes stored before the column
+ *                     existed have '' and keep their former behaviour ('first');
+ *  - prorate          price reduced pro rata to the dates not yet started (default off).
+ *
+ * Cancelled included dates do not count any more: M = included dates not cancelled, N is capped at
+ * that M (allowance()).
  *
  * Writes are single autocommit statements (no explicit transaction), so they never hold locks
  * while waiting for the gate/occurrence locks of an order; gate rows are written before links.
@@ -36,6 +44,7 @@ final class Definitions {
 	const CAP = 'wpcap_manage_events';
 	const MODES = array( 'once', 'reentry' );
 	const ON_CANCEL = array( 'keep', 'revoke' );
+	const SALE_END = array( 'last', 'first' );
 	const MAX_OCCURRENCES = 366;
 
 	/** Request cache: type_id => config object|false. */
@@ -70,7 +79,7 @@ final class Definitions {
 	 * Pass configuration of a ticket type, or null when the type is no pass.
 	 *
 	 * @return object|null type_id, entry_mode, max_occurrences, area_ids (int[]), refund_per_day_minor,
-	 *                     on_cancel, occurrence_ids (int[] ascending).
+	 *                     on_cancel, sale_end ('last'|'first'), prorate (0|1), occurrence_ids (int[] ascending).
 	 */
 	public static function get( $type_id ) {
 		$type_id = absint( $type_id );
@@ -86,6 +95,9 @@ final class Definitions {
 				$row->max_occurrences = (int) $row->max_occurrences;
 				$row->refund_per_day_minor = (int) $row->refund_per_day_minor;
 				$row->area_ids = array_values( array_filter( array_map( 'absint', $ids ) ) );
+				// '' = stored before the option existed: online sales ended at the first date then.
+				$row->sale_end = in_array( (string) ( $row->sale_end ?? '' ), self::SALE_END, true ) ? (string) $row->sale_end : 'first';
+				$row->prorate = (int) ( $row->prorate ?? 0 ) ? 1 : 0;
 				$row->occurrence_ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT occurrence_id FROM ' . self::table( 'occurrences' ) . ' WHERE type_id=%d ORDER BY occurrence_id', $type_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name.
 			}
 			self::$cache[ $type_id ] = $row ? $row : false;
@@ -114,6 +126,32 @@ final class Definitions {
 		if ( ! $ids ) { return array(); }
 		$p = $wpdb->prefix;
 		return (array) $wpdb->get_results( "SELECT o.*,e.name AS event_name,e.status AS event_status FROM {$p}wpcap_occurrences o INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE o.occurrence_id IN (" . implode( ',', $ids ) . ') ORDER BY o.starts_at,o.occurrence_id' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
+	}
+
+	/**
+	 * Included dates that still take place (occurrence and event not cancelled), ordered by start.
+	 *
+	 * @return object[] See linked_occurrences().
+	 */
+	public static function active_occurrences( $type_id ) {
+		return array_values( array_filter( self::linked_occurrences( $type_id ), static function ( $occ ) {
+			return 'cancelled' !== (string) $occ->status && 'cancelled' !== (string) $occ->event_status;
+		} ) );
+	}
+
+	/**
+	 * Current allowance of a pass (decision 30.11.2026): M = included dates that are not cancelled,
+	 * N = usable dates capped at M (an "all dates" pass has N = M). With $extra_active the count of an
+	 * additional date is included (the allowance before that date was cancelled).
+	 *
+	 * @return array{n:int,m:int,limited:bool} limited: N < M ("N aus M").
+	 */
+	public static function allowance( $type_id, $extra_active = 0 ) {
+		$config = self::get( $type_id );
+		if ( ! $config ) { return array( 'n' => 0, 'm' => 0, 'limited' => false ); }
+		$m = count( self::active_occurrences( $type_id ) ) + max( 0, (int) $extra_active );
+		$n = (int) $config->max_occurrences > 0 ? min( (int) $config->max_occurrences, $m ) : $m;
+		return array( 'n' => $n, 'm' => $m, 'limited' => $n < $m );
 	}
 
 	/** wpcap_order_started: true when a date linked to a pass type of the order has begun. */
@@ -230,8 +268,12 @@ final class Definitions {
 		$previous = self::get( $type_id );
 		if ( $previous ) {
 			// Options not given keep their current value.
-			$in += array( 'occurrence_ids' => $previous->occurrence_ids, 'entry_mode' => $previous->entry_mode, 'max_occurrences' => $previous->max_occurrences, 'area_ids' => $previous->area_ids, 'refund_per_day_minor' => $previous->refund_per_day_minor, 'on_cancel' => $previous->on_cancel );
+			$in += array( 'occurrence_ids' => $previous->occurrence_ids, 'entry_mode' => $previous->entry_mode, 'max_occurrences' => $previous->max_occurrences, 'area_ids' => $previous->area_ids, 'refund_per_day_minor' => $previous->refund_per_day_minor, 'on_cancel' => $previous->on_cancel, 'sale_end' => $previous->sale_end, 'prorate' => $previous->prorate );
 		}
+		// New passes: online sales until the start of the last included date (decision 30.11.2026).
+		$sale_end = (string) ( $in['sale_end'] ?? 'last' );
+		$sale_end = in_array( $sale_end, self::SALE_END, true ) ? $sale_end : 'last';
+		$prorate = ! empty( $in['prorate'] ) ? 1 : 0;
 		$raw = $in['occurrence_ids'] ?? array();
 		$ids = is_array( $raw ) ? $raw : preg_split( '/[\s,;]+/', (string) $raw );
 		$ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $ids ) ) ) );
@@ -286,8 +328,8 @@ final class Definitions {
 			$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $gates (occurrence_id,pass_quota,updated_at) VALUES (%d,0,%s)", $id, $now ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name.
 		}
 		$wpdb->query( $wpdb->prepare(
-			'INSERT INTO ' . self::table( 'types' ) . ' (type_id,entry_mode,max_occurrences,area_ids,refund_per_day_minor,on_cancel,created_at,updated_at) VALUES (%d,%s,%d,%s,%d,%s,%s,%s) ON DUPLICATE KEY UPDATE entry_mode=VALUES(entry_mode),max_occurrences=VALUES(max_occurrences),area_ids=VALUES(area_ids),refund_per_day_minor=VALUES(refund_per_day_minor),on_cancel=VALUES(on_cancel),updated_at=VALUES(updated_at)', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name.
-			(int) $type->ticket_type_id, $mode, $max, wp_json_encode( $area_ids ), $refund, $on_cancel, $now, $now
+			'INSERT INTO ' . self::table( 'types' ) . ' (type_id,entry_mode,max_occurrences,area_ids,refund_per_day_minor,on_cancel,sale_end,prorate,created_at,updated_at) VALUES (%d,%s,%d,%s,%d,%s,%s,%d,%s,%s) ON DUPLICATE KEY UPDATE entry_mode=VALUES(entry_mode),max_occurrences=VALUES(max_occurrences),area_ids=VALUES(area_ids),refund_per_day_minor=VALUES(refund_per_day_minor),on_cancel=VALUES(on_cancel),sale_end=VALUES(sale_end),prorate=VALUES(prorate),updated_at=VALUES(updated_at)', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name.
+			(int) $type->ticket_type_id, $mode, $max, wp_json_encode( $area_ids ), $refund, $on_cancel, $sale_end, $prorate, $now, $now
 		) );
 		if ( '' !== $wpdb->last_error ) { return self::error( 'wpcap_pass_save', __( 'Der Pass konnte nicht gespeichert werden.', 'pass-captain' ), 500 ); }
 		$links = self::table( 'occurrences' );
@@ -296,7 +338,7 @@ final class Definitions {
 			$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $links (type_id,occurrence_id) VALUES (%d,%d)", (int) $type->ticket_type_id, $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name.
 		}
 		self::flush();
-		Audit::record( 'pass_saved', 'event', (int) $type->event_id, array( 'ticket_type_id' => (int) $type->ticket_type_id, 'occurrences' => $ids, 'entry_mode' => $mode, 'max_occurrences' => $max ) );
+		Audit::record( 'pass_saved', 'event', (int) $type->event_id, array( 'ticket_type_id' => (int) $type->ticket_type_id, 'occurrences' => $ids, 'entry_mode' => $mode, 'max_occurrences' => $max, 'sale_end' => $sale_end, 'prorate' => $prorate ) );
 		\PassCaptain\PageCache::event_changed( (int) $type->event_id, 'ticket_type' ); // A446.
 		return self::get( $type_id );
 	}

@@ -1,6 +1,6 @@
 {
   "contract": "offline",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Offline-Scanner pass-captain/v1/app/offline/… (Geräte-Bearer-Token). Requests sind Parameter mit Platzhaltern, Responses Shapes; \"package payload\" ist die signierte Paket-JSON im Feld payload.",
   "endpoints": {
     "GET /app/offline/keys": {
@@ -104,12 +104,22 @@
             "?own_policy": "bool",
             "?max_entries": "int",
             "?valid_days": "array|null",
+            "?pass": "bool",
+            "?max_occurrences": "int",
+            "?occurrence_ids": [
+              "int"
+            ],
             "id_check": "bool",
             "min_age": "int",
             "hint": "string"
           }
         ],
         "areas": [],
+        "?pass_used": {
+          "*": [
+            "int"
+          ]
+        },
         "?permissions": {
           "undo": "bool",
           "check_out": "bool"

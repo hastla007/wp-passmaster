@@ -11,10 +11,12 @@
  * after_core() (step `wpcap_occurrence_cancellation_step` of the cancellation run, A428; idempotent:
  * refunds by key, mails through the run's message queue with one mail per order) for passes
  * linked to the cancelled occurrence:
- *  - on_cancel 'keep' (default): the pass stays valid for the other dates; with a configured
- *    partial refund per day, each paid order receives refund_per_day_minor × pass tickets as an
- *    amount-only refund (Refunds::request_amount, idempotent per occurrence and pass type); holders
- *    get the cancellation mail with a pass note.
+ *  - on_cancel 'keep' (default): the pass stays valid for the other dates. Decision 30.11.2026: the
+ *    allowance adjusts itself (Definitions::allowance(): M = dates not cancelled, N capped at M). With
+ *    a configured partial refund per day, each paid order receives refund_per_day_minor × usable dates
+ *    lost × pass tickets as an amount-only refund (Refunds::request_amount, idempotent per occurrence
+ *    and pass type) – one date for an "all dates" pass, for "N of M" only when N had to be capped;
+ *    holders get the cancellation mail with a pass note (remaining allowance, refund).
  *  - on_cancel 'revoke': the whole pass is revoked and every buyer gets the cancellation mail; with
  *    `auto_refund_cancelled` paid native orders are refunded for the pass tickets (Refunds::request,
  *    releases capacity in all occurrences). Otherwise the orders are recorded as "refund open"
@@ -59,11 +61,22 @@ final class Cancellation {
 			$tickets = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_tickets WHERE ticket_type_id=%d AND status IN ('valid','checked_in') AND refunded=0", $type_id ) );
 			if ( 'revoke' === $config->on_cancel ) {
 				$effect = Settings::get( 'auto_refund_cancelled' ) ? __( 'der ganze Pass wird widerrufen und erstattet', 'pass-captain' ) : __( 'der ganze Pass wird widerrufen; Erstattung offen (manuell)', 'pass-captain' );
-			} elseif ( (int) $config->refund_per_day_minor > 0 ) {
-				/* translators: %s: amount per pass */
-				$effect = sprintf( __( 'bleibt für die übrigen Termine gültig; Teilerstattung %s je Pass', 'pass-captain' ), \PassCaptain\Frontend\Format::money( (int) $config->refund_per_day_minor, (string) $type->currency ) );
 			} else {
-				$effect = __( 'bleibt für die übrigen Termine gültig, keine Erstattung', 'pass-captain' );
+				// Allowance after this date is gone (it is still scheduled while the preview is shown).
+				$now = Definitions::allowance( $type_id );
+				$m_after = max( 0, $now['m'] - 1 );
+				$n_after = (int) $config->max_occurrences > 0 ? min( (int) $config->max_occurrences, $m_after ) : $m_after;
+				$lost = max( 0, $now['n'] - $n_after );
+				if ( (int) $config->refund_per_day_minor > 0 && $lost > 0 ) {
+					/* translators: %s: amount per pass */
+					$effect = sprintf( __( 'bleibt für die übrigen Termine gültig; Teilerstattung %s je Pass', 'pass-captain' ), \PassCaptain\Frontend\Format::money( (int) $config->refund_per_day_minor * $lost, (string) $type->currency ) );
+				} else {
+					$effect = __( 'bleibt für die übrigen Termine gültig, keine Erstattung', 'pass-captain' );
+				}
+				if ( (int) $config->max_occurrences > 0 && $n_after < $m_after ) {
+					/* translators: 1: usable dates, 2: dates that still take place */
+					$effect .= ' ' . sprintf( __( '(danach %1$d aus %2$d Terminen)', 'pass-captain' ), $n_after, $m_after );
+				}
 			}
 			$items[] = array( 'name' => (string) $type->name, 'tickets' => $tickets, 'effect' => $effect );
 		}
@@ -127,7 +140,16 @@ final class Cancellation {
 				continue;
 			}
 			++$summary['kept'];
-			$per_day = (int) $config->refund_per_day_minor;
+			// Decision 30.11.2026: the cancelled date no longer counts (M - 1); N is capped at the dates
+			// that remain. A day refund only applies to usable dates actually lost: one per cancelled
+			// date for an "all dates" pass, for "N of M" only when N had to be capped.
+			$before = Definitions::allowance( $type_id, 1 );
+			$after = Definitions::allowance( $type_id );
+			$lost = max( 0, $before['n'] - $after['n'] );
+			if ( $before['limited'] || (int) $config->max_occurrences > 0 ) {
+				Audit::record( 'pass_allowance_adjusted', 'occurrence', $occurrence_id, array( 'ticket_type_id' => $type_id, 'before' => array( $before['n'], $before['m'] ), 'after' => array( $after['n'], $after['m'] ) ) );
+			}
+			$per_day = (int) $config->refund_per_day_minor * $lost;
 			foreach ( (array) $orders as $row ) {
 				if ( $per_day > 0 ) {
 					$job = array(
@@ -155,7 +177,7 @@ final class Cancellation {
 						++$summary['day_refunds'];
 					}
 				}
-				$summary['notified'] += self::notify( $row, $occ, $type, $per_day * (int) $row->n, $run_id );
+				$summary['notified'] += self::notify( $row, $occ, $type, $per_day * (int) $row->n, $run_id, $after );
 			}
 		}
 		if ( $summary['passes'] ) { Audit::record( 'pass_occurrence_cancelled', 'occurrence', $occurrence_id, $summary ); }
@@ -274,7 +296,8 @@ final class Cancellation {
 		$occ = $wpdb->get_row( $wpdb->prepare( "SELECT o.*,e.name AS event_name FROM {$wpdb->prefix}wpcap_occurrences o INNER JOIN {$wpdb->prefix}wpcap_events e ON e.event_id=o.event_id WHERE o.occurrence_id=%d", absint( $payload['occurrence_id'] ?? 0 ) ) );
 		$type = Definitions::type_row( absint( $payload['type_id'] ?? 0 ) );
 		if ( ! $occ || ! $type ) { return null; }
-		$vars = 'pass_kept' === $kind ? self::kept_vars( $occ, $type, absint( $payload['refund_minor'] ?? 0 ) ) : self::revoked_vars( $occ, $type, ! empty( $payload['refunded'] ) );
+		$allowance = isset( $payload['allowance_n'], $payload['allowance_m'] ) ? array( 'n' => absint( $payload['allowance_n'] ), 'm' => absint( $payload['allowance_m'] ), 'limited' => absint( $payload['allowance_n'] ) < absint( $payload['allowance_m'] ) ) : null;
+		$vars = 'pass_kept' === $kind ? self::kept_vars( $occ, $type, absint( $payload['refund_minor'] ?? 0 ), $allowance ) : self::revoked_vars( $occ, $type, ! empty( $payload['refunded'] ) );
 		return array( 'type' => 'occurrence_cancelled', 'vars' => $vars );
 	}
 
@@ -310,26 +333,44 @@ final class Cancellation {
 	}
 
 	/** Cancellation mail to the buyer of a pass that stays valid. @return int 1 when sent/queued. */
-	private static function notify( $row, $occ, $type, $refund_minor, $run_id = 0 ) {
-		return self::deliver( $row, $occ, $type, array( 'mail' => 'pass_kept', 'refund_minor' => (int) $refund_minor ), self::kept_vars( $occ, $type, $refund_minor ), $run_id );
+	private static function notify( $row, $occ, $type, $refund_minor, $run_id = 0, $allowance = null ) {
+		$spec = array( 'mail' => 'pass_kept', 'refund_minor' => (int) $refund_minor );
+		if ( is_array( $allowance ) ) { $spec += array( 'allowance_n' => (int) $allowance['n'], 'allowance_m' => (int) $allowance['m'] ); }
+		return self::deliver( $row, $occ, $type, $spec, self::kept_vars( $occ, $type, $refund_minor, $allowance ), $run_id );
 	}
 
-	private static function kept_vars( $occ, $type, $refund_minor ) {
+	/**
+	 * Pass-specific text of the cancellation mail of a pass that stays valid: remaining allowance
+	 * ("N aus M" after the cancellation) and the partial refund.
+	 *
+	 * @param array|null $allowance Definitions::allowance() after the cancellation (null = not shown).
+	 */
+	public static function kept_note( $type, $refund_minor, $allowance = null ) {
+		/* translators: %s: pass name */
+		$note = sprintf( __( 'Dein Pass „%s“ bleibt für die übrigen Termine gültig.', 'pass-captain' ), $type->name );
+		if ( is_array( $allowance ) && ! empty( $allowance['limited'] ) ) {
+			/* translators: 1: usable dates, 2: dates that still take place */
+			$note .= ' ' . sprintf( __( 'Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit.', 'pass-captain' ), (int) $allowance['n'], (int) $allowance['m'] );
+		} elseif ( is_array( $allowance ) && (int) $allowance['m'] > 0 ) {
+			/* translators: %d: dates that still take place */
+			$note .= ' ' . sprintf( _n( 'Er gilt jetzt für den verbleibenden %d Termin.', 'Er gilt jetzt für alle %d verbleibenden Termine.', (int) $allowance['m'], 'pass-captain' ), (int) $allowance['m'] );
+		}
+		if ( $refund_minor > 0 ) {
+			/* translators: %s: amount */
+			$note .= ' ' . sprintf( __( 'Für den abgesagten Termin erstatten wir dir %s.', 'pass-captain' ), \PassCaptain\Frontend\Format::money( $refund_minor, (string) $type->currency ) );
+		}
+		return $note;
+	}
+
+	private static function kept_vars( $occ, $type, $refund_minor, $allowance = null ) {
 		$tz = \PassCaptain\Admission\Engine::timezone( $occ->timezone );
-		$currency = (string) $type->currency;
 		$vars = array(
 			'event_name' => (string) $occ->event_name,
 			'event_date' => \PassCaptain\Frontend\Format::local( $occ->starts_at, $tz ),
 			'event_location' => (string) $occ->location,
 			'timezone' => (string) $occ->timezone,
-			'refund_note' => static function () use ( $type, $refund_minor, $currency ) {
-				/* translators: %s: pass name */
-				$note = sprintf( __( 'Dein Pass „%s“ bleibt für die übrigen Termine gültig.', 'pass-captain' ), $type->name );
-				if ( $refund_minor > 0 ) {
-					/* translators: %s: amount */
-					$note .= ' ' . sprintf( __( 'Für den abgesagten Termin erstatten wir dir %s.', 'pass-captain' ), \PassCaptain\Frontend\Format::money( $refund_minor, $currency ) );
-				}
-				return $note;
+			'refund_note' => static function () use ( $type, $refund_minor, $allowance ) {
+				return self::kept_note( $type, $refund_minor, $allowance );
 			},
 		);
 		return $vars;

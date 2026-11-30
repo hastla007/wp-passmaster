@@ -24,6 +24,7 @@
  * Both formats carry per ticket type max_entries and valid_days (local entry counters of the PWA) and
  * the day cutoff hour of the occurrence, the rights of the device's user (permissions: undo, check_out)
  * and the offline check-out rules (checkout: staff_area_ids, reentry_after_checkout, max_reentries).
+ * Modules may add signed fields (`wpcap_offline_package_extra`), e.g. `pass_used` for N-of-M passes.
  */
 namespace PassCaptain\OfflineScanner;
 
@@ -41,8 +42,10 @@ final class Package {
 	 * VERSION.CONTRACT_MINOR). Counts additive fields without changing the package format `v`.
 	 * 1: ticket_types[].own_policy/max_entries/valid_days, day_cutoff_hour, permissions, checkout and the
 	 * offline check-out upload (/app/scan/sync with direction "out").
+	 * 2: additional module fields (`wpcap_offline_package_extra`): `pass_used` and, for N-of-M passes,
+	 * ticket_types[].max_occurrences/occurrence_ids (offline "N aus M", decision 30.11.2026).
 	 */
-	const CONTRACT_MINOR = 1;
+	const CONTRACT_MINOR = 2;
 	/** Newest supported format version (compact rows); clients ask for it with format=2. */
 	const VERSION_COMPACT = 2;
 	/** Hex digits of the ticket hash shipped in the compact format. */
@@ -114,7 +117,10 @@ final class Package {
 			$seen[ $hash ] = true;
 			$status = self::effective_status( $row );
 			$name = $with_names ? mb_substr( (string) $row->attendee_name, 0, 190 ) : '';
-			$fingerprint = md5( $status . '|' . (int) $row->ticket_type_id . '|' . $name );
+			// Modules may add state of their own to the fingerprint (`offline_extra`, e.g. the dates an
+			// N-of-M pass was used elsewhere), so a change yields a delta row; rows without it keep theirs.
+			$extra = isset( $row->offline_extra ) && '' !== (string) $row->offline_extra ? '|' . (string) $row->offline_extra : '';
+			$fingerprint = md5( $status . '|' . (int) $row->ticket_type_id . '|' . $name . $extra );
 			if ( isset( $known[ $hash ] ) && $known[ $hash ]->fingerprint === $fingerprint ) { continue; }
 			// A hash first seen as not admissible is not interesting for devices that never had it.
 			if ( ! isset( $known[ $hash ] ) && 'revoked' === $status ) { continue; }
@@ -160,10 +166,11 @@ final class Package {
 		$from = null === $since || '' === $since ? null : self::parse_cursor( (string) $since, $state );
 		$kind = null === $from ? 'full' : 'delta';
 		if ( 'full' === $kind ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT token_hash,status,ticket_type_id,attendee_name FROM %i WHERE occurrence_id=%d AND status IN ('valid','checked_in') ORDER BY token_hash", $p . 'wpcap_offline_entries', (int) $occurrence->occurrence_id ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT token_hash,ticket_id,status,ticket_type_id,attendee_name FROM %i WHERE occurrence_id=%d AND status IN ('valid','checked_in') ORDER BY token_hash", $p . 'wpcap_offline_entries', (int) $occurrence->occurrence_id ) );
 		} else {
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT token_hash,status,ticket_type_id,attendee_name,fingerprint FROM %i WHERE occurrence_id=%d AND version>%d ORDER BY token_hash', $p . 'wpcap_offline_entries', (int) $occurrence->occurrence_id, $from ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT token_hash,ticket_id,status,ticket_type_id,attendee_name,fingerprint FROM %i WHERE occurrence_id=%d AND version>%d ORDER BY token_hash', $p . 'wpcap_offline_entries', (int) $occurrence->occurrence_id, $from ) );
 		}
+		$shipped = array();
 		$tickets = array();
 		$compact = array();
 		$shipped_names = array();
@@ -171,6 +178,7 @@ final class Package {
 		foreach ( $rows as $row ) {
 			$revoked = 'revoked' === $row->status;
 			$name = $names && ! $revoked ? (string) $row->attendee_name : '';
+			if ( ! $revoked ) { $shipped[] = array( 'hash' => (string) $row->token_hash, 'ticket_id' => (int) $row->ticket_id, 'ticket_type_id' => (int) $row->ticket_type_id ); }
 			if ( self::VERSION_COMPACT === $format ) {
 				$prefix = substr( strtolower( (string) $row->token_hash ), 0, self::HASH_PREFIX );
 				$group = ( $revoked ? 0 : (int) $row->ticket_type_id ) . ':' . ( self::STATUS_DIGITS[ $row->status ] ?? 0 );
@@ -256,6 +264,18 @@ final class Package {
 			if ( '' !== $replaced ) { $payload['replaced'] = $replaced; }
 		} else {
 			$payload['tickets'] = $tickets;
+		}
+		/**
+		 * Additional signed fields of an offline package (e.g. `pass_used` of the Passes module: dates an
+		 * N-of-M pass was used elsewhere). Only new keys are taken; core fields cannot be replaced.
+		 *
+		 * @param array  $extra      Additional fields (key => JSON-serialisable value).
+		 * @param object $occurrence Occurrence row of the package.
+		 * @param array  $tickets    Shipped (not revoked) rows of this package: hash, ticket_id, ticket_type_id.
+		 */
+		$extra = apply_filters( 'wpcap_offline_package_extra', array(), $occurrence, $shipped );
+		foreach ( is_array( $extra ) ? $extra : array() as $key => $value ) {
+			if ( is_string( $key ) && '' !== $key && ! array_key_exists( $key, $payload ) ) { $payload[ $key ] = $value; }
 		}
 		$json = (string) wp_json_encode( $payload );
 		$signed = Keys::sign( $json, $expires );
