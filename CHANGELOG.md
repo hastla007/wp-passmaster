@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### Pakete und Kombi-Tickets (Schema 3.18.6)
+- Entscheidung der Inhaberin 30.11.2026: Pakete im Kern. Neue Ticketart-Art „Paket / Kombi-Ticket“ mit Bestandteilen (Ticketarten und Zusatzprodukte desselben Events, auch anderer Termine, je mit Anzahl) zu einem Paketpreis; angelegt im Ticketart-Formular des Termins (`wpcap_ticket_types.components`).
+- Kauf über alle Wege wie eine Ticketart (Online-Checkout, Kasse, REST, Freikarten, Partner-API, WooCommerce-Produktverknüpfung). Jeder Bestandteil verbraucht sein Kontingent und die Plätze seines Termins; alles oder nichts in einer Transaktion. Verfügbarkeit = Minimum über die Bestandteile.
+- Je Ticket-Bestandteil ein echtes Ticket; Rechnung und Kassenbon mit einer Zeile je Bestandteil und dessen Steuersatz; der Paketpreis wird nach Listenpreisen aufgeteilt (Größte-Reste-Verfahren, **Rechtsprüfung** der Aufteilungsmethode offen). Servicegebühr je Ticket-Bestandteil.
+- Erstattung ticketbasiert mit dem Anteil des Bestandteils; Absage eines Bestandteil-Termins macht dessen Ticket mit seinem Anteil erstattbar.
+- Eventseite mit Block „Pakete & Kombi-Tickets“ („enthält …“), Bestellübersicht mit Paketzeile und Bestandteilen, Bericht „Verkaufte Pakete“. `GET /events`: `components` je Ticketart; öffentlicher Vertrag `public` 1.4.
+- Eine Ticketart kann in einer Bestellung nur einzeln oder in einem Paket gekauft werden (409 `wpcap_package_component_conflict`).
+
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
 
