@@ -35107,3 +35107,35 @@ msgstr "Tu ne reçois pas d’e-mails publicitaires de notre part, uniquement de
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consentement publicitaire Pass Captain"
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Par heure de check-in (plus récents d’abord)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Veuillez d’abord choisir un filtre."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Dates du"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in : tous"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Liste en CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s billet trouvé"
+msgstr[1] "%s billets trouvés"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Aucune sélection = tous les événements ; maintenez Ctrl/Cmd pour en choisir plusieurs."
