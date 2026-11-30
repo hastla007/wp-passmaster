@@ -33,9 +33,6 @@ $GLOBALS['wpcap_test_user_id'] = 1;
 if ( ! function_exists( 'WC' ) ) {
 	function WC() { return $GLOBALS['wpcap_test_wc']; }
 }
-if ( ! function_exists( 'get_post_meta' ) ) {
-	function get_post_meta( $id, $key = '', $single = false ) { $product = $GLOBALS['wpcap_test_products'][ (int) $id ] ?? null; return $product ? $product->get_meta( $key ) : ''; }
-}
 if ( ! function_exists( 'wc_create_refund' ) ) {
 	/** wc_create_refund() fake: refund lines from line_items, then woocommerce_order_refunded (like WooCommerce). */
 	function wc_create_refund( $args = array() ) {
