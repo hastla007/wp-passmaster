@@ -11,6 +11,7 @@
 // phpcs:ignoreFile
 
 use PassCaptain\AccountTickets;
+use PassCaptain\Integrations\WooCommerce\OrderAdapter as Fe4Woo;
 use PassCaptain\OrderPortal;
 use PassCaptain\Orders;
 use PassCaptain\ParticipantFields;
@@ -102,3 +103,85 @@ $fe4_r = $fe4_assign( $fe4_tickets[1], 'Karla', 'other.fe4@example.com' );
 check( 'FE-04: unlocked again, the e-mail address moves the ticket as before (new code)', is_array( $fe4_r ) && ! empty( $fe4_r['code_rotated'] ) && 'other.fe4@example.com' === $fe4_email( $fe4_tickets[1] ) );
 
 Settings::update( $fe4_saved );
+
+/* ---------------------------------------------------------------- account integration (AccountTickets) */
+require_once __DIR__ . '/../lib/wc_orders_stub.php';
+if ( ! function_exists( 'add_shortcode' ) ) { function add_shortcode( $tag, $cb ) { $GLOBALS['wpcap_test_shortcodes'][ $tag ] = $cb; } }
+if ( ! function_exists( 'sanitize_title' ) ) { function sanitize_title( $t ) { return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $t ) ), '-' ); } }
+if ( ! function_exists( 'is_user_logged_in' ) ) { function is_user_logged_in() { return get_current_user_id() > 0; } }
+AccountTickets::register();
+check( 'FE-04 account: shortcode [wpcap_my_tickets] registered', isset( $GLOBALS['wpcap_test_shortcodes']['wpcap_my_tickets'] ) );
+check( 'FE-04 account: with WooCommerce the endpoint "Tickets" is registered (query var, menu, content, title)', false !== has_filter( 'woocommerce_get_query_vars', array( AccountTickets::class, 'query_vars' ) ) && false !== has_filter( 'woocommerce_account_menu_items', array( AccountTickets::class, 'menu_items' ) ) && false !== has_action( 'woocommerce_account_tickets_endpoint', array( AccountTickets::class, 'render_endpoint' ) ) && false !== has_filter( 'woocommerce_endpoint_tickets_title', array( AccountTickets::class, 'endpoint_title' ) ) );
+check( 'FE-04 account: the endpoint is a WooCommerce query var and sits after "Bestellungen"', array( 'orders' => 'orders', 'tickets' => 'tickets' ) === AccountTickets::query_vars( array( 'orders' => 'orders' ) ) && array( 'dashboard', 'orders', 'tickets', 'customer-logout' ) === array_keys( AccountTickets::menu_items( array( 'dashboard' => 'Dashboard', 'orders' => 'Bestellungen', 'customer-logout' => 'Abmelden' ) ) ) && array( 'dashboard', 'tickets', 'customer-logout' ) === array_keys( AccountTickets::menu_items( array( 'dashboard' => 'D', 'customer-logout' => 'A' ) ) ) );
+$GLOBALS['wpcap_test_filters']['wpcap_account_tickets_endpoint'] = 'Meine Tickets';
+$fe4_slug = AccountTickets::endpoint();
+$GLOBALS['wpcap_test_filters']['wpcap_account_tickets_endpoint'] = '';
+$fe4_slug_empty = AccountTickets::endpoint();
+unset( $GLOBALS['wpcap_test_filters']['wpcap_account_tickets_endpoint'] );
+check( 'FE-04 account: the slug filter is sanitised, an empty slug falls back to "tickets"', 'meine-tickets' === $fe4_slug && 'tickets' === $fe4_slug_empty );
+check( 'FE-04 account: a page with [wpcap_my_tickets] is never stored by a page cache', 'account_tickets' === PassCaptain\PageCache::no_store_context( array(), '<p>Konto</p>[wpcap_my_tickets]' ) );
+
+$fe4_user_before = $GLOBALS['wpcap_test_user_id'] ?? null;
+$fe4_type2 = make_type( 20, 10, 0 );
+$wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_events e INNER JOIN {$p}wpcap_occurrences o ON o.event_id=e.event_id INNER JOIN {$p}wpcap_ticket_types tt ON tt.occurrence_id=o.occurrence_id SET e.name=%s WHERE tt.ticket_type_id=%d", 'Gala <script>x</script>', $fe4_type2 ) );
+$fe4_buy = static function ( $user, $email ) use ( $fe4_type2 ) {
+	$GLOBALS['wpcap_test_user_id'] = $user;
+	return Orders::create( array( 'email' => $email, 'items' => array( array( 'ticket_type_id' => $fe4_type2, 'quantity' => 1 ) ), 'attendees' => array( array( 'ticket_type_id' => $fe4_type2, 'name' => 'Kim' ) ), 'idempotency_key' => 'fe4acc-' . uniqid() ) );
+};
+$fe4_own = $fe4_buy( 91041, 'owner.fe4@example.com' );
+$fe4_other = $fe4_buy( 91042, 'other.acc.fe4@example.com' );
+$GLOBALS['wpcap_test_user_id'] = $fe4_user_before ?? 1;
+$fe4_own_row = Orders::get( (int) ( $fe4_own['order_id'] ?? 0 ) );
+$fe4_other_row = Orders::get( (int) ( $fe4_other['order_id'] ?? 0 ) );
+check( 'FE-04 account fixture: native orders carry the buyer account', $fe4_own_row && 91041 === (int) $fe4_own_row->customer_user_id && $fe4_other_row && 91042 === (int) $fe4_other_row->customer_user_id );
+
+// WooCommerce orders: one of the owner (customer 91041), one of someone else with the same billing address.
+$fe4_product = new WC_Product( 93141 );
+$fe4_product->update_meta_data( Fe4Woo::PRODUCT_META, $fe4_type2 );
+$GLOBALS['wpcap_test_products'][93141] = $fe4_product;
+$fe4_wc = new WC_Order( 93141 );
+$fe4_wc->email = 'woo.owner.fe4@example.com';
+$fe4_wc->customer_id = 91041;
+$fe4_wc->items[] = new WC_Order_Item_Product( 93141, $fe4_product, 1, '0.00', '0' );
+$fe4_wc_core = Fe4Woo::reserve( $fe4_wc );
+Fe4Woo::sync_paid_order( 93141 );
+$fe4_wc2 = new WC_Order( 93142 );
+$fe4_wc2->email = 'owner.fe4@example.com';
+$fe4_wc2->customer_id = 91042;
+$fe4_wc2->items[] = new WC_Order_Item_Product( 93142, $fe4_product, 1, '0.00', '0' );
+$fe4_wc2_core = Fe4Woo::reserve( $fe4_wc2 );
+Fe4Woo::sync_paid_order( 93142 );
+check( 'FE-04 account fixture: WooCommerce orders reserved (core orders without an account id)', is_int( $fe4_wc_core ) && is_int( $fe4_wc2_core ) && 0 === (int) $wpdb->get_var( "SELECT customer_user_id FROM {$p}wpcap_orders WHERE order_id=" . (int) $fe4_wc_core ) );
+
+// The wc_get_orders() stubs of the test run ignore customer_id and stop at "limit": only this module's two
+// WooCommerce orders are visible to them here (AccountTickets checks the customer of every order itself).
+$fe4_wc_all = $GLOBALS['wpcap_test_orders'];
+$GLOBALS['wpcap_test_orders'] = array( 93141 => $fe4_wc, 93142 => $fe4_wc2 );
+$fe4_ids = array_map( static function ( $o ) { return (int) $o->order_id; }, AccountTickets::orders_for_user( 91041 ) );
+check( 'FE-04 account: the owner gets the native order and the own WooCommerce order, not the others (same address is not enough)', in_array( (int) $fe4_own_row->order_id, $fe4_ids, true ) && in_array( (int) $fe4_wc_core, $fe4_ids, true ) && ! in_array( (int) $fe4_other_row->order_id, $fe4_ids, true ) && ! in_array( (int) $fe4_wc2_core, $fe4_ids, true ) );
+$fe4_ref_own = PassCaptain\Frontend\Format::order_reference( (string) $fe4_own_row->public_id );
+$fe4_ref_other = PassCaptain\Frontend\Format::order_reference( (string) $fe4_other_row->public_id );
+$fe4_acc = AccountTickets::html( 91041 );
+check( 'FE-04 account: the owner sees the order, its ticket and the status, escaped', false !== strpos( $fe4_acc, $fe4_ref_own ) && false !== strpos( $fe4_acc, 'Gala &lt;script&gt;x&lt;/script&gt;' ) && false === strpos( $fe4_acc, '<script>' ) && false !== strpos( $fe4_acc, 'wpcap-account-order-tickets' ) );
+check( 'FE-04 account: no portal link or token in the account (E-19), the link request per order address instead', false === strpos( $fe4_acc, 'wpcap_access' ) && false === strpos( $fe4_acc, 'wpcap_order=' ) && false === strpos( $fe4_acc, (string) $fe4_own_row->public_id ) && false !== strpos( $fe4_acc, 'wpcap-account-portal-link' ) && false !== strpos( $fe4_acc, 'value="owner.fe4@example.com"' ) && false !== strpos( $fe4_acc, 'value="woo.owner.fe4@example.com"' ) && false !== strpos( $fe4_acc, 'Bestellungen mit der Adresse' ) );
+check( 'FE-04 account: the WooCommerce order links to its own order view', false !== strpos( $fe4_acc, 'my-account/view-order/93141/' ) && false === strpos( $fe4_acc, 'view-order/93142/' ) );
+check( 'FE-04 account: nothing of other accounts is shown', false === strpos( $fe4_acc, $fe4_ref_other ) && false === strpos( $fe4_acc, 'other.acc.fe4@example.com' ) );
+$fe4_acc_other = AccountTickets::html( 91042 );
+check( 'FE-04 account: the other account sees only its own orders', false !== strpos( $fe4_acc_other, $fe4_ref_other ) && false === strpos( $fe4_acc_other, $fe4_ref_own ) && false === strpos( $fe4_acc_other, 'woo.owner.fe4@example.com' ) );
+check( 'FE-04 account: an account without orders gets a hint and the public request link', false !== strpos( AccountTickets::html( 91049 ), 'In deinem Konto sind noch keine Tickets' ) && false !== strpos( AccountTickets::html( 91049 ), 'wpcap_order_link=1' ) );
+$GLOBALS['wpcap_test_user_id'] = 0;
+$fe4_guest = AccountTickets::render_shortcode( array() );
+$GLOBALS['wpcap_test_user_id'] = 91041;
+$fe4_short = AccountTickets::render_shortcode( array() );
+$GLOBALS['wpcap_test_user_id'] = $fe4_user_before ?? 1;
+check( 'FE-04 account: the shortcode shows guests only a sign-in hint, the logged-in owner the list', false !== strpos( $fe4_guest, 'Melde dich an' ) && false === strpos( $fe4_guest, 'wpcap-account-order' ) && false !== strpos( $fe4_short, $fe4_ref_own ) && false !== strpos( $fe4_short, '<h2>' ) );
+ob_start();
+$GLOBALS['wpcap_test_user_id'] = 91041;
+AccountTickets::render_endpoint();
+$GLOBALS['wpcap_test_user_id'] = $fe4_user_before ?? 1;
+$fe4_endpoint = (string) ob_get_clean();
+check( 'FE-04 account: the WooCommerce endpoint renders the list without its own heading', false !== strpos( $fe4_endpoint, $fe4_ref_own ) && false === strpos( $fe4_endpoint, '<h2>' ) );
+$wpdb->update( "{$p}wpcap_orders", array( 'status' => 'expired' ), array( 'order_id' => (int) $fe4_own_row->order_id ) );
+check( 'FE-04 account: expired orders are not listed', ! in_array( (int) $fe4_own_row->order_id, array_map( static function ( $o ) { return (int) $o->order_id; }, AccountTickets::orders_for_user( 91041 ) ), true ) );
+$GLOBALS['wpcap_test_orders'] = $fe4_wc_all;
+foreach ( array( $fe4_wc_core, $fe4_wc2_core ) as $fe4_core ) { if ( is_int( $fe4_core ) ) { Orders::cancel_order( $fe4_core, 'fe4_cleanup' ); } }
