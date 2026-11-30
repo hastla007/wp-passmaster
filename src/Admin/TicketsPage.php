@@ -837,7 +837,7 @@ final class TicketsPage {
 		$export = self::csv_export( $filters );
 		// Every file that leaves the system is logged (filters masked, no search terms).
 		AccessLog::export( 'ticket_list_csv', 'event', (int) $filters['event_id'], array( 'level' => $export['level'], 'rows' => $export['total'], 'filters' => array_diff_key( $filters, array( 'search' => 1 ) ) + array( 'searched' => '' !== $filters['search'] ) ) );
-		\PassCaptain\Reports\Scope::stream_csv( \PassCaptain\Printing\Page::with_header( $export['header'], $export['rows'] ), 'tickets-' . gmdate( 'Y-m-d' ) . '.csv', \PassCaptain\Printing\AttendeeList::chunk_size() );
+		\PassCaptain\Reports\Scope::stream_csv( \PassCaptain\Printing\Page::with_header( $export['header'], $export['rows'] ), 'tickets-' . gmdate( 'Y-m-d', \PassCaptain\Clock::now() ) . '.csv', \PassCaptain\Printing\AttendeeList::chunk_size() );
 	}
 
 	/* ------------------------------------------------------------------ A411: list table */
