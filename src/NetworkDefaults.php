@@ -120,7 +120,7 @@ final class NetworkDefaults {
 		$locked = array_values( array_intersect( array_unique( array_map( 'strval', $locked ) ), array_keys( $clean ) ) );
 		sort( $locked );
 		$previous = self::get();
-		$data = array( 'values' => $clean, 'locked' => $locked, 'updated_at' => gmdate( 'Y-m-d H:i:s', Clock::real() ), 'updated_by' => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0 );
+		$data = array( 'values' => $clean, 'locked' => $locked, 'updated_at' => gmdate( 'Y-m-d H:i:s', Clock::now() ), 'updated_by' => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0 );
 		update_site_option( self::OPTION, $data );
 		self::flush();
 		Settings::flush();
