@@ -377,8 +377,8 @@ final class Attendees {
 		$result = self::posted_classic();
 		self::store( $wc_order, is_wp_error( $result ) ? array() : $result );
 		// Marketing opt-in: only with Pass tickets in the cart (the box is shown only then).
-		$ticked = OrderAdapter::cart_quantities() && isset( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce.
-		$version = isset( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$ticked = OrderAdapter::cart_quantities() && isset( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) && is_string( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce.
+		$version = isset( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) && is_string( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		\PassCaptain\MarketingConsent::store_woo( $wc_order, $ticked, $version );
 	}
 

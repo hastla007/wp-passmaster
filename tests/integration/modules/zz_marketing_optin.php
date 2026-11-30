@@ -186,31 +186,31 @@ $mo_set( array( 'marketing_optin' => 1 ) );
 
 /* ------------------------------------------------------------------ Workflow Captain */
 
-$GLOBALS['wpcap_test_users'][] = new Wpcap_Test_Optin_User( 4711, 'mo-account@example.com' );
-$GLOBALS['wpcap_test_user_id'] = 4711;
+$GLOBALS['wpcap_test_users'][] = new Wpcap_Test_Optin_User( 98711, 'mo-account@example.com' );
+$GLOBALS['wpcap_test_user_id'] = 98711;
 $mo_user_order = $mo_buy( 'mo-user-order@example.com', array( 'marketing_optin' => true ) );
 $GLOBALS['wpcap_test_user_id'] = 0;
 $mo_ctx = array( 'workflow_id' => 3, 'event' => 'pass.order.paid' );
-check( 'MO Workflow filter: true for a user with an active consent (order of the logged-in user)', is_array( $mo_user_order ) && true === apply_filters( WorkflowConsent::FILTER, false, 4711, $mo_ctx ) );
-check( 'MO Workflow filter: false stays false for a user without consent; another plugin\'s true stays true', false === apply_filters( WorkflowConsent::FILTER, false, 4712, $mo_ctx ) && true === apply_filters( WorkflowConsent::FILTER, true, 4712, $mo_ctx ) && false === WorkflowConsent::has_consent( false, 0, $mo_ctx ) && 'x' === WorkflowConsent::has_consent( 'x', 4712, $mo_ctx ) );
-$mo_user = get_userdata( 4711 );
+check( 'MO Workflow filter: true for a user with an active consent (order of the logged-in user)', is_array( $mo_user_order ) && true === apply_filters( WorkflowConsent::FILTER, false, 98711, $mo_ctx ) );
+check( 'MO Workflow filter: false stays false for a user without consent; another plugin\'s true stays true', false === apply_filters( WorkflowConsent::FILTER, false, 98712, $mo_ctx ) && true === apply_filters( WorkflowConsent::FILTER, true, 98712, $mo_ctx ) && false === WorkflowConsent::has_consent( false, 0, $mo_ctx ) && 'x' === WorkflowConsent::has_consent( 'x', 98712, $mo_ctx ) );
+$mo_user = get_userdata( 98711 );
 if ( is_object( $mo_user ) && 'mo-account@example.com' === (string) ( $mo_user->user_email ?? '' ) ) {
-	check( 'MO Workflow filter: the account e-mail is one of the user\'s references', in_array( Consents::subject_hash( 'mo-account@example.com' ), MarketingConsent::hashes_for_user( 4711 ), true ) );
+	check( 'MO Workflow filter: the account e-mail is one of the user\'s references', in_array( Consents::subject_hash( 'mo-account@example.com' ), MarketingConsent::hashes_for_user( 98711 ), true ) );
 } else {
 	echo "  note MO: get_userdata() of this run has no user_email; account e-mail path not checked\n";
 }
 $GLOBALS['wpcap_test_multisite'] = true;
 $GLOBALS['wpcap_test_blog_id'] = 1;
-do_action( WorkflowConsent::UNSUBSCRIBED, 4711, array( 'site_id' => 2, 'at' => '2026-11-30T10:00:00Z' ) );
+do_action( WorkflowConsent::UNSUBSCRIBED, 98711, array( 'site_id' => 2, 'at' => '2026-11-30T10:00:00Z' ) );
 check( 'MO Workflow unsubscribe: ignored for another site of the network', wpcap_has_marketing_consent( 'mo-user-order@example.com' ) );
-do_action( WorkflowConsent::UNSUBSCRIBED, 4711, array( 'site_id' => 1, 'at' => '2026-11-30T10:00:00Z' ) );
+do_action( WorkflowConsent::UNSUBSCRIBED, 98711, array( 'site_id' => 1, 'at' => '2026-11-30T10:00:00Z' ) );
 $GLOBALS['wpcap_test_multisite'] = false;
 $mo_un = $mo_rows( 'mo-user-order@example.com' );
 $mo_un = end( $mo_un );
-check( 'MO Workflow unsubscribe: withdraws the user\'s consents (source workflow_unsubscribe); the filter answers false', ! wpcap_has_marketing_consent( 'mo-user-order@example.com' ) && 'withdrawn' === $mo_un->action && 'workflow_unsubscribe' === $mo_un->source && false === apply_filters( WorkflowConsent::FILTER, false, 4711, $mo_ctx ) );
+check( 'MO Workflow unsubscribe: withdraws the user\'s consents (source workflow_unsubscribe); the filter answers false', ! wpcap_has_marketing_consent( 'mo-user-order@example.com' ) && 'withdrawn' === $mo_un->action && 'workflow_unsubscribe' === $mo_un->source && false === apply_filters( WorkflowConsent::FILTER, false, 98711, $mo_ctx ) );
 $mo_before = $mo_count();
-do_action( WorkflowConsent::UNSUBSCRIBED, 4711, array( 'site_id' => 1, 'at' => '2026-11-30T10:05:00Z' ) );
-check( 'MO Workflow unsubscribe is idempotent', $mo_before === $mo_count() && 0 === WorkflowConsent::unsubscribed( 4711, array() ) && 0 === WorkflowConsent::unsubscribed( 0, array() ) );
+do_action( WorkflowConsent::UNSUBSCRIBED, 98711, array( 'site_id' => 1, 'at' => '2026-11-30T10:05:00Z' ) );
+check( 'MO Workflow unsubscribe is idempotent', $mo_before === $mo_count() && 0 === WorkflowConsent::unsubscribed( 98711, array() ) && 0 === WorkflowConsent::unsubscribed( 0, array() ) );
 
 /* ------------------------------------------------------------------ Order portal */
 
@@ -254,6 +254,8 @@ check( 'MO retention: a withdrawal older than the order retention loses the pers
 
 check( 'MO records never appear as ticket consents (history, states)', array() === Consents::history( array( 0 ) ) );
 
+// Leave no test user behind: later modules register their own users (e.g. ID 4711 in zz_phase1_security).
+$GLOBALS['wpcap_test_users'] = array_values( array_filter( $GLOBALS['wpcap_test_users'] ?? array(), static fn( $u ) => ! $u instanceof Wpcap_Test_Optin_User ) );
 update_option( Settings::OPTION, $mo_option );
 Settings::flush();
 $GLOBALS['wpcap_test_user_id'] = 1;
