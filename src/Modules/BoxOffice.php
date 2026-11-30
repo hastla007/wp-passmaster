@@ -410,6 +410,9 @@ final class BoxOffice {
 			// Cash/card without a certified fiscal solution (DE KassenSichV/TSE, AT RKSV) only after this explicit
 			// confirmation (e.g. the sales are recorded in a separate certified cash register).
 			'boxoffice_cash_confirmed' => 0,
+			// SET-PC-05: countries whose cash/card sales need a fiscal solution or a per-country confirmation
+			// (Service::fiscal_required_countries(); default = behaviour before: DE, AT).
+			'boxoffice_fiscal_required_countries' => 'DE,AT',
 			// SET-PC-39 shift rules: differences up to this amount (minor units) need no reason (0 = every
 			// difference); 'amount' or 'denominations' count; receipt language ('' = language of the screen);
 			// blind count preselected for new registers.
@@ -431,12 +434,19 @@ final class BoxOffice {
 			'boxoffice_terminals' => array( 'type' => 'textarea', 'label' => __( 'Kassenterminals', 'pass-captain' ), 'help' => __( 'Kartenterminals der Kasse, eines je Zeile.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_receipt_cashier' => array( 'type' => 'choice', 'options' => array( 'id' => __( 'Bedienernummer', 'pass-captain' ), 'initials' => __( 'Initialen', 'pass-captain' ), 'name' => __( 'Vollständiger Name', 'pass-captain' ) ), 'label' => __( 'Kassierer auf dem Bon', 'pass-captain' ), 'help' => __( 'Ob und wie die Person an der Kasse auf dem Bon erscheint.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_cash_confirmed' => array( 'type' => 'bool', 'label' => __( 'Barzahlung ohne Fiskalisierung bestätigt', 'pass-captain' ), 'help' => __( 'Bestätigung, dass die Kasse ohne angeschlossene Fiskalisierung bar kassieren darf.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
+			'boxoffice_fiscal_required_countries' => array( 'type' => 'countries', 'legal' => true, 'label' => __( 'Kassenpflicht: Länder mit Sperre für Bar und Karte', 'pass-captain' ), 'help' => self::fiscal_countries_help(), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_difference_tolerance_minor' => array( 'type' => 'money', 'label' => __( 'Kassendifferenz ohne Begründung bis', 'pass-captain' ), 'help' => __( 'Beim Schichtabschluss und bei der Übergabe brauchen Differenzen bis zu diesem Betrag (in Kassenwährung, z. B. 0,50) keinen Grund; sie stehen trotzdem im Z-Bericht. 0 = jede Differenz braucht einen Grund.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_count_mode' => array( 'type' => 'choice', 'options' => array( 'amount' => __( 'Betrag oder Stückelung', 'pass-captain' ), 'denominations' => __( 'Stückelung Pflicht', 'pass-captain' ) ), 'label' => __( 'Zählpflicht', 'pass-captain' ), 'help' => __( '„Stückelung Pflicht“: Anfangsbestand, Abschlusszählung und Übergabe müssen nach Scheinen und Münzen gezählt werden (außer bei leerer Kasse).', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_receipt_locale' => array( 'type' => 'text', 'label' => __( 'Sprache der Kassenbons', 'pass-captain' ), 'help' => __( 'Sprachcode wie de_DE oder en_US. Leer = Sprache der Kassenoberfläche.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_blind_default' => array( 'type' => 'bool', 'label' => __( 'Blindzählung als Standard für neue Kassen', 'pass-captain' ), 'help' => __( 'Neue Kassen werden mit Blindzählung vorgeschlagen; je Kasse änderbar.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_fiscal_closing' => array( 'type' => 'bool', 'label' => __( 'Schichtabschluss an den Fiskal-Anbieter melden', 'pass-captain' ), 'help' => __( 'Beim Kassenabschluss wird der Abschluss je Rechtsträger an den Fiskal-Anbieter übermittelt, sofern dessen Adapter das unterstützt. Ergebnis, Referenz und Signatur stehen im Z-Bericht und im Fiskal-Ereignisprotokoll. Nur mit aktivem Modul Fiskalisierung.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 		);
+	}
+
+	/** Help of `boxoffice_fiscal_required_countries` with the proposal list (SET-PC-05). */
+	public static function fiscal_countries_help() {
+		/* translators: %s: comma separated country codes */
+		return sprintf( __( 'Ländercodes, durch Komma getrennt (Standard: DE, AT). Ist das Land des Rechnungsstellers aufgeführt, sind Bar und Karte an der Kasse gesperrt, bis ein Fiskalisierungsprofil aktiv ist oder ein Administrator für dieses Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden. Vorschlag (Länder mit Fiskal-Anbieter im Modul Fiskalisierung): %s. Rechtsprüfung: Ob und ab wann eine Kassenpflicht gilt, ist je Land zu prüfen.', 'pass-captain' ), implode( ', ', Service::fiscal_proposal_countries() ) );
 	}
 
 	public static function admin_pages() {
@@ -466,6 +476,7 @@ final class BoxOffice {
 			'wpcap_pos_tickets'      => array( Page::class, 'handle_tickets' ),
 			'wpcap_pos_availability' => array( Page::class, 'handle_availability' ),
 			'wpcap_pos_settings'     => array( Page::class, 'handle_settings' ),
+			'wpcap_pos_fiscal_confirm' => array( Page::class, 'handle_fiscal_confirm' ),
 			'wpcap_pos_device_cancel' => array( Page::class, 'handle_device_cancel' ),
 		);
 	}

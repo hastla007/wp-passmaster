@@ -40,6 +40,8 @@ final class SettingsSchema {
 		'service_fee_tax', 'service_fee_tax_class', 'service_fee_tax_rate', 'service_fee_refund', 'voucher_default_purpose',
 		'datev_chart', 'datev_contra_account', 'fiscal_allow_local_service', 'reschedule_refund_request',
 		'boxoffice_receipt_prefix', 'boxoffice_receipt_footer', 'partners', 'sms',
+		// SET-PC-05: countries with a box office fiscal lock (cash register law per country).
+		'boxoffice_fiscal_required_countries',
 		// SET-PC-15/-18/-37/-03: service date fallback, minimum age rule, DATEV accounts, number patterns.
 		'invoice_service_date_fallback', 'default_min_age', 'min_age_checkbox', 'min_age_notice_text', 'datev_accounts',
 		'invoice_number_pattern', 'invoice_number_digits', 'invoice_number_start', 'invoice_number_yearly',
