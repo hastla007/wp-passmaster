@@ -105,5 +105,22 @@ PassCaptain\Admin\SettingsPage::render( 'legal' );
 $p35_legal = (string) ob_get_clean();
 check( 'P3-05: the legal tab offers the withdrawal notices per language', false !== strpos( $p35_legal, 'name="legal_texts[fr_FR][withdrawal_notice_text]"' ) && false !== strpos( $p35_legal, 'name="legal_texts[fr_FR][withdrawal_right_text]"' ) );
 
+// P3-07: the CLI shows the review status and note and applies legal-review values only with --include-legal.
+Settings::update( array( 'seller_country' => 'DE', 'retention_order_years' => 10, 'attendee_retention_days' => 0, 'document_date_format' => '', 'sms' => array_merge( (array) Settings::get( 'sms' ), array( 'default_country_code' => '+49' ) ) ) );
+$p35_plan = PassCaptain\Ops\SettingsCli::preset_plan( 'at' );
+$p35_actions = array_column( $p35_plan['rows'], 'action', 'key' );
+check( 'P3-07: the CLI plan carries review status and note of the preset', 'Rechts- und Steuerprüfung vor dem Verkaufsstart' === $p35_plan['review'] && '' !== $p35_plan['note'] );
+check( 'P3-07: legal-review values are skipped without --include-legal and listed', in_array( 'seller_country', $p35_plan['skipped_legal'], true ) && in_array( 'attendee_retention_days', $p35_plan['skipped_legal'], true ) && 'apply' === ( $p35_actions['document_date_format'] ?? '' ) && ! array_intersect( $p35_plan['apply'], $p35_plan['skipped_legal'] ) );
+check( 'P3-07: the CLI shows the changed SMS prefix and an error column', 'Standard-Ländervorwahl: +43' === ( array_column( $p35_plan['rows'], 'new', 'key' )['sms'] ?? '' ) && array_key_exists( 'error', $p35_plan['rows'][0] ) );
+$p35_all = PassCaptain\Ops\SettingsCli::preset_plan( 'AT', true );
+check( 'P3-07: --include-legal applies them too; --keys restricts the rows', in_array( 'seller_country', $p35_all['apply'], true ) && array() === $p35_all['skipped_legal'] && array( 'seller_country' ) === array_column( PassCaptain\Ops\SettingsCli::preset_plan( 'AT', true, array( 'seller_country' ) )['rows'], 'key' ) );
+$p35_bad = static function ( $p ) { $p['AT']['values']['hold_minutes'] = 999; return $p; };
+add_filter( 'wp_pass_captain_country_presets_v1', $p35_bad );
+$p35_err = PassCaptain\Ops\SettingsCli::preset_plan( 'AT', true );
+remove_filter( 'wp_pass_captain_country_presets_v1', $p35_bad );
+check( 'P3-07: rows with an error are shown, never applied or counted', array( 'hold_minutes' ) === $p35_err['errors'] && ! in_array( 'hold_minutes', $p35_err['apply'], true ) && is_wp_error( PassCaptain\Ops\SettingsCli::preset_plan( 'XX' ) ) );
+PassCaptain\CountryPresets::apply( 'AT', $p35_plan['apply'] );
+check( 'P3-07: applying the plan without --include-legal leaves legal values unchanged', 'DE' === Settings::get( 'seller_country' ) && 0 === (int) Settings::get( 'attendee_retention_days' ) && 'd.m.Y' === Settings::get( 'document_date_format' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();
