@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt).
+
 ### Länderprofile, Einstellungen und Barrierefreiheit (Prüfung SET-PC-P3/P5)
 - Geldfelder der Einstellungen (Servicegebühren, Rechnungsadress- und Freigabe-Schwelle) rechnen mit den Nachkommastellen der Standardwährung: „200“ bei JPY wird 200 statt 20000, KWD mit drei Stellen. Der Währungscode steht neben dem Feld, das Dezimaltrennzeichen folgt der Admin-Sprache. Gespeicherte Werte bleiben unverändert.
 - Länderprofile: „Teilnehmerdaten löschen nach“ ist ein Wert mit Rechtsprüfung und nicht mehr vorausgewählt; Gruppenwerte zeigen in der Vorschau nur die geänderten Unterwerte („Standard-Ländervorwahl: +49 → +41“); Beträge erscheinen in der Währung, die das Profil vorschlägt (CH: CHF). Profiltexte entstehen in der Sprache der Website statt in der Sprache des Admin-Kontos.
