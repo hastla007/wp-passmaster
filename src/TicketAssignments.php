@@ -59,6 +59,17 @@ final class TicketAssignments {
 			$wpdb->query( 'ROLLBACK' );
 			return new \WP_Error( 'wpcap_assignment_transferred', __( 'Dieses Ticket wurde bereits an eine andere Person übertragen und kann über die Bestellung nicht mehr geändert werden.', 'pass-captain' ), array( 'status' => 409 ) );
 		}
+		// PASS-FE-04: name and e-mail address can be locked for self-service or have their own deadline
+		// (settings attendee_{name|email}_self_service). A locked name that is still empty may be filled in
+		// once (missing attendee data, A682); a locked e-mail address never moves the ticket to another person.
+		if ( '' !== (string) $ticket->previous_name && $name !== (string) $ticket->previous_name && ! ParticipantFields::core_editable( 'name', (string) $ticket->starts_at ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			return ParticipantFields::core_locked_error( 'name' );
+		}
+		if ( $rotate && ! ParticipantFields::core_editable( 'email', (string) $ticket->starts_at ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			return ParticipantFields::core_locked_error( 'email' );
+		}
 		// Every holder change rotates the code; limit them so assign cannot be used for repeated resale
 		// (the transfer itself is limited to one). A change of the name to another person counts as well
 		// (A569, name_change() below); answers and small name corrections for the same holder stay free.
@@ -363,6 +374,11 @@ final class TicketAssignments {
 			return new \WP_Error( 'wpcap_assignment_not_allowed', __( 'Die Teilnehmerdaten dieses Tickets können nicht mehr geändert werden.', 'pass-captain' ), array( 'status' => 409 ) );
 		}
 		$before = (string) $wpdb->get_var( $wpdb->prepare( "SELECT attendee_name FROM {$p}wpcap_ticket_assignments WHERE ticket_id=%d", (int) $ticket->ticket_id ) );
+		// PASS-FE-04: a locked name (or one past its own deadline) stays; an empty one may be filled in once.
+		if ( '' !== $before && $name !== $before && ! ParticipantFields::core_editable( 'name', (string) $ticket->starts_at ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			return ParticipantFields::core_locked_error( 'name' );
+		}
 		$renamed = self::name_change( (int) $ticket->ticket_id, $before, $name, false, (int) $ticket->transfer_count );
 		if ( is_wp_error( $renamed ) ) {
 			$wpdb->query( 'ROLLBACK' );

@@ -153,14 +153,17 @@ final class TicketPage {
 		$html = '<section class="manage" id="wpcap-attendee"><h2>' . esc_html__( 'Teilnehmerdaten', 'pass-captain' ) . '</h2>';
 		if ( '' !== $notice ) { $html .= '<p class="notice" role="status">' . esc_html( $notice ) . '</p>'; }
 		$html .= '<form method="post"><input type="hidden" name="wpcap_attendee_op" value="save"><input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'wpcap_ticket_attendee_' . (int) $ticket->ticket_id ) ) . '">';
-		$html .= '<p><label>' . esc_html__( 'Name der teilnehmenden Person', 'pass-captain' ) . '<br><input name="attendee_name" type="text" maxlength="190" required value="' . esc_attr( (string) $row->attendee_name ) . '"></label></p>';
+		// PASS-FE-04: a locked name (or one past its own deadline) is shown read only and sent unchanged; an empty one stays editable.
+		$name_locked = '' !== (string) $row->attendee_name && ! ParticipantFields::core_editable( 'name', (string) $ticket->starts_at );
+		$html .= '<p><label>' . esc_html__( 'Name der teilnehmenden Person', 'pass-captain' ) . '<br><input name="attendee_name" type="text" maxlength="190" required value="' . esc_attr( (string) $row->attendee_name ) . '"' . ( $name_locked ? ' readonly aria-describedby="wpcap-attendee-name-locked"' : '' ) . '></label>'
+			. ( $name_locked ? '<br><small id="wpcap-attendee-name-locked" class="wpcap-field-locked">' . esc_html( ParticipantFields::lock_note( ParticipantFields::core_rule( 'name' ) ) ) . '</small>' : '' ) . '</p>';
 		foreach ( (array) $fields as $field ) {
 			$value = $answers[ (int) $field->field_id ] ?? '';
 			$name = 'wpcap_answer[' . esc_attr( $field->field_key ) . ']';
 			$label = esc_html( $field->label . ( (int) $field->required ? ' *' : '' ) );
 			if ( ! ParticipantFields::self_editable( $field, (string) $ticket->starts_at ) ) {
 				// A683: locked or past the field's own deadline – shown, not sent.
-				$html .= '<p>' . esc_html( $field->label ) . '<br><strong>' . esc_html( '' !== $value ? $value : '—' ) . '</strong> <small>' . esc_html__( '(nicht mehr änderbar)', 'pass-captain' ) . '</small></p>';
+				$html .= '<p>' . esc_html( $field->label ) . '<br><strong>' . esc_html( '' !== $value ? $value : '—' ) . '</strong> <small>' . esc_html__( '(nicht mehr änderbar)', 'pass-captain' ) . ' ' . esc_html( ParticipantFields::lock_note( $field ) ) . '</small></p>';
 				continue;
 			}
 			if ( 'textarea' === $field->field_type ) {

@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Erweiterungsvertrag 1.10.0:** zusätzlich Tickets im Kundenkonto (PASS-FE-04): Shortcode `[wpcap_my_tickets]`, Filter `wpcap_account_tickets_endpoint` (Endpunkt in „Mein Konto“ von WooCommerce), Kontext `account_tickets` für `wpcap_page_no_store`; Selbstbedienungsregeln für Teilnehmername und -E-Mail (Fehler `wpcap_attendee_field_locked`)
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
 
@@ -44,6 +45,9 @@
 - Scheitert eine verbuchte Erstattung nachträglich beim Zahlungsanbieter, ist die Stornierung der Rechnungskorrektur ein eigener Beleg (Entscheidung der Inhaberin 30.11.2026): eigene Nummer aus dem Nummernkreis der Rechnungskorrekturen, positive Beträge je Steuersatz, Bezug auf Korrektur und Rechnung; eigener Abschnitt in der Druckansicht und eigene PDF-Seite. Wortlaut unter Rechtsprüfung.
 - Beleg-Schnittstelle: Korrekturen melden `status` = `reversed` mit `reversal_number` und `reversed_at`; neue Belegart `correction_reversal` in `Api\Invoices::get()`/`wpcap_get_invoice()`, Rechnungen nennen `correction_reversals[]`; `wp_pass_captain_invoice_created_v1` feuert einmal mit dem Typ `correction_reversal`.
 - Lückenprüfung der Belegnummern zählt Stornonummern mit (vorher fälschlich als Lücke im Nummernkreis der Rechnungskorrekturen gemeldet).
+### Teilnehmer-Self-Service: Name/E-Mail-Sperre und Tickets im Kundenkonto (PASS-FE-04)
+- Teilnehmername und Teilnehmer-E-Mail lassen sich wie eigene Teilnehmerfelder steuern: „Bis zur allgemeinen Frist änderbar“ (Standard, wie bisher), „Bis zu einer eigenen Frist änderbar“ (Stunden vor Beginn) oder „Nach dem Kauf gesperrt“ (Einstellungen → Datenschutz). Der Server lehnt geänderte gesperrte Werte im Bestellportal und auf der Ticketseite mit `wpcap_attendee_field_locked` (403) ab; ein noch leerer Name kann einmal ergänzt werden. Gesperrte Werte erscheinen schreibgeschützt mit Begründung, auch bei eigenen Feldern.
+- Neu: „Mein Konto → Tickets“ (WooCommerce) und der Shortcode `[wpcap_my_tickets]` zeigen angemeldeten Käufer:innen ihre Bestellungen mit Tickets und Status – nur Bestellungen des eigenen Kontos. Das Bestellportal öffnet weiterhin nur der Link per E-Mail (E-19); die Seite bietet „Link zur Bestellverwaltung per E-Mail anfordern“. Neuer Filter `wpcap_account_tickets_endpoint` für den Slug; Kontext `account_tickets` für `wpcap_page_no_store`.
 
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.

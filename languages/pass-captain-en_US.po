@@ -35271,3 +35271,74 @@ msgstr "Reversal of invoice correction %s"
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr "Reversal document"
+
+# PASS-FE-04: name/e-mail self-service rules, tickets in the account
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr "Request links to your orders by email"
+
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr "Log in to see the tickets in your account."
+
+msgid "Anmelden"
+msgstr "Log in"
+
+msgid "Ohne Konto bestellt?"
+msgstr "Ordered without an account?"
+
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr "There are no tickets in your account yet. Tickets from orders placed without logging in can be reached through the link in your order confirmation."
+
+msgid "An eine andere Person übertragen"
+msgstr "Transferred to another person"
+
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr "The tickets are issued and sent by email once the payment is confirmed."
+
+msgid "Bestelldetails ansehen"
+msgstr "View order details"
+
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr "Orders with the address %s"
+
+msgid "Teilnehmername selbst ändern"
+msgstr "Attendee name self-service"
+
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr "Editable until the general deadline (default)"
+
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr "Editable until its own deadline"
+
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr "Locked after purchase (team only)"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr "Applies in the order portal (assign attendee) and on the ticket page. Locked: a stored name stays; only a name that is still empty can be entered once. The general deadline always closes the form; corrections by the team in the admin remain possible."
+
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr "Own deadline for the attendee name (hours before the start)"
+
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr "Only with “Editable until its own deadline”. 0 = no own deadline. An own deadline only has an effect if it ends earlier than the general deadline."
+
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr "Attendee email self-service"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr "Applies in the order portal (assign attendee). A different address means a different person with a new ticket code. When locked, only the team can change the address; ticket transfers follow their own rules. The general deadline always closes the form."
+
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr "Own deadline for the attendee email (hours before the start)"
+
+msgid "Teilnehmer-E-Mail"
+msgstr "Attendee email"
+
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr "Can no longer be changed by you after the purchase. Please contact the organiser if something is wrong."
+
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] "Could be changed by you until %d hour before the start. Please contact the organiser if something is wrong."
+msgstr[1] "Could be changed by you until %d hours before the start. Please contact the organiser if something is wrong."
