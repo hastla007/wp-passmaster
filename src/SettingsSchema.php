@@ -47,6 +47,8 @@ final class SettingsSchema {
 		'receipt_number_pattern', 'receipt_number_digits', 'receipt_number_start', 'receipt_number_yearly',
 		'settlement_number_pattern', 'settlement_number_digits', 'settlement_number_start', 'settlement_number_yearly',
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
+		// SET-PC-P3-01: a general deletion period for attendee data (data protection), never pre-selected by a preset.
+		'attendee_retention_days',
 	);
 
 	/** Settings a country preset (DE, AT, CH, EU, OTHER; SET-PC-02) proposes a value for. */
