@@ -887,7 +887,7 @@ final class Controller {
 			'terms_html' => '' === trim( $terms ) ? '' : wp_kses_post( wpautop( $terms ) ),
 			'consumer_info_html' => '' === trim( $info ) ? '' : wp_kses_post( wpautop( $info ) ),
 			// Notice for a checkout of dated tickets (Frontend\LegalNotice); '' when switched off.
-			'withdrawal_notice' => wp_kses_post( \PassCaptain\Frontend\LegalNotice::withdrawal( true )['text'] ),
+			'withdrawal_notice' => wp_kses_post( \PassCaptain\Frontend\LegalNotice::withdrawal( true, $locale )['text'] ),
 			'privacy_policy_url' => esc_url_raw( \PassCaptain\Frontend\LegalNotice::privacy_url() ),
 		) );
 		if ( method_exists( $response, 'header' ) ) { $response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private' ); }

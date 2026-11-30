@@ -79,5 +79,31 @@ check( 'P3-02: scalar values keep their usual text', array( 'DE', 'AT' ) === Set
 // P3-03 (display): the CH threshold is shown in CHF, the currency the preset makes the default.
 check( 'P3-03: the CH preview shows the buyer-address threshold in CHF (old value in the current default currency)', 'CHF' === CountryPresets::currency( 'CH' ) && 'EUR' === CountryPresets::currency( 'EU' ) && 1 === preg_match( '/id="wpcap-preset-billing_required_threshold_minor".*?<\/td><td>250,00 EUR<\/td><td>400,00 CHF<\/td>/su', $p35_ch ) );
 
+// P3-05: preset texts are built in the site language; the withdrawal notices exist per language.
+$p35_seen = array();
+$p35_spy = static function ( $presets ) use ( &$p35_seen ) { $p35_seen[] = PassCaptain\Mail\Mailer::active_locale(); return $presets; };
+$p35_default_fr = static function () { return 'fr_FR'; };
+add_filter( 'wp_pass_captain_country_presets_v1', $p35_spy );
+add_filter( 'wpcap_legal_default_locale', $p35_default_fr );
+$GLOBALS['wpcap_test_locale'] = 'en_US'; // Admin user language differs from the site language.
+CountryPresets::diff( 'AT' );
+remove_filter( 'wp_pass_captain_country_presets_v1', $p35_spy );
+remove_filter( 'wpcap_legal_default_locale', $p35_default_fr );
+unset( $GLOBALS['wpcap_test_locale'] );
+check( 'P3-05: preset values are built in the legal default (site) language, not the admin language', array( 'fr_FR' ) === $p35_seen );
+check( 'P3-05: withdrawal_notice_text and withdrawal_right_text have versions per language (TEXT_KEYS, HTML kept)', in_array( 'withdrawal_notice_text', Settings::TEXT_KEYS, true ) && in_array( 'withdrawal_right_text', Settings::TEXT_KEYS, true ) && array( 'fr_FR' => array( 'withdrawal_notice_text' => '<p>Pas de droit de rétractation.</p>' ) ) === PassCaptain\Admin\SettingsPage::sanitize_legal_texts( array( 'fr_FR' => array( 'withdrawal_notice_text' => '<p>Pas de droit de rétractation.</p>' ) ) ) );
+Settings::update( array( 'withdrawal_notice' => 1, 'withdrawal_notice_text' => 'Kein Widerrufsrecht.', 'legal_texts' => array( 'fr_FR' => array( 'withdrawal_notice_text' => 'Pas de droit de rétractation.', 'withdrawal_right_text' => 'Droit de rétractation.' ) ) ) );
+$p35_default_de = static function () { return 'de_DE'; };
+add_filter( 'wpcap_legal_default_locale', $p35_default_de );
+$GLOBALS['wpcap_test_locale'] = 'fr_FR';
+$p35_fr = array( PassCaptain\Frontend\LegalNotice::withdrawal( true )['text'], PassCaptain\Frontend\LegalNotice::withdrawal( false )['text'] );
+unset( $GLOBALS['wpcap_test_locale'] );
+check( 'P3-05: the checkout shows the withdrawal notices of the buyer language, else the default text', array( 'Pas de droit de rétractation.', 'Droit de rétractation.' ) === $p35_fr && 'Kein Widerrufsrecht.' === PassCaptain\Frontend\LegalNotice::withdrawal( true )['text'] );
+remove_filter( 'wpcap_legal_default_locale', $p35_default_de );
+ob_start();
+PassCaptain\Admin\SettingsPage::render( 'legal' );
+$p35_legal = (string) ob_get_clean();
+check( 'P3-05: the legal tab offers the withdrawal notices per language', false !== strpos( $p35_legal, 'name="legal_texts[fr_FR][withdrawal_notice_text]"' ) && false !== strpos( $p35_legal, 'name="legal_texts[fr_FR][withdrawal_right_text]"' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

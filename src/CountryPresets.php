@@ -184,7 +184,9 @@ final class CountryPresets {
 	 * @return array[]|\WP_Error key, label, old, new, legal, error
 	 */
 	public static function diff( $code ) {
-		$all = self::all();
+		// SET-PC-P3-05: texts of a preset are built in the site's (legal default) language, not in the admin
+		// user's language: the stored text is the default-language version (translations: legal_texts).
+		$all = Mail\Mailer::with_locale( Settings::legal_default_locale(), static function () { return self::all(); } );
 		$code = strtoupper( (string) $code );
 		if ( ! isset( $all[ $code ] ) ) {
 			return new \WP_Error( 'wpcap_preset_unknown', __( 'Unbekanntes Länderprofil.', 'pass-captain' ) );

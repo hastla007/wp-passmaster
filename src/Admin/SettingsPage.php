@@ -1024,7 +1024,7 @@ final class SettingsPage {
 			foreach ( Settings::TEXT_KEYS as $key ) {
 				$raw_text = isset( $texts[ $key ] ) && is_scalar( $texts[ $key ] ) ? (string) $texts[ $key ] : '';
 				// Legal texts keep their formatting; short checkout texts (SET-PC-18) are plain text.
-				$text = in_array( $key, Settings::LEGAL_KEYS, true ) ? trim( wp_kses_post( $raw_text ) ) : \PassCaptain\Text::cut( trim( sanitize_text_field( $raw_text ) ), 500 );
+				$text = in_array( $key, Settings::HTML_TEXT_KEYS, true ) ? trim( wp_kses_post( $raw_text ) ) : \PassCaptain\Text::cut( trim( sanitize_text_field( $raw_text ) ), 500 );
 				if ( '' !== $text ) { $out[ $locale ][ $key ] = $text; }
 			}
 		}
@@ -1353,7 +1353,8 @@ final class SettingsPage {
 			$texts = isset( $raw[ $locale ] ) && is_array( $raw[ $locale ] ) ? $raw[ $locale ] : array();
 			echo '<h3 id="wpcap-legal-' . esc_attr( $locale ) . '">' . esc_html( $locale ) . '</h3>';
 			echo '<table class="form-table"><tbody>';
-			foreach ( array( 'terms_text' => __( 'AGB / Teilnahmebedingungen', 'pass-captain' ), 'consumer_info_text' => __( 'Verbraucherinformationen (z. B. Widerrufshinweis)', 'pass-captain' ) ) as $key => $label ) {
+			// SET-PC-P3-05: the withdrawal notices of the checkout also exist per language.
+			foreach ( array( 'terms_text' => __( 'AGB / Teilnahmebedingungen', 'pass-captain' ), 'consumer_info_text' => __( 'Verbraucherinformationen (z. B. Widerrufshinweis)', 'pass-captain' ), 'withdrawal_notice_text' => __( 'Text: kein Widerrufsrecht (terminierte Tickets)', 'pass-captain' ), 'withdrawal_right_text' => __( 'Text: Widerrufsrecht besteht (Produkte ohne Termin, z. B. Pässe, Gutscheine)', 'pass-captain' ) ) as $key => $label ) {
 				$field_id = 'wpcap-legal-' . $locale . '-' . $key;
 				echo '<tr><th scope="row"><label for="' . esc_attr( $field_id ) . '">' . esc_html( $label ) . '</label></th><td>';
 				echo '<textarea id="' . esc_attr( $field_id ) . '" name="' . esc_attr( 'legal_texts[' . $locale . '][' . $key . ']' ) . '" class="large-text" rows="6">' . esc_textarea( isset( $texts[ $key ] ) && is_scalar( $texts[ $key ] ) ? (string) $texts[ $key ] : '' ) . '</textarea>';
