@@ -11804,6 +11804,10 @@ msgstr "The Idempotency-Key must consist of 8–64 characters from A–Z, a–z,
 msgid "Keine Berechtigung für diese Aktion."
 msgstr "You do not have permission for this action."
 
+#: src/Api/Actions.php:553
+msgid "Das Ticket gehört zu einem anderen Event oder Termin."
+msgstr "The ticket belongs to a different event or date."
+
 #: src/Api/Actions.php:291
 #: src/Api/Actions.php:299
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."
