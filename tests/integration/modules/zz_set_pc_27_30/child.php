@@ -25,9 +25,12 @@ $GLOBALS['sp30_options'] = array( 1 => $GLOBALS['wpcap_test_options'] ?? array()
 $GLOBALS['sp30_options'][2] = array( 'wpcap_db_version' => PassCaptain\Installer::DB_VERSION, Settings::OPTION => array( 'hold_minutes' => 30, 'price_entry' => 'gross' ) );
 function is_multisite() { return true; }
 function get_current_blog_id() { return $GLOBALS['sp30_blog']; }
+// Site 3 gets its own table prefix like a real network site, so its first installation never touches the shared test tables.
+$GLOBALS['sp30_base_prefix'] = $GLOBALS['wpdb']->prefix;
 function sp30_swap( $id ) {
 	$GLOBALS['sp30_options'][ $GLOBALS['sp30_blog'] ] = $GLOBALS['wpcap_test_options'];
 	$GLOBALS['sp30_blog'] = (int) $id;
+	$GLOBALS['wpdb']->prefix = 3 === (int) $id ? $GLOBALS['sp30_base_prefix'] . 's3_' : $GLOBALS['sp30_base_prefix'];
 	$GLOBALS['wpcap_test_options'] = $GLOBALS['sp30_options'][ (int) $id ] ?? array();
 	Settings::flush();
 	PassCaptain\SettingsSchema::flush();
@@ -116,5 +119,10 @@ restore_current_blog();
 
 $page = NetworkSettingsPage::render_html( array( 'updated' => 1 ) );
 $out['the network page lists presets and locks and leaves room for an add-on'] = false !== strpos( $page, 'name="set[hold_minutes]" value="1" checked' ) && false !== strpos( $page, 'name="locked[hold_minutes]"' ) && false === strpos( $page, 'name="set[stripe_secret_key]"' ) && false !== strpos( $page, 'id="sp30-addon"' ) && false !== strpos( $page, 'Netzwerk-Vorgaben gespeichert.' );
+
+// Remove the tables of site 3.
+foreach ( (array) $GLOBALS['wpdb']->get_col( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', str_replace( '_', '\\_', $GLOBALS['sp30_base_prefix'] . 's3_' ) . '%' ) ) as $sp30_table ) {
+	$GLOBALS['wpdb']->query( 'DROP TABLE IF EXISTS `' . $sp30_table . '`' );
+}
 
 echo "\n" . json_encode( $out );
