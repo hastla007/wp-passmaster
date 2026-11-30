@@ -2557,6 +2557,48 @@ Schema 3.10.27):
   gesendete gesperrte Felder behalten ihren Wert, die übrigen Angaben werden gespeichert. Einwilligungen haben ihren
   eigenen Ablauf (Widerruf jederzeit). Korrekturen durch das Team im Admin sind davon nicht betroffen.
 
+### Teilnehmername und Teilnehmer-E-Mail selbst ändern (PASS-FE-04)
+
+Für die beiden festen Felder gelten dieselben drei Stufen wie für eigene Teilnehmerfelder, eingestellt unter
+**Einstellungen → Datenschutz** für alle Ticketarten (`attendee_name_self_service` / `attendee_email_self_service`,
+dazu `attendee_name_edit_hours` / `attendee_email_edit_hours`):
+
+- **Bis zur allgemeinen Frist änderbar (Standard):** wie bisher; die Frist `attendee_edit_hours` gilt für das ganze Formular.
+- **Bis zu einer eigenen Frist änderbar:** bis N Stunden vor Beginn (0 bis 8760). Wirkt nur, wenn sie früher endet als
+  die allgemeine Frist.
+- **Nach dem Kauf gesperrt (nur durch das Team):** Ein gespeicherter Name bleibt; ist noch kein Name eingetragen, kann
+  er einmal ergänzt werden (fehlende Teilnehmerangaben, A682). Eine gesperrte E-Mail-Adresse verhindert, dass das Ticket
+  im Bestellportal auf eine andere Person (neuer Code) umgeschrieben wird; die Ticketübertragung folgt ihren eigenen
+  Regeln.
+
+Bestellportal („Teilnehmer zuweisen“) und Ticketseite („Teilnehmerdaten“) zeigen gesperrte Werte schreibgeschützt mit
+einer Erklärung (gesperrt nach dem Kauf bzw. „Konnte bis N Stunden vor Beginn selbst geändert werden“); gesperrte eigene
+Felder nennen jetzt ebenfalls den Grund. Der Server prüft unabhängig vom Formular: ein geänderter gesperrter Wert wird
+mit `wpcap_attendee_field_locked` (403, `field_key` `attendee_name` bzw. `attendee_email`) abgelehnt und nichts wird
+gespeichert. Korrekturen und „Inhaber ändern“ durch das Team im Admin sind nicht betroffen.
+
+### Tickets im Kundenkonto (PASS-FE-04)
+
+Angemeldete Käufer:innen sehen ihre Pass-Captain-Bestellungen (die 20 neuesten) mit Tickets, Termin und Status:
+
+- **WooCommerce aktiv:** Menüpunkt **„Mein Konto → Tickets“** (Endpunkt `tickets`, Slug per Filter
+  `wpcap_account_tickets_endpoint`). Die Rewrite-Regeln werden nach dem ersten Aufruf bzw. einer Slug-Änderung einmal
+  neu geschrieben; falls der Endpunkt trotzdem 404 meldet: **Einstellungen → Permalinks** einmal speichern.
+- **Ohne WooCommerce (oder zusätzlich):** Shortcode **`[wpcap_my_tickets]`** auf einer beliebigen Seite. Gäste sehen
+  nur einen Anmeldehinweis und den Link „Links zu deinen Bestellungen per E-Mail anfordern“.
+
+Gelistet werden nur Bestellungen des Kontos: aus dem Pass-Captain-Checkout mit `orders.customer_user_id` der Person und
+die Pass-Captain-Bestellungen von WooCommerce-Bestellungen, deren Kunde das Konto ist (je Bestellung geprüft). Eine
+gleiche E-Mail-Adresse allein genügt nicht. Abgelaufene, fehlgeschlagene und abgebrochene Checkouts fehlen; offene
+Überweisungen erscheinen mit ihrem Zahlungsstatus. Teilnehmernamen und
+-adressen werden nicht angezeigt; übertragene Tickets heißen „An eine andere Person übertragen“.
+
+Nach der Entscheidung **E-19** öffnet das Konto das Bestellportal nicht selbst: Die Seite enthält keinen Portal-Link und
+kein Token. Je Bestelladresse steht „Link zur Bestellverwaltung per E-Mail anfordern“; das ist dieselbe Anfrage wie
+auf der öffentlichen Seite (neue Links nur an die Adresse der Bestellung, Ratenlimits, gleiche neutrale Antwort).
+Seiten mit dem Shortcode und der Endpunkt sind vom Page-Cache ausgenommen (`wpcap_page_no_store`, Kontext
+`account_tickets`).
+
 ## Captain-Suite: Status der Verträge und Provider (A670, A678)
 
 **Pass Captain → Systemstatus → Betrieb → Captain-Suite** (`Admin\SuiteStatus`, Recht `manage_options`) zeigt je Vertrag, den der
