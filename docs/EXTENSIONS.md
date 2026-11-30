@@ -57,6 +57,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`; außerdem (P6-06b, gleicher Schritt) die Aktionen `wpcap_create_order()` und `wpcap_cancel_order()` (Bestellung im Auftrag einer Käuferin über den regulären Checkout-Dienst mit Idempotenz bzw. Stornierung unbezahlter Bestellungen; auch mit geprüftem API-Key `api_request`), die Lesefunktionen `wpcap_get_order_items()` und `wpcap_get_checkout_options()` ([unten](#bestellen-für-add-ons-p6-06b)) und `wpcap_api_request_key()` (der von `wpcap_api_request_can()` geprüfte Key, nie das Geheimnis). Additiv: bestehende Funktionen und Schlüssel bleiben unverändert |
 | 1.7.0 | 1.7.0 | zusätzlich für die Einstellungsseite die Aktion `wp_pass_captain_settings_saved_v1` (nach dem Speichern), das Feldmerkmal `storage` => `external` und das Merkmal `tab` von Add-on-Abschnitten in `wp_pass_captain_settings_sections_v1` (SET-PC-07); die [Werbe-Einwilligung beim Kauf](#werbe-einwilligung-beim-kauf) `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` und die Action `wpcap_marketing_consent_changed`; Vertrag `actions` 1.2.0 ([CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)): `wpcap_revoke_ticket()` mit `$args['release_capacity']` (Ergebnis `capacity_released`), `retry_after` (Sekunden oder `null`) in Scanergebnissen von `wpcap_check_in_code()` mit `retry_later` und in Fehlern mit Status 503; der Filter `wpcap_connector_audit_limit` für das Ratenlimit von `wpcap_connector_audit()` ([unten](#protokolleintrag-eines-connectors)). Additiv: ohne die neuen Argumente verhalten sich alle Funktionen wie in 1.6.0 |
 | 1.8.0 | 1.7.0 | zusätzlich aus der Prüfphase der Einstellungen (SET-PC-P1 bis P6): der Filter `wpcap_financial_retention_minimum( int $minimum, string $country )` (Untergrenze der Aufbewahrung von Rechnungen je Verkäuferland), das Registermerkmal `max_length` für Textfelder (längere Werte sind ein Fehler statt still gekürzt) und Felder vom Typ `secret` aus Add-on-Abschnitten werden immer verschlüsselt gespeichert (siehe „Feldtyp `secret`“ unter „Ohne Modulklasse: Menü und Einstellungen“); `Settings::get()` liefert für solche Add-on-Geheimnisse den entschlüsselten Wert; außerdem für Add-ons `wpcap_get_checkout_options()` mit Mindestalter (`age_confirmation`, `min_age`, `age_confirmation_text`) und `legacy_idempotency.key` bis 191 Zeichen |
+| 1.9.0 | 1.7.0 | zusätzlich in der Beleg-Schnittstelle der eigene Stornobeleg stornierter Rechnungskorrekturen (P2-05): Typ `correction_reversal` (`Api\Invoices::TYPE_CORRECTION_REVERSAL`), Status `reversed` (`STATUS_REVERSED`), Felder `reversal_number`/`reversed_at` der Korrektur, `correction_reversals[]` der Rechnung und der Typ `correction_reversal` in `wp_pass_captain_invoice_created_v1` |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -896,7 +897,7 @@ verhält sich der Kern unverändert. Alle Hooks: [HOOKS.md](HOOKS.md).
 |---|---|
 | `wp_pass_captain_admin_menu_built_v1( $parent_slug )` | unverändert übernommen |
 | `…_invoice_created_v1( $invoice_id, $type )` | `wp_pass_captain_invoice_created_v1( int $id, string $type, array $context )` |
-| `PassCaptain\Api\Invoices::get( $id )`, `wpcap_get_invoice( $id )` | beide, mit optionalem zweitem Argument `$type` (`invoice`, `correction`, `settlement`) |
+| `PassCaptain\Api\Invoices::get( $id )`, `wpcap_get_invoice( $id )` | beide, mit optionalem zweitem Argument `$type` (`invoice`, `correction`, `settlement`, seit P2-05 auch `correction_reversal`) |
 | `…_invoice_mail_attachments_v1` | `wp_pass_captain_invoice_mail_attachments_v1( array $files, int $id, string $type, array $context )` |
 | `…_invoice_links_v1` | `wp_pass_captain_invoice_links_v1( array $links, int $id, string $type, array $context )` |
 | `…_brand_name_v1`, `…_brand_logo_v1` | `wp_pass_captain_brand_name_v1( $name, $context )`, `wp_pass_captain_brand_logo_v1( $url, $context )` |
@@ -946,7 +947,8 @@ add_filter( 'wp_pass_captain_invoice_links_v1', static function ( array $links, 
 
 Belegarten: `invoice` (Kundenrechnung, ID = `invoice_id`), `correction` (Rechnungskorrektur zu einer Erstattung,
 ID = `credit_note_id`), `settlement` (abgeschlossene Veranstalter-Abrechnung, ID = `settlement_id`; Entwürfe sind
-keine Belege, `get()` liefert `null`). Der Download-Handler des Add-ons prüft selbst: im Admin mit
+keine Belege, `get()` liefert `null`), `correction_reversal` (Stornobeleg einer Rechnungskorrektur, P2-05, ID =
+`credit_note_id` der stornierten Korrektur; `null`, solange die Korrektur nicht storniert ist). Der Download-Handler des Add-ons prüft selbst: im Admin mit
 `Api\Invoices::current_user_can_view( $id, $type )`, beim Käufer mit `Api\Invoices::for_order_access( $public_id, $token )`
 (liefert die Rechnungs-ID oder 0).
 
@@ -960,17 +962,19 @@ die Belegerstellung nicht ab.
 
 | Schlüssel | Inhalt |
 |---|---|
-| `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid` |
+| `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid`; Korrektur: `issued` oder `reversed` (storniert, siehe unten) |
+| `reversal_number`, `reversed_at` | (Korrektur, seit P2-05) Nummer des Stornobelegs und Zeitpunkt der Stornierung (ISO 8601 UTC); `''`, solange nicht storniert |
 | `date`, `issued_at` | Belegdatum `Y-m-d` (Website-Zeitzone), Zeitpunkt ISO 8601 UTC |
 | `currency`, `currency_decimals` | ISO-Code, Nachkommastellen (alle Beträge sind Ganzzahlen in Kleinsteinheiten, z. B. Cent) |
 | `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). Bei Abrechnungen trägt die Partei des Veranstalters dessen Kontakt-E-Mail aus der festgeschriebenen Abrechnung (`email`, BT-49/BT-34). |
 | `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor` |
 | `vat_breakdown[]` | je Steuersatz `vat_rate`, `net_minor`, `vat_minor`, `gross_minor` |
 | `totals` | `net_minor`, `vat_minor`, `gross_minor`, `discount_minor`, `voucher_payments_minor` (Mehrzweckgutscheine), `paid_minor`, `due_minor` |
-| `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
+| `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Stornobeleg wie die Korrektur und zusätzlich `correction_id`, `correction_number`, `correction_date`, `reversal_reason` (`provider_refund_failed`); Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
 | `notes[]`, `sales_model` | Hinweise des Belegs (Kleinunternehmer, Vermittlung, Leistungsort, Reverse Charge), Verkaufsmodell |
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
-| `lines_allocated` | (Korrektur) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
+| `correction_reversals[]` | (Rechnung, seit P2-05) IDs der Stornobelege (= `credit_note_id` der stornierten Korrekturen) |
+| `lines_allocated` | (Korrektur, Stornobeleg) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
 | `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, sonst `null`) |
 
 Korrekturen tragen negative Beträge; ihre Positionen (Netto, USt, Brutto je Steuersatz) entsprechen den Zeilen
@@ -978,6 +982,23 @@ des Belegs (`wpcap_credit_note_lines`, wie Druckansicht, PDF und Buchhaltungsexp
 Belege) oder ergeben sie nicht die Belegsummen, gilt die Aufteilung der Druckansicht (`Invoices::credit_rates()`).
 Abrechnungen beschreiben die Rechnung über Plattformgebühren (Provision, Ticketgebühren) von der Plattform an den
 Veranstalter.
+
+**Stornierte Rechnungskorrekturen (P2-05, Entscheidung der Inhaberin 30.11.2026: „Eigener Stornobeleg“).** Scheitert
+eine bereits verbuchte Erstattung nachträglich beim Zahlungsanbieter (A348), wird ihre Rechnungskorrektur durch einen
+eigenen Beleg storniert. Die Korrektur selbst bleibt unverändert (Nummer, Datum, negative Beträge) und meldet nur
+`status` = `reversed` mit `reversal_number` und `reversed_at`. Der Stornobeleg (`correction_reversal`) hat eine
+eigene Nummer aus dem lückenlosen Nummernkreis der Rechnungskorrekturen (gleiche Einstellungen „Nummernkreise →
+Rechnungskorrekturen“, gleicher Zähler; die Lückenprüfung zählt Stornonummern mit), als Datum den Zeitpunkt der
+Stornierung, die Positionen der Korrektur mit umgekehrtem Vorzeichen (also **positive** Beträge, Summe = Betrag der
+Korrektur) und Bezüge auf Korrektur und Rechnung. `wp_pass_captain_invoice_created_v1` feuert dafür genau einmal mit
+`$type` = `correction_reversal` (Kontext `invoice_id`, `refund_id`, `order_id`, `number`, `correction_id`,
+`correction_number`). Druckansicht und PDF zeigen den Stornobeleg nach der Korrektur, der Buchhaltungs- und
+DATEV-Export bucht ihn unter seiner Nummer am Stornotag. Korrekturen, die vor Schema 3.10.11 nur als „storniert“
+markiert wurden (Spalte `status` = `voided`), melden ebenfalls `reversed` mit `reversed_at`, aber ohne
+`reversal_number` und ohne Stornobeleg; das gilt auch während eines aufgeschobenen Upgrades. Der Wortlaut des
+Stornobelegs („Stornobeleg“, „Storno der Rechnungskorrektur …“, „Stornobetrag“, Grund) steht unter
+**Rechtsprüfung** (TODO P2-05). Vertragsstand: additive Erweiterung der Lese-API Version 1; die Vertragsversion
+(`WPCAP_CONTRACT_VERSION`) hebt der nächste Vertragsschritt.
 
 ### White Label
 
