@@ -119,7 +119,9 @@ $p35_bad = static function ( $p ) { $p['AT']['values']['hold_minutes'] = 999; re
 add_filter( 'wp_pass_captain_country_presets_v1', $p35_bad );
 $p35_err = PassCaptain\Ops\SettingsCli::preset_plan( 'AT', true );
 remove_filter( 'wp_pass_captain_country_presets_v1', $p35_bad );
-check( 'P3-07: rows with an error are shown, never applied or counted', array( 'hold_minutes' ) === $p35_err['errors'] && ! in_array( 'hold_minutes', $p35_err['apply'], true ) && is_wp_error( PassCaptain\Ops\SettingsCli::preset_plan( 'XX' ) ) );
+// SET-PC-P4-02: the AT preset's 7 years would shorten the stored 10-year retention of invoices; a preset may
+// only extend it, so that row is an error too.
+check( 'P3-07: rows with an error are shown, never applied or counted', array( 'hold_minutes', 'retention_financial_years' ) === array_values( array_intersect( array( 'hold_minutes', 'retention_financial_years' ), $p35_err['errors'] ) ) && 2 === count( $p35_err['errors'] ) && ! array_intersect( $p35_err['errors'], $p35_err['apply'] ) && is_wp_error( PassCaptain\Ops\SettingsCli::preset_plan( 'XX' ) ) );
 PassCaptain\CountryPresets::apply( 'AT', $p35_plan['apply'] );
 check( 'P3-07: applying the plan without --include-legal leaves legal values unchanged', 'DE' === Settings::get( 'seller_country' ) && 0 === (int) Settings::get( 'attendee_retention_days' ) && 'd.m.Y' === Settings::get( 'document_date_format' ) );
 
