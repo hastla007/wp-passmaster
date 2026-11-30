@@ -440,7 +440,8 @@ final class ServiceSlotsPage {
 			if ( $locked ) { echo '<p class="description">' . esc_html__( 'Das Zeitfenster hat Buchungen; Beginn und Ende sind fest.', 'pass-captain' ) . '</p>'; }
 			echo '<p><button class="button">' . esc_html__( 'Speichern', 'pass-captain' ) . '</button></p></form></details>';
 			if ( (int) $slot->booking_rows ) {
-				echo '<a href="' . esc_url( self::url( $event_id, array( 'slot' => $sid ) ) . '#wpcap-service-bookings' ) . '">' . esc_html__( 'Buchungen', 'pass-captain' ) . '</a>';
+				// Own paragraph: keeps the link apart from the "Bearbeiten" summary above (target size, WCAG 2.5.8).
+				echo '<p><a href="' . esc_url( self::url( $event_id, array( 'slot' => $sid ) ) . '#wpcap-service-bookings' ) . '">' . esc_html__( 'Buchungen', 'pass-captain' ) . '</a></p>';
 			} else {
 				Forms::open_form( 'wpcap_service_slot_delete', 'wpcap_service_slot_delete_' . $sid, 'data-wpcap-confirm="' . esc_attr__( 'Zeitfenster löschen? Das geht nur, solange es keine Buchungen gibt.', 'pass-captain' ) . '"' );
 				Forms::hidden( 'slot_id', $sid );
