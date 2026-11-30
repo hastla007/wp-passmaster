@@ -372,7 +372,7 @@ final class InvoicePdf {
 			$debtor[] = trim( $data['debtor']['postcode'] . ' ' . $data['debtor']['town'] );
 		}
 		$reference = '' !== $data['reference'] ? \PassCaptain\Payments\SwissQrBill::format_reference( $data['reference_type'], $data['reference'] ) : '';
-		$amount = \PassCaptain\Payments\SwissQrBill::format_amount( $data['amount_minor'] );
+		$amount = \PassCaptain\Payments\SwissQrBill::format_amount( $data['amount_minor'], $data['currency'] );
 		$block = static function ( $x, $y, $width, $heading, array $lines, $head_size, $size ) use ( $pdf ) {
 			if ( ! $lines ) { return $y; }
 			$pdf->text( $x, $y, $head_size, $heading, true );

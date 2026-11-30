@@ -56,7 +56,7 @@ check( 'SET-PC-42: currency other than CHF/EUR, foreign IBAN, amount 0, missing 
 check( 'SET-PC-42: texts are cut to the limits (name 70, information 140) and kept on one line', 70 === mb_strlen( explode( "\r\n", Qb::payload( array( 'creditor' => array( 'name' => str_repeat( 'n', 90 ) ) + $qb_addr ) + $qb_data ) )[5] ) && 140 === mb_strlen( explode( "\r\n", Qb::payload( array( 'message' => str_repeat( 'm', 200 ) ) + $qb_data ) )[29] ) && 31 === count( explode( "\r\n", Qb::payload( array( 'message' => "a\nb\rc" ) + $qb_data ) ) ) );
 
 // Display formats.
-check( 'SET-PC-42: display of QR reference (blocks of 5 from the right), creditor reference, IBAN and amount', '21 00000 00003 13947 14300 09017' === Qb::format_reference( 'QRR', '210000000003139471430009017' ) && 'RF18 5390 0754 7034' === Qb::format_reference( 'SCOR', 'RF18539007547034' ) && 'CH44 3199 9123 0008 8901 2' === Qb::format_iban( 'CH4431999123000889012' ) && '1 995.50' === Qb::format_amount( 199550 ) );
+check( 'SET-PC-42: display of QR reference (blocks of 5 from the right), creditor reference, IBAN and amount', '21 00000 00003 13947 14300 09017' === Qb::format_reference( 'QRR', '210000000003139471430009017' ) && 'RF18 5390 0754 7034' === Qb::format_reference( 'SCOR', 'RF18539007547034' ) && 'CH44 3199 9123 0008 8901 2' === Qb::format_iban( 'CH4431999123000889012' ) && '1 995.50' === Qb::format_amount( 199550 ) && '1 234 567.05' === Qb::format_amount( 123456705, 'EUR' ) && '0.05' === Qb::format_amount( 5 ) );
 
 // Invoice integration: conditions.
 $qb_saved = array();

@@ -211,7 +211,7 @@ final class SwissQrBill {
 			array( 'SPC', '0200', '1', $data['iban'] ),
 			self::address_elements( $data['creditor'] ),
 			array_fill( 0, 7, '' ), // Ultimate creditor: reserved for future use, must stay empty.
-			array( number_format( $data['amount_minor'] / 100, 2, '.', '' ), $data['currency'] ),
+			array( \PassCaptain\Money::to_decimal( $data['amount_minor'], $data['currency'] ), $data['currency'] ), // CHF/EUR: "1995.50".
 			self::address_elements( $data['debtor'] ),
 			array( $data['reference_type'], $data['reference'], $data['message'], 'EPD' )
 		);
@@ -298,8 +298,10 @@ final class SwissQrBill {
 	}
 
 	/** Amount for display: blank as thousands separator, point as decimal sign ("1 234.50"). */
-	public static function format_amount( $minor ) {
-		return number_format( (int) $minor / 100, 2, '.', ' ' );
+	public static function format_amount( $minor, $currency = 'CHF' ) {
+		$parts = explode( '.', \PassCaptain\Money::to_decimal( $minor, $currency ) );
+		$parts[0] = trim( strrev( chunk_split( strrev( $parts[0] ), 3, ' ' ) ) );
+		return implode( '.', $parts );
 	}
 
 	/** Address lines for display: name, street + number, postcode + town. */
@@ -373,7 +375,7 @@ final class SwissQrBill {
 		$creditor = array_merge( array( self::format_iban( $data['iban'] ) ), self::address_lines( $data['creditor'] ) );
 		$reference = '' !== $data['reference'] ? array( self::format_reference( $data['reference_type'], $data['reference'] ) ) : array();
 		$debtor = self::address_lines( $data['debtor'] );
-		$amount = self::format_amount( $data['amount_minor'] );
+		$amount = self::format_amount( $data['amount_minor'], $data['currency'] );
 		$qr = self::qr_svg( $data['payload'] );
 		// Without a structured buyer address: empty box with corner marks (receipt 52 × 20 mm, payment part 65 × 25 mm).
 		$by = static function ( $width, $height ) use ( $debtor ) {
