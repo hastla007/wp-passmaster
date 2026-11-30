@@ -106,10 +106,11 @@ $a564_cx = $a564_entry( $a564_type2, 'a564-cx@example.com' );
 $wpdb->query( "UPDATE {$p}wpcap_occurrences SET status='cancelled' WHERE occurrence_id=" . (int) $a564_cx->occurrence_id );
 check( 'A564: confirming a sign-up for a cancelled date is refused and the entry deleted', is_wp_error( Waitlists::confirm( $a564_cx->waitlist_id, $a564_confirm_token( 'a564-cx@example.com' ) ) ) && null === $a564_entry( $a564_type2, 'a564-cx@example.com' ) );
 // Setting off: direct sign-up as before.
-Settings::update( array( 'waitlist' => array( 'auto_offers' => 1, 'offer_hours' => 24, 'max_offers_per_run' => 10, 'strict_fifo' => 0, 'double_opt_in' => 0 ) ) );
+PassCaptain\Security\Policy::register(); // waitlist_double_opt_in is a Policy setting (registered by Plugin::boot()).
+Settings::update( array( 'waitlist_double_opt_in' => 0 ) ); // SET-PC-P1-07: the single switch.
 $a564_direct = $a564_join( $a564_type, 'a564-direct@example.com' );
 check( 'A564: with double opt-in switched off the entry waits right away', 'waiting' === $a564_entry( $a564_type, 'a564-direct@example.com' )->status && empty( $a564_direct['confirmation_required'] ) );
-Settings::update( array( 'waitlist' => array( 'auto_offers' => 1, 'offer_hours' => 24, 'max_offers_per_run' => 10, 'strict_fifo' => 0 ) ) );
+Settings::update( array( 'waitlist_double_opt_in' => 1 ) );
 // Filter: an address verified otherwise may skip the confirmation.
 $GLOBALS['wpcap_test_filters']['wpcap_waitlist_double_opt_in'] = false;
 $a564_join( $a564_type, 'a564-verified@example.com' );

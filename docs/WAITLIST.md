@@ -34,7 +34,9 @@ löscht den Eintrag vollständig (Audit `waitlist_unconfirmed_deleted` nur mit A
 während `pending` schickt einen neuen Link (der alte wird ungültig). Ist der Termin bis zur Bestätigung
 abgesagt, begonnen oder nicht mehr im Verkauf, wird die Bestätigung abgelehnt und der Eintrag gelöscht.
 Die Antwort des Endpunkts enthält dann `confirmation_required: true` und einen passenden Hinweis.
-Abschalten: Einstellung *E-Mail-Bestätigung (Double-Opt-in)* (`waitlist.double_opt_in = 0`) oder je
+Abschalten: Einstellung *Allgemein / Reservierung → Wartelisten: Eintragung per E-Mail bestätigen lassen*
+(`waitlist_double_opt_in = 0`, einziger Schalter für alle Wartelisten; die Seite *Warteliste* zeigt ihn nur an,
+SET-PC-P1-07; ein früher auf der Seite ausgeschalteter Schalter wird beim Update übernommen) oder je
 Eintragung der Filter `wpcap_waitlist_double_opt_in` (z. B. für anderweitig geprüfte Adressen). Fehlen
 die Spalten (Schema-Upgrade ausstehend), gilt das bisherige Verhalten ohne Bestätigung.
 Einträge mit Status `expired`, `declined`, `paid` oder `blocked` dürfen sich erneut eintragen (am Ende der
@@ -236,8 +238,13 @@ Reiter *Einträge*:
   setzt sie auf `waiting` (gleiche Position) und verarbeitet die Ticketart erneut.
 - *Freie Plätze jetzt anbieten* verarbeitet alle Ticketarten des Events sofort.
 - Einstellungen (nur Administrator:innen): automatische Angebote an/aus, Gültigkeit eines Angebots in
-  Stunden (1–336), höchstens Angebote pro Durchlauf (1–100), strikte Reihenfolge, Mail bei Absage/Ende,
-  Mail bei Terminänderung, E-Mail-Bestätigung (Double-Opt-in) mit Gültigkeit des Links in Stunden.
+  Stunden (1–336; einziger Ort dieser Einstellung, der Filter `wpcap_waitlist_offer_hours` gewinnt und die Seite
+  zeigt den gefilterten Wert als Hinweis, SET-PC-P1-01), höchstens Angebote pro Durchlauf (1–100), strikte
+  Reihenfolge, Mail bei Absage/Ende, Mail bei Terminänderung, Gültigkeit des Bestätigungslinks in Stunden. Der
+  Schalter für die E-Mail-Bestätigung (Double-Opt-in) steht unter *Einstellungen → Allgemein*; die Seite zeigt
+  seinen Zustand mit Link (SET-PC-P1-07). Ein früher unter *Allgemein* gespeicherter Wert der Annahmefrist
+  wird einmalig übernommen, wenn die Seite noch den Standard 24 hatte (begrenzt auf 336, Audit-Log
+  `settings_migrated`); ältere Export-Dateien werden beim Import ebenso übertragen.
 - Unbestätigte Eintragungen (`pending`) stehen als *Unbestätigt (E-Mail-Bestätigung offen)* ohne
   Anmeldenummer in der Liste und können entfernt werden. Der frühere Status `unconfirmed` wird beim
   Datenbank-Update 3.18.0 zu `pending`; Restwerte zeigen Seite und Export wie `pending`, und die

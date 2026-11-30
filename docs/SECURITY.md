@@ -163,9 +163,9 @@ Alle Plugin-Limits (Checkout pro IP und pro IP + E-Mail, Servicebuchungen, Termi
 
 Warteliste (Event): 5 Anmeldungen je Adresse (Groß-/Kleinschreibung egal) und Event, 20 je IP und Event und 60 je IP über alle Events pro Stunde (Filter `wp_pass_captain_waitlist_ip_limit_v1`). Die Antwort verrät nicht, ob eine Adresse schon eingetragen ist, und jede Eintragungsmail enthält einen Austragen-Link.
 
-**Double-Opt-in für Wartelisten (SEC-5)** – Einstellung *Allgemein / Reservierung → Wartelisten: Eintragung per E-Mail bestätigen lassen* (`waitlist_double_opt_in`, Standard an), gilt für Event- und Zeitfenster-Wartelisten:
+**Double-Opt-in für Wartelisten (SEC-5)** – Einstellung *Allgemein / Reservierung → Wartelisten: Eintragung per E-Mail bestätigen lassen* (`waitlist_double_opt_in`, Standard an), einziger Schalter für Event- und Zeitfenster-Wartelisten (die Seite *Warteliste* zeigt ihn nur an und verlinkt hierher, SET-PC-P1-07):
 
-- Eine Anmeldung legt einen Eintrag mit Status `unconfirmed` **ohne Position** an und sendet die Mail „Warteliste: Eintragung bestätigen“ (`waitlist_confirm` bzw. `service_waitlist_confirm`) mit Bestätigungslink. Gespeichert wird nur der SHA-256-Hash des Tokens (`confirm_token_hash`), gültig 48 Stunden (`confirm_expires_at`).
+- Eine Anmeldung legt einen Eintrag mit Status `unconfirmed` **ohne Position** an und sendet die Mail „Warteliste: Eintragung bestätigen“ (`waitlist_confirm` bzw. `service_waitlist_confirm`) mit Bestätigungslink. Gespeichert wird nur der SHA-256-Hash des Tokens (`confirm_token_hash`), gültig 48 Stunden (`confirm_expires_at`; Event-Warteliste: einstellbar auf der Seite *Warteliste*, „Gültigkeit des Bestätigungslinks“, 1–168 Stunden).
 - Der Link zeigt nur ein Bestätigungsformular (Mail-Scanner bestätigen nichts); erst der POST (Nonce) setzt den Eintrag auf `waiting` und vergibt die Position am Ende der Warteschlange. Danach folgt die bisherige Eintragungsmail mit Position und Austragen-Link.
 - Unbestätigte Einträge zählen nicht für Positionen, Angebote, Reservierungen und „Platz frei“-Prüfungen und werden vom täglichen Aufbewahrungslauf gelöscht, sobald der Link abgelaufen ist (`Privacy\Retention`, Schritt `unconfirmed_waitlists`).
 - Eine erneute Anmeldung derselben Adresse vor der Bestätigung ersetzt den Link (die Limits oben begrenzen die Mails).

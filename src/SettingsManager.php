@@ -292,6 +292,7 @@ final class SettingsManager {
 		if ( (int) ( $data['format_version'] ?? 0 ) > self::FORMAT_VERSION ) {
 			return new \WP_Error( 'wpcap_settings_import_version', __( 'Die Datei stammt aus einer neueren Version von Pass Captain. Bitte aktualisiere das Plugin vor dem Import.', 'pass-captain' ) );
 		}
+		$data['settings'] = Waitlists::legacy_import_settings( $data['settings'] ); // SET-PC-P1-01/-07: older files.
 		return $data;
 	}
 

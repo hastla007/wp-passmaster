@@ -81,6 +81,7 @@ final class Waitlists {
 
 	/** Hooks (called by Modules\Waitlist::register()). */
 	public static function register() {
+		self::migrate_legacy_settings(); // SET-PC-P1-01/-07: former duplicate settings (no-op once moved).
 		add_action( 'wpcap_capacity_released', array( __CLASS__, 'on_capacity_released' ), 10, 3 );
 		add_action( 'wpcap_capacity_increased', array( __CLASS__, 'on_capacity_increased' ), 10, 2 );
 		add_action( 'wpcap_order_paid', array( __CLASS__, 'on_order_paid' ), 10, 1 );
@@ -125,22 +126,93 @@ final class Waitlists {
 	/**
 	 * Settings merged with defaults: auto_offers, offer_hours, max_offers_per_run, strict_fifo,
 	 * close_mail, change_mail (A565), double_opt_in and confirm_hours (A564).
+	 *
+	 * offer_hours is the setting of the waitlist page (1–336, SET-PC-P1-01); the filter
+	 * wpcap_waitlist_offer_hours is applied to that value and wins. double_opt_in mirrors the single
+	 * switch waitlist_double_opt_in (Security\Policy, SET-PC-P1-07).
+	 *
+	 * @param bool $filtered Apply the filter wpcap_waitlist_offer_hours (false: the stored value, for the form).
 	 */
-	public static function config() {
-		// Offer hours default to the security/settings value waitlist_offer_hours (offer_hours()).
-		$defaults = array( 'auto_offers' => 1, 'offer_hours' => self::offer_hours(), 'max_offers_per_run' => 10, 'strict_fifo' => 0 );
+	public static function config( $filtered = true ) {
+		$defaults = array( 'auto_offers' => 1, 'offer_hours' => 24, 'max_offers_per_run' => 10, 'strict_fifo' => 0, 'close_mail' => 1, 'change_mail' => 1, 'confirm_hours' => 48, 'offer_cutoff_minutes' => 15 );
 		$stored = Settings::get( 'waitlist' );
-		$c = array_merge( $defaults + array( 'close_mail' => 1, 'change_mail' => 1, 'double_opt_in' => 1, 'confirm_hours' => 48, 'offer_cutoff_minutes' => 15 ), is_array( $stored ) ? $stored : array() );
+		$c = array_merge( $defaults, is_array( $stored ) ? $stored : array() );
 		$c['auto_offers'] = (int) ! empty( $c['auto_offers'] );
 		$c['close_mail'] = (int) ! empty( $c['close_mail'] );
 		$c['change_mail'] = (int) ! empty( $c['change_mail'] );
-		$c['double_opt_in'] = (int) ! empty( $c['double_opt_in'] );
+		$c['double_opt_in'] = (int) (bool) Security\Policy::get( 'waitlist_double_opt_in' );
 		$c['confirm_hours'] = max( 1, min( 168, (int) $c['confirm_hours'] ) );
 		$c['offer_cutoff_minutes'] = max( 5, min( 1440, (int) $c['offer_cutoff_minutes'] ) );
 		$c['strict_fifo'] = (int) ! empty( $c['strict_fifo'] );
-		$c['offer_hours'] = max( 1, min( 336, (int) $c['offer_hours'] ) );
+		$c['offer_hours'] = max( 1, min( self::OFFER_HOURS_MAX, (int) $c['offer_hours'] ) );
+		if ( $filtered ) {
+			/**
+			 * Acceptance period of event waitlist offers in hours (automatic and manual offers).
+			 *
+			 * @param int $hours Setting "Gültigkeit eines Angebots (Stunden)" of the waitlist page (default 24).
+			 */
+			$c['offer_hours'] = max( 1, min( self::OFFER_HOURS_MAX, (int) apply_filters( 'wpcap_waitlist_offer_hours', $c['offer_hours'] ) ) );
+		}
 		$c['max_offers_per_run'] = max( 1, min( 100, (int) $c['max_offers_per_run'] ) );
 		return $c;
+	}
+
+	/** Longest acceptance period of an offer in hours (setting and filter, SET-PC-P1-01). */
+	const OFFER_HOURS_MAX = 336;
+
+	/**
+	 * Settings of an export file from before SET-PC-P1-01/-07: the same moves as migrate_legacy_settings(),
+	 * so an older file still carries the offer window and a switched-off double opt-in.
+	 *
+	 * @param array $settings Settings of the export file.
+	 * @return array
+	 */
+	public static function legacy_import_settings( array $settings ) {
+		if ( array_key_exists( 'waitlist_offer_hours', $settings ) ) {
+			$legacy = is_scalar( $settings['waitlist_offer_hours'] ) ? (int) $settings['waitlist_offer_hours'] : 24;
+			$group = isset( $settings['waitlist'] ) && is_array( $settings['waitlist'] ) ? $settings['waitlist'] : array();
+			if ( 24 !== $legacy && 24 === (int) ( $group['offer_hours'] ?? 24 ) ) {
+				$group['offer_hours'] = max( 1, min( self::OFFER_HOURS_MAX, $legacy ) );
+				$settings['waitlist'] = $group;
+			}
+			unset( $settings['waitlist_offer_hours'] );
+		}
+		if ( isset( $settings['waitlist'] ) && is_array( $settings['waitlist'] ) && array_key_exists( 'double_opt_in', $settings['waitlist'] ) ) {
+			if ( empty( $settings['waitlist']['double_opt_in'] ) ) { $settings['waitlist_double_opt_in'] = 0; }
+			unset( $settings['waitlist']['double_opt_in'] );
+		}
+		return $settings;
+	}
+
+	/**
+	 * SET-PC-P1-01/-07: moves the former duplicates into their single place (idempotent, checks the data):
+	 * - waitlist_offer_hours (general tab, never effective since the waitlist page had its own value) becomes
+	 *   waitlist.offer_hours when it differs from the default and the page value is still the default
+	 *   (clamped to 1–336); the general key is removed.
+	 * - waitlist.double_opt_in (waitlist page) is folded into the single switch waitlist_double_opt_in: both
+	 *   had to be on, so a page switch that was off switches the general one off; the group key is removed.
+	 * Each moved value is recorded in the audit log.
+	 *
+	 * @return string[] Keys that were migrated.
+	 */
+	public static function migrate_legacy_settings() {
+		$raw = get_option( Settings::OPTION, array() );
+		$raw = is_array( $raw ) ? $raw : array();
+		$keys = array();
+		if ( array_key_exists( 'waitlist_offer_hours', $raw ) ) { $keys[] = 'waitlist_offer_hours'; }
+		if ( isset( $raw['waitlist'] ) && is_array( $raw['waitlist'] ) && array_key_exists( 'double_opt_in', $raw['waitlist'] ) ) { $keys[] = 'waitlist.double_opt_in'; }
+		if ( ! $keys ) { return array(); }
+		$moved = self::legacy_import_settings( $raw );
+		$changes = array();
+		foreach ( array( 'offer_hours' => array( 'waitlist', 'offer_hours' ), 'double_opt_in' => array( 'waitlist_double_opt_in', null ) ) as $name => $path ) {
+			$before = null === $path[1] ? ( $raw[ $path[0] ] ?? null ) : ( $raw[ $path[0] ][ $path[1] ] ?? null );
+			$after = null === $path[1] ? ( $moved[ $path[0] ] ?? null ) : ( $moved[ $path[0] ][ $path[1] ] ?? null );
+			if ( $before !== $after ) { $changes[ $name ] = array( 'from' => $before, 'to' => $after ); }
+		}
+		update_option( Settings::OPTION, $moved, true );
+		Settings::flush();
+		Audit::record( 'settings_migrated', 'settings', 0, array( 'keys' => $keys, 'changes' => $changes ) );
+		return $keys;
 	}
 
 	/* ---------------------------------------------------------------------------------------------
@@ -242,7 +314,7 @@ final class Waitlists {
 
 	/** Whether new sign-ups need the e-mail confirmation (setting `double_opt_in`, schema present). */
 	public static function double_opt_in_enabled() {
-		return self::doi_ready() && (bool) self::config()['double_opt_in'] && (bool) Security\Policy::get( 'waitlist_double_opt_in' );
+		return self::doi_ready() && (bool) self::config()['double_opt_in'];
 	}
 
 	/**
@@ -2118,9 +2190,9 @@ final class Waitlists {
 		return self::doi_ready();
 	}
 
-	/** Offer acceptance period in hours (setting waitlist_offer_hours, filter wpcap_waitlist_offer_hours, 1–720). */
+	/** Offer acceptance period in hours (setting waitlist.offer_hours of the waitlist page, filter wpcap_waitlist_offer_hours, 1–336). */
 	public static function offer_hours() {
-		return min( 720, max( 1, (int) apply_filters( 'wpcap_waitlist_offer_hours', (int) Security\Policy::get( 'waitlist_offer_hours' ) ) ) );
+		return self::config()['offer_hours'];
 	}
 
 	/** Sign-ups per network and hour across all events (filter wp_pass_captain_waitlist_ip_limit_v1). */
