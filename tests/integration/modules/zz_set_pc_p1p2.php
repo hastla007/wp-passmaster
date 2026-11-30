@@ -9,6 +9,7 @@ use PassCaptain\Waitlists;
 use PassCaptain\BoxOffice\TerminalRegistry as PqTerminals;
 use PassCaptain\Integrations\WooCommerce\Attendees as PqWooAttendees;
 use PassCaptain\Integrations\WooCommerce\OrderAdapter as PqWoo;
+use PassCaptain\Payments\Rules as PqRules;
 
 echo "SET-PC-P1/P2: review findings of 30.11.2026\n";
 PassCaptain\Security\Policy::register(); // waitlist_double_opt_in is a Policy setting (registered by Plugin::boot()).
@@ -224,6 +225,26 @@ $pq_sync = PqWoo::sync_paid_order( 9311 );
 $pq_notes = implode( ' | ', (array) ( $pq_cap_wc->notes ?? array() ) );
 check( 'P2-02: a paid order without hold does not fail silently (clear error, order note and error log)', is_wp_error( $pq_sync ) && 'wpcap_line_quantity' === $pq_sync->get_error_code() && false !== strpos( $pq_notes, 'höchstens 5 Tickets' ) && array() === PqWoo::core_order_ids( $pq_cap_wc ) && $pq_log_before + 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_logs WHERE channel='woocommerce_paid_without_tickets'" ) );
 Settings::forget( array( 'max_line_quantity' ) );
+
+/* ---- P2-03: payment method rules report invalid entries instead of widening ---- */
+$pq_rule_error = static function ( $text ) { $r = PqRules::sanitize_setting( $text ); return is_wp_error( $r ) ? $r->get_error_message() : ''; };
+check( 'P2-03: an ISO-3 or unknown country code is refused with the line and the code', false !== strpos( $pq_rule_error( 'manual | countries=DEU' ), 'DEU' ) && false !== strpos( $pq_rule_error( "manual | max=5\nmanual | countries=AT,XX" ), 'Zeile 2' ) );
+check( 'P2-03: a non-numeric event id is refused', false !== strpos( $pq_rule_error( 'manual | events=abc' ), 'abc' ) && '' === $pq_rule_error( 'manual | events=12, 15' ) );
+check( 'P2-03: min above max is refused', '' !== $pq_rule_error( 'manual | min=500 | max=10' ) && '' === $pq_rule_error( 'manual | min=10 | max=500' ) );
+check( 'P2-03: an unknown payment method is reported', false !== strpos( $pq_rule_error( 'strpe | max=10' ), 'strpe' ) && '' === $pq_rule_error( "manual | countries=de,AT\n# strpe | max=10" ) );
+check( 'P2-03: settings screen, import and WP-CLI use the same check', is_wp_error( SettingsSchema::validate_complete( 'payment_rules', 'manual | countries=DEU' ) ) && is_wp_error( PassCaptain\Ops\SettingsCli::set_value( 'payment_rules', 'manual | events=abc' ) ) );
+$pq_rules_doc = SettingsManager::export();
+$pq_rules_doc['settings']['payment_rules'] = 'manual | min=500 | max=10';
+check( 'P2-03: an import with contradicting limits stores nothing', is_wp_error( SettingsManager::import( $pq_rules_doc, false ) ) && '' === (string) Settings::get( 'payment_rules' ) );
+$pq_page = PassCaptain\Admin\SettingsPage::save( array( 'wpcap_tab' => 'payments', 'payment_rules' => 'manual | countries=DEU' ) );
+check( 'P2-03: the settings screen shows the error and keeps the stored rules', ! empty( $pq_page['field_errors']['payment_rules'] ) && '' === (string) Settings::get( 'payment_rules' ) );
+// A rule stored before the check is read fail closed: the restriction never widens to every country.
+$pq_raw = get_option( Settings::OPTION, array() );
+$pq_raw['payment_rules'] = "manual | countries=DEU\nstripe | events=abc";
+update_option( Settings::OPTION, $pq_raw );
+Settings::flush();
+check( 'P2-03: an invalid stored restriction does not allow the method for every country or event', ! PqRules::allows( 'manual', array( 'country' => 'US', 'total_minor' => 100 ) ) && ! PqRules::allows( 'stripe', array( 'event_ids' => array( 1 ) ) ) && PqRules::allows( 'paypal', array( 'country' => 'US' ) ) );
+Settings::forget( array( 'payment_rules' ) );
 
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );
