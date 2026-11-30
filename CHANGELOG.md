@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### Zeitfenster über WooCommerce verkaufen (PASS-FE-17)
+- Neues Produktfeld **Pass Captain Zeitfenster (Ressource)**: Ein WooCommerce-Produkt verkauft Plätze in Zeitfenstern einer Ressource mit Preis. Die Produktseite zeigt die freien Zeitfenster wochenweise mit E-Mail-Feld der Buchung; die Menge ist die Zahl der Plätze. Shop-Listen führen mit „Termin wählen“ zur Produktseite.
+- „In den Warenkorb“ (klassisch und Store API mit `wpcap_service`) reserviert das Zeitfenster für 15 Minuten nach den Buchungsregeln; doppeltes Absenden und Überbuchung werden abgelehnt, Entfernen gibt den Platz sofort frei. Warenkorb und Kasse prüfen erneut, die Kasse reserviert einen abgelaufenen Hold neu.
+- Die Buchungen werden mit der Pass-Captain-Bestellung der WooCommerce-Bestellung verknüpft (in deren Transaktion), bei Zahlung genau einmal bestätigt, bei Storno oder fehlgeschlagener Zahlung freigegeben; WooCommerce-Erstattungen mit Menge verkleinern oder stornieren die Buchung ihrer Position.
+- Stornierungen in Pass Captain (Bestellportal, Buchungsseite, Admin) erstatten über eine WooCommerce-Erstattung der Position; Zahlarten ohne automatische Erstattung bekommen eine Bestellnotiz. Neuer Filter `wpcap_service_refund_external`.
+- Die Buchungsliste unter „Ressourcen & Zeitfenster“ verlinkt die WooCommerce-Bestellung (HPOS-tauglich).
+- Doku: `docs/WOOCOMMERCE.md` („Zeitfenster (Servicebuchungen) verkaufen“), `docs/SERVICE-BOOKINGS.md`; TODO: PASS-FE-17 erledigt (No-Show-Gebühr per Zahlungslink war bereits gebaut), Folgepunkte FE17-W1 bis W3.
+
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
