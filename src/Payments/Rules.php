@@ -56,7 +56,7 @@ final class Rules {
 				if ( ! preg_match( '/^(events|min|max|currency|countries)\s*=\s*(.+)$/i', $part, $m ) ) { return self::error( $n ); }
 				$key = strtolower( $m[1] );
 				$value = trim( $m[2] );
-				$items = array_values( array_filter( array_map( 'trim', preg_split( '/[\s,;]+/', $value ) ), 'strlen' ) );
+				$items = array_values( array_filter( array_map( 'trim', (array) preg_split( '/[\s,;]+/', $value ) ), static fn( $item ) => '' !== $item ) );
 				if ( 'events' === $key ) {
 					foreach ( $items as $item ) {
 						/* translators: %s: invalid event entry */
