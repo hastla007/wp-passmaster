@@ -70,6 +70,23 @@ test('admin: data-wpcap-select-on-focus selects the one-time secret', () => {
 	assert.equal(selected, 1);
 });
 
+test('admin: the error list of the settings form takes the focus on load (SET-PC-P5-02)', () => {
+	const env = admin(true, (doc, h) => {
+		doc.body.appendChild(h('div.wrap.wpcap-admin', [
+			h('h1', 'Pass Captain Einstellungen'),
+			h('div#summary.notice.notice-error.wpcap-error-summary', { role: 'alert', tabindex: '-1' }, [h('a', { href: '#wpcap-set-hold_minutes' }, 'Fehler')]),
+			h('input#wpcap-set-hold_minutes', { type: 'number' }),
+		]));
+	});
+	assert.equal(env.document.activeElement, env.document.getElementById('summary'));
+});
+
+test('admin: pages without an error list keep the focus where it is', () => {
+	const env = admin(true, (doc, h) => { doc.body.appendChild(h('div.wrap.wpcap-admin', [h('input#x', { type: 'text' })])); });
+	assert.equal(env.document.activeElement, env.document.body);
+	assert.equal(env.exports.focusErrorSummary(env.document), false);
+});
+
 test('print: data-wpcap-print button prints, other clicks do not; body data-wpcap-autoprint prints on load', () => {
 	let printed = 0;
 	const env = load('assets/print.js', {

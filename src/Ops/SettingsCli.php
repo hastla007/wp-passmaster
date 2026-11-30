@@ -8,7 +8,7 @@
  *   wp pass-captain settings reset (<key>... | --section=<id> | --page=<slug> | --all) [--yes]
  *   wp pass-captain settings export [--file=<path>]
  *   wp pass-captain settings import <file> [--dry-run] [--no-mail-templates]
- *   wp pass-captain settings preset <DE|AT|CH|EU|OTHER> [--apply] [--yes]
+ *   wp pass-captain settings preset <DE|AT|CH|EU|OTHER> [--apply] [--include-legal] [--keys=<keys>] [--yes]
  *
  * Every value goes through SettingsSchema (reported, never clamped); changes are logged with source "cli".
  * Secrets can only be set, never read. delete_data_on_uninstall is switched on only with
@@ -261,7 +261,8 @@ final class SettingsCli {
 		$rows = array();
 		foreach ( $preview['rows'] as $row ) {
 			if ( ! $row['changed'] && '' === $row['error'] ) { continue; }
-			$rows[] = array( 'key' => $row['key'], 'old' => \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['old'] ), 'new' => '' !== $row['error'] ? 'ERROR: ' . $row['error'] : \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['new'] ), 'legal' => $row['legal'] ? 'yes' : '' );
+			list( $old, $new ) = \PassCaptain\Admin\SettingsTools::value_pair( $row['key'], $row['old'], $row['new'] );
+			$rows[] = array( 'key' => $row['key'], 'old' => $old, 'new' => '' !== $row['error'] ? 'ERROR: ' . $row['error'] : $new, 'legal' => $row['legal'] ? 'yes' : '' );
 		}
 		if ( $rows ) { \WP_CLI\Utils\format_items( 'table', $rows, array( 'key', 'old', 'new', 'legal' ) ); }
 		if ( $preview['errors'] ) { \WP_CLI::error( sprintf( '%d invalid value(s); nothing imported.', $preview['errors'] ) ); }
@@ -273,7 +274,53 @@ final class SettingsCli {
 	}
 
 	/**
+	 * Proposal of a country preset for the CLI (testable without WP-CLI; SET-PC-P3-07): every changing row
+	 * with its review flag and error, and which rows --apply would store. Values flagged for legal review
+	 * are only applied with $include_legal (as in the admin screen, where they are not pre-selected); rows
+	 * with an error are never applied or counted.
+	 *
+	 * @param string        $country       Preset code.
+	 * @param bool          $include_legal Also apply values flagged "Rechtsprüfung".
+	 * @param string[]|null $only_keys     Restrict to these keys (--keys); null = all.
+	 * @return array|\WP_Error review, note, rows (key, old, new, legal, error, action), apply, skipped_legal, errors
+	 */
+	public static function preset_plan( $country, $include_legal = false, $only_keys = null ) {
+		$country = strtoupper( (string) $country );
+		$diff = \PassCaptain\CountryPresets::diff( $country );
+		if ( is_wp_error( $diff ) ) { return $diff; }
+		$preset = \PassCaptain\CountryPresets::all()[ $country ];
+		$currency = \PassCaptain\CountryPresets::currency( $country );
+		$plan = array(
+			'review' => (string) ( \PassCaptain\CountryPresets::review_labels()[ $preset['review'] ] ?? $preset['review'] ),
+			'note' => (string) $preset['note'],
+			'rows' => array(),
+			'apply' => array(),
+			'skipped_legal' => array(),
+			'errors' => array(),
+		);
+		foreach ( $diff as $row ) {
+			if ( is_array( $only_keys ) && ! in_array( $row['key'], $only_keys, true ) ) { continue; }
+			list( $old, $new ) = \PassCaptain\Admin\SettingsTools::value_pair( $row['key'], $row['old'], $row['new'], $currency );
+			if ( '' !== $row['error'] ) {
+				$action = 'error';
+				$plan['errors'][] = $row['key'];
+			} elseif ( $row['legal'] && ! $include_legal ) {
+				$action = 'skip (legal review)';
+				$plan['skipped_legal'][] = $row['key'];
+			} else {
+				$action = 'apply';
+				$plan['apply'][] = $row['key'];
+			}
+			$plan['rows'][] = array( 'key' => $row['key'], 'old' => $old, 'new' => '' !== $row['error'] ? '' : $new, 'legal' => $row['legal'] ? 'yes' : '', 'error' => $row['error'], 'action' => $action );
+		}
+		return $plan;
+	}
+
+	/**
 	 * Shows (and with --apply applies) a country preset as a proposal with before/after.
+	 *
+	 * Values flagged "legal" (Rechtsprüfung) are only applied with --include-legal, after they have been
+	 * reviewed; the skipped keys are listed.
 	 *
 	 * ## OPTIONS
 	 *
@@ -281,7 +328,13 @@ final class SettingsCli {
 	 * : DE, AT, CH, EU or OTHER.
 	 *
 	 * [--apply]
-	 * : Store the proposed values.
+	 * : Store the proposed values (without --include-legal only those without legal flag).
+	 *
+	 * [--include-legal]
+	 * : Also store values flagged for legal review.
+	 *
+	 * [--keys=<keys>]
+	 * : Only these settings (comma-separated keys).
 	 *
 	 * [--yes]
 	 * : Do not ask for confirmation.
@@ -289,18 +342,23 @@ final class SettingsCli {
 	public function preset( $args, $assoc ) {
 		if ( ! class_exists( \PassCaptain\CountryPresets::class ) ) { \WP_CLI::error( 'Country presets are not available.' ); }
 		$country = strtoupper( (string) ( $args[0] ?? '' ) );
-		$diff = \PassCaptain\CountryPresets::diff( $country );
-		if ( is_wp_error( $diff ) ) { \WP_CLI::error( $diff->get_error_message() ); }
-		$rows = array();
-		foreach ( $diff as $row ) {
-			$rows[] = array( 'key' => $row['key'], 'old' => \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['old'] ), 'new' => \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['new'] ), 'legal' => $row['legal'] ? 'yes' : '' );
+		$only = isset( $assoc['keys'] ) ? array_values( array_filter( array_map( 'trim', explode( ',', (string) $assoc['keys'] ) ) ) ) : null;
+		$plan = self::preset_plan( $country, ! empty( $assoc['include-legal'] ), $only );
+		if ( is_wp_error( $plan ) ) { \WP_CLI::error( $plan->get_error_message() ); }
+		\WP_CLI::line( sprintf( 'Preset %s: %s', $country, $plan['review'] ) );
+		if ( '' !== $plan['note'] ) { \WP_CLI::line( $plan['note'] ); }
+		if ( ! $plan['rows'] ) { \WP_CLI::success( 'Nothing to change.' ); return; }
+		\WP_CLI\Utils\format_items( 'table', $plan['rows'], array( 'key', 'old', 'new', 'legal', 'error', 'action' ) );
+		if ( $plan['skipped_legal'] ) {
+			\WP_CLI::warning( sprintf( 'Not applied without --include-legal (legal review needed): %s', implode( ', ', $plan['skipped_legal'] ) ) );
 		}
-		if ( ! $rows ) { \WP_CLI::success( 'Nothing to change.' ); return; }
-		\WP_CLI\Utils\format_items( 'table', $rows, array( 'key', 'old', 'new', 'legal' ) );
+		if ( $plan['errors'] ) { \WP_CLI::warning( sprintf( 'Invalid, never applied: %s', implode( ', ', $plan['errors'] ) ) ); }
 		if ( empty( $assoc['apply'] ) ) { \WP_CLI::line( 'Proposal only; run again with --apply to store it.' ); return; }
-		\WP_CLI::confirm( sprintf( 'Apply %d value(s) of preset %s?', count( $rows ), $country ), $assoc );
-		$result = SettingsManager::with_source( 'cli', static function () use ( $country ) { return \PassCaptain\CountryPresets::apply( $country ); } );
+		if ( ! $plan['apply'] ) { \WP_CLI::success( 'Nothing to apply.' ); return; }
+		\WP_CLI::confirm( sprintf( 'Apply %d value(s) of preset %s (%s)?', count( $plan['apply'] ), $country, implode( ', ', $plan['apply'] ) ), $assoc );
+		$keys = $plan['apply'];
+		$result = SettingsManager::with_source( 'cli', static function () use ( $country, $keys ) { return \PassCaptain\CountryPresets::apply( $country, $keys ); } );
 		if ( is_wp_error( $result ) ) { \WP_CLI::error( $result->get_error_message() ); }
-		\WP_CLI::success( sprintf( '%d value(s) applied. Values marked "legal" need a legal review.', count( $result ) ) );
+		\WP_CLI::success( sprintf( '%d value(s) applied.', count( $result ) ) . ( $plan['skipped_legal'] ? ' Skipped (legal review): ' . implode( ', ', $plan['skipped_legal'] ) . '.' : '' ) );
 	}
 }

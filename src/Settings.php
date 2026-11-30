@@ -608,9 +608,13 @@ final class Settings {
 
 	/**
 	 * Texts with translations per language in legal_texts: the legal texts (versioned with each order,
-	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18).
+	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18) and the
+	 * withdrawal notices of the checkout (SET-PC-P3-05).
 	 */
-	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text' );
+	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text', 'withdrawal_notice_text', 'withdrawal_right_text' );
+
+	/** TEXT_KEYS kept as formatted text (HTML filtered with wp_kses_post); the others are plain text. */
+	const HTML_TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'withdrawal_notice_text', 'withdrawal_right_text' );
 
 	/**
 	 * Locale of the default-language legal texts (the plain terms_text / consumer_info_text keys):

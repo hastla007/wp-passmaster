@@ -37,7 +37,35 @@ final class CountryPresets {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function all() {
-		$presets = array(
+		$presets = self::builtin();
+		/**
+		 * Country presets (SET-PC-02): change values of a preset or add a preset.
+		 *
+		 * @param array $presets code => {label, review, note, values}.
+		 */
+		$filtered = function_exists( 'apply_filters' ) ? apply_filters( 'wp_pass_captain_country_presets_v1', $presets ) : $presets;
+		$defaults = Settings::defaults();
+		$out = array();
+		foreach ( is_array( $filtered ) ? $filtered : $presets as $code => $preset ) {
+			$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $code ) );
+			if ( '' === $code || ! is_array( $preset ) || ! is_array( $preset['values'] ?? null ) ) { continue; }
+			$out[ $code ] = array(
+				'label' => (string) ( $preset['label'] ?? $code ),
+				'review' => in_array( $preset['review'] ?? '', array( 'reviewed', 'needs_review' ), true ) ? $preset['review'] : 'unreviewed',
+				'note' => (string) ( $preset['note'] ?? '' ),
+				'values' => array_intersect_key( $preset['values'], $defaults ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * The built-in presets without the filter (SettingsSchema derives its "country" flag from them).
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function builtin() {
+		return array(
 			'DE' => array(
 				'label' => __( 'Deutschland', 'pass-captain' ),
 				'review' => 'needs_review',
@@ -128,25 +156,16 @@ final class CountryPresets {
 				),
 			),
 		);
-		/**
-		 * Country presets (SET-PC-02): change values of a preset or add a preset.
-		 *
-		 * @param array $presets code => {label, review, note, values}.
-		 */
-		$filtered = function_exists( 'apply_filters' ) ? apply_filters( 'wp_pass_captain_country_presets_v1', $presets ) : $presets;
-		$defaults = Settings::defaults();
-		$out = array();
-		foreach ( is_array( $filtered ) ? $filtered : $presets as $code => $preset ) {
-			$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $code ) );
-			if ( '' === $code || ! is_array( $preset ) || ! is_array( $preset['values'] ?? null ) ) { continue; }
-			$out[ $code ] = array(
-				'label' => (string) ( $preset['label'] ?? $code ),
-				'review' => in_array( $preset['review'] ?? '', array( 'reviewed', 'needs_review' ), true ) ? $preset['review'] : 'unreviewed',
-				'note' => (string) ( $preset['note'] ?? '' ),
-				'values' => array_intersect_key( $preset['values'], $defaults ),
-			);
-		}
-		return $out;
+	}
+
+	/**
+	 * SET-PC-P3-03: currency the amounts of a preset are shown in: its proposed default currency, else the
+	 * current default currency. The threshold itself applies in minor units of each order currency.
+	 */
+	public static function currency( $code ) {
+		$values = self::all()[ strtoupper( (string) $code ) ]['values'] ?? array();
+		$currency = strtoupper( is_scalar( $values['default_currency'] ?? null ) ? (string) $values['default_currency'] : '' );
+		return preg_match( '/^[A-Z]{3}$/', $currency ) ? $currency : Localization::default_currency();
 	}
 
 	/** Labels of the review states. */
@@ -165,7 +184,9 @@ final class CountryPresets {
 	 * @return array[]|\WP_Error key, label, old, new, legal, error
 	 */
 	public static function diff( $code ) {
-		$all = self::all();
+		// SET-PC-P3-05: texts of a preset are built in the site's (legal default) language, not in the admin
+		// user's language: the stored text is the default-language version (translations: legal_texts).
+		$all = Mail\Mailer::with_locale( Settings::legal_default_locale(), static function () { return self::all(); } );
 		$code = strtoupper( (string) $code );
 		if ( ! isset( $all[ $code ] ) ) {
 			return new \WP_Error( 'wpcap_preset_unknown', __( 'Unbekanntes Länderprofil.', 'pass-captain' ) );

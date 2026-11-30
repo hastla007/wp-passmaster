@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### Länderprofile, Einstellungen und Barrierefreiheit (Prüfung SET-PC-P3/P5)
+- Geldfelder der Einstellungen (Servicegebühren, Rechnungsadress- und Freigabe-Schwelle) rechnen mit den Nachkommastellen der Standardwährung: „200“ bei JPY wird 200 statt 20000, KWD mit drei Stellen. Der Währungscode steht neben dem Feld, das Dezimaltrennzeichen folgt der Admin-Sprache. Gespeicherte Werte bleiben unverändert.
+- Länderprofile: „Teilnehmerdaten löschen nach“ ist ein Wert mit Rechtsprüfung und nicht mehr vorausgewählt; Gruppenwerte zeigen in der Vorschau nur die geänderten Unterwerte („Standard-Ländervorwahl: +49 → +41“); Beträge erscheinen in der Währung, die das Profil vorschlägt (CH: CHF). Profiltexte entstehen in der Sprache der Website statt in der Sprache des Admin-Kontos.
+- Widerrufshinweise („kein Widerrufsrecht“ und „Widerrufsrecht besteht“) lassen sich je Sprache pflegen (Rechtstexte je Sprache); Checkout und REST zeigen die Fassung der Käufersprache.
+- WP-CLI `settings preset`: zeigt Prüfstatus, Hinweis und Fehlerspalte; Werte mit Rechtsprüfung nur mit `--include-legal`, neu `--keys=`.
+- Einstellungsseite: Fokus auf der Fehlerliste nach dem Speichern, Checkbox-Gruppen als fieldset mit Legende, Hilfetexte und Fehler an Editor-Feldern, Nummernkreis- und DATEV-Tabelle; „LÖSCHEN“-Bestätigung als Feldfehler; Fehlerliste ohne doppelte Beschriftung; breite Tabellen scrollen in einer eigenen Region. Ausgeblendete Pro-Hinweise lassen sich je Reiter wieder anzeigen.
+- de_DE_formal: 50 Texte in du-Form (z. B. „Bitte gib …“, „Bewahre … auf“) in Sie-Form übersetzt; `tests/i18n-check.php` erkennt du-Imperative in der formellen Übersetzung.
+- Register: Das Kennzeichen `country` eines Eintrags wird aus den Länderprofilen abgeleitet (die ungenutzte Liste `SettingsSchema::COUNTRY` entfällt).
+
 ### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
 - Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
 - Add-on-Abschnitte (`wp_pass_captain_settings_sections_v1`) erscheinen auf dem angegebenen Reiter (`tab`) statt immer unter „Allgemein“; unbekannte Reiter fallen auf „Allgemein“ zurück.

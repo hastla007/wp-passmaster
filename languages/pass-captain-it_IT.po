@@ -35021,6 +35021,10 @@ msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
 
+#: src/Admin/ProHints.php:196
+msgid "Ausgeblendete Hinweise wieder anzeigen"
+msgstr "Mostra di nuovo i suggerimenti nascosti"
+
 #. translators: 1: smallest number of years, 2: seller country code
 #: src/Privacy/FinancialRetention.php:105
 #, php-format
