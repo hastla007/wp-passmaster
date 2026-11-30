@@ -35825,3 +35825,35 @@ msgstr "“Service fee in percent” is invalid. Example: 10 or 7.5 (0 to 100)."
 #: src/Settings.php:173
 msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
 msgstr "Cancelling makes the selected tickets invalid immediately; the cancellation cannot be undone."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "By check-in time (newest first)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Please choose a filter first."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Dates from"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in: all"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "List as CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s ticket found"
+msgstr[1] "%s tickets found"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "No selection = all events; hold Ctrl/Cmd to choose several."

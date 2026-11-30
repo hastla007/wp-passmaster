@@ -763,7 +763,9 @@ Wirkung im Plugin:
   Eingecheckt wird ein Treffer per Ticket-ID mit denselben Regeln wie ein Scan (wie „Einchecken“ in der
   Ticketliste, A338).
 - **Ticketliste im Admin:** Käufer- und Teilnehmer-E-Mail sowie Teilnehmername gemäß Matrix; Suche nur über
-  sichtbare Felder.
+  sichtbare Felder. Ihr CSV-Export (PASS-FE-05, „Liste als CSV“) enthält nur die Tickets der Liste im eigenen
+  Zugriffsbereich; E-Mails und Bestellung nur mit der vollen Teilnehmerliste für jeden Termin der Treffer
+  (`wpcap_manage_events`), sonst Basisstufe; protokolliert als `pii_exported` (`ticket_list_csv`), Step-up „Exporte“.
 - **Teilnehmer- und No-Show-Liste (Druck/CSV):** die volle Liste (E-Mails, Antworten) nur mit
   `wpcap_manage_events`; die Basisliste zeigt den Namen gemäß Matrix.
 - **Berichte und Terminabrechnung:** ausschließlich Summen, keine Namen oder E-Mail-Adressen.

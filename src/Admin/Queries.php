@@ -760,16 +760,43 @@ final class Queries {
 	 * Ticket search.
 	 *
 	 * @param array      $filters   search (ticket/order number – also "AB12-CD34" as shown to buyers –, help
-	 *                              code, full ticket code or link, buyer or attendee e-mail/name part), event_id, status.
+	 *                              code, full ticket code or link, buyer or attendee e-mail/name part), event_id, status;
+	 *                              PASS-FE-05 also event_ids (several events), date_from/date_to (local dates of the
+	 *                              site, Y-m-d, inclusive), status "refunded", checkin (yes|no) – see ticket_list_query().
 	 * @param int[]|null $event_ids      Scope.
 	 * @param int[]      $occurrence_ids Additional single dates in scope (date-level staff); ignored when $event_ids is null.
 	 * @return array{rows: object[], total: int}
 	 */
 	public static function search_tickets( array $filters, $event_ids, $page = 1, $per_page = 30, array $occurrence_ids = array() ) {
 		global $wpdb;
+		$query = self::ticket_list_query( $filters, $event_ids, $occurrence_ids );
+		$count_sql = "SELECT COUNT(*) {$query['from']} WHERE {$query['where']}";
+		$total = (int) $wpdb->get_var( $query['args'] ? $wpdb->prepare( $count_sql, $query['args'] ) : $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed fragments with placeholders (ticket_list_query()).
+		$ids = $total ? self::ticket_list_ids( $query, (int) $per_page, ( max( 1, (int) $page ) - 1 ) * (int) $per_page ) : array();
+		$notice = $query['notice'];
+		return array( 'rows' => self::ticket_rows( $ids ), 'total' => $total ) + ( null !== $notice ? array( 'notice' => $notice ) : array() );
+	}
+
+	/** Most events the ticket list filters by at once (PASS-FE-05). */
+	const TICKET_FILTER_MAX_EVENTS = 50;
+
+	/**
+	 * FROM, WHERE (with placeholders), arguments and ORDER BY of the ticket list (A432: only the tables the
+	 * filters need). Built once and reused for the count, every page and the CSV export of the list
+	 * (PASS-FE-05), so the search lookups (A441, help-code rate limit) run once per request.
+	 *
+	 * Filters: search, event_id, event_ids (int[], at most TICKET_FILTER_MAX_EVENTS), occurrence_id,
+	 * ticket_type_id, type_name (one ticket type by name over all dates), date_from/date_to (start of the
+	 * date, local days of the site time zone, Y-m-d, inclusive), status (a ticket status or "refunded" for
+	 * the refunded flag), checkin (yes|no: admitted per Reports\Attendance), orderby/order (ticket_order()).
+	 *
+	 * @param int[]|null $event_ids      Scope.
+	 * @param int[]      $occurrence_ids Additional single dates in scope (date-level staff).
+	 * @return array{from:string,from_occ:string,name_join:string,where:string,args:array,orderby:string,notice:string|null}
+	 */
+	public static function ticket_list_query( array $filters, $event_ids, array $occurrence_ids = array() ) {
+		global $wpdb;
 		$p = $wpdb->prefix;
-		// A432: the page is found on the tickets (and only the tables the filters need), its context and
-		// last check-ins are read for the ids of the page only.
 		$occ_join = " INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id";
 		if ( null !== $event_ids && $occurrence_ids ) {
 			// Events in scope or one of the assigned dates (wpcap_occurrence_staff).
@@ -793,38 +820,98 @@ final class Queries {
 			$where .= ' AND t.ticket_id IN (' . ( $matches ? implode( ',', $matches ) : '0' ) . ')';
 		}
 		if ( ! empty( $filters['event_id'] ) ) { $where .= ' AND o.event_id=%d'; $args[] = absint( $filters['event_id'] ); $needs_occ = true; }
-		if ( ! empty( $filters['status'] ) ) { $where .= ' AND t.status=%s'; $args[] = (string) $filters['status']; }
+		// PASS-FE-05: several events at once (integer list, indexed KEY event_id of the dates).
+		$events = array_slice( array_values( array_unique( array_filter( array_map( 'absint', (array) ( $filters['event_ids'] ?? array() ) ) ) ) ), 0, self::TICKET_FILTER_MAX_EVENTS );
+		if ( $events ) { $where .= ' AND o.event_id IN (' . implode( ',', $events ) . ')'; $needs_occ = true; }
+		$status = (string) ( $filters['status'] ?? '' );
+		if ( 'refunded' === $status ) {
+			// PASS-FE-05: refunded tickets keep their status (revoked or checked in) and carry the flag.
+			$where .= ' AND t.refunded=1';
+		} elseif ( '' !== $status ) {
+			$where .= ' AND t.status=%s';
+			$args[] = $status;
+		}
 		// A684: date and ticket type filters, sort order of the attendee management.
 		if ( ! empty( $filters['occurrence_id'] ) ) { $where .= ' AND o.occurrence_id=%d'; $args[] = absint( $filters['occurrence_id'] ); $needs_occ = true; }
 		if ( ! empty( $filters['ticket_type_id'] ) ) { $where .= ' AND t.ticket_type_id=%d'; $args[] = absint( $filters['ticket_type_id'] ); }
 		// PASS-FE-05: one ticket type by name over all dates (the types of each date are their own rows).
 		if ( empty( $filters['ticket_type_id'] ) && isset( $filters['type_name'] ) && '' !== (string) $filters['type_name'] ) { $where .= ' AND tt.name=%s'; $args[] = (string) $filters['type_name']; $needs_occ = true; }
+		// PASS-FE-05: date range of the start of the date (local days of the site, UTC bounds [from, to)).
+		list( $from_utc, $to_utc ) = CheckinsPage::date_bounds( (string) ( $filters['date_from'] ?? '' ), (string) ( $filters['date_to'] ?? '' ), function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : 'UTC' );
+		if ( '' !== $from_utc ) { $where .= ' AND o.starts_at>=%s'; $args[] = $from_utc; $needs_occ = true; }
+		if ( '' !== $to_utc ) { $where .= ' AND o.starts_at<%s'; $args[] = $to_utc; $needs_occ = true; }
+		// PASS-FE-05: check-in state as in the attendance figures (KEY ticket_id of wpcap_checkins).
+		$checkin = (string) ( $filters['checkin'] ?? '' );
+		if ( 'yes' === $checkin || 'no' === $checkin ) {
+			$where .= ( 'no' === $checkin ? ' AND NOT ' : ' AND ' ) . \PassCaptain\Reports\Attendance::admitted_condition_sql();
+		}
 		$orderby = self::ticket_order( (string) ( $filters['orderby'] ?? '' ), (string) ( $filters['order'] ?? '' ) );
-		if ( false !== strpos( $orderby, 'o.' ) || false !== strpos( $orderby, 'tt.' ) ) { $needs_occ = true; }
+		if ( preg_match( '/\b(?:o|tt)\./', $orderby ) ) { $needs_occ = true; }
 		$name_join = false !== strpos( $orderby, 'ta.' ) ? " LEFT JOIN {$p}wpcap_ticket_assignments ta ON ta.ticket_id=t.ticket_id" : '';
 		// PASS-FE-05: the event sort reads the event name (only for the id query, the count needs no join).
 		if ( 0 === strpos( $orderby, 'e.' ) ) { $needs_occ = true; $name_join .= " INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id"; }
-		$from = "FROM {$p}wpcap_tickets t" . ( $needs_occ ? $occ_join : '' );
-		$count_sql = "SELECT COUNT(*) $from WHERE $where";
-		$total = (int) $wpdb->get_var( $args ? $wpdb->prepare( $count_sql, $args ) : $count_sql );
-		$ids = $total ? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
-			"SELECT t.ticket_id $from$name_join WHERE $where ORDER BY $orderby LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed fragments: joins, WHERE with placeholders, ORDER BY from ticket_order().
-			array_merge( $args, array( (int) $per_page, ( max( 1, (int) $page ) - 1 ) * (int) $per_page ) )
-		) ) ) : array();
-		$rows = array();
-		if ( $ids ) {
-			$in = implode( ',', $ids );
-			$rows = (array) $wpdb->get_results( "SELECT t.ticket_id,t.public_id,t.status,t.refunded,t.attendee_email,t.issued_at,t.order_id,ord.public_id AS order_public_id,ord.customer_email,ta.attendee_name,ta.attendee_email AS assigned_email,tt.name AS ticket_name,o.event_id,o.occurrence_id,o.starts_at,o.timezone,e.name AS event_name FROM {$p}wpcap_tickets t INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=t.order_id LEFT JOIN {$p}wpcap_ticket_assignments ta ON ta.ticket_id=t.ticket_id WHERE t.ticket_id IN ($in)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-			// The page keeps the order of the id query (A684 sort orders); sorted here, not with a filesort (A432).
-			$pos = array_flip( $ids );
-			usort( $rows, static function ( $a, $b ) use ( $pos ) { return $pos[ (int) $a->ticket_id ] <=> $pos[ (int) $b->ticket_id ]; } );
-			$last = array();
-			foreach ( (array) $wpdb->get_results( "SELECT ticket_id,MAX(created_at) AS last_checkin_at FROM {$p}wpcap_checkins WHERE ticket_id IN ($in) AND result='checked_in' GROUP BY ticket_id" ) as $checkin ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-				$last[ (int) $checkin->ticket_id ] = (string) $checkin->last_checkin_at;
-			}
-			foreach ( $rows as $row ) { $row->last_checkin_at = $last[ (int) $row->ticket_id ] ?? null; }
+		return array(
+			'from' => "FROM {$p}wpcap_tickets t" . ( $needs_occ ? $occ_join : '' ),
+			'from_occ' => "FROM {$p}wpcap_tickets t" . $occ_join,
+			'name_join' => $name_join,
+			'where' => $where,
+			'args' => $args,
+			'orderby' => $orderby,
+			'notice' => $notice,
+		);
+	}
+
+	/**
+	 * Ticket ids of one page of the list in list order (ticket_list_query()).
+	 *
+	 * @return int[]
+	 */
+	public static function ticket_list_ids( array $query, $limit, $offset = 0 ) {
+		global $wpdb;
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+			"SELECT t.ticket_id {$query['from']}{$query['name_join']} WHERE {$query['where']} ORDER BY {$query['orderby']} LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed fragments: joins, WHERE with placeholders, ORDER BY from ticket_order().
+			array_merge( $query['args'], array( max( 1, (int) $limit ), max( 0, (int) $offset ) ) )
+		) ) );
+	}
+
+	/**
+	 * Dates of the tickets of the list (PASS-FE-05: access level of the CSV export), at most $limit + 1 so
+	 * the caller sees that there are more.
+	 *
+	 * @return int[]
+	 */
+	public static function ticket_list_occurrences( array $query, $limit = 5000 ) {
+		global $wpdb;
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+			"SELECT DISTINCT o.occurrence_id {$query['from_occ']} WHERE {$query['where']} LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed fragments: joins and WHERE with placeholders.
+			array_merge( $query['args'], array( max( 1, (int) $limit ) + 1 ) )
+		) ) );
+	}
+
+	/**
+	 * Rows of the list for ticket ids, in the order of $ids: context (event, date, order, attendee) in one
+	 * query and the last admission of every ticket in a second one – two queries per page or CSV block,
+	 * never one per ticket (A432).
+	 *
+	 * @param int[] $ids Ticket ids.
+	 * @return object[]
+	 */
+	public static function ticket_rows( array $ids ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( ! $ids ) { return array(); }
+		$in = implode( ',', $ids );
+		$rows = (array) $wpdb->get_results( "SELECT t.ticket_id,t.public_id,t.status,t.refunded,t.attendee_email,t.issued_at,t.order_id,ord.public_id AS order_public_id,ord.customer_email,ta.attendee_name,ta.attendee_email AS assigned_email,tt.name AS ticket_name,o.event_id,o.occurrence_id,o.starts_at,o.timezone,e.name AS event_name FROM {$p}wpcap_tickets t INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=t.order_id LEFT JOIN {$p}wpcap_ticket_assignments ta ON ta.ticket_id=t.ticket_id WHERE t.ticket_id IN ($in)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
+		// The page keeps the order of the id query (A684 sort orders); sorted here, not with a filesort (A432).
+		$pos = array_flip( $ids );
+		usort( $rows, static function ( $a, $b ) use ( $pos ) { return $pos[ (int) $a->ticket_id ] <=> $pos[ (int) $b->ticket_id ]; } );
+		$last = array();
+		foreach ( (array) $wpdb->get_results( "SELECT ticket_id,MAX(created_at) AS last_checkin_at FROM {$p}wpcap_checkins WHERE ticket_id IN ($in) AND result='checked_in' GROUP BY ticket_id" ) as $checkin ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
+			$last[ (int) $checkin->ticket_id ] = (string) $checkin->last_checkin_at;
 		}
-		return array( 'rows' => $rows, 'total' => $total ) + ( null !== $notice ? array( 'notice' => $notice ) : array() );
+		foreach ( $rows as $row ) { $row->last_checkin_at = $last[ (int) $row->ticket_id ] ?? null; }
+		return $rows;
 	}
 
 	/** A684: sort orders of the ticket list (key => label); the SQL comes from ticket_order(). */
@@ -837,6 +924,7 @@ final class Queries {
 			'type' => __( 'Nach Ticketart', 'pass-captain' ),
 			'name' => __( 'Nach Name', 'pass-captain' ),
 			'status' => __( 'Nach Status', 'pass-captain' ), // PASS-FE-05.
+			'checkin' => __( 'Nach Check-in-Zeit (neueste zuerst)', 'pass-captain' ), // PASS-FE-05.
 		);
 	}
 
@@ -845,6 +933,7 @@ final class Queries {
 	 * reverses the date order (sortable column of the list table, A411); the other keys have a fixed direction.
 	 */
 	public static function ticket_order( $key, $order = '' ) {
+		global $wpdb;
 		$map = array(
 			'oldest' => 't.ticket_id ASC',
 			'date' => 'desc' === $order ? 'o.starts_at DESC, t.ticket_id DESC' : 'o.starts_at ASC, t.ticket_id ASC',
@@ -854,6 +943,9 @@ final class Queries {
 			'name' => "COALESCE(NULLIF(ta.attendee_name,''),'~') ASC, t.ticket_id ASC",
 			// PASS-FE-05: status, within a status by date (several dates of an event) and ticket.
 			'status' => "FIELD(t.status,'valid','checked_in','revoked') ASC, t.status ASC, o.starts_at ASC, t.ticket_id ASC",
+			// PASS-FE-05: latest admission first (the time the list shows), tickets without one last. One
+			// lookup per filtered ticket on KEY ticket_id (ticket_id,result,created_at) of the check-in log.
+			'checkin' => "COALESCE((SELECT MAX(c.created_at) FROM {$wpdb->prefix}wpcap_checkins c WHERE c.ticket_id=t.ticket_id AND c.result='checked_in'),'1000-01-01 00:00:00') DESC, t.ticket_id DESC",
 		);
 		return $map[ $key ] ?? 't.ticket_id DESC';
 	}

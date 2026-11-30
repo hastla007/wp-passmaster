@@ -35721,3 +35721,35 @@ msgstr ""
 #: src/Settings.php:173
 msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
 msgstr ""
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr ""
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr ""

@@ -35824,3 +35824,35 @@ msgstr "«Commissione di servizio in percentuale» non è valida. Esempio: 10 o 
 #: src/Settings.php:173
 msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
 msgstr "Con l’annullamento i biglietti selezionati non sono più validi immediatamente; l’annullamento non può essere revocato."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Per ora del check-in (più recenti prima)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Scegli prima un filtro."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Date dal"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in: tutti"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Elenco in CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s biglietto trovato"
+msgstr[1] "%s biglietti trovati"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Nessuna selezione = tutti gli eventi; tieni premuto Ctrl/Cmd per sceglierne più di uno."

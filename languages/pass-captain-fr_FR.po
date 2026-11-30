@@ -35824,3 +35824,35 @@ msgstr "« Frais de service en pourcentage » n’est pas valide. Exemple : 10 o
 #: src/Settings.php:173
 msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
 msgstr "Avec l’annulation, les billets sélectionnés deviennent immédiatement invalides ; l’annulation ne peut pas être annulée."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Par heure de check-in (plus récents d’abord)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Veuillez d’abord choisir un filtre."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Dates du"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in : tous"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Liste en CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s billet trouvé"
+msgstr[1] "%s billets trouvés"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Aucune sélection = tous les événements ; maintenez Ctrl/Cmd pour en choisir plusieurs."

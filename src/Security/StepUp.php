@@ -43,6 +43,7 @@ final class StepUp {
 		'wpcap_export_accounting'       => array( 'exports' ),
 		'wpcap_waitlist_export'         => array( 'exports' ),
 		'wpcap_attendee_list'           => array( 'exports' ),
+		'wpcap_tickets_csv'             => array( 'exports' ),
 		'wpcap_audit_export'            => array( 'exports' ),
 		'wpcap_network_report'          => array( 'exports' ),
 		'wpcap_assign_staff'            => array( 'roles' ),

@@ -35824,3 +35824,35 @@ msgstr "„Servicekosten in procent” is ongeldig. Voorbeeld: 10 of 7,5 (0 tot 
 #: src/Settings.php:173
 msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
 msgstr "Door de annulering worden de geselecteerde tickets direct ongeldig; de annulering kan niet ongedaan worden gemaakt."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Op check-intijd (nieuwste eerst)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Kies eerst een filter."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Data vanaf"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in: alle"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Lijst als CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s ticket gevonden"
+msgstr[1] "%s tickets gevonden"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Geen selectie = alle evenementen; houd Ctrl/Cmd ingedrukt om er meerdere te kiezen."
