@@ -4,6 +4,13 @@
 
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
 
+### Pro-Prüfung Runde 3 (30.11.2026, Kern-API)
+- `wpcap_create_order()`: Ein Zugangscode (für versteckte/nur-mit-Code-Ticketarten) in `campaign_codes` wird auf dem Kanal `api` angenommen und ignoriert statt mit `campaign_invalid` abgelehnt; die API darf diese Ticketarten wie Kasse und Partner ohnehin bestellen. Rabattcodes wirken unverändert.
+- `wpcap_create_order()`: Fehler zu Teilnehmerangaben (`attendee_field_required`, `attendee_field_invalid`, `attendees_invalid`) nennen wie der Checkout `field_key`, `ticket_type_id`, `position` und – bei gesendeter Liste – `index`.
+- `wpcap_check_in_code()`: `outside_entry_window` nach geschlossenem Einlassfenster ist eine dauerhafte Ablehnung (`retry_later` = false, `retry_after` = `null`); vor der Öffnung bleibt es „später erneut versuchen“.
+- Hilfscode-Ratenlimit: Der 429 (`wpcap_help_code_rate_limited`, über die API `wpcap_action_rate_limited`) nennt `retry_after` bis zum Ende des Zeitfensters.
+- `wpcap_get_checkout_options()`: `min_age` ist das höchste Mindestalter der Ticketarten auch bei ausgeschalteter Altersbestätigung; `age_confirmation` (und der Bestätigungstext) nur, wenn die Einstellung an ist und ein Mindestalter gilt.
+
 ### Länderprofile, Einstellungen und Barrierefreiheit (Prüfung SET-PC-P3/P5)
 - Geldfelder der Einstellungen (Servicegebühren, Rechnungsadress- und Freigabe-Schwelle) rechnen mit den Nachkommastellen der Standardwährung: „200“ bei JPY wird 200 statt 20000, KWD mit drei Stellen. Der Währungscode steht neben dem Feld, das Dezimaltrennzeichen folgt der Admin-Sprache. Gespeicherte Werte bleiben unverändert.
 - Länderprofile: „Teilnehmerdaten löschen nach“ ist ein Wert mit Rechtsprüfung und nicht mehr vorausgewählt; Gruppenwerte zeigen in der Vorschau nur die geänderten Unterwerte („Standard-Ländervorwahl: +49 → +41“); Beträge erscheinen in der Währung, die das Profil vorschlägt (CH: CHF). Profiltexte entstehen in der Sprache der Website statt in der Sprache des Admin-Kontos.
