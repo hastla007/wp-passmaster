@@ -728,6 +728,19 @@ Standardmäßig aus. Unter **Einstellungen → Allgemein → Servicegebühr** gi
 eine **je Bestellung** (Bruttobeträge); im Ticketart-Formular lässt sich die Gebühr je Ticket abweichend
 festlegen (leer = Einstellung, 0 = keine; Spalte `wpcap_ticket_types.service_fee_minor`, Schema 3.18.3).
 
+- **Fest oder prozentual (SET-PC-35, Entscheidung der Inhaberin vom 30.11.2026):** „Servicegebühr je Ticket
+  berechnen als“ **fester Betrag** (Standard, bisheriges Verhalten) oder **Prozent vom Ticketpreis**
+  (`service_fee_ticket_mode` = `percent`, Satz `service_fee_ticket_percent`, z. B. „10“ oder „7,5“) mit
+  **Mindest-** und **Höchstbetrag** (`service_fee_ticket_min_minor` / `service_fee_ticket_max_minor`, 0 = ohne
+  Grenze). Grundlage ist der Preis je Ticket nach Preisregeln (Frühbucher, Staffeln) und vor Rabatten (Rabatte
+  mindern die Gebühr wie bisher nicht); kaufmännisch auf die Kleinsteinheit gerundet. Kostenlose Tickets bleiben
+  ohne Gebühr, auch mit Mindestbetrag. Ein eigener Betrag in der Ticketart geht vor (fest). Die Gebühr je
+  Bestellung bleibt ein fester Betrag. Die berechnete Gebühr steht wie bisher als Gebührenzeile in der
+  Bestellung (`unit_price_minor` = Gebühr je Ticket); Anzeige („inkl. … Servicegebühr“, REST
+  `display_price_minor`/`service_fee_minor`, JSON-LD), Steuer, Rechnung, Erstattung, Bericht und
+  Partnerabrechnung folgen ihr ohne Sonderfall. Beträge der Servicegebühr werden in den Dezimalstellen der
+  Standardwährung eingegeben (`Localization::currency_decimals()`, z. B. JPY ohne Nachkommastellen).
+
 - **Wo sie gilt:** nur im eigenen Online-Checkout und nur für kostenpflichtige Positionen. Keine Gebühr bei
   kostenlosen Bestellungen, Positionen, die nach Rabatt nichts kosten, Kasse, WooCommerce, Partner-API,
   Admin-Reservierungen, Freikarten, Wartelisten-Angeboten und Servicebuchungen. Filter `wpcap_service_fee`
@@ -809,6 +822,59 @@ festlegen (leer = Einstellung, 0 = keine; Spalte `wpcap_ticket_types.service_fee
   und steuerliche Einordnung (Preisangabe, Nebenleistung oder eigene Leistung, Erstattungspflicht,
   Zurechnung zum Betreiber) ist **keine Rechts- oder Steuerberatung** und sollte vor dem Einsatz von einer
   Steuerberaterin bzw. einem Steuerberater (und für die Preisangabe ggf. rechtlich) bestätigt werden.
+
+## Storno durch Käufer (SET-PC-16)
+
+Entscheidung der Inhaberin vom 30.11.2026 (E5): **„Frist + ein Wert frei, Staffeln Pro“.** Standardmäßig aus
+(bisheriges Verhalten: Käufer:innen können höchstens eine Stornierung **anfragen**, siehe
+`portal_refund_request_hours`). Einstellungen unter **Einstellungen → Allgemein → Storno durch Käufer**:
+
+- **Selbststornierung im Bestellportal erlauben** (`portal_self_cancel`): Käufer:innen wählen gültige,
+  unbenutzte Tickets bezahlter Bestellungen und stornieren sie selbst. Nicht für Freikarten, kostenlose
+  Bestellungen, WooCommerce-Bestellungen und übertragene Tickets (wie bei der Anfrage; Filter
+  `wpcap_portal_refund_request_allowed` gilt für beide).
+- **Stornofrist** (`portal_cancel_hours`, Standard 48): bis so viele Stunden vor Beginn des Termins; 0 = bis
+  zum Beginn. Danach bietet das Portal für das Ticket nur noch die Stornierungsanfrage an (falls eingeschaltet).
+- **Eine Stornogebühr** (`portal_cancel_fee_type`): **fester Betrag je Ticket** (`portal_cancel_fee_minor`, in
+  der Standardwährung und ihren Dezimalstellen) oder **Prozent vom Ticketpreis** (`portal_cancel_fee_percent`).
+  Grundlage der Prozente ist der bezahlte Ticketpreis (nach Rabatten) **ohne** Servicegebühr; die Gebühr ist
+  höchstens dieser Ticketpreis. Bestellungen in einer anderen Währung als der Standardwährung können bei einem
+  festen Betrag nicht selbst storniert werden (keine Umrechnung) – sie können weiter eine Stornierung anfragen.
+- **Hinweis vor der Stornierung** (`portal_cancel_note`): Text über dem Button (Standardtext: Tickets werden
+  sofort ungültig, nicht rückgängig zu machen).
+- **Je Event** (Event bearbeiten → Abschnitt „Storno durch Käufer“, nur bei eingeschalteter Selbststornierung):
+  eigene Frist und/oder eigene Gebühr (Art und Wert); leere Felder übernehmen die Einstellung. Gespeichert in
+  der Option `wpcap_event_overrides` (Bereich `cancellation`), Audit `event_override_saved`.
+- **Gestaffelte Gebühren nach Zeitpunkt** sind **Pass Captain Pro**: Filter `wpcap_cancellation_fee`
+  ([HOOKS.md](HOOKS.md), [EXTENSIONS.md](EXTENSIONS.md#gestaffelte-stornogebühren-storno-durch-käufer-set-pc-16)).
+
+**Ablauf im Bestellportal:** Karte „Tickets stornieren“ mit den stornierbaren Tickets (je Ticket „stornierbar
+bis …“ und die Gebühr). Bei jeder Auswahl zeigt das Portal **Stornogebühr und Erstattungsbetrag**
+(`POST /pass-captain/v1/orders/{id}/cancel-quote`); vor dem Absenden folgt eine Bestätigung mit beiden Beträgen.
+Die Stornierung (`POST …/cancel`, Zugangstoken im Header `X-WPCAP-Access-Token`, Formularnachweis wie bei der
+Anfrage, Felder `ticket_public_ids`, `idempotency_key`, `expected_refund_minor`) läuft über die bestehende
+Erstattung (`Refunds::request()`, Quelle `portal_cancel`):
+
+- **Erstattung = bezahlt − Stornogebühr**, eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei
+  Erstattung auf Käuferwunsch“ (Standard: einbehalten). Die Stornogebühr ist **einbehaltener Erlös**: Sie wird
+  wie ein Abzug gebucht (`wpcap_refunds.deducted_minor` = Stornogebühr + einbehaltene Servicegebühr), von
+  späteren Erstattungen nie zurückgegeben, und die **Rechnungskorrektur weist nur den erstatteten Betrag aus**
+  (USt auf den erstatteten Betrag neu berechnet). Grund der Erstattung: „Selbststornierung im Bestellportal
+  (Stornogebühr …)“; Audit `tickets_self_cancelled` mit Gebühr und Erstattungsbetrag.
+- **Freigaberegeln gelten:** Liegt die Erstattung über der Freigabegrenze (`refund_approval_threshold`, kumuliert
+  je Bestellung), wartet sie unter „Erstattungen zur Freigabe“ (Käufer:innen erhalten die Eingangsbestätigung
+  `refund_request_received`, die Tickets bleiben bis zur Freigabe gültig, eine Ablehnung wird gemeldet). Darunter
+  wird sofort erstattet, die Tickets werden widerrufen und das Kontingent freigegeben (Erstattungsmail).
+- **Doppelklick/erneutes Absenden** mit demselben Formular liefert dieselbe Stornierung (Idempotenzschlüssel
+  `portal_cancel|…`), nichts wird zweimal storniert. Hat sich der Betrag seit der Anzeige geändert (andere
+  Erstattung dazwischen, geänderte Einstellung), lehnt der Kern mit 409 `wpcap_cancel_amount_changed` und der
+  neuen Vorschau ab (`Refunds::request()`-Option `expect_minor`, geprüft unter der Bestellsperre).
+- Ein Ticket, das selbst storniert werden kann, erscheint nicht zusätzlich im Formular „Stornierung anfragen“
+  (weder bei `portal_refund_request_hours` noch bei der Stornoanfrage nach Eventregel, `Sales\SelfService`).
+
+**Rechtsprüfung:** Frist, Gebühr (Höhe, Angemessenheit, AGB-Einbeziehung, Verbraucherrecht) und der Hinweistext
+sind im Einstellungsregister als „Rechtsprüfung“ markiert. Die Umsetzung ist **keine Rechtsberatung**; die
+Werte und Texte legt der Betreiber nach rechtlicher Prüfung fest.
 
 ## Zusatzprodukte: Parken, Merch, Garderobe (Schema 3.18.5)
 

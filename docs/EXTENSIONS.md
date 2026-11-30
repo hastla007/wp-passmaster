@@ -1128,6 +1128,31 @@ Audit-Log: `pos_device_payment_started`, `…_confirmed` (mit Quelle `poll`, `we
 `…_conflict`, `…_late`, `pos_device_amount_mismatch`. `confirm_device_payment()` prüft keine Benutzerrechte (Webhook-Kontext) – das Add-on muss
 die Herkunft (Signatur) prüfen, bevor es bestätigt.
 
+### Gestaffelte Stornogebühren (Storno durch Käufer, SET-PC-16)
+
+Entscheidung der Inhaberin vom 30.11.2026 (E5, „Frist + ein Wert frei, Staffeln Pro“): Der Kern bietet die
+Selbststornierung im Bestellportal mit **einer** Frist und **einem** Gebührenwert (fester Betrag je Ticket in
+der Standardwährung oder Prozent vom Ticketpreis), je Event übersteuerbar. Gebühren, die sich nach dem Zeitpunkt
+der Stornierung staffeln, setzt ein Add-on über den Filter `wpcap_cancellation_fee` um
+([HOOKS.md](HOOKS.md), `src/BuyerCancellation.php`):
+
+```php
+// Beispiel: bis 7 Tage vorher 10 %, bis 24 Stunden vorher 25 %, danach 50 % des Ticketpreises.
+add_filter( 'wpcap_cancellation_fee', static function ( int $fee, array $context, float $hours ) {
+	$share = $hours >= 168 ? 1000 : ( $hours >= 24 ? 2500 : 5000 ); // Basispunkte.
+	return intdiv( $context['value_minor'] * $share + 5000, 10000 );
+}, 10, 3 );
+```
+
+- Aufruf je Event der gewählten Tickets, für die Vorschau im Portal und erneut bei der Ausführung; der Wert muss
+  für dieselben Eingaben gleich bleiben (der Käufer bestätigt den angezeigten Erstattungsbetrag, eine Abweichung
+  lehnt die Stornierung mit 409 `wpcap_cancel_amount_changed` und neuer Vorschau ab).
+- Beträge in Kleinsteinheiten der **Bestellwährung**; das Ergebnis wird auf 0 … `value_minor` (bezahlter
+  Ticketpreis ohne Servicegebühr) begrenzt. Die Frist (`config['hours']`) prüft der Kern vorher; nach der Frist
+  bietet er keine Selbststornierung an.
+- Der Filter ist noch nicht Teil der versionierten öffentlichen Add-on-API (`PublicApi::HOOKS`); er wird mit der
+  nächsten Anhebung des Vertrags aufgenommen.
+
 ## Connectoren BoatingSchool und LearnBoating (eigene Projektprodukte)
 
 Die Connectoren zu BoatingSchool und LearnBoating sind eigene Projektprodukte (Entscheidung 17, endgültig 16.11.2026): je Connector ein Plugin mit eigenem Produktschlüssel und Präfix, getrennt installiert, nur mit gültiger Lizenz, nicht Teil von Pass Captain Pro. Sie docken ausschließlich über den Connector-Vertrag an (Registrierung über `wp_pass_captain_connectors_v1`, Ausführung nur nach Freigabe in `wpcap_enabled_connectors`), lesen keine Kerntabellen direkt und bringen Lizenzclient und Updater selbst mit. Regeln wie „Kauf oder Gutscheineinlösung löst Kurszugang, Ticket oder beides aus“ liegen im Connector. Fehlt die Lizenz, stoppt nur dessen Synchronisierung; Verkauf, Tickets und Einlass im Kern laufen weiter. Details: [FREE-PREMIUM.md](FREE-PREMIUM.md#connectoren-boatingschool-und-learnboating-entscheidung-17-endgültig-16112026), TODO.md Abschnitt C.

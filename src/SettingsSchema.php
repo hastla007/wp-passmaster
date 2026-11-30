@@ -52,6 +52,8 @@ final class SettingsSchema {
 		'attendee_retention_days',
 		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
 		'marketing_optin', 'marketing_optin_text',
+		// SET-PC-16 buyer self-cancellation: deadline, cancellation fee and note (owner decision 30.11.2026).
+		'portal_self_cancel', 'portal_cancel_hours', 'portal_cancel_fee_type', 'portal_cancel_fee_minor', 'portal_cancel_fee_percent', 'portal_cancel_note',
 	);
 
 	/** @var array|null Per-request cache of all(). */

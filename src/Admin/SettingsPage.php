@@ -409,11 +409,54 @@ final class SettingsPage {
 					'portal_refund_request_hours' => array( 'type' => 'int', 'label' => __( 'Stornierungsanfragen im Bestellportal bis (Stunden vor Beginn)', 'pass-captain' ), 'min' => 0, 'max' => 8760, 'description' => __( '0 = aus. Käufer:innen können gültige, unbenutzte Tickets bis zu dieser Frist zur Stornierung mit Erstattung anfragen (nicht bei Freikarten und WooCommerce-Bestellungen). Jede Anfrage wartet unter „Erstattungen zur Freigabe“ auf eine Entscheidung; ausgezahlt wird erst nach der Freigabe.', 'pass-captain' ) ),
 				),
 			),
+			'buyer_cancellation' => array(
+				'title' => __( 'Storno durch Käufer', 'pass-captain' ),
+				'tab' => 'general',
+				'description' => __( 'Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht).', 'pass-captain' ),
+				'fields' => array(
+					'portal_self_cancel' => array( 'type' => 'bool', 'label' => __( 'Selbststornierung im Bestellportal erlauben', 'pass-captain' ), 'description' => __( 'Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen.', 'pass-captain' ) ),
+					'portal_cancel_hours' => array( 'type' => 'int', 'label' => __( 'Stornofrist: Stunden vor Beginn', 'pass-captain' ), 'min' => 0, 'max' => 8760, 'description' => __( 'Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn.', 'pass-captain' ) ),
+					'portal_cancel_fee_type' => array(
+						'type' => 'choice',
+						'label' => __( 'Art der Stornogebühr', 'pass-captain' ),
+						'options' => array(
+							'fixed' => __( 'fester Betrag je Ticket', 'pass-captain' ),
+							'percent' => __( 'Prozent vom Ticketpreis', 'pass-captain' ),
+						),
+						'description' => __( 'Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro.', 'pass-captain' ),
+					),
+					'portal_cancel_fee_minor' => array( 'type' => 'money', 'label' => __( 'Stornogebühr je Ticket (fester Betrag)', 'pass-captain' ), 'description' => __( 'Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis.', 'pass-captain' ) ),
+					'portal_cancel_fee_percent' => array(
+						'type' => 'text',
+						'label' => __( 'Stornogebühr in Prozent vom Ticketpreis', 'pass-captain' ),
+						'description' => __( 'Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr.', 'pass-captain' ),
+						'sanitize' => array( \PassCaptain\BuyerCancellation::class, 'sanitize_percent' ),
+					),
+					'portal_cancel_note' => array( 'type' => 'textarea', 'label' => __( 'Hinweis vor der Stornierung', 'pass-captain' ), 'description' => __( 'Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen.', 'pass-captain' ) ),
+				),
+			),
 			'service_fee' => array(
 				'title' => __( 'Servicegebühr', 'pass-captain' ),
 				'tab' => 'general',
 				'fields' => array(
+					'service_fee_ticket_mode' => array(
+						'type' => 'choice',
+						'label' => __( 'Servicegebühr je Ticket berechnen als', 'pass-captain' ),
+						'options' => array(
+							'fixed' => __( 'fester Betrag', 'pass-captain' ),
+							'percent' => __( 'Prozent vom Ticketpreis', 'pass-captain' ),
+						),
+						'description' => __( '„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor.', 'pass-captain' ),
+					),
 					'service_fee_ticket_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Ticket', 'pass-captain' ), 'description' => __( '0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen.', 'pass-captain' ) ),
+					'service_fee_ticket_percent' => array(
+						'type' => 'text',
+						'label' => __( 'Servicegebühr je Ticket in Prozent', 'pass-captain' ),
+						'description' => __( 'Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine.', 'pass-captain' ),
+						'sanitize' => array( \PassCaptain\ServiceFee::class, 'sanitize_percent' ),
+					),
+					'service_fee_ticket_min_minor' => array( 'type' => 'money', 'label' => __( 'Mindestbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr.', 'pass-captain' ) ),
+					'service_fee_ticket_max_minor' => array( 'type' => 'money', 'label' => __( 'Höchstbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag.', 'pass-captain' ) ),
 					'service_fee_order_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Bestellung', 'pass-captain' ), 'description' => __( '0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen.', 'pass-captain' ) ),
 					'service_fee_tax' => array(
 						'type' => 'choice',

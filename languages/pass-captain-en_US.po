@@ -35550,3 +35550,278 @@ msgid "Er gilt jetzt für den verbleibenden %d Termin."
 msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
 msgstr[0] "It is now valid for the remaining %d date."
 msgstr[1] "It is now valid for all %d remaining dates."
+
+#: src/Admin/OrdersPage.php:1505
+msgid "Käufer:in (Selbststornierung im Bestellportal)"
+msgstr "Buyer (self-cancellation in the order portal)"
+
+#: src/Admin/SettingsPage.php:385 src/BuyerCancellation.php:575
+msgid "Storno durch Käufer"
+msgstr "Cancellation by buyers"
+
+#: src/Admin/SettingsPage.php:387
+msgid "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
+msgstr "Buyers cancel valid, unused tickets themselves in the order portal and are refunded the amount minus the cancellation fee right away (above the approval threshold only after approval). Deadline and fee can be set differently per event (edit event → Cancellation by buyers). Please have deadlines, fee and note text reviewed legally (terms and conditions, consumer law)."
+
+#: src/Admin/SettingsPage.php:389
+msgid "Selbststornierung im Bestellportal erlauben"
+msgstr "Allow self-cancellation in the order portal"
+
+#: src/Admin/SettingsPage.php:389
+msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
+msgstr "Off by default. Not for complimentary tickets, WooCommerce orders and transferred tickets. Tickets that can no longer be cancelled by the buyer remain open for cancellation requests (above)."
+
+#: src/Admin/SettingsPage.php:390 src/BuyerCancellation.php:586
+msgid "Stornofrist: Stunden vor Beginn"
+msgstr "Cancellation deadline: hours before the start"
+
+#: src/Admin/SettingsPage.php:390
+msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+msgstr "Self-cancellation is possible until this deadline before the start of the date. 0 = until the start."
+
+#: src/Admin/SettingsPage.php:393 src/BuyerCancellation.php:587
+msgid "Art der Stornogebühr"
+msgstr "Type of cancellation fee"
+
+#: src/Admin/SettingsPage.php:395 src/BuyerCancellation.php:588
+msgid "fester Betrag je Ticket"
+msgstr "fixed amount per ticket"
+
+#: src/Admin/SettingsPage.php:396 src/Admin/SettingsPage.php:419
+#: src/BuyerCancellation.php:588
+msgid "Prozent vom Ticketpreis"
+msgstr "percentage of the ticket price"
+
+#: src/Admin/SettingsPage.php:398
+msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+msgstr "The fee is kept from the refund and is revenue; the correction document shows the refunded amount only. A service fee additionally follows the setting “Service fee on refunds at the buyer’s request”. Fees staggered by time are offered by Pass Captain Pro."
+
+#: src/Admin/SettingsPage.php:400 src/BuyerCancellation.php:590
+msgid "Stornogebühr je Ticket (fester Betrag)"
+msgstr "Cancellation fee per ticket (fixed amount)"
+
+#: src/Admin/SettingsPage.php:400
+msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
+msgstr "Only with “fixed amount per ticket”, in the default currency; 0 = none. Orders in other currencies can then only request a cancellation. At most the ticket price."
+
+#: src/Admin/SettingsPage.php:403 src/BuyerCancellation.php:591
+msgid "Stornogebühr in Prozent vom Ticketpreis"
+msgstr "Cancellation fee as a percentage of the ticket price"
+
+#: src/Admin/SettingsPage.php:404
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
+msgstr "Only with “percentage of the ticket price”, e.g. 10 or 7.5; empty = none. Based on the paid ticket price without service fee."
+
+#: src/Admin/SettingsPage.php:407
+msgid "Hinweis vor der Stornierung"
+msgstr "Note before cancelling"
+
+#: src/Admin/SettingsPage.php:407
+msgid "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen."
+msgstr "Shown in the order portal above the cancel button, together with deadline, fee and refund amount. No legal advice – please adapt it to your terms and conditions."
+
+#: src/Admin/SettingsPage.php:416
+msgid "Servicegebühr je Ticket berechnen als"
+msgstr "Calculate the service fee per ticket as"
+
+#: src/Admin/SettingsPage.php:418
+msgid "fester Betrag"
+msgstr "fixed amount"
+
+#: src/Admin/SettingsPage.php:421
+msgid "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
+msgstr "“Percentage of the ticket price”: share of the price per ticket (after price rules, before discounts), rounded half up, limited by the minimum and maximum amount. An own amount in the ticket type takes precedence."
+
+#: src/Admin/SettingsPage.php:426
+msgid "Servicegebühr je Ticket in Prozent"
+msgstr "Service fee per ticket in percent"
+
+#: src/Admin/SettingsPage.php:427
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
+msgstr "Only with “percentage of the ticket price”, e.g. 10 or 7.5; empty = none."
+
+#: src/Admin/SettingsPage.php:430
+msgid "Mindestbetrag der prozentualen Servicegebühr"
+msgstr "Minimum of the percentage service fee"
+
+#: src/Admin/SettingsPage.php:430
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+msgstr "Only with “percentage of the ticket price”; 0 = no minimum. Free tickets stay without fee."
+
+#: src/Admin/SettingsPage.php:431
+msgid "Höchstbetrag der prozentualen Servicegebühr"
+msgstr "Maximum of the percentage service fee"
+
+#: src/Admin/SettingsPage.php:431
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
+msgstr "Only with “percentage of the ticket price”; 0 = no maximum."
+
+#: src/BuyerCancellation.php:81
+msgid "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "“Cancellation fee in percent” is invalid. Example: 10 or 7.5 (0 to 100)."
+
+#. translators: %s: percentage
+#: src/BuyerCancellation.php:119
+#, php-format
+msgid "%s %% vom Ticketpreis"
+msgstr "%s %% of the ticket price"
+
+#. translators: %s: fee amount
+#: src/BuyerCancellation.php:123
+#, php-format
+msgid "%s je Ticket"
+msgstr "%s per ticket"
+
+#. translators: %d: hours
+#: src/BuyerCancellation.php:178
+#, php-format
+msgid "Selbst stornieren kannst du nur bis %d Stunde vor Beginn."
+msgid_plural "Selbst stornieren kannst du nur bis %d Stunden vor Beginn."
+msgstr[0] "You can only cancel yourself until %d hour before the start."
+msgstr[1] "You can only cancel yourself until %d hours before the start."
+
+#: src/BuyerCancellation.php:179
+msgid "Selbst stornieren kannst du nur bis zum Beginn."
+msgstr "You can only cancel yourself until the start."
+
+#: src/BuyerCancellation.php:181
+msgid "Dieses Ticket kann nicht selbst storniert werden; bitte frage die Stornierung an."
+msgstr "This ticket cannot be cancelled by yourself; please request the cancellation."
+
+#: src/BuyerCancellation.php:183
+msgid "Für dieses Ticket läuft bereits eine Stornierung."
+msgstr "A cancellation is already in progress for this ticket."
+
+#: src/BuyerCancellation.php:291
+msgid "Die Selbststornierung ist nicht verfügbar."
+msgstr "Self-cancellation is not available."
+
+#: src/BuyerCancellation.php:355
+msgid "Bitte bestätige den angezeigten Erstattungsbetrag."
+msgstr "Please confirm the refund amount shown."
+
+#. translators: %s: cancellation fee
+#: src/BuyerCancellation.php:370
+#, php-format
+msgid "Selbststornierung im Bestellportal (Stornogebühr %s)"
+msgstr "Self-cancellation in the order portal (cancellation fee %s)"
+
+#: src/BuyerCancellation.php:371
+msgid "Selbststornierung im Bestellportal"
+msgstr "Self-cancellation in the order portal"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:408
+#, php-format
+msgid "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätige erneut."
+msgstr "The amount has changed: cancellation fee %1$s, refund %2$s. Please confirm again."
+
+#: src/BuyerCancellation.php:419
+msgid "Deine Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben deine Tickets gültig."
+msgstr "Your cancellation has been received. The refund will be paid out after a review; until then your tickets remain valid."
+
+#. translators: %s: refund amount
+#: src/BuyerCancellation.php:421
+#, php-format
+msgid "Deine Tickets sind storniert. Wir erstatten %s."
+msgstr "Your tickets are cancelled. We will refund %s."
+
+#: src/BuyerCancellation.php:469
+msgid "Tickets stornieren"
+msgstr "Cancel tickets"
+
+#. translators: 1: deadline (date and time), 2: cancellation fee (e.g. "5,00 € je Ticket")
+#: src/BuyerCancellation.php:484
+#, php-format
+msgid "stornierbar bis %1$s · Stornogebühr: %2$s"
+msgstr "can be cancelled until %1$s · cancellation fee: %2$s"
+
+#: src/BuyerCancellation.php:499
+msgid "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+msgstr "The cancellation fee is kept from the refund; the rest is refunded via the order’s payment method."
+
+#: src/BuyerCancellation.php:507
+msgid "Ausgewählte Tickets stornieren"
+msgstr "Cancel selected tickets"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:515
+#, php-format
+msgid "Stornogebühr: %1$s · Erstattung: %2$s"
+msgstr "Cancellation fee: %1$s · refund: %2$s"
+
+#: src/BuyerCancellation.php:516
+msgid "Die Erstattung wird nach einer Prüfung ausgezahlt."
+msgstr "The refund will be paid out after a review."
+
+#. translators: 1: number of tickets, 2: cancellation fee, 3: refund amount
+#: src/BuyerCancellation.php:518
+#, php-format
+msgid "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+msgstr "Cancel the selected tickets (number: %1$s) now, with binding effect? Cancellation fee: %2$s, refund: %3$s. The tickets become invalid."
+
+#: src/BuyerCancellation.php:519
+msgid "Ja, verbindlich stornieren"
+msgstr "Yes, cancel with binding effect"
+
+#: src/BuyerCancellation.php:520
+msgid "Die Stornierung konnte nicht ausgeführt werden."
+msgstr "The cancellation could not be carried out."
+
+#: src/BuyerCancellation.php:541
+msgid "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+msgstr "The cancellation deadline must be a whole number from 0 to 8760 hours (empty = setting)."
+
+#: src/BuyerCancellation.php:548
+msgid "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+msgstr "The cancellation fee is invalid. Example: 5.00"
+
+#: src/BuyerCancellation.php:552
+msgid "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+msgstr "The cancellation fee in percent is invalid. Example: 10 or 7.5"
+
+#: src/BuyerCancellation.php:555
+msgid "Die Art der Stornogebühr ist ungültig."
+msgstr "The type of cancellation fee is invalid."
+
+#: src/BuyerCancellation.php:565
+msgid "Stornoregeln gespeichert."
+msgstr "Cancellation rules saved."
+
+#. translators: 1: hours, 2: fee description
+#: src/BuyerCancellation.php:578
+#, php-format
+msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+msgstr "Setting: self-cancellation until %1$d hours before the start, cancellation fee %2$s. Empty fields use the setting. Please have different deadlines and fees reviewed legally."
+
+#: src/BuyerCancellation.php:588
+msgid "wie Einstellung"
+msgstr "as in the setting"
+
+#: src/BuyerCancellation.php:592
+msgid "Stornoregeln speichern"
+msgstr "Save cancellation rules"
+
+#: src/Refunds.php:109
+msgid "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut."
+msgstr "The refund amount has changed in the meantime. Please check the new amount and confirm again."
+
+#. translators: %s: minimum fee
+#: src/ServiceFee.php:114
+#, php-format
+msgid "mind. %s"
+msgstr "min. %s"
+
+#. translators: %s: maximum fee
+#: src/ServiceFee.php:116
+#, php-format
+msgid "höchstens %s"
+msgstr "at most %s"
+
+#: src/ServiceFee.php:126
+msgid "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "“Service fee in percent” is invalid. Example: 10 or 7.5 (0 to 100)."
+
+#: src/Settings.php:173
+msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+msgstr "Cancelling makes the selected tickets invalid immediately; the cancellation cannot be undone."

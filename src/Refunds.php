@@ -20,6 +20,9 @@ final class Refunds {
 	const APPROVE_CAP = 'wpcap_approve_refunds';
 	const REFUND_CAP = 'wpcap_refund';
 
+	/** Refund sources of buyers in the order portal: cancellation request (A118) and self-cancellation (SET-PC-16). */
+	const BUYER_SOURCES = array( 'portal', 'portal_cancel' );
+
 	/** Audit action of a refund that covers tickets already used for admission (E11-1). */
 	const CHECKIN_OVERRIDE_ACTION = 'refund_checkin_override';
 
@@ -39,7 +42,9 @@ final class Refunds {
 	 *                                self_service / customer (trusted: buyer request from the order portal,
 	 *                                e.g. Sales\SelfService or after a postponement; no staff capability is
 	 *                                checked – the caller verified the access token – and the refund always
-	 *                                waits for a staff approval; same as system + require_approval).
+	 *                                waits for a staff approval; same as system + require_approval);
+	 *                                expect_minor (int: amount the buyer confirmed; a different amount under
+	 *                                the lock refuses the request with wpcap_refund_amount_changed, SET-PC-16).
 	 * @return array|\WP_Error Refund row as array.
 	 */
 	public static function request( $order_id, array $ticket_ids, $reason, $idempotency_key, array $args = array() ) {
@@ -98,10 +103,15 @@ final class Refunds {
 		// A failed read while computing the amount must not produce a refund of the wrong amount
 		// (e.g. tickets revoked for 0.00 because the order lines could not be read).
 		if ( self::$read_failed ) { return self::request_db_error( $order_id, 'request_calculate' ); }
+		// SET-PC-16: the buyer confirmed an amount (fee and refund shown before); anything else is refused.
+		if ( isset( $args['expect_minor'] ) && (int) $args['expect_minor'] !== (int) $calc['amount_minor'] ) {
+			$wpdb->query( 'ROLLBACK' );
+			return new \WP_Error( 'wpcap_refund_amount_changed', __( 'Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut.', 'pass-captain' ), array( 'status' => 409, 'amount_minor' => (int) $calc['amount_minor'] ) );
+		}
 		// A496: a buyer (order portal) cannot cancel a ticket that belongs to someone else now. The portal
 		// checks this before, but a transfer may have committed in between; transfers lock the order row
 		// as well, so this read under the lock is final. Staff may still refund a transferred ticket.
-		if ( 'portal' === sanitize_key( (string) ( $args['source'] ?? '' ) ) ) {
+		if ( in_array( sanitize_key( (string) ( $args['source'] ?? '' ) ), self::BUYER_SOURCES, true ) ) {
 			$transferred = self::transferred_ticket_ids( $order_id, $calc['ticket_ids'] );
 			if ( null === $transferred ) { return self::busy(); }
 			if ( $transferred ) {
@@ -194,7 +204,7 @@ final class Refunds {
 		if ( '' !== $used_basis ) {
 			self::record_checkin_override( $order_id, $refund_id, $used, 'exception' === $used_basis ? $used_override : $reason, $used_basis, $checkin_policy, $needs_approval );
 		}
-		if ( $needs_approval && 'portal' === $source ) {
+		if ( $needs_approval && in_array( $source, self::BUYER_SOURCES, true ) ) {
 			\PassCaptain\Alerts::raise( 'refund_request_approval', __( 'Pass Captain: Stornierungsanfrage wartet auf Freigabe', 'pass-captain' ), sprintf( /* translators: 1: order id, 2: amount */ __( 'Für Bestellung %1$s hat die Käuferin bzw. der Käufer im Bestellportal eine Stornierung mit Erstattung über %2$s angefragt. Bitte unter „Erstattungen zur Freigabe“ freigeben oder ablehnen.', 'pass-captain' ), $order->public_id, Money::format( $calc['amount_minor'], $order->currency ) ) );
 			return self::get( $refund_id );
 		}
@@ -1531,7 +1541,7 @@ final class Refunds {
 			}
 			// A496: a buyer's cancellation request never pays out a ticket that was transferred to another
 			// person since (request() and transfers exclude each other; this also covers older data).
-			if ( 'portal' === (string) ( $refund['source'] ?? '' ) ) {
+			if ( in_array( (string) ( $refund['source'] ?? '' ), self::BUYER_SOURCES, true ) ) {
 				$transferred = self::transferred_ticket_ids( (int) $refund['order_id'], $ticket_ids );
 				if ( null === $transferred ) { return self::CONFLICT_UNKNOWN; }
 				if ( $transferred ) {
@@ -1688,7 +1698,8 @@ final class Refunds {
 	 *
 	 * @param object|int $order      Order row or id.
 	 * @param int[]      $ticket_ids Tickets (empty = all open).
-	 * @param array      $options    deduct_minor, deduct_bp, max_minor (see apply_deduction()).
+	 * @param array      $options    deduct_minor, deduct_bp, max_minor (see apply_deduction()), service_fee,
+	 *                               system (true: a buyer's request, which never approves itself).
 	 * @return array|\WP_Error {ticket_ids, value_minor, deducted_minor, amount_minor, tax_minor, currency, needs_approval}
 	 */
 	public static function preview( $order, array $ticket_ids = array(), array $options = array() ) {
@@ -1703,7 +1714,7 @@ final class Refunds {
 		$calc = self::apply_deduction( $calc, $options ) + array( 'currency' => (string) $order->currency );
 		$threshold = (int) Settings::get( 'refund_approval_threshold' );
 		$cumulative = (int) $order->refunded_minor + $open['amount_minor'] + $calc['amount_minor'];
-		$calc['needs_approval'] = $threshold > 0 && $cumulative > $threshold && ! self::may_self_approve();
+		$calc['needs_approval'] = $threshold > 0 && $cumulative > $threshold && ! self::may_self_approve( ! empty( $options['system'] ) );
 		return $calc;
 	}
 

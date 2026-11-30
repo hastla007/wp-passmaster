@@ -35549,3 +35549,278 @@ msgid "Er gilt jetzt für den verbleibenden %d Termin."
 msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
 msgstr[0] "Il est désormais valable pour la %d date restante."
 msgstr[1] "Il est désormais valable pour les %d dates restantes."
+
+#: src/Admin/OrdersPage.php:1505
+msgid "Käufer:in (Selbststornierung im Bestellportal)"
+msgstr "Acheteur·euse (auto-annulation dans le portail de commande)"
+
+#: src/Admin/SettingsPage.php:385 src/BuyerCancellation.php:575
+msgid "Storno durch Käufer"
+msgstr "Annulation par l’acheteur"
+
+#: src/Admin/SettingsPage.php:387
+msgid "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
+msgstr "Les acheteurs annulent eux-mêmes leurs billets valides et non utilisés dans le portail de commande et sont remboursés immédiatement du montant diminué des frais d’annulation (au-delà du seuil d’approbation, seulement après approbation). Le délai et les frais peuvent être définis par événement (modifier l’événement → Annulation par l’acheteur). Fais vérifier juridiquement les délais, les frais et le texte d’information (CGV, droit de la consommation)."
+
+#: src/Admin/SettingsPage.php:389
+msgid "Selbststornierung im Bestellportal erlauben"
+msgstr "Autoriser l’auto-annulation dans le portail de commande"
+
+#: src/Admin/SettingsPage.php:389
+msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
+msgstr "Désactivé par défaut. Pas pour les invitations, les commandes WooCommerce ni les billets transférés. Les billets qui ne peuvent plus être annulés par l’acheteur restent ouverts aux demandes d’annulation (ci-dessus)."
+
+#: src/Admin/SettingsPage.php:390 src/BuyerCancellation.php:586
+msgid "Stornofrist: Stunden vor Beginn"
+msgstr "Délai d’annulation : heures avant le début"
+
+#: src/Admin/SettingsPage.php:390
+msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+msgstr "L’auto-annulation est possible jusqu’à ce délai avant le début de la date. 0 = jusqu’au début."
+
+#: src/Admin/SettingsPage.php:393 src/BuyerCancellation.php:587
+msgid "Art der Stornogebühr"
+msgstr "Type de frais d’annulation"
+
+#: src/Admin/SettingsPage.php:395 src/BuyerCancellation.php:588
+msgid "fester Betrag je Ticket"
+msgstr "montant fixe par billet"
+
+#: src/Admin/SettingsPage.php:396 src/Admin/SettingsPage.php:419
+#: src/BuyerCancellation.php:588
+msgid "Prozent vom Ticketpreis"
+msgstr "pourcentage du prix du billet"
+
+#: src/Admin/SettingsPage.php:398
+msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+msgstr "Les frais sont retenus sur le remboursement et constituent un revenu ; la facture rectificative n’indique que le montant remboursé. Des frais de service suivent en outre le réglage « Frais de service en cas de remboursement à la demande de l’acheteur ». Les frais échelonnés selon le moment sont proposés par Pass Captain Pro."
+
+#: src/Admin/SettingsPage.php:400 src/BuyerCancellation.php:590
+msgid "Stornogebühr je Ticket (fester Betrag)"
+msgstr "Frais d’annulation par billet (montant fixe)"
+
+#: src/Admin/SettingsPage.php:400
+msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
+msgstr "Uniquement avec « montant fixe par billet », dans la devise par défaut ; 0 = aucun. Les commandes dans d’autres devises ne peuvent alors que demander une annulation. Au maximum le prix du billet."
+
+#: src/Admin/SettingsPage.php:403 src/BuyerCancellation.php:591
+msgid "Stornogebühr in Prozent vom Ticketpreis"
+msgstr "Frais d’annulation en pourcentage du prix du billet"
+
+#: src/Admin/SettingsPage.php:404
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
+msgstr "Uniquement avec « pourcentage du prix du billet », p. ex. 10 ou 7,5 ; vide = aucun. La base est le prix payé du billet hors frais de service."
+
+#: src/Admin/SettingsPage.php:407
+msgid "Hinweis vor der Stornierung"
+msgstr "Information avant l’annulation"
+
+#: src/Admin/SettingsPage.php:407
+msgid "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen."
+msgstr "S’affiche dans le portail de commande au-dessus du bouton d’annulation, avec le délai, les frais et le montant remboursé. Pas un conseil juridique – adapte-le à tes CGV."
+
+#: src/Admin/SettingsPage.php:416
+msgid "Servicegebühr je Ticket berechnen als"
+msgstr "Calculer les frais de service par billet comme"
+
+#: src/Admin/SettingsPage.php:418
+msgid "fester Betrag"
+msgstr "montant fixe"
+
+#: src/Admin/SettingsPage.php:421
+msgid "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
+msgstr "« Pourcentage du prix du billet » : part du prix par billet (après les règles de prix, avant les remises), arrondie commercialement, limitée par le montant minimum et maximum. Un montant propre au type de billet est prioritaire."
+
+#: src/Admin/SettingsPage.php:426
+msgid "Servicegebühr je Ticket in Prozent"
+msgstr "Frais de service par billet en pourcentage"
+
+#: src/Admin/SettingsPage.php:427
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
+msgstr "Uniquement avec « pourcentage du prix du billet », p. ex. 10 ou 7,5 ; vide = aucun."
+
+#: src/Admin/SettingsPage.php:430
+msgid "Mindestbetrag der prozentualen Servicegebühr"
+msgstr "Montant minimum des frais de service en pourcentage"
+
+#: src/Admin/SettingsPage.php:430
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+msgstr "Uniquement avec « pourcentage du prix du billet » ; 0 = pas de minimum. Les billets gratuits restent sans frais."
+
+#: src/Admin/SettingsPage.php:431
+msgid "Höchstbetrag der prozentualen Servicegebühr"
+msgstr "Montant maximum des frais de service en pourcentage"
+
+#: src/Admin/SettingsPage.php:431
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
+msgstr "Uniquement avec « pourcentage du prix du billet » ; 0 = pas de maximum."
+
+#: src/BuyerCancellation.php:81
+msgid "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "« Frais d’annulation en pourcentage » n’est pas valide. Exemple : 10 ou 7,5 (0 à 100)."
+
+#. translators: %s: percentage
+#: src/BuyerCancellation.php:119
+#, php-format
+msgid "%s %% vom Ticketpreis"
+msgstr "%s %% du prix du billet"
+
+#. translators: %s: fee amount
+#: src/BuyerCancellation.php:123
+#, php-format
+msgid "%s je Ticket"
+msgstr "%s par billet"
+
+#. translators: %d: hours
+#: src/BuyerCancellation.php:178
+#, php-format
+msgid "Selbst stornieren kannst du nur bis %d Stunde vor Beginn."
+msgid_plural "Selbst stornieren kannst du nur bis %d Stunden vor Beginn."
+msgstr[0] "Tu ne peux annuler toi-même que jusqu’à %d heure avant le début."
+msgstr[1] "Tu ne peux annuler toi-même que jusqu’à %d heures avant le début."
+
+#: src/BuyerCancellation.php:179
+msgid "Selbst stornieren kannst du nur bis zum Beginn."
+msgstr "Tu ne peux annuler toi-même que jusqu’au début."
+
+#: src/BuyerCancellation.php:181
+msgid "Dieses Ticket kann nicht selbst storniert werden; bitte frage die Stornierung an."
+msgstr "Ce billet ne peut pas être annulé par toi-même ; demande l’annulation."
+
+#: src/BuyerCancellation.php:183
+msgid "Für dieses Ticket läuft bereits eine Stornierung."
+msgstr "Une annulation est déjà en cours pour ce billet."
+
+#: src/BuyerCancellation.php:291
+msgid "Die Selbststornierung ist nicht verfügbar."
+msgstr "L’auto-annulation n’est pas disponible."
+
+#: src/BuyerCancellation.php:355
+msgid "Bitte bestätige den angezeigten Erstattungsbetrag."
+msgstr "Confirme le montant de remboursement affiché."
+
+#. translators: %s: cancellation fee
+#: src/BuyerCancellation.php:370
+#, php-format
+msgid "Selbststornierung im Bestellportal (Stornogebühr %s)"
+msgstr "Auto-annulation dans le portail de commande (frais d’annulation %s)"
+
+#: src/BuyerCancellation.php:371
+msgid "Selbststornierung im Bestellportal"
+msgstr "Auto-annulation dans le portail de commande"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:408
+#, php-format
+msgid "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätige erneut."
+msgstr "Le montant a changé : frais d’annulation %1$s, remboursement %2$s. Confirme à nouveau."
+
+#: src/BuyerCancellation.php:419
+msgid "Deine Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben deine Tickets gültig."
+msgstr "Ton annulation a bien été reçue. Le remboursement sera versé après vérification ; d’ici là, tes billets restent valables."
+
+#. translators: %s: refund amount
+#: src/BuyerCancellation.php:421
+#, php-format
+msgid "Deine Tickets sind storniert. Wir erstatten %s."
+msgstr "Tes billets sont annulés. Nous remboursons %s."
+
+#: src/BuyerCancellation.php:469
+msgid "Tickets stornieren"
+msgstr "Annuler des billets"
+
+#. translators: 1: deadline (date and time), 2: cancellation fee (e.g. "5,00 € je Ticket")
+#: src/BuyerCancellation.php:484
+#, php-format
+msgid "stornierbar bis %1$s · Stornogebühr: %2$s"
+msgstr "annulable jusqu’au %1$s · frais d’annulation : %2$s"
+
+#: src/BuyerCancellation.php:499
+msgid "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+msgstr "Les frais d’annulation sont retenus sur le remboursement ; le reste est remboursé par le moyen de paiement de la commande."
+
+#: src/BuyerCancellation.php:507
+msgid "Ausgewählte Tickets stornieren"
+msgstr "Annuler les billets sélectionnés"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:515
+#, php-format
+msgid "Stornogebühr: %1$s · Erstattung: %2$s"
+msgstr "Frais d’annulation : %1$s · remboursement : %2$s"
+
+#: src/BuyerCancellation.php:516
+msgid "Die Erstattung wird nach einer Prüfung ausgezahlt."
+msgstr "Le remboursement sera versé après vérification."
+
+#. translators: 1: number of tickets, 2: cancellation fee, 3: refund amount
+#: src/BuyerCancellation.php:518
+#, php-format
+msgid "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+msgstr "Annuler maintenant de manière définitive les billets sélectionnés (nombre : %1$s) ? Frais d’annulation : %2$s, remboursement : %3$s. Les billets deviennent invalides."
+
+#: src/BuyerCancellation.php:519
+msgid "Ja, verbindlich stornieren"
+msgstr "Oui, annuler définitivement"
+
+#: src/BuyerCancellation.php:520
+msgid "Die Stornierung konnte nicht ausgeführt werden."
+msgstr "L’annulation n’a pas pu être effectuée."
+
+#: src/BuyerCancellation.php:541
+msgid "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+msgstr "Le délai d’annulation doit être un nombre entier de 0 à 8760 heures (vide = réglage)."
+
+#: src/BuyerCancellation.php:548
+msgid "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+msgstr "Les frais d’annulation ne sont pas valides. Exemple : 5,00"
+
+#: src/BuyerCancellation.php:552
+msgid "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+msgstr "Les frais d’annulation en pourcentage ne sont pas valides. Exemple : 10 ou 7,5"
+
+#: src/BuyerCancellation.php:555
+msgid "Die Art der Stornogebühr ist ungültig."
+msgstr "Le type de frais d’annulation n’est pas valide."
+
+#: src/BuyerCancellation.php:565
+msgid "Stornoregeln gespeichert."
+msgstr "Règles d’annulation enregistrées."
+
+#. translators: 1: hours, 2: fee description
+#: src/BuyerCancellation.php:578
+#, php-format
+msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+msgstr "Réglage : auto-annulation jusqu’à %1$d heures avant le début, frais d’annulation %2$s. Les champs vides reprennent le réglage. Fais vérifier juridiquement les délais et frais différents."
+
+#: src/BuyerCancellation.php:588
+msgid "wie Einstellung"
+msgstr "comme le réglage"
+
+#: src/BuyerCancellation.php:592
+msgid "Stornoregeln speichern"
+msgstr "Enregistrer les règles d’annulation"
+
+#: src/Refunds.php:109
+msgid "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut."
+msgstr "Le montant du remboursement a changé entre-temps. Vérifie le nouveau montant et confirme à nouveau."
+
+#. translators: %s: minimum fee
+#: src/ServiceFee.php:114
+#, php-format
+msgid "mind. %s"
+msgstr "min. %s"
+
+#. translators: %s: maximum fee
+#: src/ServiceFee.php:116
+#, php-format
+msgid "höchstens %s"
+msgstr "au plus %s"
+
+#: src/ServiceFee.php:126
+msgid "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "« Frais de service en pourcentage » n’est pas valide. Exemple : 10 ou 7,5 (0 à 100)."
+
+#: src/Settings.php:173
+msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+msgstr "Avec l’annulation, les billets sélectionnés deviennent immédiatement invalides ; l’annulation ne peut pas être annulée."

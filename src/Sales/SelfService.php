@@ -67,7 +67,7 @@ final class SelfService {
 		$p = $wpdb->prefix;
 		if ( ! $order || 'paid' !== $order->payment_status || in_array( (string) $order->payment_provider, array( 'woocommerce', 'comp' ), true ) ) { return array(); }
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT t.ticket_id,t.public_id,t.ticket_type_id,tt.name AS ticket_name,o.starts_at,o.timezone,o.status AS occurrence_status,e.event_id,e.name AS event_name,e.refund_policy FROM %i t INNER JOIN %i tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE t.order_id=%d AND t.status='valid' AND t.refunded=0 ORDER BY t.ticket_id",
+			"SELECT t.ticket_id,t.public_id,t.ticket_type_id,t.status,t.refunded,t.transfer_count,tt.name AS ticket_name,o.starts_at,o.timezone,o.status AS occurrence_status,e.event_id,e.name AS event_name,e.refund_policy FROM %i t INNER JOIN %i tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE t.order_id=%d AND t.status='valid' AND t.refunded=0 ORDER BY t.ticket_id",
 			$p . 'wpcap_tickets', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', $p . 'wpcap_events', (int) $order->order_id
 		) );
 		if ( '' !== (string) $wpdb->last_error || ! $rows ) { return array(); }
@@ -80,6 +80,8 @@ final class SelfService {
 		$out = array();
 		foreach ( $rows as $row ) {
 			if ( isset( $pending[ (int) $row->ticket_id ] ) || isset( $checked_in[ (int) $row->ticket_id ] ) ) { continue; }
+			// SET-PC-16: a ticket the buyer can cancel directly (card "Tickets stornieren") is not offered as request.
+			if ( ! $waive_policy && \PassCaptain\BuyerCancellation::offers( $row, $order, array_keys( $pending ) ) ) { continue; }
 			$policy = self::policy( $row );
 			if ( ! $waive_policy ) {
 				if ( ! $policy ) { continue; }

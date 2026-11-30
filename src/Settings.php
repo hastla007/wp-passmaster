@@ -128,6 +128,13 @@ final class Settings {
 			// A425: presale/service fee of the own online checkout (gross, minor units; 0 = off).
 			'service_fee_ticket_minor'  => 0,
 			'service_fee_order_minor'   => 0,
+			// SET-PC-35 (owner decision 30.11.2026): per-ticket fee 'fixed' (service_fee_ticket_minor, previous
+			// behaviour) or 'percent' of the ticket price (percent text, e.g. "10" or "7,5") with a minimum and a
+			// maximum (minor units of the default currency, 0 = no bound).
+			'service_fee_ticket_mode'   => 'fixed',
+			'service_fee_ticket_percent' => '',
+			'service_fee_ticket_min_minor' => 0,
+			'service_fee_ticket_max_minor' => 0,
 			// Owner decision 23.11.2026: tax of the fee 'ticket' (like its ticket line, ancillary service) or
 			// 'own' (tax class of the tax profiles; rate fallback when no active profile matches, '' = ticket rate).
 			'service_fee_tax'           => 'ticket',
@@ -153,6 +160,17 @@ final class Settings {
 			'require_2fa_for_refunds'   => 0,
 			// Buyer cancellation/refund requests in the order portal until X hours before the start (0 = off).
 			'portal_refund_request_hours' => 0,
+			// SET-PC-16 (owner decision 30.11.2026): buyers cancel tickets themselves in the order portal (off =
+			// previous behaviour) until X hours before the start, against ONE cancellation fee: a fixed amount per
+			// ticket (minor units of the default currency) or a percentage of the ticket price. Per event
+			// overridable (EventOverrides area "cancellation"); time-tiered fees via the filter
+			// wpcap_cancellation_fee (add-on). Values and the note need legal review (Rechtsprüfung).
+			'portal_self_cancel'        => 0,
+			'portal_cancel_hours'       => 48,
+			'portal_cancel_fee_type'    => 'fixed',
+			'portal_cancel_fee_minor'   => 0,
+			'portal_cancel_fee_percent' => '',
+			'portal_cancel_note'        => __( 'Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden.', 'pass-captain' ),
 			'attendee_retention_days'   => 0,
 			'retention_unpaid_customer_email_days' => 90,
 			'retention_message_content_days' => 30,
