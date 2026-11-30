@@ -7,6 +7,9 @@
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
 - `wpcap_check_in_code()` nennt bei `retry_later` die Wartezeit `retry_after` in Sekunden (Einlassbeginn, nächster gültiger Tag, nächster Einlasstag; 30 s bei vollem Bereich, 60 s bei „bereits drinnen“; sonst `null`). Fehler mit Status 503 tragen `retry_after` 30.
 - Neuer Filter `wpcap_connector_audit_limit( $limit, $source )`: ein Connector kann sein Limit für `wpcap_connector_audit()` anheben (Standard 60, höchstens 6000 Einträge je Minute).
+- Behoben: Ein Entwickler-API-Key zählt je Anfrage nur noch einmal gegen sein Ratenlimit. WordPress prüft die Berechtigung einer Route mehrfach; bisher bekam ein Key mit 10 Anfragen je Minute nur 5 Antworten (Kern-Routen und Add-on-Routen mit `wpcap_api_request_can()`).
+- Behoben: Das Audit-Protokoll zeigt numerische IDs wie `api_key_id` wieder an statt „[redacted]“; Schlüssel und Tokens bleiben verdeckt.
+- Doku: Testrezept für `retry_later`-Ergebnisse, Hilfscodes und 503 `wpcap_action_unavailable` in HTTP-Tests (`docs/TESTING.md`).
 
 ### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
 - Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
