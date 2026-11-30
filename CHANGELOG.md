@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Abhängigkeiten und Prüfungen
+- ESLint 10.15 (mit `@eslint/js` 10.0.1, `globals` 17.14), axe-core 4.14.1, WooCommerce-Stubs 11.3.1, PHPStan 2.3.7; die neue ESLint-Regel `no-useless-assignment` fand zwölf überflüssige Startwerte in den Skripten (ohne Verhaltensänderung).
+- Barrierefreiheit: Der Link „Buchungen“ in der Zeitfenster-Liste der Services steht in einem eigenen Absatz (Mindestabstand von Bedienelementen, WCAG 2.5.8).
+
 ### Wallet
 - Wallet-Seite: „Pässe für bestehende Tickets erzeugen“ – Tickets, die vor dem Einschalten von Wallet ausgestellt wurden, erhalten ihre Pässe mit dem bisherigen Code (kein neuer Code, keine Mail); die Pässe erscheinen im Bestellportal. Stapel zu 200 Tickets, Rest im Hintergrund (Job `wallet_backfill`).
 
@@ -16,6 +20,7 @@
 - Betriebsdokumente: Vorschläge für Support, Sicherheit und Release-Ablauf (Freigabe durch die Produktverantwortung offen).
 
 ### Beleg-Schnittstelle
+- Abrechnungen nennen die E-Mail des Veranstalters (`email` der Veranstalter-Partei, BT-49), damit Add-ons auch für Abrechnungen E-Rechnungen erzeugen können (P2-13).
 - Korrektur der USt je Satz in der Beleg-Schnittstelle (Rechnungskorrektur) aus dem Hauptbuch: `Api\Invoices::get( $id, 'correction' )` liefert Netto, USt und Brutto je Steuersatz wie Druckansicht, PDF und Buchhaltungsexport (`wpcap_credit_note_lines`); bisher wurde die USt nach Bruttoanteil verteilt, sodass etwa eine 0-%-Zeile USt erhalten konnte (P2-02).
 
 ## 1.7.0 – 2026-11-23
