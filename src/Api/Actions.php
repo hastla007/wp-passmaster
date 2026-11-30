@@ -61,6 +61,58 @@ final class Actions {
 	 */
 	const ORDER_PROVIDERS = array( 'manual', 'free' );
 
+	/**
+	 * Fixed list of `data.reason` values of create_order() refusals (contract actions 1.1.0): reason => kind.
+	 * rejected = wpcap_action_order_rejected (409: availability, sales state, limits – the order cannot be booked
+	 * like this now), invalid = wpcap_action_order_invalid (400: the input must change). A checkout reason that is
+	 * not listed becomes not_allowed (409) or invalid (400), so the list stays closed; new values only come with a
+	 * new minor version of the contract `actions`.
+	 */
+	const ORDER_REASONS = array(
+		'ticket_type_unavailable' => 'rejected',
+		'occurrence_unavailable'  => 'rejected',
+		'sales_closed'            => 'rejected',
+		'sold_out'                => 'rejected',
+		'occurrence_sold_out'     => 'rejected',
+		'quantity_limit'          => 'rejected',
+		'buyer_limit'             => 'rejected',
+		'mixed_currency'          => 'rejected',
+		'campaign_invalid'        => 'rejected',
+		'campaign_redeem_failed'  => 'rejected',
+		'addon_requires_ticket'   => 'rejected',
+		'addon_limit'             => 'rejected',
+		'small_business_vat'      => 'rejected',
+		'manual_hold_limit'       => 'rejected',
+		'manual_event_hold_limit' => 'rejected',
+		'not_allowed'             => 'rejected',
+		'invalid_checkout'        => 'invalid',
+		'invalid_item'            => 'invalid',
+		'email_too_long'          => 'invalid',
+		'invalid_data'            => 'invalid',
+		'terms_required'          => 'invalid',
+		'terms_outdated'          => 'invalid',
+		'age_required'            => 'invalid',
+		'billing_required'        => 'invalid',
+		'billing_invalid'         => 'invalid',
+		'attendees_invalid'       => 'invalid',
+		'attendee_field_required' => 'invalid',
+		'attendee_field_invalid'  => 'invalid',
+		'provider_unavailable'    => 'invalid',
+		'invalid'                 => 'invalid',
+	);
+
+	/**
+	 * Key namespaces of core channels: $args['legacy_idempotency'] may not name them (an add-on only looks up
+	 * the orders it created itself through Orders::create()).
+	 */
+	const RESERVED_NAMESPACES = array( 'admin', 'api', 'comp', 'form_captain', 'guestlist', 'pos', 'service_supplement', 'service_waitlist', 'voucher', 'waitlist', 'woocommerce' );
+
+	/** Checkout error codes (without wpcap_) whose action reason has another name. */
+	const ORDER_REASON_ALIASES = array(
+		'terms_changed'             => 'terms_outdated',
+		'age_confirmation_required' => 'age_required',
+	);
+
 	/** Keys the order of create_order() may have (the buyer's input of the checkout). */
 	const ORDER_FIELDS = array( 'email', 'items', 'payment_provider', 'attendees', 'billing', 'accept_terms', 'terms_version', 'confirm_age', 'campaign_codes', 'locale', 'buyer_locale', 'buyer_name' );
 
@@ -353,15 +405,22 @@ final class Actions {
 	 * @param array $order Buyer input: email, items (list of {ticket_type_id, quantity}), payment_provider
 	 *                     (manual|free, default manual), attendees, billing, accept_terms, terms_version,
 	 *                     confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
-	 * @param array $args  idempotency_key (required), user_id or api_request.
+	 * Migration: $args['legacy_idempotency'] = array( 'namespace' => …, 'key' => … ) names the key under which the
+	 * add-on created the order earlier with Orders::create() itself (key_namespace + idempotency_key). Such an
+	 * order is looked up first (read only) and returned as a replay after the scope check; another order under
+	 * that key is a conflict.
+	 *
+	 * @param array $args  idempotency_key (required), user_id or api_request, legacy_idempotency.
 	 * @return array|\WP_Error {action, replayed, order_id (public), order_reference, status, payment_status,
 	 *                        currency, subtotal_minor, discount_minor, service_fee_minor, total_minor,
 	 *                        ticket_count, hold_expires_at, payment_instructions}
 	 */
 	public static function create_order( array $order, array $args = array() ) {
-		$check = self::check_args( $args, array( 'api_request' ) );
+		$check = self::check_args( $args, array( 'api_request', 'legacy_idempotency' ) );
 		if ( is_wp_error( $check ) ) { return $check; }
 		if ( ! isset( $args['idempotency_key'] ) ) { return self::key_error(); }
+		$legacy = self::legacy_key( $args );
+		if ( false === $legacy ) { return self::invalid( 'legacy_idempotency' ); }
 		$key = self::api_key( $args, 'create_order' );
 		if ( is_wp_error( $key ) ) { return $key; }
 		foreach ( array_keys( $order ) as $field ) {
@@ -378,8 +437,9 @@ final class Actions {
 		$payload = array_diff_key( $order, array( 'payment_provider' => true ) );
 		$fingerprint = self::order_fingerprint( $payload, $provider );
 		$payload['idempotency_key'] = (string) $args['idempotency_key'];
-		return self::run( 'create_order', 0, array( 'fingerprint' => $fingerprint ), $args, static function () use ( $payload, $provider, $type_ids, $fingerprint, $key ) {
-			return self::place( $payload, $provider, array_values( $type_ids ), $fingerprint, $key );
+		return self::run( 'create_order', 0, array( 'fingerprint' => $fingerprint ), $args, static function () use ( $payload, $provider, $type_ids, $fingerprint, $key, $legacy ) {
+			$earlier = $legacy ? self::legacy_order( $legacy, $payload, $provider, $fingerprint, $key ) : null;
+			return null !== $earlier ? $earlier : self::place( $payload, $provider, array_values( $type_ids ), $fingerprint, $key );
 		}, array( 'key' => $key, 'own_idempotency' => true ) );
 	}
 
@@ -761,6 +821,53 @@ final class Actions {
 		return hash( 'sha256', 'create_order|1|' . \PassCaptain\Orders::request_fingerprint( $payload, $provider ) . '|' . wp_json_encode( $sort( $rest ) ) );
 	}
 
+	/**
+	 * $args['legacy_idempotency'] checked: null without it, false when invalid, else {namespace, key}. The namespace
+	 * is [a-z0-9_]{1,32} and no core channel, the key 1–64 visible ASCII characters.
+	 */
+	private static function legacy_key( array $args ) {
+		if ( ! isset( $args['legacy_idempotency'] ) ) { return null; }
+		$legacy = $args['legacy_idempotency'];
+		if ( ! is_array( $legacy ) || 2 !== count( $legacy ) || ! isset( $legacy['namespace'], $legacy['key'] ) ) { return false; }
+		$namespace = $legacy['namespace'];
+		$key = $legacy['key'];
+		if ( ! is_string( $namespace ) || ! preg_match( '/^[a-z0-9_]{1,32}$/', $namespace ) || in_array( $namespace, self::RESERVED_NAMESPACES, true ) || preg_match( '/^partner\d*$/', $namespace ) ) { return false; }
+		if ( ! is_string( $key ) || ! preg_match( '/^[\x21-\x7E]{1,64}$/', $key ) ) { return false; }
+		return array( 'namespace' => $namespace, 'key' => $key );
+	}
+
+	/**
+	 * Order the add-on created earlier under its own key namespace (legacy_idempotency), as a replay; null when
+	 * there is none. Found like Orders::create() finds it: keyed hash of the key per namespace. The order must lie
+	 * in the caller's scope (key: only the key's event, and a key "k<id>:…" only of this key; user: order rights);
+	 * its stored fingerprint (Orders::request_fingerprint() of the add-on, or the one of this action) must match.
+	 */
+	private static function legacy_order( array $legacy, array $payload, $provider, $fingerprint, $key ) {
+		global $wpdb;
+		$hash = hash_hmac( 'sha256', \PassCaptain\Text::cut( sanitize_text_field( $legacy['key'] ), 191 ), 'wpcap-channel-' . $legacy['namespace'] );
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,request_fingerprint FROM %i WHERE idempotency_key=%s', $wpdb->prefix . 'wpcap_orders', $hash ) );
+		if ( '' !== $wpdb->last_error ) { return self::unavailable(); }
+		if ( ! $row ) { return null; }
+		$order_id = (int) $row->order_id;
+		self::$object_id = $order_id;
+		if ( $key ) {
+			$events = array_values( array_unique( array_map( 'intval', \PassCaptain\Admin\Queries::order_event_ids( $order_id ) ) ) );
+			$allowed = array( (int) $key['event_id'] ) === $events && ( ! preg_match( '/^k(\d+):/', $legacy['key'], $m ) || (int) $m[1] === (int) $key['api_key_id'] );
+		} else {
+			$allowed = \PassCaptain\Admin\Queries::can_access_order( $order_id, 'wpcap_manage_orders' );
+		}
+		if ( ! $allowed ) {
+			return self::error( 'wpcap_action_forbidden', __( 'Keine Berechtigung für diese Bestellung.', 'pass-captain' ), 403 );
+		}
+		$stored = (string) ( $row->request_fingerprint ?? '' );
+		$accepted = array( $fingerprint, \PassCaptain\Orders::request_fingerprint( $payload, $provider ), \PassCaptain\Orders::request_fingerprint( $payload, 'manual' ) );
+		if ( '' !== $stored && ! in_array( $stored, $accepted, true ) ) {
+			return self::error( 'wpcap_action_idempotency_conflict', __( 'Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet.', 'pass-captain' ), 409 );
+		}
+		$out = self::order_result( $order_id );
+		return null === $out ? self::unavailable() : array( 'replayed' => true ) + $out;
+	}
+
 	/** Body of create_order(): access to the ordered dates, provider and hold, then Orders::create(). */
 	private static function place( array $payload, $provider, array $type_ids, $fingerprint, $key ) {
 		global $wpdb;
@@ -806,7 +913,7 @@ final class Actions {
 		$min_age = \PassCaptain\AdmissionChecks::confirmation_age( $type_ids );
 		if ( $min_age > 0 && ! \PassCaptain\Http::accepted( $payload['confirm_age'] ?? null ) ) {
 			/* translators: %d: minimum age in years */
-			return self::error( 'wpcap_action_order_invalid', sprintf( __( 'Bitte bestätige, dass alle Ticketinhaber mindestens %d Jahre alt sind.', 'pass-captain' ), $min_age ), 400, array( 'reason' => 'age_confirmation_required', 'min_age' => $min_age ) );
+			return self::error( 'wpcap_action_order_invalid', sprintf( __( 'Bitte bestätige, dass alle Ticketinhaber mindestens %d Jahre alt sind.', 'pass-captain' ), $min_age ), 400, array( 'reason' => 'age_required', 'min_age' => $min_age ) );
 		}
 		$result = \PassCaptain\Orders::create( $payload, $internal );
 		if ( is_wp_error( $result ) ) { return self::order_error( $result ); }
@@ -834,8 +941,8 @@ final class Actions {
 	/**
 	 * Error of Orders::create() as an action error: a refusal of the order (sold out, max_per_order, sales
 	 * closed …) is wpcap_action_order_rejected (409), invalid input wpcap_action_order_invalid (400), both with
-	 * the machine-readable `reason` and the translated message of the checkout; a busy database is
-	 * wpcap_action_unavailable (503, retryable).
+	 * a `reason` of the closed list ORDER_REASONS and the translated message of the checkout; a busy database
+	 * is wpcap_action_unavailable (503, retryable).
 	 */
 	private static function order_error( \WP_Error $error ) {
 		$data = (array) $error->get_error_data();
@@ -844,12 +951,16 @@ final class Actions {
 			return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true, 'retry_after' => max( 1, (int) ( $data['retry_after'] ?? 2 ) ) ) );
 		}
 		$code = $error->get_error_code();
-		$reason = 'wpcap_checkout_failed' === $code ? sanitize_key( (string) ( $data['reason'] ?? 'checkout_failed' ) ) : sanitize_key( preg_replace( '/^wpcap_/', '', (string) $code ) );
-		$extra = array_intersect_key( $data, array_flip( array( 'field', 'min_age' ) ) );
-		if ( 409 === $status ) {
+		$raw = 'wpcap_checkout_failed' === $code ? (string) ( $data['reason'] ?? '' ) : (string) preg_replace( '/^wpcap_/', '', (string) $code );
+		if ( 'wpcap_invalid_checkout' === $code && 'email_too_long' === ( $data['reason'] ?? '' ) ) { $raw = 'email_too_long'; }
+		$raw = self::ORDER_REASON_ALIASES[ $raw ] ?? sanitize_key( $raw );
+		// The list is closed: an unknown reason (module, add-on veto …) becomes the catch-all of its kind.
+		$reason = isset( self::ORDER_REASONS[ $raw ] ) ? $raw : ( 409 === $status ? 'not_allowed' : 'invalid' );
+		$extra = array_intersect_key( $data, array_flip( array( 'field', 'min_age', 'terms_version' ) ) );
+		if ( 'rejected' === self::ORDER_REASONS[ $reason ] ) {
 			return self::error( 'wpcap_action_order_rejected', $error->get_error_message(), 409, array( 'reason' => $reason ) + $extra );
 		}
-		return self::error( 'wpcap_action_order_invalid', $error->get_error_message(), $status >= 400 ? $status : 400, array( 'reason' => $reason ) + $extra );
+		return self::error( 'wpcap_action_order_invalid', $error->get_error_message(), 400, array( 'reason' => $reason ) + $extra );
 	}
 
 	/** Result of create_order() from the stored order: state, amounts, hold and payment instructions; no personal data. */
@@ -869,7 +980,8 @@ final class Actions {
 			'service_fee_minor' => $items['service_fee_minor'],
 			'total_minor' => $state['total_minor'],
 			'ticket_count' => $items['ticket_count'],
-			'hold_expires_at' => $items['hold_expires_at'],
+			// Always present: the end of the reservation while the payment is open, else null (free, paid, cancelled).
+			'hold_expires_at' => $pending ? $items['hold_expires_at'] : null,
 			'payment_instructions' => $pending ? OrderInfo::payment_instructions( (int) $order_id ) : null,
 		);
 	}

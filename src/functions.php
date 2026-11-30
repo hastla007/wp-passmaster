@@ -405,10 +405,12 @@ if ( ! function_exists( 'wpcap_create_order' ) ) {
 	 * (capability wpcap_manage_orders and order rights for every ordered date, or an authorised API key of the
 	 * ordered event in $args['api_request']). Payment manual (bank transfer) or free; the buyer gets the order mail.
 	 * idempotency_key is required: the same key with the same order returns that order, another order is a conflict.
+	 * Refusals carry a data.reason of the closed list PassCaptain\Api\Actions::ORDER_REASONS; legacy_idempotency
+	 * ({namespace, key}) finds an order the add-on created earlier with Orders::create() itself.
 	 *
 	 * @param array $order Buyer input: email, items, payment_provider (manual|free), attendees, billing, accept_terms,
 	 *                     terms_version, confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
-	 * @param array $args  idempotency_key (required), user_id or api_request.
+	 * @param array $args  idempotency_key (required), user_id or api_request, legacy_idempotency.
 	 * @return array<string,mixed>|WP_Error {action, replayed, order_id, order_reference, status, payment_status, total_minor …}
 	 */
 	function wpcap_create_order( $order, $args = array() ) {
