@@ -89,6 +89,11 @@ final class PublicApi {
 		'wpcap_cancel_event'             => '1.4.0',
 		'wpcap_reschedule_occurrence'    => '1.4.0',
 		'wpcap_confirm_attendance'       => '1.4.0',
+		'wpcap_reissue_ticket'           => '1.6.0', // P6-06: actions 1.1.0 and reads for add-ons.
+		'wpcap_undo_checkin'             => '1.6.0',
+		'wpcap_check_in_code'            => '1.6.0',
+		'wpcap_get_payment_instructions' => '1.6.0',
+		'wpcap_get_order_limits'         => '1.6.0',
 		'wpcap_has_marketing_consent'      => '1.6.0', // Marketing opt-in at purchase (owner decision 30.11.2026).
 		'wpcap_withdraw_marketing_consent' => '1.6.0',
 	);

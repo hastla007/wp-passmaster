@@ -196,7 +196,11 @@ final class Checkin {
 		}
 		$found = array( 'ticket_id' => (int) $row->ticket_id, 'public_id' => $row->public_id, 'event_id' => (int) $row->event_id, 'occurrence_id' => (int) $row->occurrence_id, 'ticket_type_id' => (int) $row->ticket_type_id, 'status' => $row->status, 'event_name' => $row->event_name, 'ticket_name' => $row->ticket_name, 'starts_at' => $row->starts_at, 'ends_at' => $row->ends_at, 'timezone' => $row->timezone, 'attendee_name' => (string) $row->attendee_name );
 		if ( $help_ticket && ! $ticket_ref ) { $found['help_code'] = true; }
-		if ( $ticket_ref ) { $found['manual'] = true; } // Staff check-in by ticket id (A338, A591).
+		if ( $ticket_ref ) {
+			// Staff check-in by ticket id (A338, A591); a help code the caller already resolved (and counted
+			// against its rate limit, wpcap_check_in_code()) keeps its marker for result and audit.
+			if ( 'help_code' === ( $context['ticket_ref_via'] ?? '' ) ) { $found['help_code'] = true; } else { $found['manual'] = true; }
+		}
 		// [Passes] Extension point: a ticket may be valid for another occurrence than the one of its
 		// ticket type (multi-date/festival passes). Modules return $found bound to that occurrence
 		// (occurrence_id, event_id, event_name, starts_at, ends_at, timezone and the statuses below);
