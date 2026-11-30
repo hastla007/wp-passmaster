@@ -30409,21 +30409,9 @@ msgstr "Gilt für manuelle Erstattungen und automatische Erstattungen bei Termin
 msgid "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 msgstr "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 
-#: src/Security/Policy.php:123
-msgid "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-msgstr "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-
-#: src/Security/Policy.php:123
-msgid "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-msgstr "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-
 #: src/Security/Policy.php:124
 msgid "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
 msgstr "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
-
-#: src/Security/Policy.php:124
-msgid "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
-msgstr "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
 
 #: src/Security/SignedQr.php:369
 msgid "Der QR-Code ist ungültig oder nicht von diesem System signiert."
@@ -32793,10 +32781,6 @@ msgstr "Frei werdende Tickets automatisch der Warteliste anbieten (Reservierung,
 msgid "Gültigkeit eines Angebots (Stunden)"
 msgstr "Gültigkeit eines Angebots (Stunden)"
 
-#: src/Waitlists/AdminPage.php:202
-msgid "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-msgstr "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-
 #: src/Modules/Waitlist.php:40
 #: src/Waitlists/AdminPage.php:204
 msgid "Höchstens Angebote pro Durchlauf"
@@ -32833,10 +32817,6 @@ msgstr "Wartende und Personen mit offenem Angebot per E-Mail informieren, wenn B
 #: src/Waitlists/AdminPage.php:208
 msgid "E-Mail-Bestätigung (Double-Opt-in)"
 msgstr "E-Mail-Bestätigung (Double-Opt-in)"
-
-#: src/Waitlists/AdminPage.php:208
-msgid "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
-msgstr "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
 
 #: src/Waitlists/AdminPage.php:208
 msgid "Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind."
@@ -33702,10 +33682,6 @@ msgstr "Text unter jedem Kassenbon, z. B. Steuer- oder Rückgabehinweise."
 msgid "Kassenterminals"
 msgstr "Kassenterminals"
 
-#: src/Modules/BoxOffice.php:431
-msgid "Kartenterminals der Kasse, eines je Zeile."
-msgstr "Kartenterminals der Kasse, eines je Zeile."
-
 #: src/Modules/BoxOffice.php:432
 msgid "Kassierer auf dem Bon"
 msgstr "Kassierer auf dem Bon"
@@ -33865,10 +33841,6 @@ msgstr "Öffentliche Adresse des Logos für Google-Wallet-Pässe."
 #: src/Modules/Wallet.php:91
 msgid "Apple Push-Server"
 msgstr "Apple Push-Server"
-
-#: src/Modules/Wallet.php:91
-msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
-msgstr "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
 
 #: src/Modules/Wallet.php:92
 msgid "Apple Pass-Zertifikat"
@@ -34680,10 +34652,6 @@ msgstr "nur wenn die Ticketart Teilnehmerfelder hat (Standard)"
 #: src/Admin/SettingsPage.php:264
 msgid "immer (Name und E-Mail je Ticket)"
 msgstr "immer (Name und E-Mail je Ticket)"
-
-#: src/Admin/SettingsPage.php:264
-msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
-msgstr "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
 
 #: src/Admin/SettingsPage.php:295
 msgid "Regeln für Zahlungsarten"
@@ -37193,3 +37161,113 @@ msgstr "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurü
 msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
+
+#: src/Admin/SettingsPage.php:264
+msgid "nie (nur Pflichtangaben)"
+msgstr "nie (nur Pflichtangaben)"
+
+#: src/Admin/SettingsPage.php:264
+msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+msgstr "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+
+#: src/Admin/SettingsTools.php:275
+msgid "gespeichert von der Erweiterung"
+msgstr "gespeichert von der Erweiterung"
+
+#: src/Modules/BoxOffice.php:432
+msgid "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+msgstr "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+
+#: src/Modules/Sms.php:540
+msgid "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+msgstr "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+
+#: src/Modules/Wallet.php:95
+msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+
+#. translators: %s: setting key
+#: src/Ops/SettingsCli.php:123
+#, php-format
+msgid "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+msgstr "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+
+#. translators: 1: setting key, 2: value the add-on reports
+#: src/Ops/SettingsCli.php:136
+#, php-format
+msgid "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+msgstr "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+
+#. translators: %s: invalid event entry
+#: src/Payments/Rules.php:63
+#, php-format
+msgid "„%s“ ist keine Event-ID (nur Zahlen)."
+msgstr "„%s“ ist keine Event-ID (nur Zahlen)."
+
+#. translators: %s: invalid country code
+#: src/Payments/Rules.php:77
+#, php-format
+msgid "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+msgstr "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+
+#: src/Payments/Rules.php:87
+msgid "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+msgstr "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+
+#. translators: 1: line number, 2: what is wrong
+#: src/Payments/Rules.php:101
+#, php-format
+msgid "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+msgstr "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+
+#. translators: 1: unknown payment method ids, 2: known payment method ids
+#: src/Payments/Rules.php:118
+#, php-format
+msgid "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+msgstr "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+
+#. translators: 1: validity of the event waitlist confirmation link in hours (waitlist page), 2: validity for slot waitlists in hours
+#: src/Security/Policy.php:126
+#, php-format
+msgid "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgid_plural "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[0] "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[1] "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+
+#. translators: 1: field label, 2: largest number of characters
+#: src/SettingsSchema.php:380
+#, php-format
+msgid "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+msgstr "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+
+#: src/Waitlists/AdminPage.php:202
+msgid "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+msgstr "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+
+#. translators: %d: offer window in hours set by the filter
+#: src/Waitlists/AdminPage.php:205
+#, php-format
+msgid "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgid_plural "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+msgstr[0] "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgstr[1] "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+msgstr "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+msgstr "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Schalter unter Einstellungen → Allgemein"
+msgstr "Schalter unter Einstellungen → Allgemein"
+
+#: src/WalletPasses/AdminPage.php:70
+msgid "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+
+#: src/WalletPasses/AdminPage.php:78
+msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
+msgstr "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
