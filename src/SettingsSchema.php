@@ -163,7 +163,9 @@ final class SettingsSchema {
 	/**
 	 * Checks the sub-values of a group setting against the field descriptions of its entry (SET-PC-01:
 	 * module pages validate through the register, no form checks on its own). Only submitted fields are
-	 * checked; fields without a description pass unchanged.
+	 * checked; fields without a description pass unchanged, unless the group has a fixed set of sub-keys
+	 * (its default) and the field is not one of them: such unknown sub-keys are dropped (SET-PC-P4-05, e.g.
+	 * from an import or WP-CLI). The group's own sanitize callback normalises the rest as its form does.
 	 *
 	 * @param string $key Group setting key (e.g. 'waitlist').
 	 * @param array  $raw Submitted sub-values.
@@ -174,9 +176,14 @@ final class SettingsSchema {
 		if ( null === $entry ) { return self::validate( $key, $raw ); }
 		$out = array();
 		$errors = array();
+		$known = is_array( $entry['default'] ) && $entry['default'] && array_keys( $entry['default'] ) !== range( 0, count( $entry['default'] ) - 1 ) ? $entry['default'] : null;
 		foreach ( $raw as $field => $value ) {
 			$def = $entry['fields'][ $field ] ?? null;
-			if ( ! is_array( $def ) ) { $out[ $field ] = $value; continue; }
+			if ( ! is_array( $def ) ) {
+				if ( null !== $known && ! array_key_exists( $field, $known ) ) { continue; } // Unknown sub-key (SET-PC-P4-05).
+				$out[ $field ] = $value;
+				continue;
+			}
 			$sub = self::normalize( (string) $field, $def, $entry['default'][ $field ] ?? null );
 			// An emptied number field means "back to the default", as on the core settings screen.
 			if ( 'int' === $sub['type'] && ( null === $value || '' === $value ) ) { $value = $sub['default'] ?? $sub['min']; }

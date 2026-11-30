@@ -198,3 +198,23 @@ check( 'P6-01: import refuses a too long text (nothing stored)', is_wp_error( $p
 check( 'P6-01: WP-CLI refuses a too long text, also per language', is_wp_error( SettingsCli::set_value( 'withdrawal_right_text', $p6_01_long ) ) && is_wp_error( SettingsCli::set_value( 'legal_texts', array( 'fr_FR' => array( 'consumer_info_text' => $p6_01_long ) ) ) ) );
 update_option( Settings::OPTION, $p6_01_option, true );
 Settings::flush();
+
+/* ---- P4-05: import and WP-CLI check the sub-values of groups like the module forms ---- */
+$p4_05_option = get_option( Settings::OPTION, array() );
+$p4_05_doc = static fn( array $settings ) => array( 'format' => SettingsManager::FORMAT, 'format_version' => SettingsManager::FORMAT_VERSION, 'settings' => $settings );
+// Reproduction t/d_imp.php.
+$p4_05_r = SettingsManager::import( $p4_05_doc( array( 'sms' => array( 'evil_key' => str_repeat( 'A', 50 ), 'http_auth_header' => "X-Bad Header:\r\nInjected", 'allowed_prefixes' => 'garbage;;', 'http_endpoint' => 'https://10.0.0.5/send' ), 'partners' => array( 'settlement_prefix' => '<script>' ) ) ) );
+check( 'P4-05: import with an SMS endpoint in a private network is refused as a whole', is_wp_error( $p4_05_r ) && 'https://10.0.0.5/send' !== ( Settings::get( 'sms' )['http_endpoint'] ?? '' ) );
+$p4_05_r = SettingsManager::import( $p4_05_doc( array( 'sms' => array( 'evil_key' => str_repeat( 'A', 50 ), 'http_auth_header' => "X-Bad Header:\r\nInjected", 'allowed_prefixes' => 'garbage;; +49, +4x', 'twilio_from' => "Tickets\r\n<b>", 'currency' => 'xx1' ), 'partners' => array( 'settlement_prefix' => '<script>', 'self_billing_prefix' => 'G U!', 'evil' => 1 ) ) ) );
+$p4_05_sms = (array) Settings::get( 'sms' );
+$p4_05_partners = (array) Settings::get( 'partners' );
+check( 'P4-05: import drops unknown sub-keys (sms.evil_key, partners.evil)', ! is_wp_error( $p4_05_r ) && ! array_key_exists( 'evil_key', $p4_05_sms ) && ! array_key_exists( 'evil', $p4_05_partners ) );
+check( 'P4-05: import strips CR/LF and other characters from header names, filters prefixes, sender and currency', 'X-BadHeaderInjected' === $p4_05_sms['http_auth_header'] && '+49' === $p4_05_sms['allowed_prefixes'] && false === strpbrk( (string) $p4_05_sms['twilio_from'], "\r\n<>" ) && preg_match( '/^[A-Z]{3}$/', (string) $p4_05_sms['currency'] ) && 'XX1' !== $p4_05_sms['currency'] );
+check( 'P4-05: import sanitises the partner number prefixes (<script> → default PA, "G U!" → GU)', 'PA' === $p4_05_partners['settlement_prefix'] && 'GU' === $p4_05_partners['self_billing_prefix'] );
+$p4_05_cli = SettingsCli::set_value( 'sms', array( 'http_signature_header' => "X-Sig\r\nX-Evil: 1", 'unknown' => 'x' ) );
+check( 'P4-05: WP-CLI applies the same rules (header without CR/LF, unknown sub-key dropped)', is_array( $p4_05_cli ) && 'X-SigX-Evil1' === $p4_05_cli['http_signature_header'] && ! array_key_exists( 'unknown', $p4_05_cli ) );
+check( 'P4-05: WP-CLI refuses a non-HTTPS SMS endpoint', is_wp_error( SettingsCli::set_value( 'sms', array( 'http_endpoint' => 'http://sms.example.com/send' ) ) ) );
+$p4_05_form = PassCaptain\Modules\Sms::sanitize_settings( PassCaptain\Modules\Sms::sanitize_settings( $p4_05_sms ) );
+check( 'P4-05: the SMS sanitizer is idempotent on stored values (form saves are unchanged)', $p4_05_form === PassCaptain\Modules\Sms::sanitize_settings( $p4_05_sms ) );
+update_option( Settings::OPTION, $p4_05_option, true );
+Settings::flush();
