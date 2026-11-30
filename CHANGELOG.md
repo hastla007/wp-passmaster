@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### Storno durch Käufer und prozentuale Servicegebühr (SET-PC-16, SET-PC-35; Entscheidung E5 vom 30.11.2026)
+- **Storno durch Käufer (Kernteil, standardmäßig aus):** Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal bis zu einer Frist vor Beginn (Einstellungen → Allgemein → Storno durch Käufer). **Eine** Stornogebühr: fester Betrag je Ticket (Standardwährung) oder Prozent vom bezahlten Ticketpreis; Frist und Gebühr je Event übersteuerbar (Event bearbeiten). Das Portal zeigt Stornogebühr und Erstattungsbetrag vor der Bestätigung; die Erstattung läuft über die bestehende Erstattung (Freigabegrenze und Vier-Augen-Regeln gelten, Servicegebühr nach der Regel „auf Käuferwunsch“). Die Stornogebühr bleibt als Erlös einbehalten (`deducted_minor`), die Rechnungskorrektur weist nur den erstatteten Betrag aus. Doppelklick storniert nichts doppelt; ein seit der Anzeige geänderter Betrag wird mit neuer Vorschau abgelehnt (409). Frist, Gebühr und Hinweistext sind als Rechtsprüfung markiert.
+- **Gestaffelte Stornogebühren** nach Zeitpunkt sind Pass Captain Pro: neuer Filter `wpcap_cancellation_fee( $fee, $context, $hours_before_start )` (docs/HOOKS.md, docs/EXTENSIONS.md).
+- **Servicegebühr prozentual:** Die Servicegebühr je Ticket kann statt eines festen Betrags ein Prozentsatz vom Ticketpreis mit Mindest- und Höchstbetrag sein (Standard unverändert: fester Betrag). Anzeige, Checkout, REST `display_price_minor`, Rechnung, Erstattung und Partnerabrechnung folgen der berechneten Gebühr.
+- Beträge der Servicegebühr und der Stornogebühr werden mit den Dezimalstellen der Standardwährung eingegeben (z. B. JPY ohne Nachkommastellen); bei EUR ändert sich nichts.
+- Ein Ticket, das selbst storniert werden kann, erscheint nicht zusätzlich in den Stornierungsanfragen; die Ablehnung einer wartenden Selbststornierung wird wie eine abgelehnte Anfrage gemeldet.
+
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
