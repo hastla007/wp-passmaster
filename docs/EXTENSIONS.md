@@ -51,7 +51,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.3.0 | 1.6.0 | zusätzlich die [Lesefassade für Zustände](#lesefassade-für-zustände) (`PassCaptain\Api\ReadFacade`, `wpcap_get_*_state()`); additiv, deshalb nur die zweite Stelle |
 | 1.4.0 | 1.7.0 | zusätzlich der Gutschein-Abgleich `PassCaptain\Integrations\Vouchers\Reconciliation::orders()` (`Reconciliation::VERSION` 1, [VOUCHERS.md](VOUCHERS.md#abgleich-für-das-gutscheinsystem-reconciliation-vertrag-v1)); der [Lesedienst für Connectoren](#lesedienst-für-connectoren) (`PassCaptain\Api\TicketDetails`, `wpcap_get_ticket_details()`, `wpcap_get_order_ticket_details()`; Capability `wpcap_read_holder_email`), der [Protokolleintrag eines Connectors](#protokolleintrag-eines-connectors) (`wpcap_connector_audit()`) und die [Freigabe eines Connectors](#freigabe-eines-connectors-opt-in) (`wpcap_set_connector_enabled()`, `wpcap_is_connector_enabled()`) (PASS-E17-01); außerdem die öffentlichen Aktionsfunktionen `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` (`PassCaptain\Api\Actions`, Vertrag `actions` 1.0.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)); die Filter `wp_pass_captain_settings_schema_v1` (Einstellungsregister), `wp_pass_captain_country_presets_v1` (Länderprofile, [HOOKS.md](HOOKS.md)) und `wp_pass_captain_payment_rules_v1` (Regeln für Zahlungsarten, [HOOKS.md](HOOKS.md)) sowie `wp_pass_captain_invoice_number_v1` (Belegnummer nach dem Nummernmuster, SET-PC-03, [HOOKS.md](HOOKS.md#rechnungsdaten)). Entfernt (Suite-Entscheidung D13, PC-7): der Workflow-Providervertrag `wp_pass_captain_workflow_provider_v1` samt Workflow-Commands und Mail-Übergabe – er wurde von Workflow Captain nie genutzt (dessen Adapter arbeitet nur mit den Actions und der Lesefassade); deshalb kein Sprung der ersten Stelle |
 | 1.5.0 | 1.7.0 | zusätzlich im [Lesedienst für Connectoren](#lesedienst-für-connectoren) (C9, Wunsch des LearnBoating-Ticket-Connectors): auf Anfrage der Veranstaltungsort am Termin (`include_location` → `location`, `venue_country`) und das Kennzeichen „Inhaber gewechselt“ (`include_holder_changes` → `holder_changed`, `holder_change_count`); die Ticket-IDs je Termin, Event oder Ticketart `wpcap_get_ticket_ids()` (`TicketDetails::ticket_ids()`) und die Liste der Events mit Ticketarten, auch ohne künftige Termine, `wpcap_get_event_catalog()` (`TicketDetails::catalog()`). Additiv: ohne die neuen Argumente liefern `wpcap_get_ticket_details()` und `wpcap_get_order_ticket_details()` genau die Arrays von 1.4.0 |
-| 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`. Additiv: bestehende Funktionen und Schlüssel bleiben unverändert |
+| 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`. Additiv: bestehende Funktionen und Schlüssel bleiben unverändert; außerdem für die Einstellungsseite die Aktion `wp_pass_captain_settings_saved_v1` (nach dem Speichern), das Feldmerkmal `storage` => `external` und das Merkmal `tab` von Add-on-Abschnitten in `wp_pass_captain_settings_sections_v1` |
 
 **Eine Bedeutung je Version (PC-8):** `1.2.0` bedeutet nur das Leistungsdatum in `Api\Invoices::get()`, `1.3.0` die
 Lesefassade `wpcap_get_*_state()`. Der Arbeitsstand `claude/plugin-todo-liste-2a83v4`, auf dem `1.2.0` schon „Lesefassade“
@@ -118,6 +118,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_scanner_adapters_v1` | 1.5.0 |
 | `wp_pass_captain_settings_defaults_v1` | 1.5.0 |
 | `wp_pass_captain_settings_sections_v1` | 1.5.0 |
+| `wp_pass_captain_settings_saved_v1` | 1.7.0 |
 | `wp_pass_captain_settings_schema_v1` | 1.7.0 |
 | `wp_pass_captain_country_presets_v1` | 1.7.0 |
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
@@ -157,7 +158,7 @@ ihnen stehen im `CHANGELOG.md`.
 |---|---|---|---|
 | Admin-Navigation | `wpcap_modules` → Methode `admin_pages()` oder `wp_pass_captain_admin_menu_v1` | Filter + Modulvertrag / versionierter Filter | `src/Modules.php`, `src/Admin/Menu.php` |
 | Admin-Formulare | `wpcap_modules` → Methode `admin_handlers()` | Modulvertrag (`admin-post`-Aktionen) | `src/Admin/Menu.php` |
-| Einstellungen | `wpcap_modules` → `settings_defaults()` oder `wp_pass_captain_settings_defaults_v1`; Felder auf der Kern-Einstellungsseite über `wp_pass_captain_settings_sections_v1`; Beschreibung im Einstellungs-Register (`PassCaptain\SettingsSchema`, Modulmethode `settings_schema()` oder `wp_pass_captain_settings_schema_v1`); lesen über `PassCaptain\Settings::get()` | Modulvertrag / versionierte Filter | `src/Settings.php`, `src/Admin/SettingsPage.php` |
+| Einstellungen | `wpcap_modules` → `settings_defaults()` oder `wp_pass_captain_settings_defaults_v1`; Felder auf der Kern-Einstellungsseite über `wp_pass_captain_settings_sections_v1` (Reiter `tab`, externe Felder `storage`), nach dem Speichern `wp_pass_captain_settings_saved_v1`; Beschreibung im Einstellungs-Register (`PassCaptain\SettingsSchema`, Modulmethode `settings_schema()` oder `wp_pass_captain_settings_schema_v1`); lesen über `PassCaptain\Settings::get()` | Modulvertrag / versionierte Filter | `src/Settings.php`, `src/Admin/SettingsPage.php` |
 | Eigene Tabellen | `wpcap_modules` → Methode `schema( $prefix, $charset )` | Modulvertrag (dbDelta) | `src/Modules.php`, `src/Installer.php` |
 | Hooks registrieren | `wpcap_modules` → Methode `register()` | Modulvertrag | `src/Modules.php` |
 | Zahlungsadapter | `wpcap_payment_gateways` + `PassCaptain\Payments\GatewayInterface` | Filter + Interface | `src/Payments/Registry.php` |
@@ -244,6 +245,44 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 
 Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
+
+**Reiter, Speichern, externe Felder, späte Standardwerte (SET-PC-07, 30.11.2026):**
+
+- `tab` legt den Reiter eines neuen Abschnitts fest: `general` (Standard), `admission`, `legal`, `invoices`,
+  `privacy` oder `advanced`. Unbekannte Reiter, `payments` (dort stehen nur die Abschnitte der Zahlungsarten) und
+  `tools` fallen auf `general` zurück. Eigene Reiter mit eigenem Formular gibt es weiter über `wpcap_settings_tabs`.
+- Nach dem Speichern eines Reiters feuert die Aktion `wp_pass_captain_settings_saved_v1( string $tab, array $values )`
+  mit den geprüften, jetzt übernommenen Werten (Geheimnisse fehlen immer).
+- Ein Feld mit `'storage' => 'external'` prüft und bereinigt der Kern wie jedes andere Feld (Typ, Grenzen,
+  `sanitize`), schreibt es aber **nicht** in die Option `wpcap_settings`: Das Add-on speichert den Wert aus der
+  Aktion selbst und gibt den aktuellen Wert für das Formular über `'value' => callable( string $key )` zurück
+  (ohne `value` zeigt das Formular den Standardwert). „Auf Standard zurücksetzen“ (Werkzeuge) feuert die Aktion
+  für externe Felder mit ihren Standardwerten. Externe Felder fehlen im Export/Import der Einstellungen; Felder
+  vom Typ `secret` können nicht extern sein (Geheimnisse über `wpcap_secret_settings`).
+- Standardwerte (`wp_pass_captain_settings_defaults_v1`) werden spät aufgelöst: Was vor oder während `init`
+  abgefragt wurde, gilt nur vorläufig und wird danach neu gebaut. Übersetzte Standardwerte eines Add-ons, das
+  seine Textdomain auf `init` lädt, kommen damit an; `Settings::get()` funktioniert auch vorher (dann ohne diese
+  Übersetzungen).
+
+```php
+add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sections ) {
+	$sections['myaddon_api'] = array(
+		'title'  => __( 'Mein Add-on: Schnittstelle', 'myaddon' ),
+		'tab'    => 'advanced',
+		'fields' => array(
+			'myaddon_undo_days' => array(
+				'type' => 'int', 'label' => __( 'Rücknahme bis (Tage)', 'myaddon' ), 'min' => 0, 'max' => 30,
+				'storage' => 'external',
+				'value'   => static fn( $key ) => (int) get_option( 'myaddon_undo_days', 7 ),
+			),
+		),
+	);
+	return $sections;
+} );
+add_action( 'wp_pass_captain_settings_saved_v1', static function ( $tab, array $values ) {
+	if ( array_key_exists( 'myaddon_undo_days', $values ) ) { update_option( 'myaddon_undo_days', (int) $values['myaddon_undo_days'] ); }
+}, 10, 2 );
+```
 
 Der Menü-Slug des Kerns ist `wp-pass-captain` (`PassCaptain\Admin\Menu::SLUG`). Seiten-Slugs des Add-ons
 sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stilkorrekturen des Kerns mit.

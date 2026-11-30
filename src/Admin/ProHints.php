@@ -8,8 +8,9 @@
  * register), the field replaces the line.
  *
  * The list is a static text list in this file. A line is only added once the function is actually sold
- * (E8/S5); until then the list stays empty and nothing is shown. Free/Pro rule 4 (docs/FREE-PREMIUM.md)
- * allows exactly this list: text only, no feature or licence code.
+ * (E8/S5); the owner approved the three current lines on 30.11.2026. Free/Pro rule 4 (docs/FREE-PREMIUM.md)
+ * allows exactly this list: text only, no feature or licence code. E-invoicing and the card terminal are
+ * withheld and get no line.
  *
  * Entry: id (settings key the add-on will use), tab, title, text, link.
  *
@@ -29,12 +30,35 @@ final class ProHints {
 	const ACTION = 'wpcap_pro_hint_hide';
 
 	/**
-	 * Hint lines of sold Pro functions (empty until a function is sold, E8/S5).
+	 * Hint lines of sold Pro functions (E8/S5; approved by the owner on 30.11.2026). The id is the settings key
+	 * the add-on registers for the function; its field then replaces the line.
 	 *
 	 * @return array<int, array{id:string,tab:string,title:string,text:string,link:string}>
 	 */
 	public static function all() {
-		return array();
+		return array(
+			array(
+				'id' => 'pass_pro_white_label_name',
+				'tab' => 'general',
+				'title' => __( 'White Label', 'pass-captain' ),
+				'text' => __( 'Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen', 'pass-captain' ),
+				'link' => '',
+			),
+			array(
+				'id' => 'pass_pro_waiting_room_enabled',
+				'tab' => 'general',
+				'title' => __( 'Warteraum', 'pass-captain' ),
+				'text' => __( 'Warteraum bei großem Andrang vor dem Verkaufsstart', 'pass-captain' ),
+				'link' => '',
+			),
+			array(
+				'id' => 'pass_pro_write_api_undo_days',
+				'tab' => 'advanced',
+				'title' => __( 'Einlass-Rücknahme über die Schreib-API', 'pass-captain' ),
+				'text' => __( 'Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf', 'pass-captain' ),
+				'link' => '',
+			),
+		);
 	}
 
 	/**
@@ -96,7 +120,8 @@ final class ProHints {
 		if ( ! $lines ) { return; }
 		echo '<div class="wpcap-pro-hints"><h2 class="screen-reader-text">' . esc_html__( 'Erweiterungen', 'pass-captain' ) . '</h2>';
 		foreach ( $lines as $hint ) {
-			echo '<p class="wpcap-pro-hint description">' . esc_html( (string) $hint['title'] . ': ' . (string) $hint['text'] );
+			// S1: the line carries a visible "Pro" marker in front of the plain text.
+			echo '<p class="wpcap-pro-hint description"><span class="wpcap-pro-hint-badge">' . esc_html( _x( 'Pro', 'marker in front of a Pass Captain Pro hint line', 'pass-captain' ) ) . '</span> ' . esc_html( (string) $hint['title'] . ': ' . (string) $hint['text'] );
 			if ( '' !== (string) ( $hint['link'] ?? '' ) ) { echo ' <a href="' . esc_url( (string) $hint['link'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'Mehr erfahren', 'pass-captain' ) . '</a>'; }
 			echo '</p>';
 			Forms::open_form( self::ACTION, null, 'class="wpcap-pro-hint-hide"' );

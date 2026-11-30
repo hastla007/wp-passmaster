@@ -23,29 +23,60 @@ final class Settings {
 	/** Per-request cache of defaults() (module defaults contain translated texts). */
 	private static $defaults = null;
 
+	/**
+	 * Phase in which the cached defaults were built: 'early' (before init), 'init:<priority>' (while init
+	 * runs) or 'ready' (after init). Defaults built before an add-on could load its translations and
+	 * register its defaults are rebuilt once the phase changes.
+	 */
+	private static $defaults_phase = '';
+
 	/** Per-request cache of all(): [stored option value, merged result]. */
 	private static $all = null;
 
-	/** Default values for every setting (core plus modules); built once per request. */
+	/**
+	 * Default values for every setting (core plus modules plus add-ons). Resolved lazily: values built before
+	 * or during init (add-ons load their text domain and register defaults there) are only provisional and
+	 * rebuilt in the next phase; from the end of init on they are built once per request.
+	 */
 	public static function defaults() {
-		if ( null === self::$defaults ) {
+		$phase = self::defaults_phase();
+		if ( null === self::$defaults || $phase !== self::$defaults_phase ) {
+			if ( null !== self::$defaults ) { self::flush_dependents(); }
 			$defaults = array_merge( self::core_defaults(), Modules::settings_defaults() );
 			/**
 			 * Add-on settings outside modules: key => default. Core and module keys cannot be replaced
 			 * (only new keys are taken over). Edit them through wp_pass_captain_settings_sections_v1.
+			 * Runs again after init when it was first asked earlier, so translated defaults are honoured.
 			 */
 			$extra = apply_filters( 'wp_pass_captain_settings_defaults_v1', array() );
 			self::$defaults = is_array( $extra ) ? $defaults + $extra : $defaults;
+			self::$defaults_phase = $phase;
 		}
 		return self::$defaults;
+	}
+
+	/** Current phase for the defaults cache (see $defaults_phase). */
+	private static function defaults_phase() {
+		if ( ! function_exists( 'did_action' ) || ! did_action( 'init' ) ) { return 'early'; }
+		if ( function_exists( 'doing_action' ) && doing_action( 'init' ) ) {
+			global $wp_filter;
+			$priority = isset( $wp_filter['init'] ) && is_object( $wp_filter['init'] ) && method_exists( $wp_filter['init'], 'current_priority' ) ? $wp_filter['init']->current_priority() : false;
+			return 'init:' . ( false === $priority ? '' : (string) $priority );
+		}
+		return 'ready';
+	}
+
+	/** Caches built from the defaults (register, terms) are dropped when the defaults are rebuilt. */
+	private static function flush_dependents() {
+		self::$all = null;
+		if ( class_exists( Terms::class, false ) ) { Terms::flush(); }
+		if ( class_exists( SettingsSchema::class, false ) ) { SettingsSchema::flush(); }
 	}
 
 	/** Drops the memoized defaults/values (locale switch, text domain loaded, settings updated). */
 	public static function flush() {
 		self::$defaults = null;
-		self::$all = null;
-		if ( class_exists( Terms::class, false ) ) { Terms::flush(); }
-		if ( class_exists( SettingsSchema::class, false ) ) { SettingsSchema::flush(); }
+		self::flush_dependents();
 	}
 
 	/** Invalidates the per-request cache when translations change. */
@@ -293,8 +324,9 @@ final class Settings {
 		$stored = array_diff_key( $stored, array_flip( Secrets::KEYS ) );
 		$stored['delete_data_on_uninstall'] = self::deletes_data_on_uninstall() ? 1 : 0;
 		// The option is re-read every time (another site, direct update_option), the merge is reused.
+		$defaults = self::defaults(); // May rebuild (and drop self::$all) once init has run.
 		if ( null === self::$all || self::$all[0] !== $stored ) {
-			self::$all = array( $stored, array_merge( self::defaults(), $stored ) );
+			self::$all = array( $stored, array_merge( $defaults, $stored ) );
 		}
 		return self::$all[1];
 	}

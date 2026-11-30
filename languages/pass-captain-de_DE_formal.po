@@ -37156,3 +37156,32 @@ msgstr[1] "%d Tickets dieser Erstattung wurden inzwischen zum Einlass genutzt. F
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Stornieren Sie ohne Erstattung oder legen Sie die Erstattung mit Begründung in der Bestellung an."
+
+#: src/Admin/ProHints.php:43
+msgid "White Label"
+msgstr "White Label"
+
+#: src/Admin/ProHints.php:44
+msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+msgstr "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+
+#: src/Admin/ProHints.php:50
+msgid "Warteraum"
+msgstr "Warteraum"
+
+#: src/Admin/ProHints.php:51
+msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
+msgstr "Warteraum bei großem Andrang vor dem Verkaufsstart"
+
+#: src/Admin/ProHints.php:57
+msgid "Einlass-Rücknahme über die Schreib-API"
+msgstr "Einlass-Rücknahme über die Schreib-API"
+
+#: src/Admin/ProHints.php:58
+msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+msgstr "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+
+#: src/Admin/ProHints.php:124
+msgctxt "marker in front of a Pass Captain Pro hint line"
+msgid "Pro"
+msgstr "Pro"

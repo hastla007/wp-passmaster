@@ -37155,3 +37155,32 @@ msgstr[1] "%d entradas de este reembolso se han usado entretanto para acceder. I
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "Al menos una entrada de esta reserva ya se ha usado para acceder. Cancela sin reembolso o crea el reembolso con un motivo en el pedido."
+
+#: src/Admin/ProHints.php:43
+msgid "White Label"
+msgstr "Marca blanca"
+
+#: src/Admin/ProHints.php:44
+msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+msgstr "Tu propio nombre en lugar de «Pass Captain» en el portal, los correos y las plantillas"
+
+#: src/Admin/ProHints.php:50
+msgid "Warteraum"
+msgstr "Sala de espera"
+
+#: src/Admin/ProHints.php:51
+msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
+msgstr "Sala de espera para picos de demanda antes del inicio de la venta"
+
+#: src/Admin/ProHints.php:57
+msgid "Einlass-Rücknahme über die Schreib-API"
+msgstr "Anulación de entradas mediante la API de escritura"
+
+#: src/Admin/ProHints.php:58
+msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+msgstr "Cuántos días después de la entrada se puede anular un check-in mediante la API de escritura"
+
+#: src/Admin/ProHints.php:124
+msgctxt "marker in front of a Pass Captain Pro hint line"
+msgid "Pro"
+msgstr "Pro"
