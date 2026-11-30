@@ -11,13 +11,49 @@ Ein Pass ist eine **normale Ticketart** (`wpcap_ticket_types`), deren `occurrenc
 
 | Tabelle | Inhalt |
 |---|---|
-| `wpcap_pass_types` | `type_id`, `entry_mode` (`once`/`reentry`), `max_occurrences` (N aus M, 0 = alle), `area_ids` (JSON), `refund_per_day_minor`, `on_cancel` (`keep`/`revoke`) |
+| `wpcap_pass_types` | `type_id`, `entry_mode` (`once`/`reentry`), `max_occurrences` (N aus M, 0 = alle), `area_ids` (JSON), `refund_per_day_minor`, `on_cancel` (`keep`/`revoke`), `sale_end` (`last`/`first`, `''` = vor dem 30.11.2026 gespeichert → wie `first`), `prorate` (0/1) |
 | `wpcap_pass_occurrences` | `(type_id, occurrence_id)` – die enthaltenen Termine (gleiches Event oder mehrere Events eines Festivals/einer Serie) |
 | `wpcap_pass_gates` | eine Zeile je enthaltenem Termin: Sperrzeile für Bestellungen und optionales `pass_quota` |
 
 Der Anker kann ein enthaltener Termin sein (z. B. erster Festivaltag) oder ein eigener
-Verkaufstermin („Festivalpass“, Kapazität 0), der selbst nicht zum Einlass berechtigt. Online endet
-der Verkauf wie bei jeder Ticketart mit dem Beginn des Ankers (Abendkasse: bis zu dessen Ende).
+Verkaufstermin („Festivalpass“, Kapazität 0), der selbst nicht zum Einlass berechtigt. Wann der
+Online-Verkauf endet, legt `sale_end` fest (siehe „Online-Verkauf“); die Abendkasse verkauft wie bei
+jeder Ticketart bis zum Ende des Ankers.
+
+## Online-Verkauf (Entscheidung der Inhaberin 30.11.2026)
+
+„Sinnvolle Standards“, je Pass einstellbar (Admin: „Online-Verkauf endet“, `Passes\Sales`):
+
+- **`last` (Standard für neue Pässe):** Online-Verkauf bis zum **Beginn des letzten enthaltenen
+  Termins**, der nicht abgesagt ist. Weil der Kern den Online-Verkauf einer Ticketart mit dem Beginn
+  ihres Ankers schließt, rückt der Anker mit: Der Cron `wpcap_process_jobs` (alle 5 Minuten,
+  `Sales::advance()`) verschiebt den Anker eines `last`-Passes 10 Minuten vor dessen Beginn
+  (`Sales::LEAD_SECONDS`) – oder sobald er begonnen hat – auf den nächsten enthaltenen, nicht abgesagten,
+  noch nicht begonnenen Termin (Kern-API `CapacityCounters::move_type()`, wie bei der Absage des Ankers;
+  Audit `pass_reanchored` mit `reason: sale_end_last`). Der Pass erscheint dann auf der Eventkarte dieses
+  Termins und wird dort verkauft; Umsatz und „verkauft“ zählen ab dann beim neuen Anker. Nach dem
+  Beginn des letzten Termins gibt es keinen nächsten Termin mehr, der Kern schließt den Verkauf.
+  Fällt der Cron aus, ist der Pass nach Beginn des Ankers bis zum nächsten Lauf nicht online kaufbar
+  (sicher geschlossen); der nächste Lauf holt die Verschiebung nach.
+- **`first`:** Online-Verkauf bis zum **Beginn des ersten enthaltenen Termins** (nicht abgesagt) –
+  auch wenn der Anker ein späterer Termin ist. Kein Mitrücken des Ankers.
+- Durchgesetzt wird das Ende in beiden Modi im Checkout (`wpcap_reserve_capacity`, Priorität 1001,
+  nur `phase = create`): ein Pass nach seinem Verkaufsende wird mit „Der Online-Verkauf dieses
+  Passes ist mit Beginn des … enthaltenen Termins beendet.“ abgelehnt (HTTP 409). Kassenverkäufe
+  (`allow_door_sales`, Quelle `pos`) und das Abschließen bestehender Bestellungen (verspätete Zahlung,
+  `recover`) sind davon nicht betroffen.
+- **Anteiliger Preis** (`prorate`, Standard **aus**): Sobald enthaltene Termine begonnen haben, gilt
+  Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine (kaufmännisch gerundet), über
+  `wpcap_ticket_unit_price` (Priorität 30, nach den Preisregeln) mit dem öffentlichen Preislabel
+  „Anteilig: 2 von 3 Terminen“ (`wpcap_ticket_price_label`). Gilt für alle Kanäle, die den Kernpreis
+  nutzen (Checkout, Kasse ohne Preisvorgabe, Warteliste); vertrauenswürdige `unit_prices` (WooCommerce)
+  bleiben unberührt.
+- **Bestand:** Pässe, die vor dieser Änderung gespeichert wurden (Spalte `sale_end` leer), behalten ihr
+  bisheriges Verhalten (`first`: Verkaufsende mit dem ersten Termin bzw. dem Anker) und den vollen Preis;
+  umstellen über die Pass-Einstellungen. Keine Datenmigration (Spalten mit Standardwert per `dbDelta`).
+
+API: `Definitions::save( $type_id, array( 'sale_end' => 'last'|'first', 'prorate' => 0|1 ) )`,
+`Sales::online_until( $type_id )` (UTC-Zeitpunkt oder `null`), `Sales::prorata( $type_id, $now )`.
 
 API:
 
@@ -119,8 +155,28 @@ innerhalb dieses Events, sonst alle Eingänge. Check-out nutzt den ticketweiten 
 `wpcap_offline_package_types`. Pass-Tickets stehen im Paket **jedes enthaltenen Termins** (nicht im
 Paket eines Verkaufstermins, der nicht enthalten ist). Status im Paket: `checked_in` nach Einlass an
 diesem Termin (Modus `once`) oder wenn N aus M ausgeschöpft ist, sonst `valid`. Ticketart-Eintrag:
-`policy: "pass"`, `multi` = Wiedereinlass, `pass: true`. Konflikte zwischen Geräten verschiedener Tage
-(N aus M) erkennt der Server bei der Synchronisierung (`entry_limit_reached` → Konflikt).
+`policy: "pass"`, `multi` = Wiedereinlass, `pass: true`.
+
+**„N aus M“ offline (Entscheidung der Inhaberin 30.11.2026):** Das Gerät setzt die Grenze **streng
+nach seinem eigenen Stand** durch; die Synchronisierung klärt Konflikte danach.
+
+- Das Paket (Offline-Vertrag 1.2) enthält für „N aus M“-Pässe im Ticketart-Eintrag `max_occurrences`
+  (N) und `occurrence_ids` (die M Termine) und im signierten Feld `pass_used` je Ticket (32-stelliger
+  Hash-Präfix) die **anderen** enthaltenen Termine, an denen der Server einen Einlass kennt
+  (`wpcap_offline_package_extra`). Ein neuer Einlass an einem anderen Tag ändert den Fingerabdruck des
+  Snapshots (`offline_extra`), das nächste Delta bringt ihn mit.
+- Die App zählt beim Scan: Termine aus `pass_used` **plus** die enthaltenen Termine, an denen dieses
+  Gerät das Ticket eingelassen hat (laufende Sitzung und Scan-Protokoll, auch nach einem Neustart der
+  App, solange das Protokoll den Scan hält: synchronisierte Einträge einen Tag, offene immer). Ein
+  Termin zählt einmal, auch wenn Server und Gerät ihn kennen. Bei N lehnt die App ab:
+  „Pass: alle wählbaren Termine genutzt“ (`pass_limit_reached`).
+- Nicht erkennbar sind Einlässe auf **anderen Geräten**, die noch nicht synchronisiert und im Paket
+  sind. Solche Überschreitungen lehnt der Server beim Upload ab (`entry_limit_reached`); der Einlass ist
+  dann bereits geschehen und wird wie jeder Offline-Konflikt als **offener Einlass-Konflikt** gespeichert,
+  mit dem Ergebnis `pass_limit_reached` („Pass „N aus M“ überschritten (offline eingelassen)“ unter
+  **Einlass-Konflikte**; Filter `wpcap_offline_conflict_result`). Er ist keine Doppel-Einlassung und
+  wird nie automatisch („Erste Synchronisierung gewinnt“) geklärt; Klärung von Hand wie die übrigen
+  Konflikte.
 
 ### Listen und Berichte (A573)
 
@@ -148,12 +204,22 @@ Check-in-Quote, Einlasskurve …“). Umsatz und „verkauft“ bleiben beim Ank
 - Priorität 5: Wird der **Anker** abgesagt (`on_cancel = keep`), wandert der Pass auf den frühesten
   verbleibenden enthaltenen Termin. Der Kern (Priorität 10) widerruft/erstattet dann keine
   Pass-Tickets. Ohne verbleibenden Termin behandelt der Kern den Pass wie jedes Ticket.
-- Priorität 20, `keep` (Standard): Pass bleibt für die übrigen Termine gültig. Ist eine
-  **Teilerstattung pro Tag** gesetzt, erhält jede bezahlte Bestellung `refund_per_day_minor × Pässe`
+- Priorität 20, `keep` (Standard): Pass bleibt für die übrigen Termine gültig. **Restanspruch
+  (Entscheidung der Inhaberin 30.11.2026):** Abgesagte Termine zählen nicht mehr mit – M sinkt, N wird
+  bei Bedarf auf die verbleibenden Termine gekappt (`Definitions::allowance()`; nichts wird umgespeichert,
+  `max_occurrences` bleibt, Anzeige und Mails rechnen mit dem Restanspruch; Audit
+  `pass_allowance_adjusted`). Beispiel 2 aus 4: nach einer Absage 2 aus 3, nach der zweiten alle 2, nach
+  der dritten der eine verbleibende Termin. Ist eine **Teilerstattung pro Tag** gesetzt, erhält jede
+  bezahlte Bestellung `refund_per_day_minor × verlorene nutzbare Termine × Pässe` – bei „alle Termine“
+  ein Termin je Absage, bei „N aus M“ nur, wenn N gekappt werden musste (im Beispiel erst bei der dritten
+  Absage) –
   als Betragserstattung (`Refunds::request_amount`, `system`, idempotent je Termin und Pass; Freigabe-
   Schwelle gilt). WooCommerce-Bestellungen: Audit `pass_day_refund_pending` und Aktion
   `wpcap_pass_day_refund_failed( $order_id, $type_id, $occurrence_id, $amount_minor )` – in WooCommerce
-  erstatten. Käufer erhalten die Absage-Mail mit Hinweis auf die weitere Gültigkeit.
+  erstatten. Käufer erhalten die Absage-Mail (bestehender Absage-Versand) mit Pass-Text:
+  weitere Gültigkeit, bei „N aus M“ „Du kannst ihn jetzt an 2 von 3 Terminen nutzen; der abgesagte
+  Termin zählt nicht mehr mit.“, sonst die Zahl der verbleibenden Termine, und ggf. der erstattete Betrag
+  (`Cancellation::kept_note()`). Die Absage-Vorschau zeigt den Restanspruch („(danach 2 aus 3 Terminen)“).
 - `revoke`: ganzer Pass wird widerrufen; mit `auto_refund_cancelled` werden bezahlte native
   Bestellungen für die Pass-Tickets erstattet (Systemerstattung, auch für bereits eingelassene
   Pässe; Ticket-IDs je Bestellung).
@@ -161,13 +227,13 @@ Check-in-Quote, Einlasskurve …“). Umsatz und „verkauft“ bleiben beim Ank
   `cancellation_refund` wiederholt (siehe docs/OPERATIONS.md, „Automatische Erstattung bei Absagen“).
 
 Vollständige Erstattung eines Passes (`Refunds::request`) gibt die Plätze in allen Terminen frei.
-Bei N aus M wird bei Absagen nicht nachgerechnet, ob noch N Termine übrig sind.
 
 ## Admin
 
 **Pässe**: Übersicht (Verkaufstermin, Termine, Einlassmodus, verkauft, verfügbar), „Neuer Pass“
 (Name, Verkaufstermin, Preis, USt., Anzahl, max. pro Bestellung, Termine, Einlass je Termin, N aus M,
-Einlassbereiche, Absage-Verhalten, Teilerstattung pro Tag). Detailseite: freie Plätze und
+Einlassbereiche, Absage-Verhalten, Teilerstattung pro Tag, Online-Verkaufsende, anteiliger Preis).
+Detailseite: „Online-Verkauf bis …“, freie Plätze und
 Pass-Kontingent je Termin, Einlässe je Tag (Pässe / Einlässe), Einstellungen, Umwandeln in eine
 normale Ticketart (nur unverkauft). Admin-Post-Aktionen: `wpcap_pass_create`, `wpcap_pass_save`,
 `wpcap_pass_remove`, `wpcap_pass_quota`. Auswertung: `Passes\Admission::usage( $type_id )`.
@@ -177,7 +243,11 @@ normale Ticketart (nur unverkauft). Admin-Post-Aktionen: `wpcap_pass_create`, `w
 `tests/integration/modules/p3_passes.php` (Kapazität in allen Terminen, ausgebuchter Tag blockiert
 Pass, Pass-Kontingent, parallele Käufe Pass/Tagesticket/Pass mit anderem Anker um den letzten Platz
 ohne Deadlock, Einlass je Tag und Event, Wiedereinlass, N aus M, Offline-Pakete, Anzeige, Absage
-eines Tages inkl. Anker und Teilerstattung, Widerruf, Vollerstattung).
+eines Tages inkl. Anker und Teilerstattung, Widerruf, Vollerstattung);
+`tests/integration/modules/zz_pass_decisions_1130.php` (Entscheidungen 30.11.2026: Verkaufsende
+`last`/`first` mit Mitrücken des Ankers, Kasse, anteiliger Preis, Restanspruch und Teilerstattung bei
+Absagen, Offline-Paketfelder, Konflikt `pass_limit_reached`, Bestand/Upgrade);
+`tests/js/offline-scanner-passes.test.js` (Offline-Prüfung „N aus M“ in der App).
 
 ## Mitgliedspässe (Kern, `src/Memberships.php`)
 

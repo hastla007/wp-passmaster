@@ -3419,9 +3419,6 @@ msgstr "Wöchentlich"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Anzahl Termine (max. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
 
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
@@ -35108,3 +35105,97 @@ msgstr "Sie erhalten keine Werbe-E-Mails von uns, nur E-Mails zu Ihren Bestellun
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Pass Captain Werbe-Einwilligung"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Event mit Terminserie gespeichert. Die Serie bearbeiten Sie unter „Serientermine anlegen oder bearbeiten“."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pass „N aus M“ überschritten (offline eingelassen)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pass: alle wählbaren Termine genutzt"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "Online-Verkauf endet"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "mit Beginn des letzten enthaltenen Termins"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "mit Beginn des ersten enthaltenen Termins"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Online-Verkauf: kein enthaltener Termin mehr"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Online-Verkauf bis: %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(danach %1$d aus %2$d Terminen)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Sie können ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "Anteilig: %1$d von %2$d Terminen"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Er gilt jetzt für den verbleibenden %d Termin."
+msgstr[1] "Er gilt jetzt für alle %d verbleibenden Termine."

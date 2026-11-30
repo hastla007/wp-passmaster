@@ -3418,9 +3418,6 @@ msgstr "Semanal"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Número de fechas (máx. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Repetición semanal sencilla. Para otros ritmos, excepciones, más de 12 fechas y cambios posteriores de toda la serie: después de crearlo, usa «Fechas de series» en el evento."
 
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
@@ -35107,3 +35104,97 @@ msgstr "No recibes correos publicitarios de nuestra parte, solo correos sobre tu
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consentimiento publicitario de Pass Captain"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "No se pudo crear la repetición semanal (%s). El evento y la primera fecha están guardados; crea las demás fechas en «Fechas de series» del evento."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Evento guardado con una serie de fechas. Puedes editar la serie en «Crear o editar fechas de series»."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Semanal crea una serie de fechas: la primera fecha es la plantilla, el módulo de series crea y gestiona las demás fechas (cambios posteriores de toda la serie, otros ritmos, excepciones y más fechas en «Fechas de series» del evento)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Semanal crea fechas individuales con una semana de diferencia (el módulo «Fechas de series» está desactivado)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pase «N de M» superado (acceso sin conexión)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pase: todas las fechas elegibles usadas"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "La venta online termina"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "al comienzo de la última fecha incluida"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "al comienzo de la primera fecha incluida"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Hasta la última fecha, el pase se vende en la siguiente fecha que aún no ha comenzado. Las fechas canceladas no cuentan. La taquilla no se ve afectada."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Reducir el precio proporcionalmente cuando hayan comenzado fechas incluidas"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Precio × fechas aún no comenzadas ÷ todas las fechas no canceladas. Predeterminado: desactivado (precio completo)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Venta online: ya no queda ninguna fecha incluida"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Venta online hasta: %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(después %1$d de %2$d fechas)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Ahora puedes usarlo en %1$d de %2$d fechas; la fecha cancelada ya no cuenta."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "La venta online de este pase terminó al comienzo de la primera fecha incluida."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "La venta online de este pase terminó al comienzo de la última fecha incluida."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "Proporcional: %1$d de %2$d fechas"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Ahora es válido para la %d fecha restante."
+msgstr[1] "Ahora es válido para las %d fechas restantes."
