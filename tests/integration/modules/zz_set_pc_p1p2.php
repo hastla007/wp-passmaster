@@ -6,6 +6,7 @@ use PassCaptain\Settings;
 use PassCaptain\SettingsManager;
 use PassCaptain\SettingsSchema;
 use PassCaptain\Waitlists;
+use PassCaptain\BoxOffice\TerminalRegistry as PqTerminals;
 
 echo "SET-PC-P1/P2: review findings of 30.11.2026\n";
 PassCaptain\Security\Policy::register(); // waitlist_double_opt_in is a Policy setting (registered by Plugin::boot()).
@@ -114,6 +115,53 @@ remove_action( 'wp_pass_captain_settings_saved_v1', $pq_dropped, 10 );
 remove_filter( 'wp_pass_captain_settings_sections_v1', $pq_sections );
 remove_filter( 'wp_pass_captain_settings_defaults_v1', $pq_defaults );
 Settings::flush();
+
+/* ---- P1-03: single module keys get the checks of their module page in import and WP-CLI ---- */
+$pq_lines = array();
+for ( $pq_i = 1; $pq_i <= 250; $pq_i++ ) { $pq_lines[] = sprintf( '%d|BOX-%03d|Abendkassa Eingang %d', $pq_i, $pq_i, $pq_i ); }
+$pq_list = implode( "\n", $pq_lines );
+check( 'P1-03: the register list may be as long as on the box office page (10000 characters)', mb_strlen( $pq_list ) > 5000 && $pq_list === SettingsSchema::validate_complete( 'boxoffice_terminals', $pq_list ) );
+Settings::update( array( 'boxoffice_terminals' => $pq_list ) );
+$pq_doc = json_decode( wp_json_encode( SettingsManager::export() ), true );
+Settings::forget( array( 'boxoffice_terminals' ) );
+$pq_import = SettingsManager::import( $pq_doc, false );
+check( 'P1-03: export and import keep all 250 registers (no cut at 5000 characters)', ! is_wp_error( $pq_import ) && 250 === count( PqTerminals::entries() ) && PqTerminals::allows( 250, 'BOX-250' ) );
+check( 'P1-03: a register list above 10000 characters is refused, not cut', is_wp_error( SettingsSchema::validate_complete( 'boxoffice_terminals', str_repeat( "1|BOX-1|x\n", 1200 ) ) ) );
+$pq_bad = PassCaptain\Ops\SettingsCli::set_value( 'boxoffice_terminals', "kaputt\nnoch kaputt" );
+check( 'P1-03: an invalid register list is refused with the line numbers and does not lock the registers', is_wp_error( $pq_bad ) && false !== strpos( $pq_bad->get_error_message(), '1, 2' ) && 250 === count( PqTerminals::entries() ) && PqTerminals::allows( 1, 'BOX-001' ) );
+$pq_doc['settings']['boxoffice_terminals'] = "kaputt";
+check( 'P1-03: an import with an invalid register list stores nothing', is_wp_error( SettingsManager::import( $pq_doc, false ) ) && 250 === count( PqTerminals::entries() ) );
+Settings::forget( array( 'boxoffice_terminals' ) );
+Settings::update( array( 'boxoffice_receipt_prefix' => PassCaptain\BoxOffice\Service::clean_receipt_prefix( 'Bon_1' ) ) );
+$pq_doc = json_decode( wp_json_encode( SettingsManager::export() ), true );
+Settings::forget( array( 'boxoffice_receipt_prefix' ) );
+SettingsManager::import( $pq_doc, false );
+check( 'P1-03: the receipt prefix Bon_1 survives the export/import round trip', 'Bon_1' === Settings::get( 'boxoffice_receipt_prefix' ) && 'Bon_1' === PassCaptain\Ops\SettingsCli::set_value( 'boxoffice_receipt_prefix', 'Bon_1' ) && 'Bon_1' === PassCaptain\BoxOffice\Service::receipt_prefix() );
+check( 'P1-03: the receipt footer is one line of at most 300 characters, as on the page', "a b" === SettingsSchema::validate_complete( 'boxoffice_receipt_footer', "a\nb" ) && is_wp_error( SettingsSchema::validate_complete( 'boxoffice_receipt_footer', str_repeat( 'x', 301 ) ) ) );
+Settings::forget( array( 'boxoffice_receipt_prefix', 'boxoffice_receipt_footer' ) );
+// Wallet and SMS identifiers.
+$pq_cases = array(
+	'wallet_apns_host' => 'https://attacker.example',
+	'wallet_apple_team_id' => 'x',
+	'wallet_apple_pass_type_id' => 'com.example',
+	'wallet_google_issuer_id' => 'abc',
+	'wallet_google_logo_url' => 'http://example.com/logo.png',
+	'wallet_background_color' => 'red',
+	'wallet_label_color' => '#12345',
+	'twilio_account_sid' => 'AC!!',
+);
+$pq_refused = array();
+foreach ( $pq_cases as $pq_key => $pq_value ) {
+	if ( is_wp_error( PassCaptain\Ops\SettingsCli::set_value( $pq_key, $pq_value ) ) ) { $pq_refused[] = $pq_key; }
+}
+check( 'P1-03: WP-CLI refuses Wallet and SMS values the module pages refuse', array_keys( $pq_cases ) === $pq_refused );
+$pq_import_doc = SettingsManager::export();
+$pq_import_doc['settings']['wallet_apns_host'] = 'https://attacker.example';
+check( 'P1-03: an import with a foreign push server is refused', is_wp_error( SettingsManager::import( $pq_import_doc, false ) ) && 'https://api.push.apple.com' === Settings::get( 'wallet_apns_host' ) );
+check( 'P1-03: valid values pass and are normalised like on the page', 'https://api.sandbox.push.apple.com' === PassCaptain\Ops\SettingsCli::set_value( 'wallet_apns_host', 'https://api.sandbox.push.apple.com/' ) && 'ABCDE12345' === PassCaptain\Ops\SettingsCli::set_value( 'wallet_apple_team_id', 'abcde12345' ) && '#1e3a8a' === PassCaptain\Ops\SettingsCli::set_value( 'wallet_background_color', '#1E3A8A' ) && 'AC' . str_repeat( 'ab', 16 ) === PassCaptain\Ops\SettingsCli::set_value( 'twilio_account_sid', 'AC' . str_repeat( 'ab', 16 ) ) );
+check( 'P1-03: the Wallet page refuses a foreign push server too', is_wp_error( PassCaptain\WalletPasses\AdminPage::save( array( 'wallet_apns_host' => 'https://attacker.example' ) ) ) );
+check( 'P1-03: the SMS page refuses an invalid account SID', is_wp_error( PassCaptain\Modules\Sms::save( array( 'twilio_account_sid' => 'AC!!' ) ) ) );
+Settings::forget( array_merge( array_keys( $pq_cases ) ) );
 
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );

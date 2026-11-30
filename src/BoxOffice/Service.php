@@ -113,7 +113,16 @@ final class Service {
 	}
 
 	public static function receipt_prefix() {
-		return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) Settings::get( 'boxoffice_receipt_prefix' ) ) ?: 'BON';
+		return self::clean_receipt_prefix( Settings::get( 'boxoffice_receipt_prefix' ) );
+	}
+
+	/**
+	 * Receipt number prefix as the box office page stores it: letters (both cases), digits, "_" and "-", at most
+	 * 10 characters, "BON" when empty. Also the register's sanitizer (import, WP-CLI), so a value survives an
+	 * export/import round trip unchanged (SET-PC-P1-03).
+	 */
+	public static function clean_receipt_prefix( $value ) {
+		return substr( (string) preg_replace( '/[^A-Za-z0-9_-]/', '', is_scalar( $value ) ? (string) $value : '' ), 0, 10 ) ?: 'BON';
 	}
 
 	public static function is_placeholder_email( $email ) {
