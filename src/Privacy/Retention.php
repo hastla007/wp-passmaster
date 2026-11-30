@@ -536,8 +536,8 @@ final class Retention {
 	}
 
 	/**
-	 * Financial records past the statutory period (A123): invoice lines, invoices and correction
-	 * documents; the orders' buyer data (e-mail, billing address, access link) is pseudonymised.
+	 * Financial records past the statutory period (A123): invoice lines, invoices, correction
+	 * documents and their lines (wpcap_credit_note_lines); the orders' buyer data (e-mail, billing address, access link) is pseudonymised.
 	 */
 	private static function step_financial_records( $now, $deadline ) {
 		$cutoff = self::financial_cutoff( $now );
@@ -550,7 +550,10 @@ final class Retention {
 				return $wpdb->get_col( $wpdb->prepare( "SELECT credit_note_id FROM {$p}wpcap_credit_notes WHERE issued_at<%s LIMIT %d", $cutoff, self::BATCH ) );
 			},
 			static function ( $ids ) use ( $wpdb, $p ) {
-				return (int) $wpdb->query( "DELETE FROM {$p}wpcap_credit_notes WHERE credit_note_id IN (" . self::in_list( $ids ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- self::in_list() is an absint() integer list.
+				$list = self::in_list( $ids );
+				// SET-PC-P4-04: the per-rate ledger of a correction goes with it (as invoice lines with their invoice).
+				$wpdb->query( "DELETE FROM {$p}wpcap_credit_note_lines WHERE credit_note_id IN ($list)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- self::in_list() is an absint() integer list.
+				return (int) $wpdb->query( "DELETE FROM {$p}wpcap_credit_notes WHERE credit_note_id IN ($list)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- self::in_list() is an absint() integer list.
 			}
 		);
 		$invoices = self::loop(
