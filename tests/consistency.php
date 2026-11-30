@@ -59,6 +59,9 @@ foreach ( (array) glob( $root . '/.github/workflows/*.yml' ) as $wf_file ) {
 	foreach ( $wf_ci[0] as $c ) {
 		if ( false === strpos( $c, '--no-scripts' ) || false === strpos( $c, '--no-plugins' ) ) { $wf_problems[] = "$wf_name: $c"; }
 	}
+	// WP-CLI comes from build/ci-install-wp-cli.sh (pinned, SHA-512 verified, retries), not setup-php (docs/TESTING.md).
+	if ( preg_match( '/^\s*tools:[^\n]*wp-cli/m', $wf ) ) { $wf_problems[] = "$wf_name: setup-php tools: wp-cli (use build/ci-install-wp-cli.sh)"; }
+	if ( 1 === preg_match( '/^\s*(wp|wp i18n) /m', $wf ) && false === strpos( $wf, 'bash build/ci-install-wp-cli.sh' ) ) { $wf_problems[] = "$wf_name: uses wp without build/ci-install-wp-cli.sh"; }
 	if ( 'release.yml' !== $wf_name && false !== strpos( $wf, 'id-token: write' ) ) { $wf_problems[] = "$wf_name: id-token: write outside the release attestation"; }
 }
 $wf_release = (string) file_get_contents( $root . '/.github/workflows/release.yml' );
