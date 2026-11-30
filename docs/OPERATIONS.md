@@ -1050,9 +1050,10 @@ ihrer Erstattungs-ID – auch wenn Webhooks verspätet, in anderer Reihenfolge o
 mit Status `failed`. Diese Ereignisse werden als `refund_failed` normalisiert: Die Erstattung wird über die
 Anbieter-Referenz gefunden und auf „fehlgeschlagen“ gesetzt (`error_message=provider_refund_failed`, der
 nächste Versuch nutzt einen neuen Idempotenzschlüssel), der erstattete Betrag der Bestellung wird
-zurückgenommen (eine voll erstattete Bestellung wird wieder „bezahlt“), die Rechnungskorrektur wird als
-storniert gekennzeichnet (Druckansicht/PDF; Belegexport: Zeile „Storno Gutschrift“; Zahlungsexport:
-„Erstattung fehlgeschlagen“), die Admin-Adresse erhält eine Mail und der Fall steht unter *Systemstatus →
+zurückgenommen (eine voll erstattete Bestellung wird wieder „bezahlt“), die Rechnungskorrektur wird durch
+einen eigenen Stornobeleg storniert (P2-05: eigene Nummer aus dem Nummernkreis der Rechnungskorrekturen, positive
+Beträge, Bezug auf Korrektur und Rechnung; Druckansicht/PDF; Belegexport: Zeile „Storno Erstattung“;
+Beleg-Schnittstelle: Korrektur `reversed`, Beleg `correction_reversal`; Zahlungsexport: „Erstattung fehlgeschlagen“), die Admin-Adresse erhält eine Mail und der Fall steht unter *Systemstatus →
 Zahlungen zur Klärung*. Widerrufene Tickets bleiben gesperrt (Plätze können schon weiterverkauft sein).
 Grenze: Mollie-Erstattungen aus dem Dashboard werden kumulativ verbucht und sind keiner einzelnen
 Buchung zuzuordnen; scheitert eine solche, bitte manuell korrigieren.
@@ -1548,6 +1549,8 @@ gemeinsam bestellt werden); `Waehrung` steht in jeder Zeile. Summen nur innerhal
 
 **Belegnummern**: Rechnungen und Rechnungskorrekturen werden je Nummernkreis (Präfix und Jahr) lückenlos
 innerhalb der Belegtransaktion vergeben; ein abgebrochener Beleg gibt seine Nummer mit dem Rollback zurück.
+Stornobelege von Rechnungskorrekturen (P2-05) ziehen ihre Nummer aus dem Nummernkreis der Rechnungskorrekturen
+und zählen in der Lückenprüfung mit.
 Die Berichtsseite prüft die Nummernkreise der Jahre des Zeitraums und warnt bei Lücken
 (`Invoices::document_gaps()`, z. B. nach manuellem Löschen in der Datenbank).
 
