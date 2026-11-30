@@ -963,6 +963,7 @@ final class SettingsPage {
 				// Deleting all data on uninstall (incl. invoices, credit notes and fiscal records) needs a typed confirmation.
 				if ( 'delete_data_on_uninstall' === $key && ! empty( $values[ $key ] ) && empty( $current[ $key ] ) && ! self::uninstall_confirmed( $in ) ) {
 					$errors[] = __( '„Beim Löschen des Plugins alle Daten entfernen“ wurde nicht aktiviert: Bitte zur Bestätigung LÖSCHEN eintragen.', 'pass-captain' );
+					$field_errors[ $key ] = end( $errors ); // SET-PC-P5-06: also at the field and in the error list.
 					$values[ $key ] = 0;
 				}
 				if ( array_key_exists( $key, $values ) && isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ) {
@@ -1544,7 +1545,9 @@ final class SettingsPage {
 			echo '<p class="description">' . esc_html( $def['description'] ) . '</p>';
 		}
 		if ( 'delete_data_on_uninstall' === $key && ! $value ) {
-			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""></p>';
+			// SET-PC-P5-06: a missing confirmation word is the error of this input too.
+			$confirm_error = isset( self::$field_errors[ $key ] ) ? ' aria-describedby="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '" aria-invalid="true"' : '';
+			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""' . $confirm_error . '></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $confirm_error is escaped.
 		}
 	}
 

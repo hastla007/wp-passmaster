@@ -160,5 +160,15 @@ foreach ( array( $p35_inv, $p35_ok_inv ) as $p35_page ) {
 }
 check( 'P5-05: every aria-describedby on the invoices tab points to an existing element', array() === array_values( array_unique( $p35_unknown ) ) );
 
+// P5-06: a missing typed confirmation (LÖSCHEN) is a field error, listed in the error summary.
+Settings::update( array( 'delete_data_on_uninstall' => 0 ) );
+$p35_del = PassCaptain\Admin\SettingsPage::save( array( 'wpcap_tab' => 'advanced', 'delete_data_on_uninstall' => '1', 'delete_data_on_uninstall_confirm' => 'ja' ) );
+set_transient( PassCaptain\Admin\SettingsPage::FIELD_ERRORS . get_current_user_id(), $p35_del['field_errors'], 300 );
+$p35_adv = $p35_tab( 'advanced' );
+check( 'P5-06: the typed confirmation error is a field error and stays in the general errors', isset( $p35_del['field_errors']['delete_data_on_uninstall'] ) && in_array( $p35_del['field_errors']['delete_data_on_uninstall'], $p35_del['errors'], true ) && ! Settings::get( 'delete_data_on_uninstall' ) );
+check( 'P5-06: the error list links to the field; checkbox and confirmation input are described by the error', false !== strpos( $p35_adv, '<a href="#wpcap-set-delete_data_on_uninstall">' ) && 1 === preg_match( '#id="wpcap-set-delete_data_on_uninstall"[^>]*aria-describedby="[^"]*wpcap-set-delete_data_on_uninstall-error" aria-invalid="true"#', $p35_adv ) && 1 === preg_match( '#id="wpcap-set-delete-confirm"[^>]*aria-describedby="wpcap-set-delete_data_on_uninstall-error" aria-invalid="true"#', $p35_adv ) );
+check( 'P5-06: with LÖSCHEN it is switched on without an error', array() === PassCaptain\Admin\SettingsPage::save( array( 'wpcap_tab' => 'advanced', 'delete_data_on_uninstall' => '1', 'delete_data_on_uninstall_confirm' => 'LÖSCHEN' ) )['field_errors'] && Settings::deletes_data_on_uninstall() );
+Settings::update( array( 'delete_data_on_uninstall' => 0 ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();
