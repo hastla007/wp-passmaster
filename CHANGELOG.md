@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Erweiterungsvertrag 1.11.0:** zusätzlich (Pro-Prüfung Runde 3): Zugangscodes in `campaign_codes` auf vertrauten Kanälen (u. a. `api`) angenommen; `field_key`/`ticket_type_id`/`position`/`index` in Teilnehmerfehlern von `wpcap_create_order()`; `outside_entry_window` nach Fensterende dauerhaft (`retry_later` false); `retry_after` beim Hilfscode-Limit (429); `min_age` in `wpcap_get_checkout_options()` auch ohne Altersbestätigung
 - **Erweiterungsvertrag 1.10.0:** zusätzlich Tickets im Kundenkonto (PASS-FE-04): Shortcode `[wpcap_my_tickets]`, Filter `wpcap_account_tickets_endpoint` (Endpunkt in „Mein Konto“ von WooCommerce), Kontext `account_tickets` für `wpcap_page_no_store`; Selbstbedienungsregeln für Teilnehmername und -E-Mail (Fehler `wpcap_attendee_field_locked`)
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
