@@ -28326,14 +28326,6 @@ msgstr "Supporttoegang: maximale duur (uren)"
 msgid "Zwei-Faktor-Anmeldung verlangen für: %s"
 msgstr "Tweestapsverificatie vereisen voor: %s"
 
-#: src/Security/Policy.php:97
-msgid "Check-out nur für diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Uitchecken alleen voor deze rollen (rol-slugs, kommagescheiden)"
-
-#: src/Security/Policy.php:97
-msgid "Leer = alle Personen mit Einlassrecht für den Termin. Beispiel: wpcap_event_manager,wpcap_box_office. Administratoren dürfen immer."
-msgstr "Leeg = iedereen met toegangsrecht voor de datum. Voorbeeld: wpcap_event_manager,wpcap_box_office. Beheerders mogen altijd."
-
 #: src/Security/Policy.php:98
 msgid "Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)"
 msgstr "Check-in terugdraaien: tijdvenster voor toegangspersoneel (minuten)"
@@ -28341,14 +28333,6 @@ msgstr "Check-in terugdraaien: tijdvenster voor toegangspersoneel (minuten)"
 #: src/Security/Policy.php:98
 msgid "Personal ohne Bestellrechte darf nur eigene Scans (eigenes Konto oder eigenes Gerät) innerhalb dieses Zeitfensters zurücknehmen; 0 = gar nicht. Administratoren, Personal mit Bestellrechten und die Rollen unten dürfen immer."
 msgstr "Personeel zonder bestelrechten mag alleen eigen scans (eigen account of eigen apparaat) binnen dit tijdvenster terugdraaien; 0 = helemaal niet. Beheerders, personeel met bestelrechten en de rollen hieronder mogen dit altijd."
-
-#: src/Security/Policy.php:99
-msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Deze rollen mogen check-ins zonder tijdvenster terugdraaien (rol-slugs, kommagescheiden)"
-
-#: src/Security/Policy.php:99
-msgid "Beispiel: wpcap_event_manager. Leer = nur Administratoren und Personal mit Bestellrechten."
-msgstr "Voorbeeld: wpcap_event_manager. Leeg = alleen beheerders en personeel met bestelrechten."
 
 #: src/Security/Policy.php:100
 msgid "Wiedereinlass nach Check-out erlauben (Ticketarten ohne eigene Einlassregel)"
@@ -35107,3 +35091,135 @@ msgstr "Je ontvangt geen marketing-e-mails van ons, alleen e-mails over je beste
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Toestemming voor marketing Pass Captain"
+
+#: src/Admin/NetworkSettingsPage.php:39
+#: src/Admin/NetworkSettingsPage.php:106
+msgid "Pass Captain – Netzwerk-Vorgaben"
+msgstr "Pass Captain – Netwerkstandaarden"
+
+#: src/Admin/NetworkSettingsPage.php:39
+#: src/SettingsManager.php:181
+msgid "Netzwerk-Vorgaben"
+msgstr "Netwerkstandaarden"
+
+#: src/Admin/NetworkSettingsPage.php:108
+msgid "Netzwerk-Vorgaben gespeichert."
+msgstr "Netwerkstandaarden opgeslagen."
+
+#: src/Admin/NetworkSettingsPage.php:113
+msgid "Lege hier Werte fest, mit denen Pass Captain auf neuen Websites des Netzwerks startet. Sie werden einmal übernommen, wenn Pass Captain auf einer Website zum ersten Mal eingerichtet wird (auch bei später angelegten Websites). Bestehende Websites behalten ihre Werte."
+msgstr "Leg hier de waarden vast waarmee Pass Captain op nieuwe sites van het netwerk start. Ze worden één keer overgenomen, wanneer Pass Captain voor het eerst op een site wordt ingericht (ook op later aangemaakte sites). Bestaande sites behouden hun waarden."
+
+#: src/Admin/NetworkSettingsPage.php:114
+msgid "„Sperren“ legt einen Wert netzwerkweit fest: Er gilt sofort auf allen Websites, dort sehen ihn die Administrator:innen nur lesend, und Speichern, Import, Zurücksetzen, Länderprofile und WP-CLI auf der Website ändern ihn nicht. Geheimnisse (Zugangsdaten), Listen und die Wahl „Daten beim Löschen entfernen“ lassen sich hier nicht vorgeben."
+msgstr "„Vergrendelen” legt een waarde netwerkbreed vast: ze geldt meteen op alle sites, sitebeheerders zien haar alleen-lezen, en opslaan, import, terugzetten, landprofielen en WP-CLI op de site wijzigen haar niet. Geheimen (toegangsgegevens), lijsten en de keuze „Gegevens bij verwijderen wissen” kunnen hier niet worden vastgelegd."
+
+#: src/Admin/NetworkSettingsPage.php:115
+msgid "Die Vorgaben auf bestehende Websites zu verteilen ist nicht Teil von Pass Captain; eine Erweiterung kann das anbieten."
+msgstr "De standaarden naar bestaande sites verspreiden is geen onderdeel van Pass Captain; een uitbreiding kan dat aanbieden."
+
+#. translators: 1: settings tab, 2: number of preset values
+#: src/Admin/NetworkSettingsPage.php:124
+#, php-format
+msgid "%1$s (%2$d vorgegeben)"
+msgstr "%1$s (%2$d vastgelegd)"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Vorgeben"
+msgstr "Vastleggen"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Wert für neue Websites"
+msgstr "Waarde voor nieuwe sites"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:133
+#, php-format
+msgid "„%s“ vorgeben"
+msgstr "„%s” vastleggen"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:136
+#, php-format
+msgid "„%s“ netzwerkweit sperren"
+msgstr "„%s” netwerkbreed vergrendelen"
+
+#: src/Admin/NetworkSettingsPage.php:140
+msgid "Netzwerk-Vorgaben speichern"
+msgstr "Netwerkstandaarden opslaan"
+
+#. translators: %s: role slug
+#: src/Admin/SettingsPage.php:1506
+#, php-format
+msgid "%s (Rolle nicht vorhanden)"
+msgstr "%s (rol bestaat niet)"
+
+#: src/Admin/SettingsTools.php:354
+msgid "Übersprungen (nur Administrator:innen dürfen sie ändern):"
+msgstr "Overgeslagen (alleen beheerders mogen ze wijzigen):"
+
+#: src/Admin/SettingsTools.php:355
+msgid "Übersprungen (in den Netzwerk-Vorgaben gesperrt):"
+msgstr "Overgeslagen (vergrendeld in de netwerkstandaarden):"
+
+#: src/Admin/TranslationStatus.php:169
+msgid "Texte anpassen"
+msgstr "Teksten aanpassen"
+
+#: src/Admin/TranslationStatus.php:170
+msgid "Pass Captain hat keinen eigenen Übersetzungs-Editor. Einzelne Texte änderst du mit dem Plugin Loco Translate (Speicherort „Benutzerdefiniert“, damit Updates nichts überschreiben) oder mit Poedit und einer eigenen Sprachdatei (Textdomain pass-captain) in wp-content/languages/plugins/. Einzelne Begriffe wie „Ticket“ lassen sich auch unter Einstellungen → Allgemein → Begriffe ersetzen."
+msgstr "Pass Captain heeft geen eigen vertaaleditor. Afzonderlijke teksten wijzig je met de plugin Loco Translate (locatie „Aangepast”, zodat updates niets overschrijven) of met Poedit en een eigen taalbestand (tekstdomein pass-captain) in wp-content/languages/plugins/. Losse begrippen zoals „Ticket” kun je ook vervangen onder Instellingen → Algemeen → Begrippen."
+
+#: src/Admin/TranslationStatus.php:171
+msgid "Anleitung: Texte mit Loco Translate oder Poedit anpassen"
+msgstr "Handleiding: teksten aanpassen met Loco Translate of Poedit"
+
+#: src/NetworkDefaults.php:107
+msgid "Netzwerk-Vorgaben gibt es nur in einer Multisite-Installation."
+msgstr "Netwerkstandaarden bestaan alleen in een multisite-installatie."
+
+#: src/Security/Policy.php:97
+msgid "Check-out nur für diese Rollen"
+msgstr "Check-out alleen voor deze rollen"
+
+#: src/Security/Policy.php:97
+msgid "Keine Auswahl = alle Personen mit Einlassrecht für den Termin. Administratoren dürfen immer."
+msgstr "Niets geselecteerd = iedereen met toegangsrecht voor de datum. Beheerders mogen altijd."
+
+#: src/Security/Policy.php:99
+msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen"
+msgstr "Deze rollen mogen check-ins zonder tijdvenster terugdraaien"
+
+#: src/Security/Policy.php:99
+msgid "Keine Auswahl = nur Administratoren und Personal mit Bestellrechten."
+msgstr "Niets geselecteerd = alleen beheerders en personeel met bestelrechten."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:68
+#, php-format
+msgid "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden."
+msgstr "„%s” is vergrendeld in de netwerkstandaarden en kan op deze site niet worden gewijzigd."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:71
+#, php-format
+msgid "„%s“ dürfen nur Administrator:innen ändern."
+msgstr "Alleen beheerders mogen „%s” wijzigen."
+
+#: src/SettingsAccess.php:77
+msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
+msgstr "Netwerkbreed vastgelegd: deze waarde wordt door het netwerkbeheer bepaald."
+
+#: src/SettingsAccess.php:78
+msgid "Nur Administrator:innen können diesen Wert ändern."
+msgstr "Alleen beheerders kunnen deze waarde wijzigen."
+
+#: src/SettingsAccess.php:124
+msgid "Administrator"
+msgstr "Beheerder"
+
+#. translators: 1: field label, 2: role slug
+#: src/SettingsSchema.php:362
+#, php-format
+msgid "„%1$s“: Die Rolle „%2$s“ gibt es auf dieser Website nicht."
+msgstr "„%1$s”: de rol „%2$s” bestaat niet op deze site."
