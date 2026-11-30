@@ -187,8 +187,9 @@ final class SettingsSchema {
 		if ( $errors ) { return new \WP_Error( 'wpcap_setting_invalid', implode( ' ', $errors ), array( 'messages' => $errors ) ); }
 		if ( $entry['sanitize'] ) { // A group's own sanitize callback (e.g. legal texts) also applies outside its form.
 			$out = call_user_func( $entry['sanitize'], $out, Settings::get( $key ) );
+			if ( is_wp_error( $out ) ) { return $out; }
 		}
-		return $out;
+		return self::guard( (string) $key, $out, Settings::get( $key ), array( 'source' => 'other' ) );
 	}
 
 	/**
@@ -227,6 +228,12 @@ final class SettingsSchema {
 		return self::guard( (string) $key, $checked, Settings::get( $key ), array( 'source' => 'other' ) );
 	}
 
+	/**
+	 * Longest text (characters, HTML included) of a legal/HTML text field and of each language in legal_texts
+	 * (SET-PC-P6-01): all of them live in the autoloaded option wpcap_settings, read on every request.
+	 */
+	const HTML_MAX = 20000;
+
 	/** Words that confirm an irreversible deletion (any letter case, multibyte-safe). */
 	const CONFIRM_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
 
@@ -241,6 +248,7 @@ final class SettingsSchema {
 	 *
 	 * - retention_financial_years (SET-PC-P4-02): minimum per seller country; shortening the period only on
 	 *   the settings screen with a typed confirmation (Privacy\FinancialRetention).
+	 * - HTML texts and legal_texts per language (SET-PC-P6-01): at most HTML_MAX characters.
 	 * - fiscal_allow_local_service (SET-PC-P4-09): on a network only super admins switch it on
 	 *   (Fiscalization\ProviderHttp::may_enable_local_service()).
 	 *
@@ -255,10 +263,41 @@ final class SettingsSchema {
 		if ( Privacy\FinancialRetention::KEY === $key ) {
 			return Privacy\FinancialRetention::check( $value, $old, ! empty( $context['confirmed'] ), $source );
 		}
+		$too_long = self::too_long( $key, $value );
+		if ( is_wp_error( $too_long ) ) { return $too_long; }
 		if ( 'fiscal_allow_local_service' === $key && ! empty( $value ) && empty( $old ) && ! Fiscalization\ProviderHttp::may_enable_local_service() ) {
 			return new \WP_Error( 'wpcap_setting_network_only', __( '„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php).', 'pass-captain' ) );
 		}
 		return $value;
+	}
+
+	/** Error when an HTML text or a language of legal_texts exceeds HTML_MAX characters (SET-PC-P6-01), else null. */
+	private static function too_long( $key, $value ) {
+		$entry = self::get( $key );
+		if ( null === $entry ) { return null; }
+		$texts = array();
+		if ( 'html' === $entry['type'] && is_scalar( $value ) ) {
+			$texts[ $entry['label'] ] = (string) $value;
+		} elseif ( 'legal_texts' === $key && is_array( $value ) ) {
+			$fields = Admin\SettingsPage::field_definitions();
+			foreach ( $value as $locale => $per_locale ) {
+				foreach ( is_array( $per_locale ) ? $per_locale : array() as $text_key => $text ) {
+					$label = '';
+					foreach ( $fields as $section ) {
+						if ( isset( $section['fields'][ $text_key ]['label'] ) ) { $label = (string) $section['fields'][ $text_key ]['label']; break; }
+					}
+					$texts[ ( '' !== $label ? $label : (string) $text_key ) . ' (' . $locale . ')' ] = is_scalar( $text ) ? (string) $text : '';
+				}
+			}
+		}
+		foreach ( $texts as $label => $text ) {
+			$length = mb_strlen( $text, 'UTF-8' );
+			if ( $length > self::HTML_MAX ) {
+				/* translators: 1: field label, 2: length of the text, 3: largest allowed length */
+				return new \WP_Error( 'wpcap_setting_too_long', sprintf( __( '„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken.', 'pass-captain' ), $label, number_format_i18n( $length ), number_format_i18n( self::HTML_MAX ) ) );
+			}
+		}
+		return null;
 	}
 
 	/** Checks one value against a (sub-)entry; see validate(). */

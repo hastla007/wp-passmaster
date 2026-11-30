@@ -181,3 +181,20 @@ if ( null === $p4_09_multi ) { unset( $GLOBALS['wpcap_test_multisite'] ); } else
 unset( $GLOBALS['wpcap_test_super_admin'] );
 update_option( Settings::OPTION, $p4_09_option, true );
 Settings::flush();
+
+/* ---- P6-01: legal texts in the autoloaded option have a length limit ---- */
+$p6_01_option = get_option( Settings::OPTION, array() );
+$p6_01_long = '<p>' . str_repeat( 'ä', PassCaptain\SettingsSchema::HTML_MAX ) . '</p>';
+$p6_01_ok = '<p>Neue AGB</p>';
+$p6_01_r = SettingsPage::save( array( 'wpcap_tab' => 'legal', 'terms_text' => $p6_01_long, 'consumer_info_text' => $p6_01_ok ) );
+check( 'P6-01: settings screen refuses a legal text above 20 000 characters with a visible field error', 20000 === PassCaptain\SettingsSchema::HTML_MAX && ! empty( $p6_01_r['field_errors']['terms_text'] ) && false !== strpos( $p6_01_r['field_errors']['terms_text'], '20.000' ) && mb_strlen( (string) Settings::get( 'terms_text' ) ) <= PassCaptain\SettingsSchema::HTML_MAX && $p6_01_ok === Settings::get( 'consumer_info_text' ) );
+$p6_01_r = SettingsPage::save( array( 'wpcap_tab' => 'legal', 'terms_text' => str_repeat( 'a', PassCaptain\SettingsSchema::HTML_MAX ) ) );
+check( 'P6-01: exactly 20 000 characters are accepted', empty( $p6_01_r['field_errors']['terms_text'] ) && PassCaptain\SettingsSchema::HTML_MAX === mb_strlen( (string) Settings::get( 'terms_text' ) ) );
+$p6_01_r = SettingsPage::save( array( 'wpcap_tab' => 'legal', 'legal_texts' => array( 'en_US' => array( 'terms_text' => $p6_01_long ) ) ) );
+check( 'P6-01: … also per language (legal_texts)', ! empty( $p6_01_r['field_errors']['legal_texts'] ) && false !== strpos( $p6_01_r['field_errors']['legal_texts'], 'en_US' ) && empty( Settings::get( 'legal_texts' )['en_US']['terms_text'] ) );
+$p6_01_before = Settings::get( 'consumer_info_text' );
+$p6_01_imp = SettingsManager::import( array( 'format' => SettingsManager::FORMAT, 'format_version' => SettingsManager::FORMAT_VERSION, 'settings' => array( 'consumer_info_text' => $p6_01_long ) ) );
+check( 'P6-01: import refuses a too long text (nothing stored)', is_wp_error( $p6_01_imp ) && $p6_01_before === Settings::get( 'consumer_info_text' ) );
+check( 'P6-01: WP-CLI refuses a too long text, also per language', is_wp_error( SettingsCli::set_value( 'withdrawal_right_text', $p6_01_long ) ) && is_wp_error( SettingsCli::set_value( 'legal_texts', array( 'fr_FR' => array( 'consumer_info_text' => $p6_01_long ) ) ) ) );
+update_option( Settings::OPTION, $p6_01_option, true );
+Settings::flush();
