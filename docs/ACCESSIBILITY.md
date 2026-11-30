@@ -48,6 +48,12 @@ Vor 1.0 sind manuelle Tastatur- und Screenreader-Prüfungen für Checkout, Scann
 
 - Termin-Auswahl im Verkauf und Kassen-Filter der Schichtliste laden die Seite nicht mehr bei jeder Änderung neu (mit der Tastatur löste jede Pfeiltaste einen Seitenwechsel aus); gewählt wird mit dem Knopf „Anzeigen“ (A314).
 
+## Ticketliste (Admin, PASS-FE-05)
+
+- Die Filterleiste der Ticketliste ist beschriftet: Mehrfachauswahl „Events“ mit sichtbarem `<label for>` und Hinweis per `aria-describedby` (keine Auswahl = alle Events), die Datumsfelder „Termine von“ / „bis“ in ihrem `<label>`, Status, Check-in, Ticketart und Sortierung mit `aria-label`.
+- Die Trefferzahl („N Tickets gefunden“) steht über der Liste in einer Statusmeldung (`role="status"`, `aria-live="polite"`); „Filter zurücksetzen“ ist ein normaler Link zur ungefilterten Seite.
+- Gefiltert wird mit dem Knopf „Suchen“, nicht bei jeder Änderung (Tastaturbedienung der Mehrfachauswahl löst keinen Seitenwechsel aus).
+
 ## Einstellungsseiten (SET-PC-44)
 
 Prüfliste für jede Einstellungs- und Modulseite:

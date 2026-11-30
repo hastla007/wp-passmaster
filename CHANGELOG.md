@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### Ticketliste: Filtern, Sortieren und CSV über mehrere Events und Termine (PASS-FE-05, Restumfang)
+- Filter der Ticketliste: mehrere Events auf einmal (Mehrfachauswahl, höchstens 50), Zeitraum des Terminbeginns („Termine von … bis …“, Tage der Website-Zeitzone), Ticketart nach Name auch über mehrere Events, Status zusätzlich „Erstattet“ (Kennzeichen erstattet) und Check-in-Zustand (eingecheckt / nicht eingecheckt nach der Regel der Einlassberichte). Neue Sortierung „Nach Check-in-Zeit (neueste zuerst)“.
+- Alle Filter stehen in der Adresse (geprüft und bereinigt, mehrere Events als `event_ids=12,15`), bleiben nach Aktionen erhalten; neu „Filter zurücksetzen“ und die Trefferzahl als Statusmeldung für Screenreader.
+- Neu „Liste als CSV“ (admin-post `wpcap_tickets_csv`): genau die gefilterte und sortierte Liste im eigenen Zugriffsbereich, blockweise gestreamt; volle Stufe mit E-Mails und Bestellung nur mit voller Teilnehmerliste für jeden Termin der Treffer, sonst Basisstufe; Protokoll `pii_exported` (`ticket_list_csv`), Step-up „Exporte“.
+- Leistung: Liste und Export bauen die Abfrage einmal (`Queries::ticket_list_query()`), lesen je Seite bzw. Block zwei Abfragen; Rechte und Einlassbereiche werden je Event/Termin statt je Ticket geprüft (vorher drei Abfragen je Zeile für Personal ohne Administratorrechte).
+- Offen, braucht Entscheidung: Admin-Oberfläche für Rechte je einzelnem personenbezogenem Feld.
+
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.

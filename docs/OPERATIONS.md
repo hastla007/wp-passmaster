@@ -1636,6 +1636,41 @@ Teilnehmerliste verwenden dieselbe Regel (`Reports\Attendance`):
   für einen davon die Basisliste, gilt die Basisliste für die ganze Datei. Gleicher Schutz gegen Formeln in Zellen
   (`Scope::csv_cell()`), Audit `attendee_list_csv` am Event. Die Einzelliste je Termin bleibt unverändert.
 
+### Ticketliste über mehrere Events und Termine filtern, sortieren und exportieren (PASS-FE-05)
+
+Die Ticketliste (**Tickets**) filtert nicht nur innerhalb eines Events, sondern über mehrere Events und Termine:
+
+- **Events:** Mehrfachauswahl (Strg/Cmd); keine Auswahl = alle Events deines Zugriffsbereichs (höchstens 50 auf einmal).
+  Mit genau einem Event erscheinen wie bisher Termin und Ticketart eines Termins.
+- **Termine von … bis …:** Beginn des Termins, ganze Tage in der Zeitzone der Website (beide Grenzen eingeschlossen).
+- **Ticketart über alle Termine:** nach dem Namen der Ticketart über alle Termine der gewählten Events (auch über mehrere
+  Events, z. B. „Standard“); eine gewählte Ticketart eines Termins hat Vorrang.
+- **Status:** Gültig, Eingecheckt, Widerrufen und **Erstattet** (Kennzeichen „erstattet“, unabhängig vom Status – ein
+  erstattetes Ticket ist meist widerrufen, ein eingechecktes bleibt eingecheckt).
+- **Check-in:** eingecheckt / nicht eingecheckt nach derselben Regel wie Bericht und No-Show-Liste (Status
+  „Eingecheckt“ oder mehr Einlässe als Rücknahmen im Check-in-Protokoll, `Reports\Attendance`).
+- **Sortierung:** neueste/älteste, Event, Termin (beide Richtungen über die Spaltenüberschrift), Ticketart, Name,
+  Status und neu **Check-in-Zeit** (letzter Einlass zuerst, Tickets ohne Einlass danach). Blättern und „Tickets pro
+  Seite“ wie bisher.
+
+Alle Filter stehen in der Adresse (GET, geprüft und bereinigt; mehrere Events als `event_ids=12,15`), bleiben nach
+jeder Aktion der Liste erhalten und lassen sich mit **Filter zurücksetzen** auf einmal leeren. Über der Liste steht die
+Trefferzahl („N Tickets gefunden“, `role="status"` für Screenreader).
+
+**Liste als CSV** exportiert genau diese Liste: dieselben Filter, dieselbe Reihenfolge und derselbe Zugriffsbereich
+(`Queries::ticket_list_query()` für Liste und Export; Tickets fremder Events und Termine sind nie enthalten). Die Datei
+wird blockweise gelesen und gestreamt (Filter `wpcap_attendee_list_chunk`, zwei Abfragen je Block). Spalten:
+Ticket, Event, Termin, Ticketart, Status, Name, Eingecheckt um; mit der **vollen Stufe** zusätzlich E-Mail Teilnehmer,
+E-Mail Besteller und Bestellung. Es gelten die beiden Stufen der Teilnehmerliste: voll nur, wenn du für **jeden** Termin
+der Treffer die volle Teilnehmerliste hast (`wpcap_manage_events`), sonst die Basisstufe ohne Kontaktdaten für die ganze
+Datei. Name und E-Mails folgen der PII-Matrix und der Maskierung deines Profils wie in der Liste; Antworten auf
+Teilnehmerfelder enthält nur das Teilnehmer-CSV je Termin bzw. Event. Jeder Export wird protokolliert
+(`pii_exported`, Art `ticket_list_csv`, Stufe, Zeilenzahl, Filter ohne Suchbegriff) und verlangt wie die anderen
+Exporte die erneute Anmeldung, wenn sie für Exporte eingeschaltet ist. Ohne Filter gibt es keinen Export.
+
+Offen (braucht Entscheidung): Rechte je einzelnem personenbezogenem Feld über eine Admin-Oberfläche. Heute gelten die
+zwei Stufen, die PII-Matrix je Profil und der Filter `wpcap_pii_can_view_answer` je Teilnehmerfeld.
+
 ### Berichts-Caches und Invalidierung (A201)
 
 **Bestand** (alle Caches mit Berichts- oder Summenwerten):
