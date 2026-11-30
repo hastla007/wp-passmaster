@@ -29,9 +29,29 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class ProviderHttp {
 	const MAX_BYTES = 524288;
 
+	/** wp-config.php constant: true lets site administrators of a network enable local services, false forbids them on the network. */
+	const NETWORK_CONSTANT = 'WPCAP_FISCAL_ALLOW_LOCAL_SERVICE';
+
 	/** Whether local (loopback/private, plain http) fiscal services may be called for $url. */
 	public static function allow_local( $url ) {
-		return (bool) apply_filters( 'wpcap_fiscal_allow_local_service', (bool) \PassCaptain\Settings::get( 'fiscal_allow_local_service' ), (string) $url );
+		$setting = (bool) \PassCaptain\Settings::get( 'fiscal_allow_local_service' );
+		// SET-PC-P4-09: a network that forbids local services in wp-config.php ignores the per-site setting.
+		if ( is_multisite() && defined( self::NETWORK_CONSTANT ) && ! constant( self::NETWORK_CONSTANT ) ) { $setting = false; }
+		return (bool) apply_filters( 'wpcap_fiscal_allow_local_service', $setting, (string) $url );
+	}
+
+	/**
+	 * Whether the current person may switch on "fiscal_allow_local_service" (SET-PC-P4-09, owner decision of
+	 * 30.11.2026). Single site: everybody with access to the settings. Multisite: HTTP into the local network
+	 * of the web server is a network matter – only super admins, WP-CLI (server access) or every site
+	 * administrator when wp-config.php sets WPCAP_FISCAL_ALLOW_LOCAL_SERVICE to true (false: nobody).
+	 * Switching it off is always allowed.
+	 */
+	public static function may_enable_local_service() {
+		if ( ! is_multisite() ) { return true; }
+		if ( defined( self::NETWORK_CONSTANT ) ) { return (bool) constant( self::NETWORK_CONSTANT ); }
+		if ( defined( 'WP_CLI' ) && WP_CLI ) { return true; }
+		return function_exists( 'is_super_admin' ) && is_super_admin();
 	}
 
 	/**

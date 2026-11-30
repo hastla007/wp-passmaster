@@ -156,3 +156,28 @@ check( 'P6-02: no upgrade step writes wpcap_settings without autoload', ! preg_m
 update_option( Settings::OPTION, $p6_02_stored, true );
 delete_option( PassCaptain\Installer::ENTRY_WINDOW_NOTICE );
 Settings::flush();
+
+/* ---- P4-09: on a network only super admins switch on local fiscal services ---- */
+$p4_09_option = get_option( Settings::OPTION, array() );
+$p4_09_multi = $GLOBALS['wpcap_test_multisite'] ?? null;
+$p4_09_save = static fn( $on ) => SettingsPage::save( array( 'wpcap_tab' => 'advanced', 'fiscal_allow_local_service' => $on ? '1' : '0' ) );
+Settings::update( array( 'fiscal_allow_local_service' => 0 ) );
+$GLOBALS['wpcap_test_multisite'] = true;
+$GLOBALS['wpcap_test_super_admin'] = false;
+$p4_09_r = $p4_09_save( true );
+check( 'P4-09: multisite site admin cannot switch on fiscal_allow_local_service (field error, stays off)', ! empty( $p4_09_r['field_errors']['fiscal_allow_local_service'] ) && 0 === (int) Settings::get( 'fiscal_allow_local_service' ) && false === PassCaptain\Fiscalization\ProviderHttp::may_enable_local_service() );
+$p4_09_imp = SettingsManager::import( array( 'format' => SettingsManager::FORMAT, 'format_version' => SettingsManager::FORMAT_VERSION, 'settings' => array( 'fiscal_allow_local_service' => 1 ) ) );
+check( 'P4-09: … nor through an import', is_wp_error( $p4_09_imp ) && 0 === (int) Settings::get( 'fiscal_allow_local_service' ) );
+$GLOBALS['wpcap_test_super_admin'] = true;
+$p4_09_r = $p4_09_save( true );
+check( 'P4-09: a super admin can switch it on', empty( $p4_09_r['field_errors']['fiscal_allow_local_service'] ) && 1 === (int) Settings::get( 'fiscal_allow_local_service' ) );
+$GLOBALS['wpcap_test_super_admin'] = false;
+$p4_09_r = $p4_09_save( false );
+check( 'P4-09: a site admin may switch it off', empty( $p4_09_r['field_errors']['fiscal_allow_local_service'] ) && 0 === (int) Settings::get( 'fiscal_allow_local_service' ) );
+$GLOBALS['wpcap_test_multisite'] = false;
+$p4_09_r = $p4_09_save( true );
+check( 'P4-09: single site unchanged: an administrator switches it on', empty( $p4_09_r['field_errors']['fiscal_allow_local_service'] ) && 1 === (int) Settings::get( 'fiscal_allow_local_service' ) && PassCaptain\Fiscalization\ProviderHttp::may_enable_local_service() );
+if ( null === $p4_09_multi ) { unset( $GLOBALS['wpcap_test_multisite'] ); } else { $GLOBALS['wpcap_test_multisite'] = $p4_09_multi; }
+unset( $GLOBALS['wpcap_test_super_admin'] );
+update_option( Settings::OPTION, $p4_09_option, true );
+Settings::flush();

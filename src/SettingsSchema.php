@@ -241,6 +241,8 @@ final class SettingsSchema {
 	 *
 	 * - retention_financial_years (SET-PC-P4-02): minimum per seller country; shortening the period only on
 	 *   the settings screen with a typed confirmation (Privacy\FinancialRetention).
+	 * - fiscal_allow_local_service (SET-PC-P4-09): on a network only super admins switch it on
+	 *   (Fiscalization\ProviderHttp::may_enable_local_service()).
 	 *
 	 * @param string $key     Setting key.
 	 * @param mixed  $value   Checked value.
@@ -252,6 +254,9 @@ final class SettingsSchema {
 		$source = (string) ( $context['source'] ?? '' );
 		if ( Privacy\FinancialRetention::KEY === $key ) {
 			return Privacy\FinancialRetention::check( $value, $old, ! empty( $context['confirmed'] ), $source );
+		}
+		if ( 'fiscal_allow_local_service' === $key && ! empty( $value ) && empty( $old ) && ! Fiscalization\ProviderHttp::may_enable_local_service() ) {
+			return new \WP_Error( 'wpcap_setting_network_only', __( '„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php).', 'pass-captain' ) );
 		}
 		return $value;
 	}
