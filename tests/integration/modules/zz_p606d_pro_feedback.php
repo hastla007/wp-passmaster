@@ -58,3 +58,31 @@ check( 'Pro 30.11.: a limit of 4 answers exactly 4 requests (each checked twice)
 $pfd_h = wpcap_api_request_can( q1_key_request( $pfd_key['key'], $pfd_ev ), 'events.read' );
 check( 'Pro 30.11.: the add-on helper shares the counter and refuses with 429 once the limit is reached', is_wp_error( $pfd_h ) && 'wpcap_api_rate_limited' === $pfd_h->get_error_code() );
 unset( $GLOBALS['wpcap_test_filters']['wpcap_developer_key_rate_limit'] );
+
+echo "Pro feedback 30.11.2026: redaction keeps numeric id fields\n";
+$pfd_secret = 'abc123def456.' . str_repeat( 'a1', 32 );
+$pfd_in = array(
+	'api_key_id' => 42,
+	'token_id' => '1234567',
+	'api_key' => $pfd_secret,
+	'api_key_secret' => 'very-secret-value',
+	'access_token' => 'tok_9f8e7d6c5b4a',
+	'secret_id' => 'not-a-number',
+	'api_key_id_list' => '7',
+	'private_key_id' => '9a8b7c6d5e4f',
+	'nested' => array( 'api_key_id' => '17', 'refresh_token' => '1234567890' ),
+);
+$pfd_sec = PassCaptain\Security\Redact::data( $pfd_in );
+$pfd_core = PassCaptain\Redact::value( $pfd_in );
+foreach ( array( 'Security\\Redact::data' => $pfd_sec, 'Redact::value' => $pfd_core ) as $pfd_name => $pfd_out ) {
+	check( "Pro 30.11.: $pfd_name keeps numeric *_id fields (api_key_id, token_id, nested)", 42 === $pfd_out['api_key_id'] && '1234567' === $pfd_out['token_id'] && '17' === $pfd_out['nested']['api_key_id'] );
+	check( "Pro 30.11.: $pfd_name still removes api_key, api_key_secret, *_token and non-numeric *_id values",
+		'[redacted]' === $pfd_out['api_key'] && '[redacted]' === $pfd_out['api_key_secret'] && '[redacted]' === $pfd_out['access_token']
+		&& '[redacted]' === $pfd_out['secret_id'] && '[redacted]' === $pfd_out['api_key_id_list'] && '[redacted]' === $pfd_out['private_key_id']
+		&& '[redacted]' === $pfd_out['nested']['refresh_token'] );
+}
+
+global $wpdb;
+PassCaptain\Audit::record( 'pfd_redact_probe', 'api_key', 42, array( 'api_key_id' => 42, 'api_key' => $pfd_secret ) );
+$pfd_details = json_decode( (string) $wpdb->get_var( "SELECT details FROM {$wpdb->prefix}wpcap_audit_logs WHERE action='pfd_redact_probe' ORDER BY audit_id DESC LIMIT 1" ), true );
+check( 'Pro 30.11.: audit details show api_key_id and redact the key itself', is_array( $pfd_details ) && 42 === $pfd_details['api_key_id'] && '[redacted]' === $pfd_details['api_key'] && false === strpos( wp_json_encode( $pfd_details ), $pfd_secret ) );

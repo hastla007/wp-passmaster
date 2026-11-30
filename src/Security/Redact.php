@@ -7,6 +7,10 @@
  * Mollie, Twilio, PayPal bearer, JWT, partner and developer keys, webhook secrets), PEM private
  * keys, 64-hex ticket/access codes, e-mail addresses (masked), IBANs, IPv4/IPv6 addresses, phone
  * numbers and values under sensitive keys (contact keys such as phone, ip, address and names masked).
+ *
+ * PassCaptain\Redact (A194) is the second layer, not a copy: it removes the exact values of provider and
+ * webhook secrets, card numbers and IBANs and guards the REST callbacks; its log() writes through this
+ * class, and audit/support log details run through both. Both share the numeric-id exemption (is_plain_id()).
  */
 namespace PassCaptain\Security;
 
@@ -25,6 +29,9 @@ final class Redact {
 
 	/** Array keys holding contact data: e-mail, phone, client address, names, postal address (masked, not removed). */
 	const PII_KEYS = '/(e_?mail|phone|mobile|recipient|(^|_)ip(_?address)?|^to|attendee_name|holder_name|contact_name|customer_name|buyer_name|full_name|first_name|last_name|street|(^|_)address(_line_?\d)?|postcode|zip)$/i';
+
+	/** Numeric record id fields (`api_key_id`, `token_id`): the key name ends in `_id`. */
+	const ID_KEY = '/_id$/i';
 
 	/** Per-request cache of configured secret values. */
 	private static $known = null;
@@ -139,6 +146,16 @@ final class Redact {
 		);
 	}
 
+	/**
+	 * Whether a field is a plain numeric record id (key ending in `_id`, value an integer or a string of
+	 * at most 20 digits): such ids are not secrets even when the name contains a secret word (`api_key_id`),
+	 * so the sensitive-key rule leaves them readable. Shared with PassCaptain\Redact::value().
+	 */
+	public static function is_plain_id( $key, $value ) {
+		if ( ! is_string( $key ) || ! preg_match( self::ID_KEY, $key ) ) { return false; }
+		return ( is_int( $value ) && $value >= 0 ) || ( is_string( $value ) && 1 === preg_match( '/^\d{1,20}$/', $value ) );
+	}
+
 	/** Redacts an array/object recursively (keys and string values). */
 	public static function data( $data, $depth = 0 ) {
 		if ( $depth > 8 ) { return self::MASK; }
@@ -146,6 +163,10 @@ final class Redact {
 		if ( ! is_array( $data ) ) { return is_string( $data ) ? self::text( $data ) : $data; }
 		$out = array();
 		foreach ( $data as $key => $value ) {
+			if ( self::is_plain_id( $key, $value ) ) {
+				$out[ $key ] = $value;
+				continue;
+			}
 			if ( is_string( $key ) && preg_match( self::SENSITIVE_KEYS, $key ) && ! is_bool( $value ) && null !== $value && '' !== $value ) {
 				$out[ $key ] = is_array( $value ) ? self::MASK : self::MASK;
 				continue;
