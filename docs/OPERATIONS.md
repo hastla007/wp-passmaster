@@ -722,6 +722,42 @@ Installationen von vor Schema 3.10.9, die die Zahlungsarten nie gespeichert hatt
 Bankverbindung, zeigt der Zahlungen-Tab „(nicht vollständig konfiguriert)“ und Administratoren sehen auf
 dem Dashboard und den Plugin-Seiten einen Hinweis mit Link zur Einrichtung.
 
+### Schweizer QR-Rechnung (SET-PC-42)
+
+*Entscheidung der Inhaberin vom 30.11.2026 (E4): QR-Rechnung frei im Kern, wie der GiroCode.* Weitere
+E-Rechnungsformate (Peppol, FatturaPA, ebInterface) sind Pro (`pass.e_invoicing`) und nicht Teil des Kerns.
+
+- **Einschalten:** Einstellungen → Zahlungen → Überweisung → „QR-Rechnung (Schweiz)“ (`swiss_qr_bill`, Standard aus;
+  im Einstellungsregister mit **Rechtsprüfung** markiert). Optional „QR-Rechnung: QR-IBAN“ (`swiss_qr_iban`).
+- **Wann sie erscheint:** an der Rechnung (Druckansicht und PDF, jeweils auf einer eigenen Seite unten) nur, wenn
+  der Rechnungssteller der Rechnung in **CH oder LI** sitzt, die Rechnung in **CHF oder EUR** ist, die Bestellung
+  per **Überweisung offen** ist (Zahlungsart `manual`, Zahlung ausstehend) und eine Bankverbindung (Empfänger + IBAN)
+  hinterlegt ist. Bezahlte Bestellungen und andere Zahlungsarten bekommen keinen Zahlteil.
+- **Konto und Referenz:** Ist eine QR-IBAN hinterlegt (Institutsidentifikation 30000–31999), wird sie mit einer
+  **QR-Referenz** (QRR, 27 Ziffern aus der Rechnungs-ID, Prüfziffer Modulo 10 rekursiv) verwendet. Sonst die IBAN
+  der Überweisung (nur CH/LI) mit einer **Creditor Reference** (SCOR, ISO 11649 „RF“, aus der Rechnungsnummer);
+  ohne verwertbare Rechnungsnummer ohne Referenz (NON). Zusätzliche Informationen: „Rechnung …, Bestellung …“.
+- **Adresse:** nur strukturierte Adressen (Typ S). Die Adresse des Rechnungsstellers wird zerlegt: die letzte
+  Zeile mit „PLZ Ort“ (auch „CH-8001 Zürich“, „FL-9490 Vaduz“) ergibt Postleitzahl und Ort, die Zeile davor Strasse
+  und Hausnummer; eine Länderzeile am Ende wird übergangen. Fehlt „PLZ Ort“, gibt es keine QR-Rechnung. Name =
+  Empfänger der Überweisung (sonst Rechnungssteller). „Zahlbar durch“ kommt aus der Rechnungsadresse (Strasse,
+  PLZ, Ort, Land); fehlt sie, erscheint das leere Feld mit Eckmarken.
+- **Swiss QR Code:** Payload nach den Swiss Implementation Guidelines QR-bill (QR-Typ `SPC`, Version `0200`,
+  Codierung `1`, 31 Elemente mit Trailer `EPD`, Zeilentrenner CR LF, Endgültiger Zahlungsempfänger leer, keine
+  alternativen Verfahren), Fehlerkorrektur M über die mitgelieferte Bibliothek bacon/bacon-qr-code
+  (namespace-präfixiert, A103), 46 × 46 mm mit Schweizerkreuz 7 × 7 mm. Zahlteil A6 quer (210 × 105 mm):
+  Empfangsschein 62 mm (Konto / Zahlbar an, Referenz, Zahlbar durch, Währung, Betrag, Annahmestelle) und Zahlteil
+  148 mm (QR-Code, Währung, Betrag, Konto / Zahlbar an, Referenz, Zusätzliche Informationen, Zahlbar durch).
+  Überschriften in der Sprache der Rechnung (Übersetzungen de/fr/it/en; es/nl englisch).
+- **Prüfungen:** IBAN/QR-IBAN (ISO 13616, Modulo 97, nur CH/LI), QR-IBAN nur mit QR-Referenz, IBAN nie mit
+  QR-Referenz, Prüfziffer der QR-Referenz, Creditor Reference (Modulo 97), Betrag 0.01–999 999 999.99, Längen
+  (Name 70, Strasse 70, Hausnummer 16, PLZ 16, Ort 35, Zusatzinformation 140). Ungültige Daten → keine QR-Rechnung.
+- **Filter:** `wpcap_swiss_qr_bill_data` ändert die Daten (oder blendet die QR-Rechnung mit `null` aus); das
+  Ergebnis wird erneut geprüft.
+- **Rechtsprüfung:** Layout und Payload folgen dem Style Guide bzw. den Implementation Guidelines, sind aber nicht
+  von SIX zertifiziert. Ob die QR-Rechnung den Anforderungen des Betreibers (Bank, Rechnungsstellung) genügt, ist vom
+  Betreiber zu prüfen; vor dem Livebetrieb mit einer Testzahlung bzw. dem Validierungsportal der Bank prüfen.
+
 ## Vorverkaufs-/Servicegebühr (A425)
 
 Standardmäßig aus. Unter **Einstellungen → Allgemein → Servicegebühr** gibt es eine Gebühr **je Ticket** und
@@ -1271,11 +1307,46 @@ Die Kasse (Menü **Pass Captain → Kasse**) bucht Verkäufe vor Ort als Bestell
 - **Österreich (RKSV):** Bareinnahmen (dazu zählen auch Karten- und Wallet-Zahlungen vor Ort) erfordern ab den gesetzlichen Umsatzgrenzen eine Registrierkasse mit Sicherheitseinrichtung (Signaturerstellungseinheit), registriert bei FinanzOnline, inkl. Start-, Monats- und Jahresbeleg.
 - **Deutschland (KassenSichV, § 146a AO):** Elektronische Aufzeichnungssysteme mit Kassenfunktion benötigen eine zertifizierte technische Sicherheitseinrichtung (TSE, BSI TR-03153) und sind dem Finanzamt zu melden; Belege müssen die TSE-Daten enthalten.
 
-Die Kasse des Plugins signiert keine Belege und hat keine TSE-/Signaturkarten-Anbindung. Ist das Land des Rechnungsstellers DE oder AT, sind **Bar und Karte deshalb gesperrt** (Fehler `wpcap_pos_fiscal_required`); Freikarte und Rechnung bleiben möglich. Werden diese Verkäufe nachweislich zusätzlich in einer eigenen zertifizierten Kasse erfasst, kann ein Administrator Bar/Karte in den Belegeinstellungen der Kasse freigeben (Einstellung `boxoffice_cash_confirmed`, wird im Audit-Log protokolliert). Eine Fiskal-Anbindung meldet sich über den Filter `wpcap_boxoffice_fiscal_ready`; Standard ist das Modul Fiskalisierung mit einem aktiven Produktiv-Profil für den Kanal Kasse (`BoxOffice\Service::fiscal_ready()`). Sobald das zutrifft, sind Bar und Karte frei und der Hinweis „keine Registrierkasse“ wird nicht mehr angezeigt (A257).
+Die Kasse des Plugins signiert keine Belege und hat keine TSE-/Signaturkarten-Anbindung. Ist das Land des Rechnungsstellers in der Liste „Kassenpflicht: Länder mit Sperre für Bar und Karte“ (Standard DE, AT; siehe [Kassenpflicht je Land](#kassenpflicht-je-land-set-pc-05)), sind **Bar und Karte deshalb gesperrt** (Fehler `wpcap_pos_fiscal_required`); Freikarte und Rechnung bleiben möglich. Werden diese Verkäufe nachweislich ordnungsgemäß erfasst (z. B. zusätzlich in einer eigenen zertifizierten Kasse), kann ein Administrator Bar/Karte für das Land in den Kassen- und Belegeinstellungen freigeben (Bestätigung je Land, wird im Audit-Log protokolliert). Eine Fiskal-Anbindung meldet sich über den Filter `wpcap_boxoffice_fiscal_ready`; Standard ist das Modul Fiskalisierung mit einem aktiven Produktiv-Profil für den Kanal Kasse (`BoxOffice\Service::fiscal_ready()`). Sobald das zutrifft, sind Bar und Karte frei und der Hinweis „keine Registrierkasse“ wird nicht mehr angezeigt (A257).
 
 Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden und das Plugin nur für Ticketausgabe und Einlass nutzen, oder die Rechtslage mit der Steuerberatung klären. Der Hinweis auf der Kassenseite kann pro Benutzer ausgeblendet werden; der Link lässt sich über den Filter `wpcap_boxoffice_fiscal_docs_url` ändern.
 
 Die Kasse des Plugins signiert selbst keine Belege und hat keine eigene TSE-/Signaturkarten-Anbindung. Optional kann das Modul **Fiskalisierung** (Pass Captain → Fiskalisierung, [fiscalization-adapters.md](fiscalization-adapters.md)) jeden Verkauf vor der Ticketausgabe über einen vom Betreiber gewählten Anbieter (fiskaly, efsta, fiskaltrust) belegen lassen: je Rechtsträger ein Länder-/Kanalprofil mit Prüfvermerk, Kassenregister unter „Kassen- und Belegeinstellungen“ (`Standort-ID|Kassen-ID|Anzeigename`); solange der Anbieter den Beleg nicht bestätigt, bleibt der Verkauf offen (keine Bonnummer, keine Tickets, „Nachbuchen“ nach Behebung). Das Modul ist kein zertifiziertes Produkt; Anbietervertrag, Sandbox-Abnahme und rechtliche Prüfung liegen beim Betreiber. Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden und das Plugin nur für Ticketausgabe und Einlass nutzen, oder die Rechtslage mit der Steuerberatung klären. Der Hinweis auf der Kassenseite kann pro Benutzer ausgeblendet werden; der Link lässt sich über den Filter `wpcap_boxoffice_fiscal_docs_url` ändern.
+
+### Kassenpflicht je Land (SET-PC-05)
+
+*Entscheidung der Inhaberin vom 30.11.2026 (E3): Sperre mit Bestätigungs-Ausweg je Land.* Bisher war die Sperre fest
+auf DE und AT eingestellt. Jetzt gilt:
+
+- **Einstellung** „Kassenpflicht: Länder mit Sperre für Bar und Karte“ (`boxoffice_fiscal_required_countries`,
+  Kasse → Kassen- und Belegeinstellungen; Ländercodes ISO 3166-1 alpha-2, durch Komma getrennt). **Standard: DE, AT**
+  (bisheriges Verhalten). Eine leere Liste sperrt kein Land. Die Einstellung steht im Einstellungsregister mit
+  dem Hinweis **Rechtsprüfung**.
+- **Vorschlagsliste** in der Hilfe der Einstellung: alle Länder, für die ein eingebauter oder registrierter
+  Fiskal-Anbieter im Modul Fiskalisierung einen Adapter hat (derzeit AT, BE, CZ, DE, DK, ES, FR, GR, HR, HU, IT, LT,
+  NO, PL, PT, SE, SI, SK; `BoxOffice\Service::fiscal_proposal_countries()`). Diese Länder werden **nicht**
+  automatisch gesperrt; der Betreiber trägt sie nach Prüfung selbst ein.
+- **Freigabe** eines aufgeführten Landes (Land des Rechnungsstellers) durch
+  1. ein **aktives Fiskalisierungsprofil** (Modul Fiskalisierung, aktives Produktiv-Profil Kanal Kasse; oder eine
+     Integration über `wpcap_boxoffice_fiscal_ready`), oder
+  2. die **Bestätigung je Land**: Unter „Kassenpflicht je Land“ steht für jedes gesperrte Land ein eigener
+     Bestätigungstext („Ich bestätige für Italien (IT): Pass Captain signiert keine Kassenbelege. Bar- und
+     Kartenverkäufe dieser Kasse werden so erfasst, dass die in Italien geltenden Pflichten für Kassen und Belege
+     … erfüllt sind … Die Verantwortung dafür übernehme ich als Betreiber.“). Bestätigt wird durch **Eintippen**
+     von „BESTÄTIGT IT“ (Groß-/Kleinschreibung egal; „CONFIRMED IT“ geht auch). Gespeichert werden Benutzer,
+     Zeitpunkt (UTC), Text und dessen SHA-256 (Option `wpcap_boxoffice_fiscal_confirmations`); das Audit-Log
+     erhält `boxoffice_fiscal_confirmed` (Land, Benutzer, Zeitpunkt, Text, Kurzreferenz des Hashes). Die
+     Bestätigung kann zurückgenommen werden (`boxoffice_fiscal_revoked`). Recht: `manage_options`, mit
+     Step-up wie die übrigen Kasseneinstellungen.
+- Die **frühere Bestätigung** `boxoffice_cash_confirmed` („eigene zertifizierte Kasse (TSE/RKSV)“) gilt weiter,
+  aber nur für DE und AT. Sie erscheint nur noch, solange sie aktiv ist, und kann dort zurückgenommen, aber
+  nicht neu gesetzt werden.
+- **Filter** `wp_pass_captain_boxoffice_fiscal_required_v1( string[] $countries, string $country )` ändert die
+  Länderliste (z. B. ein Add-on, das eine eigene Prüfung je Land mitbringt).
+- Die im Bestätigungstext genannten Stichworte (DE KassenSichV/TSE, AT RKSV, IT Registratore Telematico (RT),
+  FR NF 525, HU NAV) sind nur Hinweise. **Rechtsprüfung:** Ob, ab wann und für welche Zahlarten in einem Land eine
+  Kassenpflicht gilt, und ob der Bestätigungstext genügt, ist je Land vom Betreiber zu prüfen; das Plugin
+  entscheidet das nicht.
 
 ### Kasse ohne Netz (Entscheidung E-13)
 

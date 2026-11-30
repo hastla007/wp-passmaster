@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Kassenpflicht je Land und Schweizer QR-Rechnung (Entscheidungen der Inhaberin 30.11.2026, E3/E4)
+- Kasse (SET-PC-05): Die Sperre für Bar und Karte ohne Fiskalisierung gilt jetzt für die Länder der neuen Einstellung `boxoffice_fiscal_required_countries` (Standard DE, AT wie bisher; Rechtsprüfung). Die Hilfe schlägt die Länder der Fiskal-Adapter vor (u. a. IT, FR, HU). Freigabe je Land durch ein aktives Fiskalisierungsprofil oder eine Bestätigung je Land mit eigenem Text und eingetipptem „BESTÄTIGT XX“ (gespeichert mit Benutzer und Zeitpunkt, Audit `boxoffice_fiscal_confirmed`/`boxoffice_fiscal_revoked`). Die frühere Gesamtbestätigung `boxoffice_cash_confirmed` gilt nur noch für DE/AT. Neuer Filter `wp_pass_captain_boxoffice_fiscal_required_v1( $countries, $country )`.
+- Rechnungen (SET-PC-42): Schweizer QR-Rechnung im Kern (frei, wie der GiroCode). Für Rechnungssteller in CH/LI mit offener Überweisung in CHF oder EUR erhalten Rechnungsansicht und Rechnungs-PDF einen Zahlteil mit Empfangsschein und Swiss QR Code (SPC 0200, Adresstyp S, QR-Referenz mit QR-IBAN, sonst Creditor Reference ISO 11649). Einstellungen `swiss_qr_bill` (Standard aus) und `swiss_qr_iban`, Filter `wpcap_swiss_qr_bill_data`. Weitere E-Rechnungsformate (Peppol, FatturaPA, ebInterface) bleiben Pro (`pass.e_invoicing`).
+
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
