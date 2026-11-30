@@ -236,7 +236,8 @@ if ( ! function_exists( 'wpcap_is_connector_enabled' ) ) {
 }
 
 /*
- * Public write actions (contract actions 1.0.0, WPCAP_CONTRACT_VERSION 1.4.0; PC-7; actions 1.1.0 in 1.6.0: P6-06),
+ * Public write actions (contract actions 1.0.0, WPCAP_CONTRACT_VERSION 1.4.0; PC-7; actions 1.1.0 in 1.6.0: P6-06;
+ * actions 1.2.0 in 1.7.0: release_capacity, retry_after),
  * see PassCaptain\Api\Actions.
  * Each checks the capability of the current user or of $args['user_id'], runs the regular core service,
  * writes an audit entry and returns a result array (with `action`, `replayed`) or a WP_Error. Optional
@@ -258,11 +259,12 @@ if ( ! function_exists( 'wpcap_resend_ticket_mail' ) ) {
 
 if ( ! function_exists( 'wpcap_revoke_ticket' ) ) {
 	/**
-	 * Revokes a ticket without refund (capability wpcap_manage_orders).
+	 * Revokes a ticket without refund (capability wpcap_manage_orders). Since contract 1.7.0 (actions 1.2.0)
+	 * $args['release_capacity'] = true puts the seat back on sale; the result reports capacity_released.
 	 *
 	 * @param int|string $ticket Ticket ID or public ticket ID.
 	 * @param string     $reason Reason (required).
-	 * @param array      $args   user_id, idempotency_key.
+	 * @param array      $args   release_capacity (bool, default false), user_id, idempotency_key.
 	 * @return array<string,mixed>|WP_Error
 	 */
 	function wpcap_revoke_ticket( $ticket, $reason, $args = array() ) {
@@ -473,7 +475,7 @@ if ( ! function_exists( 'wpcap_api_request_key' ) ) {
 }
 
 /*
- * Marketing opt-in at purchase (contract 1.6.0, owner decision 30.11.2026), see PassCaptain\MarketingConsent.
+ * Marketing opt-in at purchase (contract 1.7.0, owner decision 30.11.2026), see PassCaptain\MarketingConsent.
  * Pass Captain records the optional opt-in of its checkouts; other plugins (Workflow Captain) ask for the state
  * and report unsubscriptions. The e-mail address itself is never stored or logged in clear.
  */

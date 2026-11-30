@@ -99,8 +99,8 @@ final class PublicApi {
 		'wpcap_get_order_items'          => '1.6.0',
 		'wpcap_get_checkout_options'     => '1.6.0',
 		'wpcap_api_request_key'          => '1.6.0',
-		'wpcap_has_marketing_consent'      => '1.6.0', // Marketing opt-in at purchase (owner decision 30.11.2026).
-		'wpcap_withdraw_marketing_consent' => '1.6.0',
+		'wpcap_has_marketing_consent'      => '1.7.0', // Marketing opt-in at purchase (owner decision 30.11.2026).
+		'wpcap_withdraw_marketing_consent' => '1.7.0',
 	);
 
 	/** Public global functions (see FUNCTIONS). */
