@@ -77,12 +77,30 @@ $p606_in = wpcap_check_in_code( $c['tickets'][0]['code'], array( 'event_id' => $
 $p606_in2 = wpcap_check_in_code( $c['tickets'][0]['code'], array( 'event_id' => $c['event'], 'occurrence_id' => $c['occ'], 'idempotency_key' => $p606_ck ) );
 $p606_logs = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_checkins WHERE ticket_id=" . (int) $c['tickets'][0]['id'] );
 check( 'P6-06 check_in_code: a valid code is admitted through the regular check-in (source api)', is_array( $p606_in ) && 'checked_in' === $p606_in['status'] && 'checked_in' === $p606_in['result'] && $c['tickets'][0]['public'] === $p606_in['ticket_id'] && false === $p606_in['replayed'] && $p606_shape( 'check_in_code', $p606_in ) && 'checked_in' === $p606_tstatus( $c['tickets'][0]['id'] ) && 'api' === $wpdb->get_var( "SELECT source FROM {$p}wpcap_checkins WHERE ticket_id=" . (int) $c['tickets'][0]['id'] . " AND result='checked_in'" ) );
+check( 'P6-06 check_in_code: the result names ticket type, date, event and ticket type label, start (ISO 8601), no re-entry, a message – no holder', is_array( $p606_in ) && $c['type'] === $p606_in['ticket_type_id'] && $c['occ'] === $p606_in['occurrence_id'] && $c['event'] === $p606_in['event_id'] && 'Konzert' === $p606_in['event'] && 'Standard' === $p606_in['ticket'] && 1 === preg_match( '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $p606_in['starts_at'] ) && false === $p606_in['reentry'] && false === $p606_in['retry_later'] && '' !== $p606_in['message'] && ! isset( $p606_in['attendee_name'] ) );
 check( 'P6-06 check_in_code: the same key replays the result without a second scan', is_array( $p606_in2 ) && true === $p606_in2['replayed'] && 'checked_in' === $p606_in2['status'] && 1 === $p606_logs );
 $p606_again = wpcap_check_in_code( $c['tickets'][0]['code'], array( 'event_id' => $c['event'] ) );
 check( 'P6-06 check_in_code: a second scan is an answer (status already, result already_checked_in), not an error', is_array( $p606_again ) && 'already' === $p606_again['status'] && 'already_checked_in' === $p606_again['result'] && $p606_shape( 'check_in_code', $p606_again ) );
 $wpdb->update( "{$p}wpcap_tickets", array( 'status' => 'revoked' ), array( 'ticket_id' => $c['tickets'][2]['id'] ) );
 $p606_refused = wpcap_check_in_code( $c['tickets'][2]['code'], array( 'event_id' => $c['event'] ) );
-check( 'P6-06 check_in_code: a refused scan names its reason as a code (status refused)', is_array( $p606_refused ) && 'refused' === $p606_refused['status'] && 'revoked' === $p606_refused['result'] );
+check( 'P6-06 check_in_code: a refused scan names its reason as a code of the fixed list, final, with a message', is_array( $p606_refused ) && 'refused' === $p606_refused['status'] && 'revoked' === $p606_refused['result'] && false === $p606_refused['retry_later'] && '' !== $p606_refused['message'] && $p606_shape( 'check_in_code', $p606_refused ) && isset( PassCaptain\Api\Actions::SCAN_RESULTS[ $p606_again['result'] ] ) );
+// A scan before the entry window opens may succeed later (retry_later).
+$w = $p606_setup( 1 );
+$wpdb->update( "{$p}wpcap_occurrences", array( 'starts_at' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ), 'ends_at' => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ) ), array( 'occurrence_id' => $w['occ'] ) );
+Policies::save( $w['type'], array( 'policy' => 'single', 'opens_before_minutes' => '60', 'closes_after_minutes' => '0' ) );
+$p606_early = wpcap_check_in_code( $w['tickets'][0]['code'], array( 'event_id' => $w['event'] ) );
+check( 'P6-06 check_in_code: too early is refused with retry_later (outside_entry_window), nothing admitted', is_array( $p606_early ) && 'refused' === $p606_early['status'] && 'outside_entry_window' === $p606_early['result'] && true === $p606_early['retry_later'] && 'later' === PassCaptain\Api\Actions::SCAN_RESULTS['outside_entry_window'] && 'valid' === $p606_tstatus( $w['tickets'][0]['id'] ) );
+// Help code: one call counts once against the help-code rate limit; the audit says via help_code, source api.
+$h = $p606_setup( 1 );
+$p606_help = PassCaptain\HelpCode::for_ticket( $h['tickets'][0]['id'], $h['tickets'][0]['code'] );
+PassCaptain\HelpCode::flush();
+$p606_bucket = 'help-code|user|' . get_current_user_id();
+$p606_hits = PassCaptain\RateLimit::hits( $p606_bucket, PassCaptain\HelpCode::limits()['window'] );
+$p606_hin = '' !== $p606_help ? wpcap_check_in_code( $p606_help, array( 'event_id' => $h['event'] ) ) : null;
+check( 'P6-06 check_in_code: a help code admits and counts exactly once against the help-code rate limit', is_array( $p606_hin ) && 'checked_in' === $p606_hin['status'] && $p606_hits + 1 === PassCaptain\RateLimit::hits( $p606_bucket, PassCaptain\HelpCode::limits()['window'] ) && 'checked_in' === $p606_tstatus( $h['tickets'][0]['id'] ) );
+$p606_haudit = (string) $wpdb->get_var( "SELECT details FROM {$p}wpcap_audit_logs WHERE action='ticket_checked_in' AND object_id=" . (int) $h['tickets'][0]['id'] . ' ORDER BY audit_id DESC LIMIT 1' );
+check( 'P6-06 check_in_code: the admission by help code is audited as source api, via help_code (not manual)', false !== strpos( $p606_haudit, '"source":"api"' ) && false !== strpos( $p606_haudit, '"via":"help_code"' ) );
+PassCaptain\HelpCode::flush();
 
 // ---- undo_checkin: single entry
 check( 'P6-06 undo_checkin: the reason is required', 'wpcap_action_invalid' === $p606_err( wpcap_undo_checkin( $c['tickets'][0]['public'], array( 'reason' => '  ' ) ) ) && 'reason' === wpcap_undo_checkin( $c['tickets'][0]['public'] )->get_error_data()['arg'] );
@@ -97,11 +115,11 @@ $wpdb->insert( "{$p}wpcap_event_staff", array( 'event_id' => $c['event'], 'user_
 $p606_u_nocap = wpcap_undo_checkin( $c['tickets'][0]['public'], array( 'reason' => 'Fehlscan' ) );
 $wpdb->delete( "{$p}wpcap_event_staff", array( 'event_id' => $c['event'], 'user_id' => 1, 'capability' => 'wpcap_checkin' ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
-check( 'P6-06 undo_checkin: the undo rules of the scanners apply (capability wpcap_undo_checkin, 403)', 'wpcap_undo_capability' === $p606_err( $p606_u_nocap ) && 403 === $p606_status( $p606_u_nocap ) && 'checked_in' === $p606_tstatus( $c['tickets'][0]['id'] ) );
+check( 'P6-06 undo_checkin: without wpcap_undo_checkin its own 403 (wpcap_action_undo_forbidden, reason capability), not the access refusal', 'wpcap_action_undo_forbidden' === $p606_err( $p606_u_nocap ) && 'capability' === ( $p606_u_nocap->get_error_data()['reason'] ?? '' ) && 403 === $p606_status( $p606_u_nocap ) && 'checked_in' === $p606_tstatus( $c['tickets'][0]['id'] ) );
 $p606_uk = $p606_key( 'undo' );
 $p606_u = wpcap_undo_checkin( $c['tickets'][0]['public'], array( 'reason' => 'Fehlscan', 'occurrence_id' => $c['occ'], 'idempotency_key' => $p606_uk ) );
 $p606_u2 = wpcap_undo_checkin( (int) $c['tickets'][0]['id'], array( 'reason' => 'Fehlscan', 'occurrence_id' => $c['occ'], 'idempotency_key' => $p606_uk ) );
-check( 'P6-06 undo_checkin: a single-entry ticket becomes valid again (admin service, audit checkin_undone with source api)', is_array( $p606_u ) && 'undone' === $p606_u['status'] && 'valid' === $p606_u['ticket_status'] && 0 === $p606_u['remaining_entries'] && $p606_shape( 'undo_checkin', $p606_u ) && 'valid' === $p606_tstatus( $c['tickets'][0]['id'] ) && false !== strpos( (string) $wpdb->get_var( "SELECT details FROM {$p}wpcap_audit_logs WHERE action='checkin_undone' AND object_id=" . (int) $c['tickets'][0]['id'] . ' ORDER BY audit_id DESC LIMIT 1' ), '"source":"api"' ) );
+check( 'P6-06 undo_checkin: a single-entry ticket becomes valid again (admin service, audit checkin_undone with source api)', is_array( $p606_u ) && 'undone' === $p606_u['status'] && 'valid' === $p606_u['ticket_status'] && 0 === $p606_u['remaining_entries'] && false === $p606_u['admitted'] && $p606_shape( 'undo_checkin', $p606_u ) && 'valid' === $p606_tstatus( $c['tickets'][0]['id'] ) && false !== strpos( (string) $wpdb->get_var( "SELECT details FROM {$p}wpcap_audit_logs WHERE action='checkin_undone' AND object_id=" . (int) $c['tickets'][0]['id'] . ' ORDER BY audit_id DESC LIMIT 1' ), '"source":"api"' ) );
 check( 'P6-06 undo_checkin: the same key replays without a second undo', is_array( $p606_u2 ) && true === $p606_u2['replayed'] && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_checkins WHERE result='undone' AND ticket_id=" . (int) $c['tickets'][0]['id'] ) );
 check( 'P6-06 undo_checkin: a ticket that is not checked in is refused (409)', 'wpcap_ticket_not_checked_in' === $p606_err( wpcap_undo_checkin( $c['tickets'][1]['public'], array( 'reason' => 'Fehlscan' ) ) ) );
 $p606_back = wpcap_check_in_code( $c['tickets'][0]['code'], array( 'event_id' => $c['event'] ) );
@@ -114,7 +132,7 @@ $p606_m1 = wpcap_check_in_code( $m['tickets'][0]['code'], array( 'event_id' => $
 $p606_m2 = wpcap_check_in_code( $m['tickets'][0]['code'], array( 'event_id' => $m['event'] ) );
 check( 'P6-06 check_in_code: a multi-entry ticket is admitted twice and stays valid', is_array( $p606_m1 ) && is_array( $p606_m2 ) && 'checked_in' === $p606_m2['status'] && 'valid' === $p606_tstatus( $m['tickets'][0]['id'] ) && 2 === PassCaptain\Admission\Engine::entry_count( $m['tickets'][0]['id'] ) );
 $p606_mu = wpcap_undo_checkin( $m['tickets'][0]['public'], array( 'reason' => 'Doppelt gescannt' ) );
-check( 'P6-06 undo_checkin: a repeatable policy loses its latest entry (engine), the ticket stays valid', is_array( $p606_mu ) && 'undone' === $p606_mu['status'] && 'valid' === $p606_mu['ticket_status'] && 1 === $p606_mu['remaining_entries'] && 1 === PassCaptain\Admission\Engine::entry_count( $m['tickets'][0]['id'] ) && $p606_shape( 'undo_checkin', $p606_mu ) );
+check( 'P6-06 undo_checkin: a repeatable policy loses its latest entry (engine), the ticket stays valid', is_array( $p606_mu ) && 'undone' === $p606_mu['status'] && 'valid' === $p606_mu['ticket_status'] && 1 === $p606_mu['remaining_entries'] && true === $p606_mu['admitted'] && 1 === PassCaptain\Admission\Engine::entry_count( $m['tickets'][0]['id'] ) && $p606_shape( 'undo_checkin', $p606_mu ) );
 
 // ---- reissue_ticket
 $r = $p606_setup( 2, 1500 );
@@ -136,13 +154,13 @@ check( 'P6-06 reissue_ticket: a new code, mailed to the holder by default like t
 check( 'P6-06 reissue_ticket: the same key replays without a second code or mail', is_array( $p606_re2 ) && true === $p606_re2['replayed'] && count( $GLOBALS['wpcap_test_mails'] ) === $p606_mails_after && 1 === count( $GLOBALS['p606_rotated'] ) );
 $p606_old = wpcap_check_in_code( $r['tickets'][0]['code'], array( 'event_id' => $r['event'] ) );
 $p606_newin = wpcap_check_in_code( $p606_new, array( 'event_id' => $r['event'] ) );
-check( 'P6-06 reissue_ticket: the old code is refused (replaced, 409), the new code admits', 'wpcap_action_code_replaced' === $p606_err( $p606_old ) && 409 === $p606_status( $p606_old ) && is_array( $p606_newin ) && 'checked_in' === $p606_newin['status'] );
+check( 'P6-06 reissue_ticket: the old code is refused (result replaced, final, same ticket), the new code admits', is_array( $p606_old ) && 'refused' === $p606_old['status'] && 'replaced' === $p606_old['result'] && false === $p606_old['retry_later'] && $r['tickets'][0]['public'] === $p606_old['ticket_id'] && $p606_shape( 'check_in_code', $p606_old ) && is_array( $p606_newin ) && 'checked_in' === $p606_newin['status'] );
 $p606_quiet = wpcap_reissue_ticket( $r['tickets'][1]['public'], array( 'send_mail' => false ) );
 check( 'P6-06 reissue_ticket: send_mail false sends nothing', is_array( $p606_quiet ) && false === $p606_quiet['mailed'] && count( $GLOBALS['wpcap_test_mails'] ) === $p606_mails_after );
 check( 'P6-06 reissue_ticket: a checked-in ticket cannot be reissued (409)', 'wpcap_ticket_not_reissuable' === $p606_err( wpcap_reissue_ticket( $r['tickets'][0]['public'] ) ) );
 
 // ---- results and audit: no codes, no personal data
-$p606_blob = wp_json_encode( array( $p606_in, $p606_in2, $p606_again, $p606_refused, $p606_u, $p606_u2, $p606_mu, $p606_re, $p606_re2, $p606_quiet, $p606_newin ) );
+$p606_blob = wp_json_encode( array( $p606_old, $p606_early, $p606_hin, $p606_in, $p606_in2, $p606_again, $p606_refused, $p606_u, $p606_u2, $p606_mu, $p606_re, $p606_re2, $p606_quiet, $p606_newin ) );
 $p606_codes = array_merge( array_column( $c['tickets'], 'code' ), array_column( $r['tickets'], 'code' ), array( $p606_new ) );
 check( 'P6-06: results contain no ticket code, no hash and no personal data', ! preg_match( '/[a-f0-9]{64}/', $p606_blob ) && false === strpos( $p606_blob, '@' ) && array() === array_filter( $p606_codes, static fn( $x ) => false !== strpos( $p606_blob, $x ) ) );
 $p606_audit = implode( "\n", $wpdb->get_col( "SELECT details FROM {$p}wpcap_audit_logs WHERE action='api_action' ORDER BY audit_id DESC LIMIT 60" ) );
@@ -183,4 +201,10 @@ add_filter( 'wpcap_max_line_quantity', static fn() => 7 );
 $p606_filtered = wpcap_get_order_limits();
 check( 'P6-06 order limits: max_lines and max_line_quantity as the checkout applies them (filters included)', array( 'max_lines', 'max_line_quantity' ) === array_keys( $p606_limits ) && Orders::max_lines() === 4 && array( 'max_lines' => 4, 'max_line_quantity' => 7 ) === $p606_filtered && is_int( $p606_limits['max_lines'] ) && $p606_limits['max_line_quantity'] >= 1 );
 
+$p606_per = wpcap_get_order_limits( array( $pay_type, (string) $c['type'], 0, 'x', 99999999 ) );
+check( 'P6-06 order limits: per ticket type max_per_order and max_quantity (smaller of both limits); unknown IDs left out', array( $pay_type => array( 'max_per_order' => 10, 'max_quantity' => 7 ), $c['type'] => array( 'max_per_order' => 20, 'max_quantity' => 7 ) ) == ( $p606_per['ticket_types'] ?? null ) && ! isset( $p606_filtered['ticket_types'] ) );
 $GLOBALS['wpcap_test_hooks'] = $p606_hooks_before;
+// Without the test filters above: the checkout refuses more than max_per_order with a stable code.
+wpcap_test_reset_transients();
+$p606_over = Orders::create( array( 'email' => 'p606-over@example.com', 'items' => array( array( 'ticket_type_id' => $pay_type, 'quantity' => 11 ) ), 'idempotency_key' => 'p606-over-' . uniqid() ) );
+check( 'P6-06 order limits: more than max_per_order is refused with wpcap_checkout_failed, reason quantity_limit', 'wpcap_checkout_failed' === $p606_err( $p606_over ) && 'quantity_limit' === ( $p606_over->get_error_data()['reason'] ?? '' ) );

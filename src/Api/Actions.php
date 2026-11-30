@@ -47,6 +47,27 @@ final class Actions {
 		'check_in_code'         => 'wpcap_checkin',
 	);
 
+	/**
+	 * Fixed list of refused scan results of check_in_code() (contract actions 1.1.0): final = this ticket
+	 * will not be admitted like this, later = the same scan may succeed later (entry window, next valid
+	 * day, after a check-out, when the area has room). Other refusals of the scan service are not_valid.
+	 */
+	const SCAN_RESULTS = array(
+		'already_checked_in'   => 'final',
+		'entry_limit_reached'  => 'final',
+		'revoked'              => 'final',
+		'replaced'             => 'final',
+		'cancelled_event'      => 'final',
+		'out_of_window'        => 'final',
+		'wrong_area'           => 'final',
+		'not_valid'            => 'final',
+		'outside_entry_window' => 'later',
+		'not_valid_today'      => 'later',
+		'daily_limit_reached'  => 'later',
+		'already_inside'       => 'later',
+		'area_full'            => 'later',
+	);
+
 	/** Options every action understands in $args (besides its own). */
 	const COMMON_ARGS = array( 'user_id', 'idempotency_key' );
 
@@ -249,7 +270,7 @@ final class Actions {
 	 * @param int|string $ticket Ticket id or public ticket id.
 	 * @param array      $args   reason (string, required), occurrence_id (expected date), area_id (entrance
 	 *                           area of the caller), user_id, idempotency_key.
-	 * @return array|\WP_Error {action, replayed, ticket_id (public), status: undone, ticket_status, remaining_entries}
+	 * @return array|\WP_Error {action, replayed, ticket_id (public), status: undone, ticket_status, remaining_entries, admitted}
 	 */
 	public static function undo_checkin( $ticket, array $args = array() ) {
 		$check = self::check_args( $args, array( 'reason', 'occurrence_id', 'area_id' ) );
@@ -277,7 +298,8 @@ final class Actions {
 	 * @param string $code Scanned code (QR content, ticket link or help code).
 	 * @param array  $args event_id (int, required: the event the scanner admits to), occurrence_id, area_id,
 	 *                     user_id, idempotency_key.
-	 * @return array|\WP_Error {action, replayed, ticket_id (public), status: checked_in|already|refused, result}
+	 * @return array|\WP_Error {action, replayed, ticket_id (public), ticket_type_id, event_id, occurrence_id, event, ticket,
+	 *                        starts_at, status: checked_in|already|refused, result, retry_later, reentry, message}
 	 */
 	public static function check_in_code( $code, array $args = array() ) {
 		$check = self::check_args( $args, array( 'event_id', 'occurrence_id', 'area_id' ) );
@@ -515,10 +537,16 @@ final class Actions {
 		$found = array( 'ticket_id' => (int) $ticket->ticket_id, 'public_id' => (string) $ticket->public_id, 'event_id' => (int) $ctx->event_id, 'occurrence_id' => (int) $ctx->occurrence_id, 'ticket_type_id' => (int) $ctx->ticket_type_id );
 		$context = array( 'source' => 'api', 'area_id' => $area_id ) + ( '' !== $key ? array( 'idempotency_key' => 'api-undo|' . $key ) : array() );
 		$r = \PassCaptain\ScannerDesk::undo_ticket( $found, $reason, $context );
+		if ( is_wp_error( $r ) && in_array( $r->get_error_code(), array( 'wpcap_undo_capability', 'wpcap_undo_forbidden' ), true ) ) {
+			// The undo rules (capability wpcap_undo_checkin, undo window and roles), not the date access.
+			return self::error( 'wpcap_action_undo_forbidden', $r->get_error_message(), 403, array( 'reason' => 'wpcap_undo_capability' === $r->get_error_code() ? 'capability' : 'undo_rules' ) );
+		}
 		if ( is_wp_error( $r ) ) { return self::service( $r ); }
 		$status = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE ticket_id=%d', $p . 'wpcap_tickets', (int) $ticket->ticket_id ) );
 		$remaining = isset( $r['remaining_entries'] ) ? (int) $r['remaining_entries'] : \PassCaptain\Admission\Engine::entry_count( (int) $ticket->ticket_id );
-		return array( 'ticket_id' => (string) $ticket->public_id, 'status' => 'undone', 'ticket_status' => sanitize_key( $status ), 'remaining_entries' => $remaining );
+		// ticket_status is the stored status (repeatable policies keep "valid"); admitted tells whether the
+		// ticket still counts as admitted (single entry: checked_in, repeatable: entries remain).
+		return array( 'ticket_id' => (string) $ticket->public_id, 'status' => 'undone', 'ticket_status' => sanitize_key( $status ), 'remaining_entries' => $remaining, 'admitted' => 'checked_in' === $status || $remaining > 0 );
 	}
 
 	private static function wrong_event() {
@@ -534,12 +562,13 @@ final class Actions {
 			$status = (int) ( $data['status'] ?? 404 );
 			if ( 429 === $status ) { return self::error( 'wpcap_action_rate_limited', $found->get_error_message(), 429, array( 'retryable' => true ) ); }
 			if ( $status >= 500 ) { return self::unavailable(); }
-			// A replaced code of a ticket of this event says so; everything else is "not found", without details.
-			if ( in_array( (string) ( $data['result'] ?? '' ), array( 'replaced', 'revoked' ), true ) && $event_id === (int) ( $data['event_id'] ?? 0 ) ) {
-				self::$object_id = (int) ( $data['ticket_id'] ?? 0 );
-				return self::error( 'wpcap_action_code_replaced', __( 'Dieser Code wurde ersetzt und gilt nicht mehr.', 'pass-captain' ), 409 );
-			}
-			return self::not_found();
+			// A replaced code (reissue, transfer …) or a superseded QR code of a ticket of this event is a scan
+			// result ("show the newest ticket"); everything else is "not found", without details.
+			$replaced = in_array( (string) ( $data['result'] ?? '' ), array( 'replaced', 'revoked' ), true ) ? (int) ( $data['ticket_id'] ?? 0 ) : 0;
+			$ticket = $replaced && $event_id === (int) ( $data['event_id'] ?? 0 ) ? \PassCaptain\Checkin::lookup( '', null, false, array( 'ticket_ref' => $replaced ) ) : null;
+			if ( ! is_array( $ticket ) || ! \PassCaptain\Access::can_access_occurrence( (int) $ticket['occurrence_id'], 'wpcap_checkin' ) ) { return self::not_found(); }
+			self::$object_id = $replaced;
+			return self::scan_result( $ticket, 'replaced', $found->get_error_message() );
 		}
 		self::$object_id = (int) $found['ticket_id'];
 		if ( $event_id !== (int) $found['event_id'] || ( $occurrence_id && $occurrence_id !== (int) $found['occurrence_id'] ) ) { return self::wrong_event(); }
@@ -547,10 +576,13 @@ final class Actions {
 			return self::error( 'wpcap_action_forbidden', __( 'Für dieses Event ist kein Einlasszugriff zugewiesen.', 'pass-captain' ), 403 );
 		}
 		$context = array( 'source' => 'api' ) + $scope + ( '' !== $key ? array( 'idempotency_key' => 'api-checkin|' . $key ) : array() );
-		$r = \PassCaptain\Checkin::perform( $code, $context );
-		$public = (string) $found['public_id'];
+		// A help code was resolved (and counted against its rate limit) by the lookup above: admit the resolved
+		// ticket instead of resolving the help code a second time; the audit keeps "via help_code".
+		$r = empty( $found['help_code'] )
+			? \PassCaptain\Checkin::perform( $code, $context )
+			: \PassCaptain\Checkin::perform_ticket( (int) $found['ticket_id'], $context + array( 'ticket_ref_via' => 'help_code' ) );
 		if ( ! is_wp_error( $r ) ) {
-			return array( 'ticket_id' => $public, 'status' => 'checked_in', 'result' => empty( $r['reentry'] ) ? 'checked_in' : 'reentry' );
+			return self::scan_result( $found, 'checked_in', __( 'Eingecheckt', 'pass-captain' ), ! empty( $r['reentry'] ) );
 		}
 		$data = (array) $r->get_error_data();
 		$status = (int) ( $data['status'] ?? 409 );
@@ -558,10 +590,37 @@ final class Actions {
 		if ( $status >= 500 ) { return self::unavailable(); }
 		if ( 404 === $status ) { return self::not_found(); }
 		if ( 403 === $status ) { return self::error( 'wpcap_action_forbidden', __( 'Für dieses Event ist kein Einlasszugriff zugewiesen.', 'pass-captain' ), 403 ); }
-		// A refused scan is an answer, not a failure: the scanner shows it (reason as code, no message text).
+		// A refused scan is an answer, not a failure: result code of the fixed list, message for the scanner.
 		$result = sanitize_key( (string) ( $data['result'] ?? '' ) );
-		$result = '' !== $result ? $result : 'refused';
-		return array( 'ticket_id' => $public, 'status' => 'already_checked_in' === $result ? 'already' : 'refused', 'result' => $result );
+		if ( 'wrong_occurrence' === $result ) { return self::wrong_event(); }
+		return self::scan_result( $found, isset( self::SCAN_RESULTS[ $result ] ) ? $result : 'not_valid', $r->get_error_message() );
+	}
+
+	/**
+	 * Result of check_in_code() for a known ticket: no personal data (no holder name, even where the
+	 * scanner setting shows it), no code.
+	 *
+	 * @param array  $found   Ticket as Checkin::lookup() returns it.
+	 * @param string $result  checked_in or a key of SCAN_RESULTS.
+	 * @param string $message Translated text for the scanner.
+	 * @param bool   $reentry Admission after a check-out.
+	 */
+	private static function scan_result( array $found, $result, $message, $reentry = false ) {
+		$ok = 'checked_in' === $result;
+		return array(
+			'ticket_id' => (string) $found['public_id'],
+			'ticket_type_id' => (int) $found['ticket_type_id'],
+			'event_id' => (int) $found['event_id'],
+			'occurrence_id' => (int) $found['occurrence_id'],
+			'event' => (string) $found['event_name'],
+			'ticket' => (string) $found['ticket_name'],
+			'starts_at' => gmdate( 'Y-m-d\TH:i:s\Z', (int) strtotime( $found['starts_at'] . ' UTC' ) ),
+			'status' => $ok ? 'checked_in' : ( 'already_checked_in' === $result ? 'already' : 'refused' ),
+			'result' => $result,
+			'retry_later' => ! $ok && 'later' === self::SCAN_RESULTS[ $result ],
+			'reentry' => $ok && (bool) $reentry,
+			'message' => wp_strip_all_tags( (string) $message ),
+		);
 	}
 
 	private static function unavailable() {

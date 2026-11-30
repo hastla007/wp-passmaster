@@ -587,7 +587,7 @@ Zahlungshinweis einer Überweisung und die Grenzen einer Bestellung über zwei F
 | Funktion | Methode | Rückgabe |
 |---|---|---|
 | `wpcap_get_payment_instructions( $order )` | `PassCaptain\Api\OrderInfo::payment_instructions()` | Hinweistext der manuellen Zahlart (Einstellung „Zahlungshinweis“ `manual_instructions`, sonst der Standardtext) für eine Bestellung mit `payment_provider` = `manual`; `null` für unbekannte Bestellungen (ID oder `public_id`) und andere Zahlarten |
-| `wpcap_get_order_limits()` | `OrderInfo::limits()` | `max_lines` (verschiedene Ticketarten je Bestellung, Filter `wpcap_max_lines`, 1–100, Standard 10), `max_line_quantity` (Menge je Position, Einstellung `max_line_quantity`, Standard 100, Filter `wpcap_max_line_quantity`); zusätzlich begrenzt `max_per_order` jeder Ticketart ihre Position |
+| `wpcap_get_order_limits( $ticket_type_ids = [] )` | `OrderInfo::limits()` | `max_lines` (verschiedene Ticketarten je Bestellung, Filter `wpcap_max_lines`, 1–100, Standard 10; mehr Positionen lehnt der Checkout mit `wpcap_invalid_checkout` ab), `max_line_quantity` (Menge je Position, Einstellung `max_line_quantity`, Standard 100, Filter `wpcap_max_line_quantity`; mehr: `wpcap_invalid_item`, 400); mit Ticketart-IDs zusätzlich `ticket_types` (ID ⇒ `max_per_order` der Ticketart und `max_quantity`, der kleinere der beiden Werte; mehr als `max_per_order` lehnt der Checkout mit `wpcap_checkout_failed`, `data.reason` `quantity_limit`, 409 ab); unbekannte IDs fehlen, höchstens 100 IDs |
 
 - **Ohne Nebenwirkung.** Anders als `create_payment()` eines Gateways legt `wpcap_get_payment_instructions()` nichts
   an: kein Zahlungsversuch, kein Datensatz, kein Audit, kein Hook (auch der Kern-Gateway `create_payment()` schreibt

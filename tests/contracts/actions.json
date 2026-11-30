@@ -131,7 +131,8 @@
                 "ticket_id": "string",
                 "status": "string",
                 "ticket_status": "string",
-                "remaining_entries": "int"
+                "remaining_entries": "int",
+                "admitted": "bool"
             }
         },
         "check_in_code": {
@@ -150,8 +151,17 @@
                 "action": "string",
                 "replayed": "bool",
                 "ticket_id": "string",
+                "ticket_type_id": "int",
+                "event_id": "int",
+                "occurrence_id": "int",
+                "event": "string",
+                "ticket": "string",
+                "starts_at": "string",
                 "status": "string",
-                "result": "string"
+                "result": "string",
+                "retry_later": "bool",
+                "reentry": "bool",
+                "message": "string"
             }
         }
     }

@@ -40,14 +40,28 @@ final class OrderInfo {
 	/**
 	 * Limits of one order in the checkout: lines (distinct ticket types, filter wpcap_max_lines, 1–100,
 	 * default 10) and the quantity of one line (setting max_line_quantity, default 100, filter
-	 * wpcap_max_line_quantity). The max_per_order of a ticket type limits its line further.
+	 * wpcap_max_line_quantity). With ticket type IDs also per type: max_per_order (the checkout refuses more
+	 * with wpcap_checkout_failed, reason quantity_limit) and max_quantity (the smaller of both limits).
+	 * Unknown IDs are left out.
 	 *
-	 * @return array{max_lines: int, max_line_quantity: int}
+	 * @param int[] $ticket_type_ids Optional ticket type IDs (at most 100).
+	 * @return array{max_lines: int, max_line_quantity: int, ticket_types?: array<int, array{max_per_order: int, max_quantity: int}>}
 	 */
-	public static function limits() {
-		return array(
+	public static function limits( array $ticket_type_ids = array() ) {
+		$out = array(
 			'max_lines' => \PassCaptain\Orders::max_lines(),
 			'max_line_quantity' => \PassCaptain\Orders::max_line_quantity(),
 		);
+		$ids = array_slice( array_values( array_unique( array_filter( array_map( static fn( $id ) => is_numeric( $id ) ? (int) $id : 0, $ticket_type_ids ), static fn( $id ) => $id > 0 ) ) ), 0, 100 );
+		if ( ! $ids ) { return $out; }
+		global $wpdb;
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,max_per_order FROM %i WHERE ticket_type_id IN ($placeholders) ORDER BY ticket_type_id", array_merge( array( $wpdb->prefix . 'wpcap_ticket_types' ), $ids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- generated IN placeholders.
+		$out['ticket_types'] = array();
+		foreach ( (array) $rows as $row ) {
+			$max = max( 0, (int) $row->max_per_order );
+			$out['ticket_types'][ (int) $row->ticket_type_id ] = array( 'max_per_order' => $max, 'max_quantity' => min( $max, $out['max_line_quantity'] ) );
+		}
+		return $out;
 	}
 }

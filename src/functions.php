@@ -381,11 +381,13 @@ if ( ! function_exists( 'wpcap_get_payment_instructions' ) ) {
 
 if ( ! function_exists( 'wpcap_get_order_limits' ) ) {
 	/**
-	 * Limits of one order in the checkout, see PassCaptain\Api\OrderInfo::limits().
+	 * Limits of one order in the checkout, see PassCaptain\Api\OrderInfo::limits(); with ticket type IDs also
+	 * max_per_order and max_quantity per type (key ticket_types).
 	 *
-	 * @return array{max_lines: int, max_line_quantity: int}
+	 * @param int[] $ticket_type_ids Optional ticket type IDs.
+	 * @return array<string,mixed>
 	 */
-	function wpcap_get_order_limits() {
-		return PassCaptain\Api\OrderInfo::limits();
+	function wpcap_get_order_limits( $ticket_type_ids = array() ) {
+		return PassCaptain\Api\OrderInfo::limits( (array) $ticket_type_ids );
 	}
 }
