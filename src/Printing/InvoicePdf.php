@@ -181,6 +181,12 @@ final class InvoicePdf {
 			}
 			$y = self::seller_notes( $pdf, $y - 30, $snapshot );
 			$footer( $pdf, sprintf( /* translators: %d: page number */ __( 'Seite %d', 'pass-captain' ), $page ) );
+			// SET-PC-42: Swiss QR-bill (receipt and payment part) on its own page while a bank transfer is open.
+			$qr_bill = \PassCaptain\Payments\SwissQrBill::for_invoice( $invoice, $seller, $snapshot );
+			if ( $qr_bill ) {
+				$pdf->add_page( 595.28, 841.89 );
+				self::qr_bill( $pdf, $qr_bill );
+			}
 		}
 
 		foreach ( $credits as $credit ) {
@@ -340,6 +346,104 @@ final class InvoicePdf {
 	}
 
 
+
+	/**
+	 * SET-PC-42: receipt and payment part of the Swiss QR-bill at the bottom of the page (A6 landscape,
+	 * 210 × 105 mm; receipt 62 mm, payment part 148 mm; Swiss QR Code 46 mm with the Swiss cross 7 mm).
+	 *
+	 * @param array $data SwissQrBill::for_invoice().
+	 */
+	private static function qr_bill( PdfWriter $pdf, array $data ) {
+		$mm = PdfWriter::MM;
+		$top = static function ( $from_top_mm ) use ( $mm ) { return ( 105 - $from_top_mm ) * $mm; };
+		$pdf->line( 0, 105 * $mm, 595.28, 105 * $mm, 0.0 );
+		$pdf->line( 62 * $mm, 0, 62 * $mm, 105 * $mm, 0.0 );
+		$pdf->text( 5 * $mm, $top( 3 ), 7, __( 'Vor der Einzahlung abzutrennen', 'pass-captain' ) );
+		$creditor = array( \PassCaptain\Payments\SwissQrBill::format_iban( $data['iban'] ) );
+		$creditor[] = (string) $data['creditor']['name'];
+		$street = trim( ( $data['creditor']['street'] ?? '' ) . ' ' . ( $data['creditor']['building'] ?? '' ) );
+		if ( '' !== $street ) { $creditor[] = $street; }
+		$creditor[] = trim( $data['creditor']['postcode'] . ' ' . $data['creditor']['town'] );
+		$debtor = array();
+		if ( $data['debtor'] ) {
+			$debtor[] = (string) $data['debtor']['name'];
+			$dstreet = trim( ( $data['debtor']['street'] ?? '' ) . ' ' . ( $data['debtor']['building'] ?? '' ) );
+			if ( '' !== $dstreet ) { $debtor[] = $dstreet; }
+			$debtor[] = trim( $data['debtor']['postcode'] . ' ' . $data['debtor']['town'] );
+		}
+		$reference = '' !== $data['reference'] ? \PassCaptain\Payments\SwissQrBill::format_reference( $data['reference_type'], $data['reference'] ) : '';
+		$amount = \PassCaptain\Payments\SwissQrBill::format_amount( $data['amount_minor'] );
+		$block = static function ( $x, $y, $width, $heading, array $lines, $head_size, $size ) use ( $pdf ) {
+			if ( ! $lines ) { return $y; }
+			$pdf->text( $x, $y, $head_size, $heading, true );
+			$y -= $size + 1;
+			foreach ( $lines as $line ) {
+				foreach ( PdfWriter::wrap( $line, $size, $width ) as $part ) {
+					$pdf->text( $x, $y, $size, $part );
+					$y -= $size + 1;
+				}
+			}
+			return $y - $size * 0.9;
+		};
+		$corners = static function ( $x, $y, $w, $h ) use ( $pdf, $mm ) {
+			$c = 3 * $mm;
+			foreach ( array( array( $x, $y + $h, 1, -1 ), array( $x + $w, $y + $h, -1, -1 ), array( $x, $y, 1, 1 ), array( $x + $w, $y, -1, 1 ) ) as $p ) {
+				$pdf->line( $p[0], $p[1], $p[0] + $p[2] * $c, $p[1], 0.0 );
+				$pdf->line( $p[0], $p[1], $p[0], $p[1] + $p[3] * $c, 0.0 );
+			}
+		};
+		// Receipt.
+		$x = 5 * $mm;
+		$pdf->text( $x, $top( 10 ), 11, __( 'Empfangsschein', 'pass-captain' ), true );
+		$y = $block( $x, $top( 17 ), 52 * $mm, __( 'Konto / Zahlbar an', 'pass-captain' ), $creditor, 6, 8 );
+		$y = $block( $x, $y, 52 * $mm, __( 'Referenz', 'pass-captain' ), '' !== $reference ? array( $reference ) : array(), 6, 8 );
+		if ( $debtor ) {
+			$block( $x, $y, 52 * $mm, __( 'Zahlbar durch', 'pass-captain' ), $debtor, 6, 8 );
+		} else {
+			$pdf->text( $x, $y, 6, __( 'Zahlbar durch (Name/Adresse)', 'pass-captain' ), true );
+			$corners( $x, $y - 2 * $mm - 20 * $mm, 52 * $mm, 20 * $mm );
+		}
+		$pdf->text( $x, $top( 70 ), 6, __( 'Währung', 'pass-captain' ), true );
+		$pdf->text( $x + 15 * $mm, $top( 70 ), 6, __( 'Betrag', 'pass-captain' ), true );
+		$pdf->text( $x, $top( 74 ), 8, $data['currency'] );
+		$pdf->text( $x + 15 * $mm, $top( 74 ), 8, $amount );
+		$pdf->text( 57 * $mm, $top( 86 ), 6, __( 'Annahmestelle', 'pass-captain' ), true, 'right' );
+		// Payment part.
+		$x = 67 * $mm;
+		$pdf->text( $x, $top( 10 ), 11, __( 'Zahlteil', 'pass-captain' ), true );
+		$matrix = \PassCaptain\QrCode::matrix( $data['payload'] );
+		if ( $matrix ) {
+			$size = 46 * $mm;
+			$qx = $x;
+			$qy = $top( 17 + 46 );
+			$pdf->qr_matrix( $qx, $qy, $size, $matrix, 0 );
+			$cross = 7 * $mm;
+			$cx = $qx + $size / 2;
+			$cy = $qy + $size / 2;
+			$border = $cross / 14;
+			$pdf->rect( $cx - $cross / 2, $cy - $cross / 2, $cross, $cross, true, 1.0 );
+			$pdf->rect( $cx - $cross / 2 + $border, $cy - $cross / 2 + $border, $cross - 2 * $border, $cross - 2 * $border, true, 0.0 );
+			$arm = $cross * 0.2;
+			$len = $cross * 0.6;
+			$pdf->rect( $cx - $arm / 2, $cy - $len / 2, $arm, $len, true, 1.0 );
+			$pdf->rect( $cx - $len / 2, $cy - $arm / 2, $len, $arm, true, 1.0 );
+		}
+		$pdf->text( $x, $top( 70 ), 8, __( 'Währung', 'pass-captain' ), true );
+		$pdf->text( $x + 15 * $mm, $top( 70 ), 8, __( 'Betrag', 'pass-captain' ), true );
+		$pdf->text( $x, $top( 75 ), 10, $data['currency'] );
+		$pdf->text( $x + 15 * $mm, $top( 75 ), 10, $amount );
+		$x = 118 * $mm;
+		$width = 87 * $mm;
+		$y = $block( $x, $top( 7 ), $width, __( 'Konto / Zahlbar an', 'pass-captain' ), $creditor, 8, 10 );
+		$y = $block( $x, $y, $width, __( 'Referenz', 'pass-captain' ), '' !== $reference ? array( $reference ) : array(), 8, 10 );
+		$y = $block( $x, $y, $width, __( 'Zusätzliche Informationen', 'pass-captain' ), '' !== $data['message'] ? array( $data['message'] ) : array(), 8, 10 );
+		if ( $debtor ) {
+			$block( $x, $y, $width, __( 'Zahlbar durch', 'pass-captain' ), $debtor, 8, 10 );
+		} else {
+			$pdf->text( $x, $y, 8, __( 'Zahlbar durch (Name/Adresse)', 'pass-captain' ), true );
+			$corners( $x, $y - 2 * $mm - 25 * $mm, 65 * $mm, 25 * $mm );
+		}
+	}
 
 	/**
 	 * Section "Zahlungen" (vouchers as payment, remaining amount paid, notes) below the invoice totals; see
