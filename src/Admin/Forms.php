@@ -98,13 +98,23 @@ final class Forms {
 		return (int) $int_part * ( 10 ** $decimals ) + ( $decimals ? (int) $fraction : 0 );
 	}
 
-	/** Formats minor units for an input field, German style ("1234,50"). */
-	public static function money_input( $minor, $decimals = 2 ) {
+	/** Formats minor units for an input field: "1234,50" (German style), with $decimal_point "." "1234.50". */
+	public static function money_input( $minor, $decimals = 2, $decimal_point = ',' ) {
 		$minor = (int) $minor;
 		$decimals = max( 0, (int) $decimals );
 		if ( ! $decimals ) { return (string) $minor; }
 		$factor = 10 ** $decimals;
-		return intdiv( $minor, $factor ) . ',' . str_pad( (string) ( abs( $minor ) % $factor ), $decimals, '0', STR_PAD_LEFT );
+		return intdiv( $minor, $factor ) . ( '.' === $decimal_point ? '.' : ',' ) . str_pad( (string) ( abs( $minor ) % $factor ), $decimals, '0', STR_PAD_LEFT );
+	}
+
+	/**
+	 * SET-PC-P5-09: decimal separator of the current (admin) language for money inputs: "." or ","
+	 * (other separators fall back to ","). parse_money() reads both.
+	 */
+	public static function decimal_point() {
+		global $wp_locale;
+		$point = isset( $wp_locale->number_format['decimal_point'] ) ? (string) $wp_locale->number_format['decimal_point'] : ',';
+		return '.' === $point ? '.' : ',';
 	}
 
 	/** Display string for an amount, e.g. "1.234,50 EUR". */

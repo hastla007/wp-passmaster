@@ -52,5 +52,18 @@ check( 'P3-06: values in minor units (import, CLI) stay unchanged', 40000 === Se
 Settings::update( array( 'default_currency' => 'EUR', 'currencies' => '' ) );
 check( 'P3-06: EUR keeps two decimals', 1250 === SettingsSchema::validate( 'refund_approval_threshold', '12,50' ) );
 
+// P5-09: decimal separator of the admin language; the error list does not repeat the label.
+Settings::update( array( 'service_fee_ticket_minor' => 123450 ) );
+$p35_locale_was = $GLOBALS['wp_locale'] ?? null;
+$GLOBALS['wp_locale'] = (object) array( 'number_format' => array( 'decimal_point' => '.', 'thousands_sep' => ',' ) );
+$p35_html_en = $p35_general();
+$GLOBALS['wp_locale'] = $p35_locale_was;
+check( 'P5-09: English admin language shows "1234.50", German "1234,50"; both are read back', 1 === preg_match( '/id="wpcap-set-service_fee_ticket_minor"[^>]*value="1234\.50"/', $p35_html_en ) && 1 === preg_match( '/id="wpcap-set-service_fee_ticket_minor"[^>]*value="1234,50"/', $p35_general() ) && 123450 === SettingsSchema::validate( 'service_fee_ticket_minor', '1234.50' ) && 123450 === SettingsSchema::validate( 'service_fee_ticket_minor', '1234,50' ) );
+$p35_save = PassCaptain\Admin\SettingsPage::save( array( 'wpcap_tab' => 'general', 'service_fee_ticket_minor' => 'abc' ) );
+set_transient( PassCaptain\Admin\SettingsPage::FIELD_ERRORS . get_current_user_id(), $p35_save['field_errors'], 300 );
+$p35_html = $p35_general();
+preg_match( '#<div class="notice notice-error inline wpcap-error-summary".*?</div>#s', $p35_html, $p35_m );
+check( 'P5-09: the error list names the field once (the message already contains the label)', isset( $p35_m[0] ) && 1 === substr_count( $p35_m[0], 'Servicegebühr je Ticket' ) && false !== strpos( $p35_m[0], 'href="#wpcap-set-service_fee_ticket_minor">„Servicegebühr je Ticket“ ist kein gültiger Betrag.</a>' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

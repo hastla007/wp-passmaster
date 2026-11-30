@@ -1144,7 +1144,9 @@ final class SettingsPage {
 		if ( $visible_errors ) {
 			echo '<div class="notice notice-error inline wpcap-error-summary" role="alert" tabindex="-1"><p><strong>' . esc_html__( 'Bitte prüfe diese Felder:', 'pass-captain' ) . '</strong></p><ul>';
 			foreach ( $visible_errors as $field_key => $error ) {
-				echo '<li><a href="#' . esc_attr( 'wpcap-set-' . $field_key ) . '">' . esc_html( $error[0] ) . '</a>: ' . esc_html( $error[1] ) . '</li>';
+				// SET-PC-P5-09: most messages already name the field; then the message itself is the link.
+				$named = '' !== $error[0] && false !== mb_strpos( $error[1], $error[0] );
+				echo '<li><a href="#' . esc_attr( 'wpcap-set-' . $field_key ) . '">' . esc_html( $named ? $error[1] : $error[0] ) . '</a>' . ( $named ? '' : ': ' . esc_html( $error[1] ) ) . '</li>';
 			}
 			echo '</ul></div>';
 		}
@@ -1473,7 +1475,7 @@ final class SettingsPage {
 				break;
 			case 'money':
 				// SET-PC-P3-06: decimals of the default currency (JPY "200", KWD "1,250"), shown next to the field.
-				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, \PassCaptain\SettingsSchema::money_decimals() ) ) . '"> <span class="wpcap-money-currency">' . esc_html( \PassCaptain\SettingsSchema::money_currency() ) . '</span>';
+				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, \PassCaptain\SettingsSchema::money_decimals(), Forms::decimal_point() ) ) . '"> <span class="wpcap-money-currency">' . esc_html( \PassCaptain\SettingsSchema::money_currency() ) . '</span>';
 				break;
 			case 'prefix':
 				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" maxlength="10" size="10" pattern="[A-Za-z0-9\-]+" value="' . esc_attr( (string) $value ) . '">';
