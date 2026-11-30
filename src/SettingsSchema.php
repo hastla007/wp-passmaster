@@ -4,7 +4,8 @@
  * export/import, reset, WP-CLI and the change log.
  *
  * Every key of Settings::defaults() is described by an entry:
- *   key, type, default, min/max, options, tab, section, page, label, help, legal (needs legal review),
+ *   key, type, default, min/max, max_length (text/textarea: longer is an error), options, tab, section, page,
+ *   label, help, legal (needs legal review),
  *   secret, country (a built-in country preset proposes a value, SET-PC-02), capability, source (core|module|addon),
  *   internal (no form field, maintained by the plugin), fields (sub-fields of a group setting).
  *
@@ -499,7 +500,7 @@ final class SettingsSchema {
 			case 'html':
 				return is_scalar( $value ) ? wp_kses_post( (string) $value ) : '';
 			case 'textarea':
-				return is_scalar( $value ) ? Text::cut( sanitize_textarea_field( (string) $value ), 5000 ) : '';
+				return is_scalar( $value ) ? self::check_length( $entry, sanitize_textarea_field( (string) $value ), 5000, $label ) : '';
 			case 'secret':
 				return self::check_secret( (string) $key, $value, $label ); // SET-PC-P4-06: byte-exact or an error.
 			case 'providers':
@@ -524,7 +525,7 @@ final class SettingsSchema {
 				}
 				return $value;
 			default:
-				return is_scalar( $value ) ? Text::cut( sanitize_text_field( (string) $value ), 'trusted_proxies' === $key ? 1000 : 190 ) : '';
+				return is_scalar( $value ) ? self::check_length( $entry, sanitize_text_field( (string) $value ), 'trusted_proxies' === $key ? 1000 : 190, $label ) : '';
 		}
 	}
 
@@ -540,6 +541,21 @@ final class SettingsSchema {
 	/** Decimals of money_currency() for parsing and showing money settings. */
 	public static function money_decimals() {
 		return Localization::currency_decimals( self::money_currency() );
+	}
+
+	/**
+	 * Text of a text/textarea entry: with an explicit max_length (SET-PC-P1-03, e.g. the box office register
+	 * list) a longer text is an error instead of being cut; otherwise it is cut to $fallback characters.
+	 *
+	 * @return string|\WP_Error
+	 */
+	private static function check_length( array $entry, $text, $fallback, $label ) {
+		$max = (int) ( $entry['max_length'] ?? 0 );
+		if ( $max > 0 && mb_strlen( $text ) > $max ) {
+			/* translators: 1: field label, 2: largest number of characters */
+			return new \WP_Error( 'wpcap_setting_length', sprintf( __( '„%1$s“ darf höchstens %2$d Zeichen lang sein.', 'pass-captain' ), $label, $max ) );
+		}
+		return Text::cut( $text, $max > 0 ? $max : $fallback );
 	}
 
 	/** Entry with every field set (types and limits checked, flags from the class lists). */
@@ -573,6 +589,7 @@ final class SettingsSchema {
 			'sanitize' => isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ? $def['sanitize'] : null,
 			'item' => 'list' === $type && is_array( $def['item'] ?? null ) ? $def['item'] : array(),
 			'max_items' => 'list' === $type ? (int) ( $def['max_items'] ?? 0 ) : 0,
+			'max_length' => in_array( $type, array( 'text', 'textarea' ), true ) ? (int) ( $def['max_length'] ?? 0 ) : 0, // SET-PC-P1-03
 		);
 		// Described: a label, and for anything a person edits also a help text or a self-explaining choice/flag.
 		$entry['described'] = ( $def['described'] ?? true ) && '' !== $label && ( '' !== $help || in_array( $type, array( 'bool', 'choice' ), true ) || $entry['internal'] );
@@ -618,7 +635,7 @@ final class SettingsSchema {
 			),
 			'payment_poll_after_minutes' => array(
 				'type' => 'int',
-				'min' => 1,
+				'min' => 5, // SET-PC-P1-06: Payments\Reconcile never polls earlier; 1–4 are reported, not silently raised.
 				'max' => 1440,
 				'label' => __( 'Zahlungsstatus nachfragen nach (Minuten)', 'pass-captain' ),
 				'help' => __( 'Nach dieser Zeit fragt Pass Captain den Zahlungsanbieter selbst nach dem Status, falls keine Benachrichtigung (Webhook) eingegangen ist.', 'pass-captain' ),

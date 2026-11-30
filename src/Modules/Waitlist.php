@@ -27,7 +27,6 @@ final class Waitlist {
 				'strict_fifo' => 0,
 				'close_mail' => 1,
 				'change_mail' => 1,
-				'double_opt_in' => 1,
 				'confirm_hours' => 48,
 				'offer_cutoff_minutes' => 15, // SET-PC-21: no new offer when less time is left before online sales end.
 			),

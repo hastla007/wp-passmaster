@@ -243,6 +243,8 @@ final class SettingsManager {
 				do_action( 'wp_pass_captain_settings_saved_v1', $tab, $values );
 			}
 		} );
+		// SET-PC-P1-05: like saving them, resetting the event page address or switch rewrites the permalinks.
+		if ( array_intersect( $changed, array( 'event_base', 'event_pages' ) ) ) { Frontend\EventPage::schedule_flush(); }
 		return $changed;
 	}
 
@@ -292,6 +294,7 @@ final class SettingsManager {
 		if ( (int) ( $data['format_version'] ?? 0 ) > self::FORMAT_VERSION ) {
 			return new \WP_Error( 'wpcap_settings_import_version', __( 'Die Datei stammt aus einer neueren Version von Pass Captain. Bitte aktualisiere das Plugin vor dem Import.', 'pass-captain' ) );
 		}
+		$data['settings'] = Waitlists::legacy_import_settings( $data['settings'] ); // SET-PC-P1-01/-07: older files.
 		return $data;
 	}
 

@@ -28374,21 +28374,9 @@ msgstr "Geldt voor handmatige terugbetalingen en automatische terugbetalingen bi
 msgid "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 msgstr "Taalkeuze tonen bij het afrekenen en in het bestelportaal"
 
-#: src/Security/Policy.php:123
-msgid "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-msgstr "Evenementwachtlijst: aanvaardingstermijn van een aanbod (uren)"
-
-#: src/Security/Policy.php:123
-msgid "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-msgstr "Zo lang blijft een vrijgekomen ticket gereserveerd voor de persoon op de wachtlijst voordat het aan de volgende wordt aangeboden (1–720 uur)."
-
 #: src/Security/Policy.php:124
 msgid "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
 msgstr "Wachtlijsten: inschrijving per e-mail laten bevestigen (double opt-in)"
-
-#: src/Security/Policy.php:124
-msgid "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
-msgstr "Nieuwe inschrijvingen op evenement- en tijdslotwachtlijsten gelden pas na een klik op de bevestigingslink (48 uur geldig). Onbevestigde inschrijvingen krijgen geen positie en geen aanbiedingen en worden na afloop verwijderd."
 
 #: src/Security/SignedQr.php:369
 msgid "Der QR-Code ist ungültig oder nicht von diesem System signiert."
@@ -30686,10 +30674,6 @@ msgstr "Vrijkomende tickets automatisch aan de wachtlijst aanbieden (reservering
 msgid "Gültigkeit eines Angebots (Stunden)"
 msgstr "Geldigheid van een aanbod (uren)"
 
-#: src/Waitlists/AdminPage.php:202
-msgid "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-msgstr "Zo lang zijn de tickets voor de persoon gereserveerd (maximaal tot het begin van de datum)."
-
 #: src/Modules/Waitlist.php:40 src/Waitlists/AdminPage.php:204
 msgid "Höchstens Angebote pro Durchlauf"
 msgstr "Maximaal aantal aanbiedingen per ronde"
@@ -30725,10 +30709,6 @@ msgstr "Wachtenden en personen met een openstaand aanbod per e-mail informeren w
 #: src/Waitlists/AdminPage.php:208
 msgid "E-Mail-Bestätigung (Double-Opt-in)"
 msgstr "E-mailbevestiging (double opt-in)"
-
-#: src/Waitlists/AdminPage.php:208
-msgid "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
-msgstr "Inschrijvingen pas na bevestiging via de link in de e-mail op de wachtlijst zetten"
 
 #: src/Waitlists/AdminPage.php:208
 msgid "Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind."
@@ -31575,10 +31555,6 @@ msgstr "Tekst onder elke kassabon, bijv. belasting- of retourinformatie."
 msgid "Kassenterminals"
 msgstr "Kassaterminals"
 
-#: src/Modules/BoxOffice.php:431
-msgid "Kartenterminals der Kasse, eines je Zeile."
-msgstr "Pinterminals van de kassa, één per regel."
-
 #: src/Modules/BoxOffice.php:432
 msgid "Kassierer auf dem Bon"
 msgstr "Kassamedewerker op de bon"
@@ -31738,10 +31714,6 @@ msgstr "Openbaar adres van het logo voor Google Wallet-passen."
 #: src/Modules/Wallet.php:91
 msgid "Apple Push-Server"
 msgstr "Apple-pushserver"
-
-#: src/Modules/Wallet.php:91
-msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
-msgstr "Server voor updates van reeds opgeslagen Apple-passen."
 
 #: src/Modules/Wallet.php:92
 msgid "Apple Pass-Zertifikat"
@@ -32542,10 +32514,6 @@ msgstr "alleen als het tickettype deelnemersvelden heeft (standaard)"
 #: src/Admin/SettingsPage.php:264
 msgid "immer (Name und E-Mail je Ticket)"
 msgstr "altijd (naam en e-mail per ticket)"
-
-#: src/Admin/SettingsPage.php:264
-msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
-msgstr "Of de WooCommerce-checkout per ticket naam, e-mail en deelnemersvelden vraagt."
 
 #: src/Admin/SettingsPage.php:295
 msgid "Regeln für Zahlungsarten"
@@ -35080,3 +35048,121 @@ msgstr "„%s” bevat een regeleinde of een ander stuurteken en is niet opgesla
 #, php-format
 msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
 msgstr "„%1$s” is te lang (%2$s tekens, maximaal %3$s) en is niet opgeslagen."
+
+#: src/Api/Actions.php:819
+msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+msgstr "Deze Idempotency-Key is al gebruikt voor een andere bestelling."
+
+#: src/Api/Actions.php:893
+msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+msgstr "Alleen onbetaalde bestellingen kunnen worden geannuleerd; een betaalde bestelling wordt via een terugbetaling geannuleerd."
+
+#: src/Admin/SettingsPage.php:264
+msgid "nie (nur Pflichtangaben)"
+msgstr "nooit (alleen verplichte gegevens)"
+
+#: src/Admin/SettingsPage.php:264
+msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+msgstr "Of de WooCommerce-checkout per ticket naam, e-mail en deelnemersvelden vraagt. „nooit” geldt alleen voor optionele gegevens: vraagt een tickettype de naam of heeft het verplichte velden, dan vraagt de checkout deze altijd."
+
+#: src/Admin/SettingsTools.php:275
+msgid "gespeichert von der Erweiterung"
+msgstr "opgeslagen door de extensie"
+
+#: src/Modules/BoxOffice.php:432
+msgid "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+msgstr "Kassalijst, één kassa per regel in het formaat locatie-ID|kassa-ID|weergavenaam. Leeg = elke kassa is toegestaan."
+
+#: src/Modules/Sms.php:540
+msgid "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+msgstr "De Twilio Account SID begint met AC, gevolgd door 32 hexadecimale tekens."
+
+#: src/Modules/Wallet.php:95
+msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "Server voor updates van reeds opgeslagen Apple-passes: https://api.push.apple.com (productie) of https://api.sandbox.push.apple.com (sandbox)."
+
+#. translators: %s: setting key
+#: src/Ops/SettingsCli.php:123
+#, php-format
+msgid "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+msgstr "„%s” wordt door een extensie zelf opgeslagen, maar die biedt geen manier om het op te slaan (teruggave van de waarde en actie wp_pass_captain_settings_saved_v1). De waarde is niet gewijzigd."
+
+#. translators: 1: setting key, 2: value the add-on reports
+#: src/Ops/SettingsCli.php:136
+#, php-format
+msgid "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+msgstr "De extensie heeft „%1$s” niet overgenomen; de huidige waarde is %2$s."
+
+#. translators: %s: invalid event entry
+#: src/Payments/Rules.php:63
+#, php-format
+msgid "„%s“ ist keine Event-ID (nur Zahlen)."
+msgstr "„%s” is geen evenement-ID (alleen cijfers)."
+
+#. translators: %s: invalid country code
+#: src/Payments/Rules.php:77
+#, php-format
+msgid "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+msgstr "„%s” is geen landcode volgens ISO 3166 (twee letters, bijv. DE)."
+
+#: src/Payments/Rules.php:87
+msgid "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+msgstr "Het minimumbedrag (min) is groter dan het maximumbedrag (max); de betaalmethode zou nooit beschikbaar zijn."
+
+#. translators: 1: line number, 2: what is wrong
+#: src/Payments/Rules.php:101
+#, php-format
+msgid "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+msgstr "Regels voor betaalmethoden, regel %1$d: %2$s"
+
+#. translators: 1: unknown payment method ids, 2: known payment method ids
+#: src/Payments/Rules.php:118
+#, php-format
+msgid "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+msgstr "Regels voor betaalmethoden: onbekende betaalmethode „%1$s”. Bekend zijn: %2$s."
+
+#. translators: 1: validity of the event waitlist confirmation link in hours (waitlist page), 2: validity for slot waitlists in hours
+#: src/Security/Policy.php:126
+#, php-format
+msgid "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgid_plural "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[0] "Eén schakelaar voor wachtlijsten van evenementen en tijdvakken: nieuwe inschrijvingen gelden pas na een klik op de bevestigingslink (evenementwachtlijst: %1$d uur geldig, instelbaar op de pagina „Wachtlijst”; tijdvakken: %2$d uur). Onbevestigde inschrijvingen krijgen geen positie en geen aanbiedingen en worden na afloop verwijderd."
+msgstr[1] "Eén schakelaar voor wachtlijsten van evenementen en tijdvakken: nieuwe inschrijvingen gelden pas na een klik op de bevestigingslink (evenementwachtlijst: %1$d uur geldig, instelbaar op de pagina „Wachtlijst”; tijdvakken: %2$d uur). Onbevestigde inschrijvingen krijgen geen positie en geen aanbiedingen en worden na afloop verwijderd."
+
+#. translators: 1: field label, 2: largest number of characters
+#: src/SettingsSchema.php:380
+#, php-format
+msgid "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+msgstr "„%1$s” mag maximaal %2$d tekens lang zijn."
+
+#: src/Waitlists/AdminPage.php:202
+msgid "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+msgstr "Zo lang blijven de tickets voor de persoon gereserveerd (1–336 uur, uiterlijk tot het begin van de datum). Geldt voor automatische en handmatige aanbiedingen."
+
+#. translators: %d: offer window in hours set by the filter
+#: src/Waitlists/AdminPage.php:205
+#, php-format
+msgid "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgid_plural "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+msgstr[0] "Een filter (wpcap_waitlist_offer_hours) zet de geldigheid momenteel op %d uur."
+msgstr[1] "Een filter (wpcap_waitlist_offer_hours) zet de geldigheid momenteel op %d uur."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+msgstr "Aan: inschrijvingen komen pas op de wachtlijst na bevestiging via de link in de e-mail."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+msgstr "Uit: inschrijvingen komen direct op de wachtlijst."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Schalter unter Einstellungen → Allgemein"
+msgstr "Schakelaar onder Instellingen → Algemeen"
+
+#: src/WalletPasses/AdminPage.php:70
+msgid "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "„Apple-pushserver”: alleen https://api.push.apple.com (productie) en https://api.sandbox.push.apple.com (sandbox) zijn toegestaan."
+
+#: src/WalletPasses/AdminPage.php:78
+msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
+msgstr "Geef de kleuren van de passes op als hexwaarde met zes tekens, bijv. #1e3a8a."

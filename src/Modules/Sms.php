@@ -168,7 +168,7 @@ final class Sms {
 	public static function settings_schema() {
 		return array(
 			'sms' => array( 'type' => 'group', 'label' => __( 'SMS', 'pass-captain' ), 'help' => __( 'SMS-Anbieter, Einwilligungstext, erlaubte Vorwahlen, Nachrichtentexte und Kostenbudget.', 'pass-captain' ), 'page' => 'wpcap-sms', 'sanitize' => array( __CLASS__, 'sanitize_settings' ), 'fields' => array( 'http_endpoint' => array( 'type' => 'url', 'label' => __( 'Endpunkt (HTTPS)', 'pass-captain' ) ), 'default_country_code' => array( 'type' => 'text', 'label' => __( 'Standard-Ländervorwahl', 'pass-captain' ) ), 'budget_warn_percent' => array( 'type' => 'int', 'min' => 1, 'max' => 100, 'label' => __( 'Warnung ab (Prozent)', 'pass-captain' ) ), 'http_content_type' => array( 'type' => 'choice', 'options' => array( 'json' => 'JSON', 'form' => 'Form' ), 'label' => __( 'SMS', 'pass-captain' ) ) ) ),
-			'twilio_account_sid' => array( 'type' => 'text', 'label' => __( 'Twilio Account SID', 'pass-captain' ), 'help' => __( 'Kennung des Twilio-Kontos (kein Geheimnis; der Auth Token wird verschlüsselt gespeichert).', 'pass-captain' ), 'page' => 'wpcap-sms' ),
+			'twilio_account_sid' => array( 'type' => 'text', 'sanitize' => array( __CLASS__, 'sanitize_account_sid' ), 'label' => __( 'Twilio Account SID', 'pass-captain' ), 'help' => __( 'Kennung des Twilio-Kontos (kein Geheimnis; der Auth Token wird verschlüsselt gespeichert).', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'twilio_auth_token' => array( 'type' => 'secret', 'label' => __( 'Twilio Auth Token', 'pass-captain' ), 'help' => __( 'Zugangsschlüssel des Twilio-Kontos; wird verschlüsselt gespeichert.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'sms_http_secret' => array( 'type' => 'secret', 'label' => __( 'Zugangsdaten des SMS-Gateways', 'pass-captain' ), 'help' => __( 'Zugangsdaten für den HTTP-SMS-Anbieter; werden verschlüsselt gespeichert.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'sms_http_webhook_secret' => array( 'type' => 'secret', 'label' => __( 'Signaturschlüssel der Zustellberichte', 'pass-captain' ), 'help' => __( 'Prüft die Signatur eingehender Zustellberichte des HTTP-SMS-Anbieters.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
@@ -526,7 +526,11 @@ final class Sms {
 				$update[ $secret ] = $checked;
 			}
 		}
-		if ( isset( $in['twilio_account_sid'] ) ) { $update['twilio_account_sid'] = preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['twilio_account_sid'] ); }
+		if ( isset( $in['twilio_account_sid'] ) ) {
+			$sid = self::sanitize_account_sid( $in['twilio_account_sid'] ); // SET-PC-P1-03: same check as import and WP-CLI.
+			if ( is_wp_error( $sid ) ) { return $sid; }
+			$update['twilio_account_sid'] = $sid;
+		}
 		Settings::update( $update );
 		return array( 'saved' => array_keys( $update ) );
 	}
@@ -590,6 +594,20 @@ final class Sms {
 			if ( $has( $amount ) ) { $out[ $amount ] = self::amount_input( $values, $amount ); }
 		}
 		return $out;
+	}
+
+	/**
+	 * Twilio Account SID: "AC" and 32 hex digits, or empty. Sanitizer of the SMS page and of the register
+	 * (import, WP-CLI, SET-PC-P1-03).
+	 *
+	 * @return string|\WP_Error
+	 */
+	public static function sanitize_account_sid( $value ) {
+		$sid = preg_replace( '/\s+/', '', is_scalar( $value ) ? (string) $value : '' );
+		if ( '' !== $sid && ! preg_match( '/^AC[0-9a-fA-F]{32}$/', $sid ) ) {
+			return Forms::error( 'wpcap_sms_twilio_sid', __( 'Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen.', 'pass-captain' ) );
+		}
+		return $sid;
 	}
 
 	/** Non-negative decimal amount from a form field ('' when empty or invalid). */

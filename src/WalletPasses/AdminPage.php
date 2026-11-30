@@ -25,6 +25,63 @@ final class AdminPage {
 		return 'vault' === $source ? 'settings' : $source;
 	}
 
+	/** Apple push servers (production, sandbox): the only addresses that receive push tokens and the pass JWT. */
+	const APNS_HOSTS = array( 'https://api.push.apple.com', 'https://api.sandbox.push.apple.com' );
+
+	/** Pass colours and their defaults. */
+	const COLORS = array( 'wallet_background_color' => '#1d2327', 'wallet_foreground_color' => '#ffffff', 'wallet_label_color' => '#c3c4c7' );
+
+	/**
+	 * Checks one Wallet setting like the Wallet page does; also the register's sanitizer for import and WP-CLI
+	 * (SET-PC-P1-03). Empty colours and an empty push server fall back to the default.
+	 *
+	 * @param string $key   Setting key.
+	 * @param mixed  $value Submitted value.
+	 * @return string|\WP_Error
+	 */
+	public static function check_field( $key, $value ) {
+		$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+		switch ( (string) $key ) {
+			case 'wallet_apple_pass_type_id':
+				if ( '' !== $value && ! preg_match( '/^pass\.[A-Za-z0-9.\-]+$/', $value ) ) {
+					return Forms::error( 'wpcap_wallet_pass_type', __( 'Die Pass Type ID muss mit "pass." beginnen.', 'pass-captain' ) );
+				}
+				return $value;
+			case 'wallet_apple_team_id':
+				$value = strtoupper( $value );
+				if ( '' !== $value && ! preg_match( '/^[A-Z0-9]{10}$/', $value ) ) {
+					return Forms::error( 'wpcap_wallet_team', __( 'Die Team-ID besteht aus 10 Zeichen.', 'pass-captain' ) );
+				}
+				return $value;
+			case 'wallet_google_issuer_id':
+				if ( '' !== $value && ! ctype_digit( $value ) ) {
+					return Forms::error( 'wpcap_wallet_issuer', __( 'Die Google-Aussteller-ID ist numerisch.', 'pass-captain' ) );
+				}
+				return $value;
+			case 'wallet_google_logo_url':
+				$url = esc_url_raw( $value );
+				if ( '' !== $value && ( '' === $url || 0 !== stripos( $url, 'https://' ) ) ) {
+					return Forms::error( 'wpcap_wallet_logo_url', __( 'Die Logo-Adresse für Google Wallet muss mit https:// beginnen.', 'pass-captain' ) );
+				}
+				return $url;
+			case 'wallet_apns_host':
+				$host = '' === $value ? self::APNS_HOSTS[0] : rtrim( strtolower( $value ), '/' );
+				if ( ! in_array( $host, self::APNS_HOSTS, true ) ) {
+					return Forms::error( 'wpcap_wallet_apns_host', __( '„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox).', 'pass-captain' ) );
+				}
+				return $host;
+		}
+		if ( isset( self::COLORS[ $key ] ) ) {
+			$color = strtolower( $value );
+			if ( '' === $color ) { return self::COLORS[ $key ]; }
+			if ( ! preg_match( '/^#[0-9a-f]{6}$/', $color ) ) {
+				return Forms::error( 'wpcap_wallet_color', __( 'Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a.', 'pass-captain' ) );
+			}
+			return $color;
+		}
+		return $value;
+	}
+
 	/** Validates and stores the form. */
 	public static function save( array $in ) {
 		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
@@ -36,29 +93,11 @@ final class AdminPage {
 			'wallet_apple_icon_path' => Forms::text( $in, 'wallet_apple_icon_path', 500 ),
 			'wallet_apple_logo_path' => Forms::text( $in, 'wallet_apple_logo_path', 500 ),
 		);
-		$logo_url = esc_url_raw( Forms::text( $in, 'wallet_google_logo_url', 500 ) );
-		if ( '' !== $logo_url && 0 !== stripos( $logo_url, 'https://' ) ) {
-			return Forms::error( 'wpcap_wallet_logo_url', __( 'Die Logo-Adresse für Google Wallet muss mit https:// beginnen.', 'pass-captain' ) );
-		}
-		$values['wallet_google_logo_url'] = $logo_url;
-		$pass_type = Forms::text( $in, 'wallet_apple_pass_type_id', 190 );
-		if ( '' !== $pass_type && ! preg_match( '/^pass\.[A-Za-z0-9.\-]+$/', $pass_type ) ) {
-			return Forms::error( 'wpcap_wallet_pass_type', __( 'Die Pass Type ID muss mit "pass." beginnen.', 'pass-captain' ) );
-		}
-		$team = strtoupper( Forms::text( $in, 'wallet_apple_team_id', 10 ) );
-		if ( '' !== $team && ! preg_match( '/^[A-Z0-9]{10}$/', $team ) ) {
-			return Forms::error( 'wpcap_wallet_team', __( 'Die Team-ID besteht aus 10 Zeichen.', 'pass-captain' ) );
-		}
-		$issuer = Forms::text( $in, 'wallet_google_issuer_id', 32 );
-		if ( '' !== $issuer && ! ctype_digit( $issuer ) ) {
-			return Forms::error( 'wpcap_wallet_issuer', __( 'Die Google-Aussteller-ID ist numerisch.', 'pass-captain' ) );
-		}
-		$host = esc_url_raw( Forms::text( $in, 'wallet_apns_host', 190 ) );
-		if ( ! in_array( $host, array( 'https://api.push.apple.com', 'https://api.sandbox.push.apple.com' ), true ) ) { $host = 'https://api.push.apple.com'; }
-		$values += array( 'wallet_apple_pass_type_id' => $pass_type, 'wallet_apple_team_id' => $team, 'wallet_google_issuer_id' => $issuer, 'wallet_apns_host' => $host );
-		foreach ( array( 'wallet_background_color' => '#1d2327', 'wallet_foreground_color' => '#ffffff', 'wallet_label_color' => '#c3c4c7' ) as $key => $default ) {
-			$color = strtolower( Forms::text( $in, $key, 7 ) );
-			$values[ $key ] = preg_match( '/^#[0-9a-f]{6}$/', $color ) ? $color : $default;
+		// SET-PC-P1-03: the same checks as import and WP-CLI (check_field(), register of Modules\Wallet).
+		foreach ( array_merge( array( 'wallet_google_logo_url', 'wallet_apple_pass_type_id', 'wallet_apple_team_id', 'wallet_google_issuer_id', 'wallet_apns_host' ), array_keys( self::COLORS ) ) as $key ) {
+			$checked = self::check_field( $key, Forms::text( $in, $key, 500 ) );
+			if ( is_wp_error( $checked ) ) { return $checked; }
+			$values[ $key ] = $checked;
 		}
 		foreach ( self::SECRETS as $key ) {
 			if ( in_array( self::secret_source( $key ), array( 'constant', 'env' ), true ) ) { continue; }
