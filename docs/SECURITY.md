@@ -512,6 +512,7 @@ und sind nie auf Events oder Bereiche beschränkt.
 | `wpcap_approve_refunds` | Erstattungen freigeben (Vier-Augen) | ✓ | | | | | | ✓ | |
 | `wpcap_view_finance` | Rechnungen, Kassenbelege, Buchhaltungsexport – ohne Event-Zuweisung (Bereich nach A119) | ✓ | | | | | | ✓ | |
 | `wpcap_service_bookings` | Eigene Leistungen: Zeitfenster und Buchungen ansehen, bestätigen, als nicht erschienen markieren | ✓ | | | | | ✓ | | |
+| `wpcap_manage_settings` | Pass-Captain-Einstellungen: Einstellungsseite, Werkzeuge (Export/Import/Zurücksetzen/Länderprofil/Verlauf), Einstellungsseiten der Module – ohne die nur für Administrator:innen markierten Werte | ✓ | | | | | | | |
 
 **Getrennte Rechte für Einlass, Einlösen und Rücknahme:** Einlass (`wpcap_checkin`), Pässe einlösen
 (`wpcap_redeem_passes`) und Check-ins zurücknehmen (`wpcap_undo_checkin`) sind eigene Capabilities. Bis
@@ -524,6 +525,23 @@ Rücknahme entziehen will, nimmt der Rolle danach `wpcap_undo_checkin` weg, z. B
 `wpcap_checkin` wird nicht übertragen; diese Konten brauchen die neuen Rechte von Hand. Spätere Updates
 geben die beiden Rechte bestehenden Rollen nicht erneut, eine solche Trennung bleibt also bestehen. Die Rücknahme verlangt immer einen Grund
 (Fehlercode `wpcap_undo_reason_required`); ohne das Recht antwortet sie mit `wpcap_undo_capability` (HTTP 403).
+
+**Einstellungsrecht (SET-PC-27, Entscheidung der Inhaberin 30.11.2026):** Die Pass-Captain-Einstellungen verlangen
+`wpcap_manage_settings` statt `manage_options`. Administrator:innen dürfen immer (wer `manage_options` hat, hat über
+den Filter `user_has_cap` auch `wpcap_manage_settings`); beim ersten Laden nach dem Update
+erhalten jede Rolle mit `manage_options` und die Ticket-Administration das Recht einmalig
+(`Installer::grant_settings_capability()`, Merker `wpcap_settings_cap_granted`). Weitere Rollen bekommen es von Hand,
+z. B. `wp cap add wpcap_event_manager wpcap_manage_settings`. **Nur Administrator:innen (`manage_options`)** ändern:
+Geheimnisse (alle Zugangsdaten und Schlüssel), Aufbewahrungsfristen (`retention_*`, `attendee_retention_days`,
+`log_retention_days`), „Daten beim Löschen entfernen“, Module deaktivieren/ausblenden, den lokalen Fiskaldienst
+(`fiscal_allow_local_service`), vertrauenswürdige Proxys und den Zugriffsschutz (Audit lesender Zugriffe, MFA,
+Supportzugang). Markiert sind sie im Einstellungs-Register (`capability`, `SettingsSchema::ADMIN_ONLY`); die
+Oberfläche zeigt sie lesend, und Speichern, Import, Zurücksetzen und Länderprofile lehnen eine Änderung serverseitig
+ab – auch wenn ein Wert von Hand mitgeschickt wird. WP-CLI läuft ohne Rechteprüfung (Serverzugang), achtet aber
+Netzwerk-Sperren. Weiter nur mit `manage_options`: Entwickler-API und Webhooks, Wallet-Zertifikate, Kasse
+(Bon/Fiskal), Partner-API, Pro-Hinweiszeilen, Add-on-Reiter ohne eigenes Recht. Nonces bleiben unverändert.
+**Netzwerk-Sperren (SET-PC-30):** Auf Multisite gesperrte Werte kann auf einer Site niemand ändern, auch nicht
+Administrator:innen der Site oder WP-CLI; nur die Netzwerkverwaltung (`manage_network_options`).
 
 Rollen-Slugs: `wpcap_ticket_admin`, `wpcap_event_manager`, `wpcap_box_office`, `wpcap_checkin_staff`,
 `wpcap_partner` (Veranstalter, also Organisator eines Events), `wpcap_service_provider` (Leistungserbringer,

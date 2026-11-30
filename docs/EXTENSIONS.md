@@ -129,6 +129,10 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_settings_defaults_v1` | 1.5.0 |
 | `wp_pass_captain_settings_sections_v1` | 1.5.0 |
 | `wp_pass_captain_settings_saved_v1` | 1.7.0 |
+| `wp_pass_captain_network_settings_saved_v1` | 1.7.0 |
+| `wp_pass_captain_network_settings_form_v1` | 1.7.0 |
+| `wp_pass_captain_network_defaults_for_site_v1` | 1.7.0 |
+| `wp_pass_captain_network_defaults_applied_v1` | 1.7.0 |
 | `wp_pass_captain_settings_schema_v1` | 1.7.0 |
 | `wp_pass_captain_country_presets_v1` | 1.7.0 |
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
@@ -257,7 +261,9 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 } );
 ```
 
-Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
+Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`, `roles` (Auswahl der WordPress-Rollen,
+gespeichert kommagetrennt). Optional `capability` (Recht zum Ändern, siehe
+[Recht für Einstellungen](#recht-für-einstellungen-und-netzwerk-vorgaben-set-pc-27-set-pc-30-30112026)). Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
 
 **Reiter, Speichern, externe Felder, späte Standardwerte (SET-PC-07, 30.11.2026):**
@@ -300,6 +306,43 @@ add_action( 'wp_pass_captain_settings_saved_v1', static function ( $tab, array $
 
 Der Menü-Slug des Kerns ist `wp-pass-captain` (`PassCaptain\Admin\Menu::SLUG`). Seiten-Slugs des Add-ons
 sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stilkorrekturen des Kerns mit.
+
+### Recht für Einstellungen und Netzwerk-Vorgaben (SET-PC-27, SET-PC-30, 30.11.2026)
+
+**Recht `wpcap_manage_settings`:** Einstellungsseite, Werkzeuge und die Einstellungsseiten der Module verlangen
+`wpcap_manage_settings` statt `manage_options` (Administrator:innen dürfen immer). Gefährliche Werte bleiben
+`manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
+`wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
+Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_` und `SettingsSchema::ADMIN_ONLY`,
+sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
+`manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
+`roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
+
+**Netzwerk-Vorgaben (Multisite):** Die Netzwerkverwaltung legt Werte für neue Websites fest und kann einzelne Werte
+netzwerkweit sperren (Seite „Pass Captain – Netzwerk-Vorgaben“, Netzwerk-Option `wpcap_network_settings`,
+Klasse `PassCaptain\NetworkDefaults`). Der Kern übernimmt die Vorgaben nur, wenn Pass Captain auf einer Website zum
+ersten Mal eingerichtet wird; gesperrte Werte gelten sofort überall. **Verteilen auf bestehende Websites ist eine
+Add-on-Funktion** (Entscheidung der Inhaberin 30.11.2026). Andockpunkte dafür:
+
+| Andockpunkt | Art | Zweck |
+|---|---|---|
+| `wp_pass_captain_network_settings_saved_v1` | Action `( array $data, array $previous )` | Nach dem Speichern der Netzwerk-Vorgaben; `$data` = `values` (Schlüssel → Wert), `locked` (Schlüssel), `updated_at`, `updated_by`. |
+| `wp_pass_captain_network_settings_form_v1` | Action `( array $data )` | Unter dem Formular der Netzwerk-Seite, z. B. für einen Knopf „Auf bestehende Websites verteilen“ (eigenes Formular, eigener Nonce, `manage_network_options` selbst prüfen). |
+| `wp_pass_captain_network_defaults_for_site_v1` | Filter `( array $values, int $site_id )` | Werte, die gleich in die Einstellungen einer Website geschrieben werden. |
+| `wp_pass_captain_network_defaults_applied_v1` | Action `( int $site_id, array $values )` | Nachdem Vorgaben in eine Website geschrieben wurden. |
+| `NetworkDefaults::get()` | Methode | `values`, `locked`, `updated_at`, `updated_by` lesen. |
+| `NetworkDefaults::apply_to_current_site( ?array $keys )` | Methode | Vorgaben (alle oder die genannten Schlüssel) in die aktuelle Website schreiben – je Website innerhalb von `switch_to_blog()`; Verlaufsquelle „Netzwerk-Vorgaben“. |
+
+```php
+add_action( 'wp_pass_captain_network_settings_saved_v1', static function ( array $data ) {
+	// Beispiel eines Add-ons: in kleinen Schritten per Cron verteilen, nie im Speicher-Request.
+	wp_schedule_single_event( time() + 10, 'myaddon_distribute_network_defaults', array( array_keys( $data['values'] ) ) );
+} );
+```
+
+Die neuen Andockpunkte sind noch nicht Teil einer Vertragsversion: `WPCAP_CONTRACT_VERSION` wird gesammelt mit den
+übrigen Erweiterungen angehoben.
 
 ## Zahlungsadapter
 

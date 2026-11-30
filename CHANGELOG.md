@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### Einstellungsrecht und Netzwerk-Vorgaben (Entscheidungen der Inhaberin 30.11.2026)
+- Neues Recht `wpcap_manage_settings` (SET-PC-27): Einstellungsseite, Werkzeuge und die Einstellungsseiten der Module verlangen es statt `manage_options`. Administrator:innen und die Ticket-Administration erhalten es beim Update einmalig. Geheimnisse, Aufbewahrungsfristen, Deinstallation, Module ein-/ausblenden, lokaler Fiskaldienst, Proxy-Vertrauen und Zugriffsschutz bleiben Administrator:innen vorbehalten (lesend mit Hinweis; serverseitig abgelehnt beim Speichern, Import, Zurücksetzen und bei Länderprofilen).
+- Rollenfelder „Check-out nur für diese Rollen“ und „Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen“ sind eine Auswahl der WordPress-Rollen statt Freitext (gespeichert wie bisher).
+- Multisite: Netzwerk-Seite „Pass Captain – Netzwerk-Vorgaben“ (SET-PC-30). Vorgaben gelten für neu eingerichtete Websites; gesperrte Werte gelten netzwerkweit und sind auf den Websites nur lesbar (auch Import, Zurücksetzen, Länderprofile und WP-CLI ändern sie nicht). Verteilen auf bestehende Websites bleibt einem Add-on vorbehalten: Aktionen `wp_pass_captain_network_settings_saved_v1`, `wp_pass_captain_network_settings_form_v1`, `wp_pass_captain_network_defaults_applied_v1`, Filter `wp_pass_captain_network_defaults_for_site_v1`.
+- Übersetzungen: kein eigener Editor; die Übersetzungsübersicht im Systemstatus verweist auf die neue Anleitung „Texte anpassen“ (Loco Translate, Poedit, Sprachdateien) in `docs/TRANSLATIONS.md` (Filter `wpcap_translation_docs_url`).
+
 ### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
 - `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
 - Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
