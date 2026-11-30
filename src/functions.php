@@ -391,3 +391,81 @@ if ( ! function_exists( 'wpcap_get_order_limits' ) ) {
 		return PassCaptain\Api\OrderInfo::limits( (array) $ticket_type_ids );
 	}
 }
+
+/*
+ * Contract 1.6.0 (P6-06b): ordering for add-ons without core internals – create an order on behalf of a buyer and
+ * cancel an unpaid order (PassCaptain\Api\Actions, actions 1.1.0; also with an authorised developer API key as
+ * $args['api_request']), the lines of an order and the checkout options (PassCaptain\Api\OrderInfo, pure reads) and
+ * the developer API key of a REST request (PassCaptain\Api\Auth::key_for(), never the secret).
+ */
+
+if ( ! function_exists( 'wpcap_create_order' ) ) {
+	/**
+	 * Creates an order on behalf of a buyer through the regular checkout service with all its checks
+	 * (capability wpcap_manage_orders and order rights for every ordered date, or an authorised API key of the
+	 * ordered event in $args['api_request']). Payment manual (bank transfer) or free; the buyer gets the order mail.
+	 * idempotency_key is required: the same key with the same order returns that order, another order is a conflict.
+	 *
+	 * @param array $order Buyer input: email, items, payment_provider (manual|free), attendees, billing, accept_terms,
+	 *                     terms_version, confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
+	 * @param array $args  idempotency_key (required), user_id or api_request.
+	 * @return array<string,mixed>|WP_Error {action, replayed, order_id, order_reference, status, payment_status, total_minor …}
+	 */
+	function wpcap_create_order( $order, $args = array() ) {
+		return PassCaptain\Api\Actions::create_order( (array) $order, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_cancel_order' ) ) {
+	/**
+	 * Cancels an unpaid order (pending payment or expired hold) through the regular cancellation; its tickets go
+	 * back on sale (capability wpcap_manage_orders and order rights, or an authorised API key of the order's event).
+	 * A paid order is refused (wpcap_action_order_paid, 409): it is cancelled through a refund.
+	 *
+	 * @param int|string $order Order ID or public order ID.
+	 * @param array      $args  reason (required), user_id or api_request, idempotency_key.
+	 * @return array<string,mixed>|WP_Error {action, replayed, order_id, status: cancelled, payment_status, previous_payment_status}
+	 */
+	function wpcap_cancel_order( $order, $args = array() ) {
+		return PassCaptain\Api\Actions::cancel_order( $order, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_order_items' ) ) {
+	/**
+	 * Lines of an order (ticket type, date, event, quantity, amounts), the service fee, the ticket count and the end
+	 * of the active hold, without personal data, see PassCaptain\Api\OrderInfo::items().
+	 *
+	 * @param int|string $order Order ID or public order ID.
+	 * @return array<string,mixed>|null Null when the order is unknown.
+	 */
+	function wpcap_get_order_items( $order ) {
+		return PassCaptain\Api\OrderInfo::items( $order );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_checkout_options' ) ) {
+	/**
+	 * Checkout options without secrets: usable payment providers (id, title), the providers of wpcap_create_order(),
+	 * holds, require_terms and terms_version, see PassCaptain\Api\OrderInfo::checkout_options().
+	 *
+	 * @param array $args currency, locale.
+	 * @return array<string,mixed>
+	 */
+	function wpcap_get_checkout_options( $args = array() ) {
+		return PassCaptain\Api\OrderInfo::checkout_options( (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_api_request_key' ) ) {
+	/**
+	 * Developer API key that wpcap_api_request_can() authorised for this request (api_key_id, user_id of the key
+	 * owner, event_id, scopes, scope), or null; never the secret. See PassCaptain\Api\Auth::key_for().
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return array<string,mixed>|null
+	 */
+	function wpcap_api_request_key( WP_REST_Request $request ) {
+		return PassCaptain\Api\Auth::key_for( $request );
+	}
+}
