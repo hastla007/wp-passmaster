@@ -922,7 +922,7 @@ final class Actions {
 
 	/**
 	 * $args['legacy_idempotency'] checked: null without it, false when invalid, else {namespace, key}. The namespace
-	 * is [a-z0-9_]{1,32} and no core channel, the key 1–64 visible ASCII characters.
+	 * is [a-z0-9_]{1,32} and no core channel, the key 1–191 visible ASCII characters.
 	 */
 	private static function legacy_key( array $args ) {
 		if ( ! isset( $args['legacy_idempotency'] ) ) { return null; }
@@ -931,7 +931,7 @@ final class Actions {
 		$namespace = $legacy['namespace'];
 		$key = $legacy['key'];
 		if ( ! is_string( $namespace ) || ! preg_match( '/^[a-z0-9_]{1,32}$/', $namespace ) || in_array( $namespace, self::RESERVED_NAMESPACES, true ) || preg_match( '/^partner\d*$/', $namespace ) ) { return false; }
-		if ( ! is_string( $key ) || ! preg_match( '/^[\x21-\x7E]{1,64}$/', $key ) ) { return false; }
+		if ( ! is_string( $key ) || ! preg_match( '/^[\x21-\x7E]{1,191}$/', $key ) ) { return false; }
 		return array( 'namespace' => $namespace, 'key' => $key );
 	}
 
