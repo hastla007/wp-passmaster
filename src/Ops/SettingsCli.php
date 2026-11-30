@@ -42,13 +42,13 @@ final class SettingsCli {
 	/**
 	 * Rows for "list".
 	 *
-	 * @return array[] key, label, value, default, source, changed, legal
+	 * @return array[] key, label, value, default, source, changed, legal, storage ('external': stored by an add-on)
 	 */
 	public static function list_rows( $search = '', $only_changed = false ) {
 		$rows = array();
 		foreach ( \PassCaptain\Admin\SettingsTools::overview_rows( $search ) as $row ) {
 			if ( $only_changed && ! $row['changed'] ) { continue; }
-			$rows[] = array( 'key' => $row['key'], 'label' => $row['label'], 'value' => $row['value'], 'default' => $row['default'], 'source' => $row['source'], 'changed' => $row['changed'] ? 'yes' : '', 'legal' => $row['legal'] ? 'yes' : '' );
+			$rows[] = array( 'key' => $row['key'], 'label' => $row['label'], 'value' => $row['value'], 'default' => $row['default'], 'source' => $row['source'], 'changed' => $row['changed'] ? 'yes' : '', 'legal' => $row['legal'] ? 'yes' : '', 'storage' => $row['external'] ? 'external' : '' );
 		}
 		return $rows;
 	}
@@ -62,6 +62,9 @@ final class SettingsCli {
 		$entry = SettingsSchema::get( $key );
 		if ( null === $entry ) { return SettingsSchema::validate( $key, null ); }
 		if ( $entry['secret'] ) { return '' !== (string) Settings::secret( $key ) ? 'set' : 'not set'; }
+		$external = \PassCaptain\Admin\SettingsPage::external_fields();
+		// SET-PC-P1-02: a field an add-on stores itself ('storage' => 'external') is read from the add-on.
+		if ( isset( $external[ $key ] ) ) { return \PassCaptain\Admin\SettingsPage::external_value( $key, $external[ $key ] ); }
 		return Settings::get( $key );
 	}
 
@@ -93,12 +96,46 @@ final class SettingsCli {
 		if ( 'money' === $entry['type'] && is_string( $value ) && preg_match( '/^\d+$/', trim( $value ) ) ) { $value = (int) trim( $value ); }
 		$checked = 'group' === $entry['type'] && is_array( $value ) ? SettingsSchema::check_group( $key, $value ) : SettingsSchema::validate_complete( $key, $value );
 		if ( is_wp_error( $checked ) ) { return $checked; }
+		$external = \PassCaptain\Admin\SettingsPage::external_fields();
+		if ( isset( $external[ $key ] ) ) { return self::set_external( $key, $external[ $key ], $checked ); }
 		if ( 'group' === $entry['type'] ) {
 			$current = Settings::get( $key );
 			$checked = array_merge( is_array( $current ) ? $current : array(), $checked );
 		}
 		SettingsManager::with_source( 'cli', static function () use ( $key, $checked ) { Settings::update( array( $key => $checked ) ); } );
 		return $entry['secret'] ? 'set' : Settings::get( $key );
+	}
+
+	/**
+	 * SET-PC-P1-02: a checked value of a field an add-on stores itself ('storage' => 'external') is handed to
+	 * the add-on like a save of its tab (wp_pass_captain_settings_saved_v1), never written to wpcap_settings.
+	 * Without a 'value' callback or a handler of the action the change could neither be stored nor verified:
+	 * that is reported instead of claiming success.
+	 *
+	 * @param string $key     Setting key.
+	 * @param array  $def     Field definition (with 'tab').
+	 * @param mixed  $checked Checked value.
+	 * @return mixed|\WP_Error The value the add-on reports after the save.
+	 */
+	private static function set_external( $key, array $def, $checked ) {
+		if ( ! isset( $def['value'] ) || ! is_callable( $def['value'] ) || ! has_action( 'wp_pass_captain_settings_saved_v1' ) ) {
+			/* translators: %s: setting key */
+			return new \WP_Error( 'wpcap_settings_external', sprintf( __( '„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert.', 'pass-captain' ), $key ) );
+		}
+		$before = \PassCaptain\Admin\SettingsPage::external_value( $key, $def );
+		SettingsManager::with_source( 'cli', static function () use ( $key, $def, $checked, $before ) {
+			/** This action is documented in src/Admin/SettingsPage.php (save()). */
+			do_action( 'wp_pass_captain_settings_saved_v1', (string) ( $def['tab'] ?? 'general' ), array( $key => $checked ) );
+			$after = \PassCaptain\Admin\SettingsPage::external_value( $key, $def );
+			SettingsManager::log_update( array( $key => $before ), array( $key => $after ) );
+		} );
+		$after = \PassCaptain\Admin\SettingsPage::external_value( $key, $def );
+		$same = is_scalar( $after ) && is_scalar( $checked ) ? (string) $after === (string) $checked : wp_json_encode( $after ) === wp_json_encode( $checked );
+		if ( ! $same ) {
+			/* translators: 1: setting key, 2: value the add-on reports */
+			return new \WP_Error( 'wpcap_settings_external_unchanged', sprintf( __( 'Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s.', 'pass-captain' ), $key, is_scalar( $after ) ? (string) $after : (string) wp_json_encode( $after ) ) );
+		}
+		return $after;
 	}
 
 	/* ------------------------------------------------------------------ Commands */
@@ -124,7 +161,7 @@ final class SettingsCli {
 	 */
 	public function list_( $args, $assoc ) {
 		$rows = self::list_rows( (string) ( $assoc['search'] ?? '' ), ! empty( $assoc['changed'] ) );
-		\WP_CLI\Utils\format_items( (string) ( $assoc['format'] ?? 'table' ), $rows, array( 'key', 'value', 'default', 'source', 'changed', 'legal' ) );
+		\WP_CLI\Utils\format_items( (string) ( $assoc['format'] ?? 'table' ), $rows, array( 'key', 'value', 'default', 'source', 'changed', 'legal', 'storage' ) );
 	}
 
 	/**

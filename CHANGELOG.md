@@ -5,6 +5,7 @@
 ### Prüfung Einstellungen (SET-PC-P1/P2, 30.11.2026)
 - Warteliste: Die Annahmefrist eines Angebots wird nur noch auf der Seite „Warteliste“ eingestellt (1–336 Stunden); das wirkungslose Feld „Event-Warteliste: Annahmefrist“ unter Allgemein entfällt. Ein dort gespeicherter Wert wird einmalig übernommen, wenn die Seite noch den Standard 24 hatte (Audit-Log). Der Filter `wpcap_waitlist_offer_hours` wirkt wieder und gewinnt gegen die Einstellung (SET-PC-P1-01).
 - Warteliste: Für das Double-Opt-in gibt es nur noch einen Schalter (Einstellungen → Allgemein); die Seite „Warteliste“ zeigt ihn mit Link an. Ein dort ausgeschalteter Schalter wird übernommen. Der Hilfetext nennt die eingestellte Gültigkeit des Bestätigungslinks statt fest 48 Stunden (SET-PC-P1-07).
+- WP-CLI und Einstellungsübersicht: Felder, die ein Add-on selbst speichert (`'storage' => 'external'`), zeigen den Wert des Add-ons und sind als extern markiert; `settings set` gibt den geprüften Wert über `wp_pass_captain_settings_saved_v1` an das Add-on weiter statt ihn wirkungslos in `wpcap_settings` zu schreiben, und meldet einen Fehler, wenn das Add-on keinen Speicherweg hat oder den Wert nicht übernimmt (SET-PC-P1-02).
 
 ### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
 - Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.

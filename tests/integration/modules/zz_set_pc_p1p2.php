@@ -71,6 +71,50 @@ $pq_page = PassCaptain\Waitlists\AdminPage::save_settings( array( 'auto_offers' 
 check( 'P1-07: saving the waitlist page stores no second switch', is_array( $pq_page ) && ! array_key_exists( 'double_opt_in', (array) Settings::get( 'waitlist' ) ) );
 Settings::update( array( 'waitlist' => $pq_group ) );
 
+/* ---- P1-02: WP-CLI and the overview know fields an add-on stores itself ---- */
+$pq_store = array( 'pq_undo_days' => 9 );
+$pq_calls = 0;
+$pq_defaults = static function ( $d ) { return $d + array( 'pq_undo_days' => 7, 'pq_orphan' => 1 ); };
+$pq_sections = static function ( $sections ) use ( &$pq_store ) {
+	$sections['pq_addon'] = array( 'title' => 'PQ', 'tab' => 'advanced', 'fields' => array(
+		'pq_undo_days' => array( 'type' => 'int', 'label' => 'Rücknahme', 'description' => 'Tage', 'min' => 0, 'max' => 30, 'storage' => 'external', 'value' => static function ( $key ) use ( &$pq_store ) { return $pq_store[ $key ] ?? 7; } ),
+		'pq_orphan' => array( 'type' => 'int', 'label' => 'Ohne Speicher', 'description' => 'x', 'min' => 0, 'max' => 30, 'storage' => 'external' ),
+	) );
+	return $sections;
+};
+$pq_hook = static function ( $tab, $values ) use ( &$pq_store, &$pq_calls ) {
+	++$pq_calls;
+	if ( 'advanced' === $tab && array_key_exists( 'pq_undo_days', $values ) ) { $pq_store['pq_undo_days'] = (int) $values['pq_undo_days']; }
+};
+add_filter( 'wp_pass_captain_settings_defaults_v1', $pq_defaults );
+add_filter( 'wp_pass_captain_settings_sections_v1', $pq_sections );
+add_action( 'wp_pass_captain_settings_saved_v1', $pq_hook, 10, 2 );
+Settings::flush();
+check( 'P1-02: get shows the value the add-on stores', 9 === PassCaptain\Ops\SettingsCli::get_value( 'pq_undo_days' ) );
+$pq_rows = array_values( array_filter( PassCaptain\Ops\SettingsCli::list_rows( 'pq_undo' ), static fn( $r ) => 'pq_undo_days' === $r['key'] ) );
+check( 'P1-02: list shows the add-on value, marked as changed and external', '9' === (string) ( $pq_rows[0]['value'] ?? '' ) && 'yes' === ( $pq_rows[0]['changed'] ?? '' ) && 'external' === ( $pq_rows[0]['storage'] ?? '' ) );
+$pq_tool_rows = array_values( array_filter( PassCaptain\Admin\SettingsTools::overview_rows( 'pq_undo' ), static fn( $r ) => 'pq_undo_days' === $r['key'] ) );
+check( 'P1-02: the settings overview shows the add-on value too', '9' === (string) ( $pq_tool_rows[0]['value'] ?? '' ) && ! empty( $pq_tool_rows[0]['external'] ) );
+$pq_audit = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_audit_logs WHERE action='settings_changed'" );
+$pq_set = PassCaptain\Ops\SettingsCli::set_value( 'pq_undo_days', '12' );
+$pq_raw = get_option( Settings::OPTION, array() );
+check( 'P1-02: set hands the checked value to the add-on (action for its tab), not to wpcap_settings', 12 === $pq_set && 12 === $pq_store['pq_undo_days'] && 1 === $pq_calls && ! array_key_exists( 'pq_undo_days', $pq_raw ) );
+check( 'P1-02: the change is in the change log', $pq_audit + 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_audit_logs WHERE action='settings_changed'" ) );
+check( 'P1-02: set still validates (limits of the field)', is_wp_error( PassCaptain\Ops\SettingsCli::set_value( 'pq_undo_days', '31' ) ) && 12 === $pq_store['pq_undo_days'] && 1 === $pq_calls );
+$pq_orphan = PassCaptain\Ops\SettingsCli::set_value( 'pq_orphan', '5' );
+check( 'P1-02: without a value callback the CLI reports it instead of claiming success', is_wp_error( $pq_orphan ) && 'wpcap_settings_external' === $pq_orphan->get_error_code() && ! array_key_exists( 'pq_orphan', get_option( Settings::OPTION, array() ) ) );
+remove_action( 'wp_pass_captain_settings_saved_v1', $pq_hook, 10 );
+$pq_ignored = PassCaptain\Ops\SettingsCli::set_value( 'pq_undo_days', '4' );
+check( 'P1-02: without a handler of the save action the CLI reports it', is_wp_error( $pq_ignored ) && 12 === $pq_store['pq_undo_days'] );
+$pq_dropped = static function () {};
+add_action( 'wp_pass_captain_settings_saved_v1', $pq_dropped, 10, 2 );
+$pq_lost = PassCaptain\Ops\SettingsCli::set_value( 'pq_undo_days', '4' );
+check( 'P1-02: a handler that does not store the value is reported (no false success)', is_wp_error( $pq_lost ) && 'wpcap_settings_external_unchanged' === $pq_lost->get_error_code() );
+remove_action( 'wp_pass_captain_settings_saved_v1', $pq_dropped, 10 );
+remove_filter( 'wp_pass_captain_settings_sections_v1', $pq_sections );
+remove_filter( 'wp_pass_captain_settings_defaults_v1', $pq_defaults );
+Settings::flush();
+
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );
 Settings::flush();

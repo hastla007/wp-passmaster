@@ -262,6 +262,11 @@ Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt 
   (ohne `value` zeigt das Formular den Standardwert). „Auf Standard zurücksetzen“ (Werkzeuge) feuert die Aktion
   für externe Felder mit ihren Standardwerten. Externe Felder fehlen im Export/Import der Einstellungen; Felder
   vom Typ `secret` können nicht extern sein (Geheimnisse über `wpcap_secret_settings`).
+- WP-CLI und die Übersicht unter „Werkzeuge“ zeigen bei externen Feldern den Wert aus `value` (Spalte `storage` =
+  `external` bzw. Hinweis „gespeichert von der Erweiterung“). `wp pass-captain settings set` prüft den Wert wie das
+  Formular und feuert dann `wp_pass_captain_settings_saved_v1` für den Reiter des Felds mit genau diesem Wert; danach
+  wird über `value` nachgelesen. Fehlt `value` oder ein Handler der Aktion, oder übernimmt das Add-on den Wert nicht,
+  meldet die CLI einen Fehler statt eines Erfolgs (SET-PC-P1-02).
 - Standardwerte (`wp_pass_captain_settings_defaults_v1`) werden spät aufgelöst: Was vor oder während `init`
   abgefragt wurde, gilt nur vorläufig und wird danach neu gebaut. Übersetzte Standardwerte eines Add-ons, das
   seine Textdomain auf `init` lädt, kommen damit an; `Settings::get()` funktioniert auch vorher (dann ohne diese

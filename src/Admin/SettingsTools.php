@@ -216,13 +216,16 @@ final class SettingsTools {
 	/**
 	 * Rows of the overview, filtered by a search text (key, label, help text or value).
 	 *
-	 * @return array[] key, label, help, value, default, source, changed, legal, tab
+	 * @return array[] key, label, help, value, default, source, changed, legal, tab, external (stored by an add-on)
 	 */
 	public static function overview_rows( $query = '' ) {
 		$all = Settings::all();
 		$query = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( (string) $query ) ) : strtolower( trim( (string) $query ) );
 		$sources = array( 'core' => __( 'Kern', 'pass-captain' ), 'module' => __( 'Modul', 'pass-captain' ), 'addon' => __( 'Erweiterung', 'pass-captain' ), 'unknown' => __( 'unbeschrieben', 'pass-captain' ) );
 		$rows = array();
+		// SET-PC-P1-02: fields an add-on stores itself show the add-on's value (as on the settings screen).
+		$external = SettingsPage::external_fields();
+		foreach ( $external as $key => $def ) { $all[ $key ] = SettingsPage::external_value( $key, $def ); }
 		foreach ( SettingsSchema::all() as $key => $entry ) {
 			if ( 'client_ip_header' === $key ) { continue; }
 			$value = self::value_text( $key, $all[ $key ] ?? null );
@@ -238,6 +241,7 @@ final class SettingsTools {
 				'legal' => $entry['legal'],
 				'resettable' => in_array( $key, SettingsManager::resettable_keys(), true ),
 				'link' => self::field_link( $entry ),
+				'external' => isset( $external[ $key ] ),
 			);
 			if ( '' !== $query ) {
 				$haystack = strtolower( $row['key'] . ' ' . $row['label'] . ' ' . $row['help'] . ' ' . $row['value'] );
@@ -268,7 +272,7 @@ final class SettingsTools {
 		foreach ( $rows as $row ) {
 			$label = '' !== $row['link'] ? '<a href="' . esc_url( $row['link'] ) . '">' . esc_html( $row['label'] ) . '</a>' : esc_html( $row['label'] );
 			echo '<tr><td>' . $label . '<br><code>' . esc_html( $row['key'] ) . '</code>' . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . ( '' !== $row['help'] ? '<br><span class="description">' . esc_html( $row['help'] ) . '</span>' : '' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $label is escaped above.
-			echo '<td>' . ( $row['changed'] ? '<strong>' . esc_html( $row['value'] ) . '</strong>' : esc_html( $row['value'] ) ) . ( '' !== $row['override'] ? '<br><span class="description">' . esc_html__( 'festgelegt in wp-config.php oder Umgebung', 'pass-captain' ) . '</span>' : '' ) . '</td>';
+			echo '<td>' . ( $row['changed'] ? '<strong>' . esc_html( $row['value'] ) . '</strong>' : esc_html( $row['value'] ) ) . ( '' !== $row['override'] ? '<br><span class="description">' . esc_html__( 'festgelegt in wp-config.php oder Umgebung', 'pass-captain' ) . '</span>' : '' ) . ( $row['external'] ? '<br><span class="description">' . esc_html__( 'gespeichert von der Erweiterung', 'pass-captain' ) . '</span>' : '' ) . '</td>';
 			echo '<td>' . esc_html( $row['default'] ) . '</td><td>' . esc_html( $row['source'] ) . '</td><td>';
 			if ( $row['changed'] && $row['resettable'] ) {
 				Forms::open_form( self::RESET_ACTION );
