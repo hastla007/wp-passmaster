@@ -158,6 +158,16 @@ final class CountryPresets {
 		);
 	}
 
+	/**
+	 * SET-PC-P3-03: currency the amounts of a preset are shown in: its proposed default currency, else the
+	 * current default currency. The threshold itself applies in minor units of each order currency.
+	 */
+	public static function currency( $code ) {
+		$values = self::all()[ strtoupper( (string) $code ) ]['values'] ?? array();
+		$currency = strtoupper( is_scalar( $values['default_currency'] ?? null ) ? (string) $values['default_currency'] : '' );
+		return preg_match( '/^[A-Z]{3}$/', $currency ) ? $currency : Localization::default_currency();
+	}
+
 	/** Labels of the review states. */
 	public static function review_labels() {
 		return array(

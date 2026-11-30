@@ -253,7 +253,8 @@ final class SettingsCli {
 		$rows = array();
 		foreach ( $preview['rows'] as $row ) {
 			if ( ! $row['changed'] && '' === $row['error'] ) { continue; }
-			$rows[] = array( 'key' => $row['key'], 'old' => \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['old'] ), 'new' => '' !== $row['error'] ? 'ERROR: ' . $row['error'] : \PassCaptain\Admin\SettingsTools::value_text( $row['key'], $row['new'] ), 'legal' => $row['legal'] ? 'yes' : '' );
+			list( $old, $new ) = \PassCaptain\Admin\SettingsTools::value_pair( $row['key'], $row['old'], $row['new'] );
+			$rows[] = array( 'key' => $row['key'], 'old' => $old, 'new' => '' !== $row['error'] ? 'ERROR: ' . $row['error'] : $new, 'legal' => $row['legal'] ? 'yes' : '' );
 		}
 		if ( $rows ) { \WP_CLI\Utils\format_items( 'table', $rows, array( 'key', 'old', 'new', 'legal' ) ); }
 		if ( $preview['errors'] ) { \WP_CLI::error( sprintf( '%d invalid value(s); nothing imported.', $preview['errors'] ) ); }

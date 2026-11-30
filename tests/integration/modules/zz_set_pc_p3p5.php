@@ -65,5 +65,19 @@ $p35_html = $p35_general();
 preg_match( '#<div class="notice notice-error inline wpcap-error-summary".*?</div>#s', $p35_html, $p35_m );
 check( 'P5-09: the error list names the field once (the message already contains the label)', isset( $p35_m[0] ) && 1 === substr_count( $p35_m[0], 'Servicegebühr je Ticket' ) && false !== strpos( $p35_m[0], 'href="#wpcap-set-service_fee_ticket_minor">„Servicegebühr je Ticket“ ist kein gültiger Betrag.</a>' ) );
 
+// P3-02: a group value shows only its changed sub-values (SMS prefix of AT/CH), readable.
+Settings::update( array( 'default_currency' => 'EUR', 'currencies' => '', 'billing_required_threshold_minor' => 25000 ) );
+Settings::update( array( 'sms' => array_merge( (array) Settings::get( 'sms' ), array( 'default_country_code' => '+49' ) ) ) );
+foreach ( array( 'AT' => '+43', 'CH' => '+41' ) as $p35_code => $p35_prefix ) {
+	$p35_sms = array_column( CountryPresets::diff( $p35_code ), null, 'key' )['sms'] ?? null;
+	$p35_pair = $p35_sms ? SettingsTools::value_pair( 'sms', $p35_sms['old'], $p35_sms['new'] ) : array( '', '' );
+	check( "P3-02: $p35_code preview shows the changed SMS prefix only (+49 → $p35_prefix)", array( 'Standard-Ländervorwahl: +49', 'Standard-Ländervorwahl: ' . $p35_prefix ) === $p35_pair );
+}
+$p35_ch = $p35_render_preset( 'CH' );
+check( 'P3-02: the CH preset form shows the prefix change, not the cut JSON of the group', false !== strpos( $p35_ch, '<td>Standard-Ländervorwahl: +49</td><td>Standard-Ländervorwahl: +41</td>' ) && false === strpos( $p35_ch, '{&quot;provider' ) && false === strpos( $p35_ch, '{"provider' ) );
+check( 'P3-02: scalar values keep their usual text', array( 'DE', 'AT' ) === SettingsTools::value_pair( 'seller_country', 'DE', 'AT' ) );
+// P3-03 (display): the CH threshold is shown in CHF, the currency the preset makes the default.
+check( 'P3-03: the CH preview shows the buyer-address threshold in CHF (old value in the current default currency)', 'CHF' === CountryPresets::currency( 'CH' ) && 'EUR' === CountryPresets::currency( 'EU' ) && 1 === preg_match( '/id="wpcap-preset-billing_required_threshold_minor".*?<\/td><td>250,00 EUR<\/td><td>400,00 CHF<\/td>/su', $p35_ch ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();
