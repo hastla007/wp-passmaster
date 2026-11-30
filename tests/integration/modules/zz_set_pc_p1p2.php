@@ -7,6 +7,8 @@ use PassCaptain\SettingsManager;
 use PassCaptain\SettingsSchema;
 use PassCaptain\Waitlists;
 use PassCaptain\BoxOffice\TerminalRegistry as PqTerminals;
+use PassCaptain\Integrations\WooCommerce\Attendees as PqWooAttendees;
+use PassCaptain\Integrations\WooCommerce\OrderAdapter as PqWoo;
 
 echo "SET-PC-P1/P2: review findings of 30.11.2026\n";
 PassCaptain\Security\Policy::register(); // waitlist_double_opt_in is a Policy setting (registered by Plugin::boot()).
@@ -179,6 +181,34 @@ check( 'P1-05: a reset without change schedules nothing', ! get_option( $pq_flus
 
 /* ---- P1-06: register limit of payment_poll_after_minutes matches the code (5) ---- */
 check( 'P1-06: 1–4 minutes are reported, 5 is accepted', is_wp_error( SettingsSchema::validate( 'payment_poll_after_minutes', 4 ) ) && is_wp_error( PassCaptain\Ops\SettingsCli::set_value( 'payment_poll_after_minutes', '1' ) ) && 5 === SettingsSchema::validate( 'payment_poll_after_minutes', '5' ) );
+
+/* ---- P2-01: woo_collect_attendees = never still asks the mandatory data of a ticket type ---- */
+$pq_type = make_type( 10, 10 );
+$wpdb->update( "{$wpdb->prefix}wpcap_ticket_types", array( 'attendee_name_required' => 1 ), array( 'ticket_type_id' => $pq_type ) );
+$wpdb->insert( "{$wpdb->prefix}wpcap_participant_fields", array( 'ticket_type_id' => $pq_type, 'field_key' => 'pq_company', 'label' => 'Firma', 'field_type' => 'text', 'required' => 1, 'position' => 1, 'status' => 'active' ) );
+$wpdb->insert( "{$wpdb->prefix}wpcap_participant_fields", array( 'ticket_type_id' => $pq_type, 'field_key' => 'pq_diet', 'label' => 'Essenswunsch', 'field_type' => 'text', 'required' => 0, 'position' => 2, 'status' => 'active' ) );
+$pq_plain = make_type( 10, 10 );
+$wpdb->insert( "{$wpdb->prefix}wpcap_participant_fields", array( 'ticket_type_id' => $pq_plain, 'field_key' => 'pq_note', 'label' => 'Notiz', 'field_type' => 'text', 'required' => 0, 'position' => 1, 'status' => 'active' ) );
+Settings::update( array( 'woo_collect_attendees' => 'never' ) );
+$pq_req = PqWooAttendees::requirements( array( $pq_type => 2, $pq_plain => 1 ) );
+check( 'P2-01: with "never" the checkout (classic and block share requirements()) still asks the required name and fields', 1 === count( $pq_req ) && $pq_type === $pq_req[0]['ticket_type_id'] && $pq_req[0]['name_required'] && array( 'pq_company' ) === array_column( $pq_req[0]['fields'], 'key' ) );
+check( 'P2-01: a ticket type with only optional data is not asked with "never"', ! in_array( $pq_plain, array_column( $pq_req, 'ticket_type_id' ), true ) );
+$pq_empty = PqWooAttendees::normalize( array(), array( $pq_type => 2 ) );
+check( 'P2-01: empty mandatory data fails with a clear field error', is_wp_error( $pq_empty ) && in_array( $pq_empty->get_error_code(), array( 'wpcap_attendee_name_required', 'wpcap_attendee_field_required' ), true ) );
+$pq_block_error = '';
+try {
+	PqWooAttendees::save_store_api( make_wc_order( 9301, $pq_type, 2 ), array( 'extensions' => array( 'wpcap' => array( 'attendees' => '' ) ) ) );
+} catch ( \Exception $pq_e ) { $pq_block_error = $pq_e->getMessage(); }
+check( 'P2-01: the block checkout refuses the order with that message', '' !== $pq_block_error && $pq_block_error === esc_html( $pq_empty->get_error_message() ) );
+$pq_filled = array( $pq_type => array( array( 'name' => 'Ada Muster', 'answers' => array( 'pq_company' => 'ACME' ) ), array( 'name' => 'Bob Muster', 'answers' => array( 'pq_company' => 'ACME' ) ) ) );
+$pq_wc = make_wc_order( 9302, $pq_type, 2 );
+PqWooAttendees::save_store_api( $pq_wc, array( 'extensions' => array( 'wpcap' => array( 'attendees' => wp_json_encode( $pq_filled ) ) ) ) );
+$pq_res = PqWoo::reserve( $pq_wc );
+check( 'P2-01: with the mandatory data filled in the reservation succeeds', ! is_wp_error( $pq_res ) && $pq_res > 0 );
+if ( ! is_wp_error( $pq_res ) && $pq_res ) { PassCaptain\Orders::cancel_order( $pq_res, 'test' ); }
+$pq_res2 = PqWoo::reserve( make_wc_order( 9303, $pq_type, 2 ) );
+check( 'P2-01: without the data the reservation fails with the field error (no silent issue)', is_wp_error( $pq_res2 ) );
+Settings::forget( array( 'woo_collect_attendees' ) );
 
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );
