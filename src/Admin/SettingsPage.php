@@ -568,7 +568,8 @@ final class SettingsPage {
 	 * addon_section_tab(); default "general"). A field with 'storage' => 'external' is checked by the core
 	 * but not written to wpcap_settings: the add-on stores it from wp_pass_captain_settings_saved_v1 and
 	 * may pass 'value' (callable( string $key ) returning the current value for the form). Secret fields
-	 * cannot be external.
+	 * cannot be external; every field of type secret is stored encrypted (Settings::secret_keys(),
+	 * SET-PC-P4-01), also without the filter wpcap_secret_settings.
 	 */
 	public static function all_sections() {
 		$core = self::sections();
@@ -975,8 +976,14 @@ final class SettingsPage {
 		}
 		$changed = array();
 		foreach ( $values as $key => $value ) {
-			// Secrets are compared with the encrypted store (Settings::all() never contains them).
-			$before = \PassCaptain\Secrets::is_secret( $key ) ? \PassCaptain\Secrets::stored( $key ) : ( $current[ $key ] ?? null );
+			// Secrets are compared with their stored plaintext (Settings::all() never contains it).
+			if ( \PassCaptain\Secrets::is_secret( $key ) ) {
+				$before = \PassCaptain\Secrets::stored( $key );
+			} elseif ( Settings::is_secret( $key ) && is_string( $current[ $key ] ?? null ) ) {
+				$before = \PassCaptain\Security\Vault::decrypt( $current[ $key ], $key );
+			} else {
+				$before = $current[ $key ] ?? null;
+			}
 			if ( $before != $value ) { $changed[] = $key; } // phpcs:ignore Universal.Operators.StrictComparisons -- stored types may differ.
 		}
 		// External fields are checked here but stored by the add-on (wp_pass_captain_settings_saved_v1).

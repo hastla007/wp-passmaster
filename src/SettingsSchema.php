@@ -60,9 +60,35 @@ final class SettingsSchema {
 	/** @var array|null Per-request cache of all(). */
 	private static $cache = null;
 
+	/** @var string[]|null Per-request cache of secret_keys() (built with all()). */
+	private static $secret_cache = null;
+
+	/** @var bool True while all() builds the register (secret_keys() then answers without it). */
+	private static $building = false;
+
 	/** Drops the per-request cache (settings or locale changed). */
 	public static function flush() {
 		self::$cache = null;
+		self::$secret_cache = null;
+	}
+
+	/**
+	 * Keys of every entry marked secret (SET-PC-P4-01; Settings::secret_keys() adds them to the declared
+	 * secrets). Empty while the register is being built, so a filter that asks for secrets meanwhile gets
+	 * the declared ones only instead of recursing.
+	 *
+	 * @return string[]
+	 */
+	public static function secret_keys() {
+		if ( self::$building ) { return array(); }
+		if ( null === self::$cache || null === self::$secret_cache ) {
+			$keys = array();
+			foreach ( self::all() as $key => $entry ) {
+				if ( ! empty( $entry['secret'] ) ) { $keys[] = (string) $key; }
+			}
+			self::$secret_cache = $keys;
+		}
+		return self::$secret_cache;
 	}
 
 	/**
@@ -72,7 +98,25 @@ final class SettingsSchema {
 	 */
 	public static function all() {
 		if ( null !== self::$cache ) { return self::$cache; }
-		$defaults = Settings::defaults();
+		$defaults = Settings::defaults(); // May flush this cache when the defaults phase changed.
+		self::$building = true;
+		try {
+			$entries = self::build( $defaults );
+		} finally {
+			self::$building = false;
+		}
+		self::$cache = $entries;
+		self::$secret_cache = null;
+		return $entries;
+	}
+
+	/**
+	 * Builds the register (see all()).
+	 *
+	 * @param array $defaults Settings::defaults().
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function build( array $defaults ) {
 		$entries = array();
 		foreach ( Admin\SettingsPage::all_sections() as $section_id => $section ) {
 			foreach ( (array) ( $section['fields'] ?? array() ) as $key => $def ) {
@@ -128,7 +172,6 @@ final class SettingsSchema {
 				$entries[ $key ] = self::normalize( (string) $key, array( 'described' => false, 'source' => 'unknown' ), $fallback );
 			}
 		}
-		self::$cache = $entries;
 		return $entries;
 	}
 
@@ -465,7 +508,9 @@ final class SettingsSchema {
 			'label' => $label,
 			'help' => $help,
 			'legal' => (bool) ( $def['legal'] ?? in_array( $key, self::LEGAL, true ) ),
-			'secret' => (bool) ( $def['secret'] ?? ( 'secret' === $type || Settings::is_secret( $key ) ) ),
+			// A field of type secret is always secret (SET-PC-P4-01). Declared list only: Settings::secret_keys()
+			// itself is built from these flags.
+			'secret' => 'secret' === $type || (bool) ( $def['secret'] ?? in_array( (string) $key, Settings::declared_secret_keys(), true ) ),
 			'country' => (bool) ( $def['country'] ?? in_array( $key, self::COUNTRY, true ) ),
 			'capability' => (string) ( $def['capability'] ?? Admin\SettingsPage::CAP ),
 			'source' => (string) ( $def['source'] ?? 'core' ),
