@@ -42,6 +42,9 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
   läuft Plugin 1.4.0 oder älter). Die erste Stelle steigt, wenn ein Erweiterungspunkt entfernt oder unverträglich
   geändert wird; die zweite Stelle steigt, wenn Erweiterungspunkte dazukommen; die dritte bei Klarstellungen ohne
   Änderung des Verhaltens.
+- Abkündigung (Suite-Regel R-3.7, Suite-Spezifikation 1.0.0 vom 30.11.2026): Eine abgekündigte Action bleibt mindestens
+  zwei MINOR-Versionen von `WPCAP_CONTRACT_VERSION` **und** mindestens sechs Monate bestehen und feuert in dieser Zeit
+  weiter über `do_action_deprecated()`; es gilt, was später endet. Erst danach darf sie mit einem MAJOR-Sprung entfallen.
 
 | `WPCAP_CONTRACT_VERSION` | Plugin-Version | Inhalt |
 |---|---|---|
