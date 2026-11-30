@@ -60,6 +60,22 @@ final class Refunder {
 		}
 		if ( 'woocommerce' === $order->payment_provider ) {
 			$wpdb->query( 'ROLLBACK' );
+			/**
+			 * Refund of a service booking whose order was paid outside Pass Captain (WooCommerce): the
+			 * integration refunds there (WooCommerce refund, which is then recorded in the ledger) and
+			 * returns the ledger row, a row-like array with status `pending_approval` (manual refund
+			 * needed) or a WP_Error (retried by the service_booking_refund job). Null = not handled.
+			 *
+			 * @param array|\WP_Error|null $result       Result; null when nobody handled the refund.
+			 * @param int                  $order_id     Pass Captain order.
+			 * @param int[]                $ticket_ids   Tickets to refund (empty for an amount-only refund).
+			 * @param int|null             $amount_minor Amount of an amount-only refund.
+			 * @param string               $reason       Reason.
+			 * @param string               $key          Idempotency key of the business event.
+			 * @param string               $actor        customer|admin|partner|system.
+			 */
+			$external = apply_filters( 'wpcap_service_refund_external', null, $order_id, $ticket_ids, $amount_minor, (string) $reason, (string) $key, (string) $actor );
+			if ( is_array( $external ) || is_wp_error( $external ) ) { return $external; }
 			return new \WP_Error( 'wpcap_refund_woocommerce', __( 'WooCommerce-Bestellungen bitte in WooCommerce erstatten; die Tickets werden automatisch widerrufen.', 'pass-captain' ), array( 'status' => 409 ) );
 		}
 		$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE idempotency_key=%s', $p . 'wpcap_refunds', $key_hash ), ARRAY_A );
