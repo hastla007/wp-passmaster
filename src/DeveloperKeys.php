@@ -196,7 +196,8 @@ final class DeveloperKeys {
 	/**
 	 * Validates the X-WPCAP-Key header of a request for a scope and an event: format, secret, revocation,
 	 * expiry, event binding, the key owner's access to the event, the scope and the per-key rate limit
-	 * (requests per minute, shared by all routes). Counts the request and updates last_used_at on success.
+	 * (requests per minute, shared by all routes). Counts the request (once per request
+	 * object and key, see count_request()) and updates last_used_at on success.
 	 *
 	 * @return array{api_key_id:int,user_id:int,event_id:int,scopes:string[],scope:string}|\WP_Error 401 missing/invalid/
 	 *         revoked/expired key, 403 wrong event/scope/no access, 429 rate limit (retry_after in seconds).
@@ -229,13 +230,32 @@ final class DeveloperKeys {
 		$scopes = json_decode( $key->scopes, true );
 		if ( ! is_array( $scopes ) || ! in_array( (string) $scope, $scopes, true ) ) { return $denied( 'wpcap_api_key_scope', __( 'Dem API-Key fehlt die nötige Berechtigung (Scope).', 'pass-captain' ), 403, array( 'scope' => (string) $scope ) ); }
 		// Fixed window per calendar minute (RateLimit::allow() slots), counted atomically (QA-V2, A288);
-		// Retry-After in permission() relies on the clock minute.
-		if ( ! RateLimit::allow( 'developer_key|' . (int) $key->api_key_id, self::rate_limit( $key ), MINUTE_IN_SECONDS ) ) {
+		// Retry-After in permission() relies on the clock minute. One HTTP request counts once per key even
+		// though WordPress runs the permission callback more than once (dispatch, rest_send_allow_header).
+		if ( ! self::count_request( $request, (int) $key->api_key_id, self::rate_limit( $key ) ) ) {
 			self::$rate_limited = true;
 			return $denied( 'wpcap_api_rate_limited', __( 'Ratenlimit des API-Keys erreicht. Bitte später erneut versuchen.', 'pass-captain' ), 429, array( 'retry_after' => max( 1, 60 - (int) gmdate( 's', Clock::real() ) ) ) );
 		}
 		$wpdb->update( $wpdb->prefix . 'wpcap_api_keys', array( 'last_used_at' => Clock::mysql() ), array( 'api_key_id' => (int) $key->api_key_id ), array( '%s' ), array( '%d' ) );
 		return array( 'api_key_id' => (int) $key->api_key_id, 'user_id' => $user_id, 'event_id' => $event_id, 'scopes' => array_values( array_map( 'strval', $scopes ) ), 'scope' => (string) $scope );
+	}
+
+	/** @var \WeakMap<\WP_REST_Request,array<int,bool>>|null Rate-limit decision per request object and key id. */
+	private static $counted = null;
+
+	/**
+	 * Counts a request against the key's per-minute limit at most once per request object: further checks
+	 * of the same WP_REST_Request (WordPress calls permission callbacks again, e.g. for the Allow header)
+	 * reuse the first decision instead of counting again.
+	 */
+	private static function count_request( \WP_REST_Request $request, $api_key_id, $limit ) {
+		self::$counted = self::$counted ?? new \WeakMap();
+		$seen = self::$counted[ $request ] ?? array();
+		if ( ! array_key_exists( $api_key_id, $seen ) ) {
+			$seen[ $api_key_id ] = RateLimit::allow( 'developer_key|' . $api_key_id, $limit, MINUTE_IN_SECONDS );
+			self::$counted[ $request ] = $seen;
+		}
+		return $seen[ $api_key_id ];
 	}
 
 	/** Whether a scope only reads data (`area.read`); every other scope (add-ons, e.g. orders.write) writes. */
