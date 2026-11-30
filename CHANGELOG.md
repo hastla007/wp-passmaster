@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### Erweiterungsvertrag 1.7.0 (Rückmeldung von Pass Captain Pro)
+- `WPCAP_CONTRACT_VERSION` 1.7.0 (Plugin bleibt 1.7.0): eigene Vertragsversion für `wp_pass_captain_settings_saved_v1`, das Feldmerkmal `'storage' => 'external'`, den Reiter `tab` von Add-on-Abschnitten und die Werbe-Einwilligung (`wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed`), bisher unter 1.6.0 geführt. Ab jetzt hebt jede Erweiterung (Hook, Argument, Feldmerkmal) die zweite Stelle, damit Add-ons Funktionen per `version_compare` erkennen.
+- Aktionen (Vertrag `actions` 1.2.0): `wpcap_revoke_ticket()` gibt mit `$args['release_capacity'] = true` den Platz wie die Admin-Option „Kontingent freigeben“ wieder in den Verkauf und meldet `capacity_released`; ohne die Option unverändert.
+- `wpcap_check_in_code()` nennt bei `retry_later` die Wartezeit `retry_after` in Sekunden (Einlassbeginn, nächster gültiger Tag, nächster Einlasstag; 30 s bei vollem Bereich, 60 s bei „bereits drinnen“; sonst `null`). Fehler mit Status 503 tragen `retry_after` 30.
+- Neuer Filter `wpcap_connector_audit_limit( $limit, $source )`: ein Connector kann sein Limit für `wpcap_connector_audit()` anheben (Standard 60, höchstens 6000 Einträge je Minute).
+
 ### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
 - Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
 - Add-on-Abschnitte (`wp_pass_captain_settings_sections_v1`) erscheinen auf dem angegebenen Reiter (`tab`) statt immer unter „Allgemein“; unbekannte Reiter fallen auf „Allgemein“ zurück.
@@ -11,7 +17,7 @@
 ### Werbe-Einwilligung beim Kauf
 - Freiwillige Werbe-Einwilligung im eigenen Checkout und im WooCommerce-Checkout (klassisch und Block): Einstellung „Werbe-Einwilligung beim Kauf“ (Reiter Rechtstexte, Standard aus, Rechtsprüfung), Text je Sprache (Standard: „Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Das Kästchen ist nie vorangekreuzt und keine Pflicht; ohne Einwilligung bleiben Kontakte rein transaktional (Owner-Entscheidung 30.11.2026, Suite F-13/S11).
 - Nachweis je Bestellung und E-Mail im bestehenden Einwilligungsprotokoll (`wpcap_consent_log`, Feld `marketing`, keine Schemaänderung): erteilt/widerrufen, Zeitpunkt (UTC), exakter Text samt Version (SHA-256), Sprache, Quelle; die Adresse nur als verschlüsselter Hash.
-- Öffentliche Funktionen (Vertrag 1.6.0): `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` (idempotent, Audit ohne Klartext-Adresse) und Action `wpcap_marketing_consent_changed`.
+- Öffentliche Funktionen (Vertrag 1.7.0): `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` (idempotent, Audit ohne Klartext-Adresse) und Action `wpcap_marketing_consent_changed`.
 - Workflow Captain: Pass Captain beantwortet `workflow_captain_has_consent_v1` für Nutzerkonten und widerruft bei `workflow_captain_unsubscribed_v1` (Abmeldelink von Workflow Captain).
 - Bestellübersicht: Stand der Werbe-Einwilligung mit Schaltfläche „Werbe-E-Mails abbestellen“. Datenschutz: eigener Export und Löscher (Widerruf und Anonymisierung), Personenbezug nach einem Widerruf mit der Frist der Käuferdaten entfernt.
 
