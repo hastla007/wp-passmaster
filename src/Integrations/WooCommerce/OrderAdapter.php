@@ -673,6 +673,8 @@ final class OrderAdapter {
 		$payment_method = is_callable( array( $wc_order, 'get_payment_method' ) ) ? sanitize_key( (string) $wc_order->get_payment_method() ) : '';
 		$attempt   = absint( $wc_order->get_meta( self::ATTEMPT_META, true ) ) + 1;
 		$attendees = Attendees::for_order( $wc_order );
+		// Optional marketing opt-in of the WooCommerce checkout: recorded once, with the first (seller) order.
+		$marketing = \PassCaptain\MarketingConsent::woo_optin( $wc_order );
 		$created   = array();
 		$hold      = 0;
 		foreach ( $allocation['sellers'] as $key => $seller ) {
@@ -705,6 +707,7 @@ final class OrderAdapter {
 					'fiscal_extra_items'    => $fiscal_extra[ $key ] ?? array(),
 					'fiscal_payment_method' => '' !== $payment_method ? $payment_method : 'unknown',
 					'attendees_deferred'    => (bool) $after_payment,
+					'marketing_optin'       => $created ? null : $marketing,
 				)
 			);
 			if ( is_wp_error( $result ) ) {

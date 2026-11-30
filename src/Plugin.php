@@ -96,6 +96,7 @@ final class Plugin {
 		// A277/A278: role removal or deletion takes event teams, scanner devices and API keys back.
 		UserAccess::register();
 		Consents::register();
+		MarketingConsent::register(); // Marketing opt-in at purchase: privacy, retention, Workflow Captain consent bridge.
 		ServiceBookingFlow::register();
 		// Public booking page for service slots: [wpcap_service_booking] / block pass-captain/service-booking (A268).
 		Frontend\ServiceBooking::register();

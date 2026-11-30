@@ -40,6 +40,8 @@ final class Attendees {
 		add_action( 'woocommerce_after_order_notes', array( __CLASS__, 'render_classic' ) );
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'validate_classic' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'save_classic' ), 10, 2 );
+		// Optional marketing opt-in (PassCaptain\MarketingConsent) above the place-order button.
+		add_action( 'woocommerce_review_order_before_submit', array( __CLASS__, 'render_marketing_classic' ) );
 
 		// Checkout block (Store API).
 		if ( did_action( 'woocommerce_blocks_loaded' ) ) {
@@ -374,6 +376,22 @@ final class Attendees {
 	public static function save_classic( $wc_order, $data = array() ) {
 		$result = self::posted_classic();
 		self::store( $wc_order, is_wp_error( $result ) ? array() : $result );
+		// Marketing opt-in: only with Pass tickets in the cart (the box is shown only then).
+		$ticked = OrderAdapter::cart_quantities() && isset( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce.
+		$version = isset( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		\PassCaptain\MarketingConsent::store_woo( $wc_order, $ticked, $version );
+	}
+
+	/**
+	 * Optional marketing opt-in of the classic checkout (never pre-ticked, not required), only while the
+	 * setting is on and the cart contains Pass Captain tickets.
+	 */
+	public static function render_marketing_classic() {
+		if ( ! OrderAdapter::cart_quantities() ) { return; }
+		$offer = \PassCaptain\MarketingConsent::woo_offer();
+		if ( ! $offer ) { return; }
+		echo '<p class="form-row wpcap-marketing-optin" id="wpcap_marketing_optin_field"><input type="hidden" name="' . esc_attr( \PassCaptain\MarketingConsent::VERSION_FIELD ) . '" value="' . esc_attr( $offer['version'] ) . '">';
+		echo '<label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox" for="wpcap-marketing-optin"><input type="checkbox" class="woocommerce-form__input woocommerce-form__input-checkbox input-checkbox" id="wpcap-marketing-optin" name="' . esc_attr( \PassCaptain\MarketingConsent::FIELD ) . '" value="1"> <span>' . esc_html( $offer['label'] ) . '</span></label></p>';
 	}
 
 	/** Normalised participant data of the current classic checkout POST. */
@@ -412,7 +430,9 @@ final class Attendees {
 
 	/** Cart extension data: ticket types that need participant data. */
 	public static function cart_data() {
-		return array( 'attendee_types' => self::requirements( OrderAdapter::cart_quantities() ) );
+		$quantities = OrderAdapter::cart_quantities();
+		// marketing_optin: label and text version of the optional opt-in (null while off or without tickets).
+		return array( 'attendee_types' => self::requirements( $quantities ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
 	}
 
 	/** Schema of the cart extension data. */
@@ -421,6 +441,12 @@ final class Attendees {
 			'attendee_types' => array(
 				'description' => __( 'Ticketarten, für die Angaben zu den Teilnehmenden nötig sind.', 'pass-captain' ),
 				'type'        => 'array',
+				'context'     => array( 'view', 'edit' ),
+				'readonly'    => true,
+			),
+			'marketing_optin' => array(
+				'description' => __( 'Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten).', 'pass-captain' ),
+				'type'        => array( 'object', 'null' ),
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
 			),
@@ -436,6 +462,17 @@ final class Attendees {
 				'context'     => array( 'view', 'edit' ),
 				'maxLength'   => 200000,
 			),
+			'marketing_optin' => array(
+				'description' => __( 'Freiwillige Werbe-Einwilligung angekreuzt.', 'pass-captain' ),
+				'type'        => array( 'boolean', 'null' ),
+				'context'     => array( 'view', 'edit' ),
+			),
+			'marketing_optin_version' => array(
+				'description' => __( 'Textversion der angezeigten Werbe-Einwilligung.', 'pass-captain' ),
+				'type'        => array( 'string', 'null' ),
+				'context'     => array( 'view', 'edit' ),
+				'maxLength'   => 64,
+			),
 		);
 	}
 
@@ -448,6 +485,9 @@ final class Attendees {
 		$raw        = is_array( $extensions ) ? ( $extensions[ self::EXT_NS ]['attendees'] ?? '' ) : '';
 		$result     = self::normalize( $raw, OrderAdapter::order_quantities( $wc_order ) );
 		$is_submit  = is_object( $request ) && method_exists( $request, 'get_method' ) ? 'POST' === $request->get_method() : true;
+		// Marketing opt-in (optional, never blocks the checkout); only with Pass tickets in the order.
+		$marketing = is_array( $extensions ) && is_array( $extensions[ self::EXT_NS ] ?? null ) ? $extensions[ self::EXT_NS ] : array();
+		\PassCaptain\MarketingConsent::store_woo( $wc_order, OrderAdapter::order_quantities( $wc_order ) ? ( $marketing['marketing_optin'] ?? null ) : null, $marketing['marketing_optin_version'] ?? '' );
 		if ( is_wp_error( $result ) ) {
 			self::store( $wc_order, array() );
 			if ( $is_submit ) {

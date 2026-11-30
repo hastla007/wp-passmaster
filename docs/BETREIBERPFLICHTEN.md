@@ -654,3 +654,18 @@ andere Teilnehmerexporte behandeln und nach Gebrauch löschen.
 - [ ] Zweck vollständig und verständlich formuliert; Hinweis auf Widerruf in der Datenschutzerklärung.
 - [ ] Angebundene Systeme setzen `wpcap_consent_withdrawn` um (Newsletter abmelden usw.).
 - [ ] Ablauf für Widerrufe per E-Mail/Telefon festgelegt (Erfassung in der Bestellung).
+
+### 5.6 Werbe-Einwilligung beim Kauf
+
+Einstellungen → Rechtstexte → „Werbe-Einwilligung beim Kauf“ (Standard aus; Entscheidung des Owners vom
+30.11.2026). Eingeschaltet zeigen der eigene Checkout und der WooCommerce-Checkout ein freiwilliges, nie
+vorangekreuztes Kästchen (Standardtext: „Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden.
+Abmelden ist jederzeit möglich.“, Übersetzungen je Sprache). Gespeichert wird je Bestellung und E-Mail-Adresse:
+erteilt, Zeitpunkt (UTC), exakter Text samt Version, Sprache, Quelle; die Adresse nur als verschlüsselter Hash.
+Ohne Einwilligung bleiben Kontakte rein transaktional. Abmelden: Abmeldelink von Workflow Captain, Schaltfläche
+„Werbe-E-Mails abbestellen“ in der Bestellübersicht oder `wpcap_withdraw_marketing_consent()` (z. B. nach einem
+Widerruf per E-Mail). Datenschutz-Löschung beendet die Einwilligung und anonymisiert den Nachweis; nach einem
+Widerruf wird der Personenbezug mit der Frist für Käuferdaten in Bestellungen entfernt.
+
+- [ ] Text rechtlich prüfen lassen (Rechtsprüfung) und in der Datenschutzerklärung erwähnen.
+- [ ] Werbe-E-Mails nur an Adressen mit Einwilligung senden (`wpcap_has_marketing_consent()`, Workflow Captain).

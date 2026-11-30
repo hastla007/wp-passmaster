@@ -8,6 +8,8 @@
  * payment method available, the card then says "Online-Verkauf derzeit nicht möglich"), $legal
  * (require_terms, terms_text, consumer_info_text, locale, terms_version; texts in the page language) and
  * $card (Frontend\EventCard::context(): badges, seats left, price, other dates with their link "url", next date, limits).
+ * The optional marketing opt-in (MarketingConsent::checkout_html(): checkbox marketing_optin, hidden marketing_optin_version)
+ * sits before the submit button; keep that call in a theme copy, otherwise the checkout never offers it.
  * The checkout script relies on the class names, the name attributes and the field wrappers
  * (.wpcap-field) for inline error messages.
  *
@@ -239,6 +241,8 @@ $wpcap_unlock_code = class_exists( '\PassCaptain\Sales\Visibility' ) ? \PassCapt
 				<label for="<?php echo esc_attr( $wpcap_form_id . '-age' ); ?>"><?php echo esc_html( \PassCaptain\Settings::min_age_notice( $wpcap_min_age, ! empty( $legal['locale'] ) ? (string) $legal['locale'] : null ) ); ?></label>
 			</div>
 		<?php endif; ?>
+		<?php /* Optional marketing opt-in (setting marketing_optin): never pre-ticked, not required; '' while off. */ ?>
+		<?php echo class_exists( '\PassCaptain\MarketingConsent' ) ? \PassCaptain\MarketingConsent::checkout_html( $wpcap_form_id, ! empty( $legal['locale'] ) ? (string) $legal['locale'] : '' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in checkout_html(). ?>
 		<?php /* A450: enabled by checkout.js once its handlers are attached; without JavaScript nothing is sent. A409: "Kostenlos anmelden" while only free tickets are offered (or selected); checkout.js switches with the selection and live prices. */ ?>
 		<?php $wpcap_label_paid = __( 'Zahlungspflichtig bestellen', 'pass-captain' ); $wpcap_label_free = __( 'Kostenlos anmelden', 'pass-captain' ); ?>
 		<?php /* A602: total next to the button, sticky at the bottom on narrow screens (the live estimate above stays for screen readers). */ ?>
