@@ -768,7 +768,7 @@ die Belegerstellung nicht ab.
 | `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid` |
 | `date`, `issued_at` | Belegdatum `Y-m-d` (Website-Zeitzone), Zeitpunkt ISO 8601 UTC |
 | `currency`, `currency_decimals` | ISO-Code, Nachkommastellen (alle Beträge sind Ganzzahlen in Kleinsteinheiten, z. B. Cent) |
-| `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). |
+| `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). Bei Abrechnungen trägt die Partei des Veranstalters dessen Kontakt-E-Mail aus der festgeschriebenen Abrechnung (`email`, BT-49/BT-34). |
 | `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor` |
 | `vat_breakdown[]` | je Steuersatz `vat_rate`, `net_minor`, `vat_minor`, `gross_minor` |
 | `totals` | `net_minor`, `vat_minor`, `gross_minor`, `discount_minor`, `voucher_payments_minor` (Mehrzweckgutscheine), `paid_minor`, `due_minor` |

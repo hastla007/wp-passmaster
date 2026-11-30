@@ -334,6 +334,8 @@ final class Invoices {
 		$rate = $reverse_charge ? 0.0 : (float) ( (int) ( $terms['fee_tax_rate_bp'] ?? 0 ) / 100 );
 		$seller = (array) ( $snapshot['seller'] ?? SalesModel::platform_seller() );
 		$supplier = (array) ( $snapshot['supplier'] ?? array( 'name' => (string) ( $snapshot['partner']['name'] ?? '' ), 'address' => (string) ( $snapshot['partner']['billing_address'] ?? '' ), 'vat_id' => (string) ( $snapshot['partner']['vat_id'] ?? '' ) ) );
+		// P2-13: electronic address of the organizer (BT-49/BT-34) from the finalized snapshot.
+		$supplier_email = sanitize_email( (string) ( $snapshot['partner']['contact_email'] ?? '' ) );
 		$fee_net = array( 'commission' => (int) $s->commission_minor, 'fee' => (int) $s->fee_minor );
 		$fee_vat = self::allocate( array_map( 'abs', $fee_net ), (int) $s->platform_fee_tax_minor );
 		$labels = array(
@@ -357,7 +359,7 @@ final class Invoices {
 			}
 			$self_billing = array(
 				'number' => (string) $s->self_billing_number,
-				'seller' => self::seller_party( $supplier ),
+				'seller' => array_merge( self::seller_party( $supplier ), array( 'email' => $supplier_email ) ),
 				'buyer' => self::seller_party( $seller ),
 				'vat_breakdown' => $sb_rates,
 				'totals' => array( 'net_minor' => (int) ( $sb['net'] ?? 0 ), 'vat_minor' => (int) ( $sb['tax'] ?? 0 ), 'gross_minor' => (int) ( $sb['gross'] ?? 0 ) ),
@@ -377,7 +379,7 @@ final class Invoices {
 			'currency_decimals' => Localization::currency_decimals( $currency ),
 			'sales_model' => (string) ( $snapshot['sales_model'] ?? ( $totals['sales_model'] ?? '' ) ),
 			'seller' => self::seller_party( $seller ),
-			'buyer' => self::seller_party( $supplier ),
+			'buyer' => array_merge( self::seller_party( $supplier ), array( 'email' => $supplier_email ) ),
 			'agent' => null,
 			'lines' => $lines,
 			'vat_breakdown' => self::breakdown( $lines ),

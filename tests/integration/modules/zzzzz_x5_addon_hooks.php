@@ -248,7 +248,7 @@ check( 'without the links filter the invoice view is unchanged (no extra block)'
 
 // Settlements: created action and read API.
 $x5_m = gmdate( 'Y-m', strtotime( 'first day of -2 month' ) );
-$x5_pid = X5Partners::save( array( 'name' => 'X5 Veranstalter GmbH', 'billing_address' => "Weg 1\n10115 Berlin", 'vat_id' => 'DE999999999', 'currency' => 'EUR', 'commission_bp' => 1000, 'fee_per_ticket_minor' => 50, 'fee_tax_rate_bp' => 1900, 'settlement_start' => $x5_m . '-01' ) );
+$x5_pid = X5Partners::save( array( 'name' => 'X5 Veranstalter GmbH', 'contact_email' => 'abrechnung@x5-veranstalter.example', 'billing_address' => "Weg 1\n10115 Berlin", 'vat_id' => 'DE999999999', 'currency' => 'EUR', 'commission_bp' => 1000, 'fee_per_ticket_minor' => 50, 'fee_tax_rate_bp' => 1900, 'settlement_start' => $x5_m . '-01' ) );
 $x5_pid = is_array( $x5_pid ) ? (int) $x5_pid['partner_id'] : (int) $x5_pid;
 $x5_stype = make_type( 20, 10, 1190 );
 $wpdb->query( "UPDATE {$p}wpcap_ticket_types SET tax_rate_bp=1900 WHERE ticket_type_id=$x5_stype" );
@@ -262,6 +262,7 @@ $x5_fin = X5Settlements::finalize( $x5_sid );
 $x5_set_created = array_values( array_filter( $x5_created, static fn( $c ) => 'settlement' === $c[1] ) );
 check( 'finalizing fires invoice_created_v1 with "settlement" (partner, period, number)', ! is_wp_error( $x5_fin ) && 1 === count( $x5_set_created ) && $x5_sid === $x5_set_created[0][0] && $x5_pid === $x5_set_created[0][2]['partner_id'] && $x5_m === $x5_set_created[0][2]['period'] && (string) $x5_fin->document_number === $x5_set_created[0][2]['number'] );
 $x5_set = InvoiceApi::get( $x5_sid, 'settlement' );
+check( 'P2-13: settlement read API names the organizer e-mail (BT-49), the platform keeps its own', is_array( $x5_set ) && 'abrechnung@x5-veranstalter.example' === ( $x5_set['buyer']['email'] ?? '' ) && 'abrechnung@x5-veranstalter.example' !== ( $x5_set['seller']['email'] ?? '' ) );
 check( 'settlement read API: platform fee invoice (commission 2,00 + fees 1,00 + 19 % VAT)', is_array( $x5_set ) && 'settlement' === $x5_set['type'] && (string) $x5_fin->document_number === $x5_set['number'] && 300 === $x5_set['totals']['net_minor'] && 57 === $x5_set['totals']['vat_minor'] && 357 === $x5_set['totals']['gross_minor'] && 57 === $x5_sum( $x5_set['lines'], 'vat_minor' ) && 19.0 === $x5_set['lines'][0]['vat_rate'] && 'X5 Veranstalter GmbH' === $x5_set['buyer']['name'] && 'DE999999999' === $x5_set['buyer']['vat_id'] && $x5_m === $x5_set['references']['period'] );
 remove_action( 'wp_pass_captain_invoice_created_v1', $x5_on_created, 10 );
 $x5_throw = static function () { throw new RuntimeException( 'add-on down' ); };
