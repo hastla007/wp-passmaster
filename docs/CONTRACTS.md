@@ -204,6 +204,8 @@ Fehler mit Status 503 (`wpcap_action_unavailable` und durchgereichte 503 der Die
 Widerruf) tragen `data.retryable` = true und `data.retry_after` = 30 (`Actions::RETRY_AFTER_UNAVAILABLE`);
 `wpcap_create_order()` nennt den Wert des Checkout-Dienstes (Standard 2). Der Key ist bei 5xx nicht verbraucht.
 
+Wie man jedes dieser Ergebnisse, einen Hilfscode und den 503 in einem HTTP-Test erzeugt: [TESTING.md](TESTING.md#testrezept-retry_later-hilfscodes-und-503-über-http-pro-rückmeldung-30112026).
+
 ### Ablehnungsgründe von wpcap_create_order()
 
 Feste Liste (`PassCaptain\Api\Actions::ORDER_REASONS`, im Fixture unter `create_order.reasons`); neue Werte kommen

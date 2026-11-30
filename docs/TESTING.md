@@ -259,6 +259,46 @@ Test-Bootstrap setzt `$GLOBALS['wpcap_test_filters']['wpcap_waitlist_double_opt_
 Suites, die nicht davon handeln, direkt eintragen; `modules/zz_a564_a565.php` hebt das auf und prüft den
 Bestätigungsablauf. Die a11y-Fixture schaltet die Bestätigung per `add_filter()` ab.
 
+## Testrezept: `retry_later`, Hilfscodes und 503 über HTTP (Pro-Rückmeldung 30.11.2026)
+
+Für HTTP-Tests eines Add-ons (z. B. Pass Captain Pro, dessen REST-Route `wpcap_check_in_code()` aufruft) erzeugt
+man die Scanergebnisse mit `retry_later` = true über Kern-Einstellungen und Einlassregeln, nicht über Interna.
+Vorbereitung serverseitig (WP-CLI `wp eval`, Fixture-Plugin oder Admin): eine bezahlte oder kostenlose Bestellung,
+danach den Termin auf die gewünschte Zeit legen (ein schon begonnener Termin ist nicht mehr im Verkauf) und dem
+Ticket einen bekannten Code geben – wie die Fixtures es tun: `token_hash` = `sha256( <64-hex-Code> )` in
+`wpcap_tickets`. Die Einlassregel einer Ticketart setzt `PassCaptain\Admission\Policies::save( $type_id, … )`
+(Admin: Einlassregeln). Geprüft in `tests/integration/modules/zz_p606c_pro_followups.php` (alle fünf Codes mit
+`retry_after`), `zz_p606_actions.php` (Hilfscode) und `zz_p606d_pro_feedback.php` (`area_full`, Hilfscode, 503).
+
+| `result` | So entsteht es | `retry_after` |
+|---|---|---|
+| `outside_entry_window` | Einlassregel mit `opens_before_minutes` (z. B. `'60'`, dazu `closes_after_minutes` `'0'`) und ein Termin, der später als in 60 Minuten beginnt; ohne eigenes Fenster greift das Standard-Einlassfenster (`default_entry_window` = 1, `entry_opens_before_minutes`, Standard 120) – Termin mehr als 2 h in der Zukunft. Alternativ „Einlass ab“ (`doors_open_at`) in der Zukunft oder tägliche Einlasszeiten (`day_from`). Nach Fensterende (`closes_after_minutes`) ebenfalls dieser Code | Sekunden bis zur Öffnung; `null` nach Fensterende |
+| `not_valid_today` | Einlassregel `multi_day` mit `valid_dates` an einem anderen Tag (z. B. übermorgen), oder `daily` und ein Termintag (`wpcap_occurrence_days`) ohne heute | bis zum nächsten gültigen Tag; `null`, wenn keiner folgt |
+| `daily_limit_reached` | Einlassregel `daily` (oder `multi_day` mit heute): ein Einlass je Einlasstag – der zweite Scan desselben Tickets am selben Tag. Ein eigenes Tageslimit als Einstellung gibt es nicht | bis zum nächsten Einlasstag (Tagesgrenze `admission_day_cutoff_hour`) |
+| `already_inside` | Einlassregel `reentry`: zweiter Scan ohne Auslass dazwischen | 60 |
+| `area_full` | Einlassbereich mit Kapazität (Admin: Einlassregeln → Bereiche, `Areas::save( $event_id, $name, 0, 1 )` oder Filter `wpcap_admission_area_capacity`), Einlassregel `reentry`, zwei Tickets; beide Scans mit `area_id` – der zweite ist voll | 30 |
+
+Der Filter `wpcap_admission_evaluate` (Rückgabe eines Codes aus `Admission\Engine::CODES`) erzwingt
+`outside_entry_window`, `not_valid_today`, `daily_limit_reached` oder `already_inside` ohne passende Daten; das
+`retry_after` richtet sich dann trotzdem nach Termin und Regel (oft `null`) – für Werte die Rezepte oben nutzen.
+
+**Hilfscode für ein Ticket:** `PassCaptain\HelpCode::for_ticket( $ticket_id, $code )` mit dem aktuellen
+Klartext-Code des Tickets liefert den Hilfscode (`XXXX-XXXX`, nur für Tests, die Klasse ist `@internal`); sonst
+steht er neben dem QR-Code auf der Ticketseite, im Ticket-PDF und in der Ticketmail. `wpcap_check_in_code()` nimmt
+ihn wie den Code an. Jeder Aufruf zählt einmal gegen `wpcap_help_code_rate_limits` (je Benutzer 30 in 10 Minuten);
+viele Hilfscode-Scans in einem Test brauchen einen höheren Wert über diesen Filter, sonst
+`wpcap_action_rate_limited` (429). Im selben PHP-Prozess vor dem Scan `HelpCode::flush()` aufrufen.
+
+**503 `wpcap_action_unavailable`** (`retryable`, `retry_after` 30) entsteht, wenn der Check-in an der Datenbank
+scheitert. Deterministisch über HTTP: ein Fixture-MU-Plugin hängt sich an den WordPress-Filter `query` und ersetzt
+die Zeilensperre des Tickets (`SELECT … FROM <prefix>wpcap_tickets … FOR UPDATE`) durch ein fehlschlagendes
+Statement, z. B. `SELECT * FROM <prefix>wpcap_no_such_table`. Der Scan rollt zurück, nichts wird eingelassen, ein
+zweiter Versuch ohne Filter gelingt. Sperrkonkurrenz ist dagegen nicht verlässlich: hält eine zweite
+Datenbanksitzung `SELECT … FOR UPDATE` auf die Ticketzeile, wartet der Check-in die Server-Vorgabe
+`innodb_lock_wait_timeout` ab (Standard 50 s; der Check-in senkt sie nicht) und antwortet erst dann mit 503 – für CI
+zu langsam und vom Server abhängig. Innerhalb der Integrationssuite geht es auch mit `wpcap_test_fault()`
+(Abschnitt „Fault-Injection“).
+
 ## Upgrade-Tests je Vorgängerversion (`tests/upgrade/`, A181)
 
 ```bash

@@ -32,7 +32,10 @@ final class Redact {
 	/** REST namespaces whose responses and callbacks are guarded (current and legacy slug). */
 	const REST_PREFIXES = array( '/pass-captain/' );
 
-	/** Key names whose (string) values are always removed in structured data. */
+	/**
+	 * Key names whose (string) values are always removed in structured data; plain numeric ids such as
+	 * `api_key_id` stay (Security\Redact::is_plain_id(), the same exemption as Security\Redact::data()).
+	 */
 	const SECRET_KEY_PATTERN = '/(secret|passw|passphrase|token|api[_-]?key|apikey|private[_-]?key|authori[sz]ation|signature|^auth$|^sig$|cvc|cvv|card[_-]?number|^pan$|^iban$)/i';
 
 	/** Per-request list of known secret values (longest first); null = not loaded yet. */
@@ -174,7 +177,7 @@ final class Redact {
 		if ( ! is_array( $value ) ) { return is_scalar( $value ) || null === $value ? $value : null; }
 		$out = array();
 		foreach ( $value as $key => $item ) {
-			if ( is_string( $key ) && preg_match( self::SECRET_KEY_PATTERN, $key ) && ( is_string( $item ) && '' !== $item ) ) {
+			if ( is_string( $key ) && preg_match( self::SECRET_KEY_PATTERN, $key ) && ( is_string( $item ) && '' !== $item ) && ! Security\Redact::is_plain_id( $key, $item ) ) {
 				$out[ $key ] = self::MASK;
 				continue;
 			}
