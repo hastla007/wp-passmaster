@@ -2,8 +2,10 @@
 /**
  * Settings tab "Werkzeuge": overview of all settings with search (SET-PC-32), reset per field, section
  * or everything (SET-PC-11), JSON export and import with preview (SET-PC-10) and the change history with
- * old/new values (SET-PC-13). All actions need manage_options and a nonce; the import preview is kept per
- * user for 15 minutes (the export never contains secrets).
+ * old/new values (SET-PC-13). All actions need wpcap_manage_settings (SET-PC-27; administrators always) and a
+ * nonce; values only administrators may change and values locked in the network defaults (SET-PC-30) are
+ * skipped by import and reset and refused by presets. The import preview is kept per user for 15 minutes
+ * (the export never contains secrets).
  *
  * @package PassCaptain
  */
@@ -48,7 +50,7 @@ final class SettingsTools {
 	/* ------------------------------------------------------------------ Handlers */
 
 	public static function handle_export() {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( self::EXPORT_ACTION );
 		\PassCaptain\Audit::record( 'settings_exported', 'settings', 0, array( 'keys' => count( SettingsManager::exportable_keys() ) ) );
 		$host = preg_replace( '/[^a-z0-9.-]/', '', strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
@@ -57,7 +59,7 @@ final class SettingsTools {
 
 	/** Step 1 (file upload) stores a preview; step 2 (confirm) imports the previewed file. */
 	public static function handle_import() {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( self::IMPORT_ACTION );
 		$in = Forms::post();
 		Forms::finish( self::import_step( $in, $_FILES['settings_file'] ?? null ), '', self::url( array( 'view' => 'import' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- nonce verified above; the upload is read and parsed as JSON only.
@@ -71,7 +73,7 @@ final class SettingsTools {
 	 * @return array|\WP_Error
 	 */
 	public static function import_step( array $in, $file = null ) {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$key = self::PREVIEW_KEY . get_current_user_id();
 		$do = Forms::choice( $in, 'do', array( 'preview', 'confirm', 'cancel' ), 'preview' );
 		if ( 'cancel' === $do ) {
@@ -83,7 +85,7 @@ final class SettingsTools {
 			if ( ! is_string( $content ) || '' === $content ) {
 				return Forms::error( 'wpcap_settings_import_expired', __( 'Die Vorschau ist abgelaufen. Bitte lade die Datei erneut hoch.', 'pass-captain' ) );
 			}
-			$result = SettingsManager::import( $content, Forms::flag( $in, 'mail_templates' ) );
+			$result = SettingsManager::import( $content, Forms::flag( $in, 'mail_templates' ), true );
 			if ( is_wp_error( $result ) ) { return $result; }
 			delete_transient( $key );
 			/* translators: 1: number of changed settings, 2: number of mail templates */
@@ -100,14 +102,14 @@ final class SettingsTools {
 			$content = (string) file_get_contents( (string) $file['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local upload.
 		}
 		if ( '' === $content ) { return Forms::error( 'wpcap_settings_import_file', __( 'Bitte eine Exportdatei auswählen.', 'pass-captain' ) ); }
-		$preview = SettingsManager::preview( $content );
+		$preview = SettingsManager::preview( $content, true );
 		if ( is_wp_error( $preview ) ) { return $preview; }
 		set_transient( $key, $content, 15 * MINUTE_IN_SECONDS );
 		return $preview;
 	}
 
 	public static function handle_reset() {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( self::RESET_ACTION );
 		$in = Forms::post();
 		$result = self::reset_step( $in );
@@ -122,9 +124,15 @@ final class SettingsTools {
 	 * @return string[]|\WP_Error Changed keys.
 	 */
 	public static function reset_step( array $in ) {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$scope = is_scalar( $in['scope'] ?? null ) ? sanitize_text_field( (string) $in['scope'] ) : '';
 		$keys = SettingsManager::scope_keys( $scope );
+		// SET-PC-27: a single administrator-only value is refused; larger scopes leave such values untouched.
+		$refused = array_values( array_filter( $keys, static function ( $key ) { return ! \PassCaptain\SettingsAccess::can_edit( $key ); } ) );
+		if ( $refused && 0 === strpos( $scope, 'key:' ) ) {
+			return new \WP_Error( 'wpcap_setting_forbidden', \PassCaptain\SettingsAccess::message( $refused[0], \PassCaptain\SettingsAccess::refusal( $refused[0] ) ), array( 'status' => 403 ) );
+		}
+		$keys = array_values( array_diff( $keys, $refused ) );
 		if ( ! $keys ) { return Forms::error( 'wpcap_settings_reset_scope', __( 'Keine Einstellung zum Zurücksetzen ausgewählt.', 'pass-captain' ) ); }
 		if ( 0 !== strpos( $scope, 'key:' ) && ! Forms::flag( $in, 'confirm' ) ) {
 			return Forms::error( 'wpcap_settings_reset_confirm', __( 'Bitte bestätige, dass die Werte auf den Standard zurückgesetzt werden sollen.', 'pass-captain' ) );
@@ -133,7 +141,7 @@ final class SettingsTools {
 	}
 
 	public static function handle_preset() {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( self::PRESET_ACTION );
 		$in = Forms::post();
 		$result = self::preset_step( $in );
@@ -148,10 +156,17 @@ final class SettingsTools {
 	 * @return string[]|\WP_Error Applied keys.
 	 */
 	public static function preset_step( array $in ) {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$code = strtoupper( is_scalar( $in['preset'] ?? null ) ? sanitize_key( (string) $in['preset'] ) : '' );
 		$keys = array_values( array_filter( array_map( 'sanitize_key', (array) ( is_array( $in['keys'] ?? null ) ? $in['keys'] : array() ) ) ) );
 		if ( ! $keys ) { return Forms::error( 'wpcap_preset_none', __( 'Bitte mindestens einen Wert zum Übernehmen auswählen.', 'pass-captain' ) ); }
+		// SET-PC-27/-30: values the person may not change are refused, also when posted by hand.
+		$messages = array();
+		foreach ( $keys as $key ) {
+			$reason = \PassCaptain\SettingsAccess::refusal( $key );
+			if ( '' !== $reason ) { $messages[] = \PassCaptain\SettingsAccess::message( $key, $reason ); }
+		}
+		if ( $messages ) { return new \WP_Error( 'wpcap_setting_forbidden', implode( ' ', $messages ), array( 'status' => 403 ) ); }
 		return \PassCaptain\CountryPresets::apply( $code, $keys );
 	}
 
@@ -159,7 +174,7 @@ final class SettingsTools {
 
 	/** Renders the tab content (inside the settings wrap). */
 	public static function render() {
-		if ( ! current_user_can( SettingsPage::CAP ) ) { echo '<p>' . esc_html__( 'Keine Berechtigung.', 'pass-captain' ) . '</p>'; return; }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { echo '<p>' . esc_html__( 'Keine Berechtigung.', 'pass-captain' ) . '</p>'; return; }
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view and search.
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( (string) $_GET['view'] ) ) : 'overview';
 		$query = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['q'] ) ) : '';
@@ -303,6 +318,8 @@ final class SettingsTools {
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Übernehmen', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Bisher', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Vorschlag', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $diff as $row ) {
 			$id = 'wpcap-preset-' . $row['key'];
+			$refusal = \PassCaptain\SettingsAccess::refusal( $row['key'] );
+			if ( '' !== $refusal && '' === $row['error'] ) { $row['error'] = \PassCaptain\SettingsAccess::note( $refusal ); }
 			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( $row['key'] ) . '"' . ( '' !== $row['error'] ? ' disabled' : ( $row['legal'] ? '' : ' checked' ) ) . '></td><td><label for="' . esc_attr( $id ) . '">' . esc_html( $row['label'] ) . '</label>' . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . '</td><td>' . esc_html( self::value_text( $row['key'], $row['old'] ) ) . '</td><td>' . ( '' !== $row['error'] ? esc_html( $row['error'] ) : esc_html( self::value_text( $row['key'], $row['new'] ) ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -319,7 +336,7 @@ final class SettingsTools {
 
 		echo '<h2>' . esc_html__( 'Import', 'pass-captain' ) . '</h2>';
 		$preview = get_transient( self::PREVIEW_KEY . get_current_user_id() );
-		$data = is_string( $preview ) ? SettingsManager::preview( $preview ) : null;
+		$data = is_string( $preview ) ? SettingsManager::preview( $preview, true ) : null;
 		if ( is_array( $data ) ) {
 			/* translators: 1: number of changes, 2: number of errors */
 			echo '<p>' . esc_html( sprintf( __( 'Vorschau: %1$d Änderungen, %2$d Fehler. Es wird erst nach deiner Bestätigung etwas gespeichert.', 'pass-captain' ), $data['changes'], $data['errors'] ) ) . '</p>';
@@ -330,7 +347,16 @@ final class SettingsTools {
 			}
 			echo '</tbody></table>';
 			if ( $data['skipped'] ) {
-				echo '<p class="description">' . esc_html__( 'Übersprungen (unbekannt oder geschützt):', 'pass-captain' ) . ' <code>' . esc_html( implode( ', ', array_keys( $data['skipped'] ) ) ) . '</code></p>';
+				$groups = array();
+				foreach ( $data['skipped'] as $skipped_key => $reason ) { $groups[ in_array( $reason, array( 'admin_only', 'network_locked' ), true ) ? $reason : 'other' ][] = $skipped_key; }
+				$titles = array(
+					'other' => __( 'Übersprungen (unbekannt oder geschützt):', 'pass-captain' ),
+					'admin_only' => __( 'Übersprungen (nur Administrator:innen dürfen sie ändern):', 'pass-captain' ),
+					'network_locked' => __( 'Übersprungen (in den Netzwerk-Vorgaben gesperrt):', 'pass-captain' ),
+				);
+				foreach ( $groups as $reason => $group_keys ) {
+					echo '<p class="description">' . esc_html( $titles[ $reason ] ) . ' <code>' . esc_html( implode( ', ', $group_keys ) ) . '</code></p>';
+				}
 			}
 			Forms::open_form( self::IMPORT_ACTION );
 			Forms::hidden( 'do', 'confirm' );

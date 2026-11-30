@@ -45,7 +45,7 @@ ob_start(); Menu::missing_payment_notice(); $a294_notice = ob_get_clean();
 $_GET['page'] = 'other-plugin';
 ob_start(); Menu::missing_payment_notice(); $a294_elsewhere = ob_get_clean();
 $_GET['page'] = 'pass-captain';
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
 ob_start(); Menu::missing_payment_notice(); $a294_denied = ob_get_clean();
 $GLOBALS['wpcap_test_denied_caps'] = array();
 check( 'admin notice "Keine verfügbare Zahlungsart" on plugin pages for administrators, with link to the payments tab', false !== strpos( $a294_notice, 'Keine verfügbare Zahlungsart für' ) && false !== strpos( $a294_notice, 'CHF' ) && false !== strpos( $a294_notice, 'tab=payments' ) && '' === $a294_elsewhere && '' === $a294_denied );

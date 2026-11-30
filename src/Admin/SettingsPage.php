@@ -1,6 +1,9 @@
 <?php
 /**
- * Settings screen (manage_options). Covers every key of Settings::defaults(); keys added later
+ * Settings screen (wpcap_manage_settings, SET-PC-27; administrators always). Values the register marks
+ * administrator-only ('capability' => 'manage_options') or that are locked in the network defaults
+ * (SET-PC-30) are shown read-only with a note, and save() refuses them even when posted.
+ * Covers every key of Settings::defaults(); keys added later
  * without a definition here are rendered generically under "Weitere Einstellungen".
  *
  * The screen is split into tabs (?tab=general|admission|payments|legal|invoices|privacy|advanced). A form only
@@ -31,7 +34,10 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 final class SettingsPage {
 	const SLUG = 'wpcap-settings';
-	const CAP = 'manage_options';
+	/** SET-PC-27: capability of the settings screens (SettingsAccess::can_manage() also lets administrators in). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
+	/** Capability of administrator-only values and the default of add-on tabs. */
+	const ADMIN_CAP = \PassCaptain\SettingsAccess::ADMIN_CAP;
 
 	/** Field definitions grouped by section. */
 	/** Tax classes for the service fee (A425): those of the tax profiles, plus "service" and the stored value. */
@@ -587,7 +593,7 @@ final class SettingsPage {
 		foreach ( $sections as $id => $section ) {
 			$id = sanitize_key( (string) $id );
 			if ( '' === $id || ! is_array( $section ) || empty( $section['fields'] ) || ! is_array( $section['fields'] ) ) { continue; }
-			$known_types = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret' );
+			$known_types = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret', 'roles' );
 			$fields = array();
 			foreach ( $section['fields'] as $key => $def ) {
 				$key = sanitize_key( (string) $key );
@@ -705,7 +711,8 @@ final class SettingsPage {
 
 	/**
 	 * Filter wpcap_settings_tabs (A663, public add-on API): own tabs of add-ons on the settings screen,
-	 * id => ['title' => string, 'render' => callable, 'capability' => string (default manage_options)].
+	 * id => ['title' => string, 'render' => callable, 'capability' => string (default manage_options; an
+	 * add-on may name wpcap_manage_settings, SET-PC-27)].
 	 * The tab renders its own content and form (own nonce, own option); the core settings form and
 	 * save() never touch it. Core tabs cannot be replaced or removed; invalid entries are ignored.
 	 *
@@ -721,7 +728,7 @@ final class SettingsPage {
 			$out[ $id ] = array(
 				'title' => '' !== $title ? $title : $id,
 				'render' => $def['render'],
-				'capability' => is_string( $def['capability'] ?? null ) && '' !== $def['capability'] ? $def['capability'] : self::CAP,
+				'capability' => is_string( $def['capability'] ?? null ) && '' !== $def['capability'] ? $def['capability'] : self::ADMIN_CAP,
 			);
 		}
 		return $out;
@@ -849,7 +856,7 @@ final class SettingsPage {
 	}
 
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$current = Settings::all();
 		$values = array();
 		$errors = array();
@@ -876,6 +883,16 @@ final class SettingsPage {
 				$values['legal_texts'] = self::sanitize_legal_texts( $in['legal_texts'], $in['legal_new_locale'] ?? '' );
 			}
 			foreach ( $section['fields'] as $key => $def ) {
+				// SET-PC-27/-30: administrator-only and network-locked values are never taken over here; a posted
+				// change is reported (the form shows them read-only without a field name).
+				$refusal = \PassCaptain\SettingsAccess::refusal( $key );
+				if ( '' !== $refusal ) {
+					if ( self::posted_change( $key, $def, $in, $current ) ) {
+						$errors[] = \PassCaptain\SettingsAccess::message( $key, $refusal );
+						$field_errors[ $key ] = \PassCaptain\SettingsAccess::message( $key, $refusal );
+					}
+					continue;
+				}
 				$raw = $in[ $key ] ?? null;
 				switch ( $def['type'] ) {
 					case 'int':
@@ -918,6 +935,17 @@ final class SettingsPage {
 						break;
 					case 'modules':
 						$values[ $key ] = array_map( 'strval', is_array( $raw ) ? array_filter( $raw, 'is_scalar' ) : array() );
+						break;
+					case 'roles':
+						// SET-PC-27: role selection (checkboxes); a hidden marker keeps the field in the form when nothing is ticked.
+						if ( null === $raw && ! isset( $in[ $key . '__present' ] ) ) { break; } // Not in the form: keep the stored value.
+						$checked = \PassCaptain\SettingsSchema::validate( $key, is_array( $raw ) ? $raw : ( null === $raw ? array() : $raw ) );
+						if ( is_wp_error( $checked ) ) {
+							$errors[] = $checked->get_error_message();
+							$field_errors[ $key ] = $checked->get_error_message();
+							break;
+						}
+						$values[ $key ] = $checked;
 						break;
 					case 'group':
 						// SET-PC-37: a table of sub-values; checked by the field's sanitize callback below.
@@ -1092,7 +1120,7 @@ final class SettingsPage {
 	 * tests pass them directly.
 	 */
 	public static function render( $tab = '', $section = '' ) {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- navigation only.
 		if ( ! is_string( $tab ) || '' === $tab ) { $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : ''; }
 		if ( ! is_string( $section ) || '' === $section ) { $section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( (string) $_GET['section'] ) ) : ''; }
@@ -1276,7 +1304,7 @@ final class SettingsPage {
 	 * @return array|\WP_Error ok, messages.
 	 */
 	public static function test_connection( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$provider = sanitize_key( (string) ( $in['provider'] ?? '' ) );
 		$gateway = Registry::get( $provider );
 		if ( ! $gateway || ! method_exists( $gateway, 'test_connection' ) ) {
@@ -1405,6 +1433,11 @@ final class SettingsPage {
 	}
 
 	private static function render_field( $key, array $def, $value ) {
+		$refusal = \PassCaptain\SettingsAccess::refusal( $key );
+		if ( '' !== $refusal ) {
+			self::render_readonly( $key, $def, $value, $refusal );
+			return;
+		}
 		ob_start();
 		self::render_field_inner( $key, $def, $value );
 		$html = (string) ob_get_clean();
@@ -1464,6 +1497,20 @@ final class SettingsPage {
 					echo '</div>';
 				}
 				break;
+			case 'roles':
+				// SET-PC-27: WordPress roles as a selection instead of free text (stored comma-separated).
+				$chosen = array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
+				$roles = \PassCaptain\SettingsAccess::role_options();
+				foreach ( $chosen as $slug ) {
+					/* translators: %s: role slug */
+					if ( ! isset( $roles[ $slug ] ) ) { $roles[ $slug ] = sprintf( __( '%s (Rolle nicht vorhanden)', 'pass-captain' ), $slug ); }
+				}
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend><input type="hidden" name="' . esc_attr( $key . '__present' ) . '" value="1">';
+				foreach ( $roles as $slug => $name ) {
+					echo '<label style="display:block;min-height:24px;padding:2px 0"><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $slug ) . '"' . checked( in_array( (string) $slug, $chosen, true ), true, false ) . '> ' . esc_html( $name ) . ' <code>' . esc_html( $slug ) . '</code></label>';
+				}
+				echo '</fieldset>';
+				break;
 			case 'modules':
 				echo '<fieldset><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				foreach ( Dashboard::hideable_modules() as $module => $label ) {
@@ -1516,6 +1563,34 @@ final class SettingsPage {
 		}
 		if ( 'delete_data_on_uninstall' === $key && ! $value ) {
 			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""></p>';
+		}
+	}
+
+	/**
+	 * Whether a request tries to change a value the person may not change (SET-PC-27/-30): a posted secret,
+	 * or a posted value that differs from the current one after the register check.
+	 */
+	private static function posted_change( $key, array $def, array $in, array $current ) {
+		if ( 'secret' === ( $def['type'] ?? '' ) || Settings::is_secret( $key ) ) {
+			return Forms::flag( $in, $key . '__clear' ) || ( is_scalar( $in[ $key ] ?? null ) && '' !== trim( (string) $in[ $key ] ) );
+		}
+		if ( ! array_key_exists( $key, $in ) ) { return false; }
+		if ( 'bool' === ( $def['type'] ?? '' ) ) { return ( Forms::flag( $in, $key ) ? 1 : 0 ) !== ( empty( $current[ $key ] ) ? 0 : 1 ); }
+		$checked = \PassCaptain\SettingsSchema::validate( $key, $in[ $key ] );
+		return is_wp_error( $checked ) || ! \PassCaptain\SettingsAccess::same( $current[ $key ] ?? null, $checked );
+	}
+
+	/** Read-only display of a value the person may not change (SET-PC-27/-30), with the reason. */
+	private static function render_readonly( $key, array $def, $value, $reason ) {
+		$text = SettingsTools::value_text( $key, $value );
+		if ( 'roles' === ( $def['type'] ?? '' ) && '' !== (string) $value ) {
+			$names = \PassCaptain\SettingsAccess::role_options();
+			$text = implode( ', ', array_map( static function ( $slug ) use ( $names ) { return $names[ $slug ] ?? $slug; }, explode( ',', (string) $value ) ) );
+		}
+		echo '<span class="wpcap-readonly-value" id="' . esc_attr( 'wpcap-set-' . $key ) . '" data-locked="' . esc_attr( $reason ) . '">' . esc_html( $text ) . '</span>';
+		echo '<p class="description wpcap-readonly-note"><strong>' . esc_html( \PassCaptain\SettingsAccess::note( $reason ) ) . '</strong></p>';
+		if ( ! empty( $def['description'] ) ) {
+			echo '<p class="description">' . esc_html( $def['description'] ) . '</p>';
 		}
 	}
 

@@ -29,7 +29,7 @@ final class SettingsManager {
 	const FORMAT_VERSION = 1;
 
 	/** Sources of a change, shown in the history. */
-	const SOURCES = array( 'page', 'module', 'cli', 'import', 'preset', 'reset', 'api', 'code' );
+	const SOURCES = array( 'page', 'module', 'cli', 'import', 'preset', 'reset', 'api', 'code', 'network' );
 
 	/** Keys that are never exported, imported or reset (derived or protected by a confirmation). */
 	const PROTECTED_KEYS = array( 'delete_data_on_uninstall', 'client_ip_header' );
@@ -178,16 +178,17 @@ final class SettingsManager {
 			'reset' => __( 'Zurücksetzen', 'pass-captain' ),
 			'api' => __( 'REST-API', 'pass-captain' ),
 			'code' => __( 'Programmcode', 'pass-captain' ),
+			'network' => __( 'Netzwerk-Vorgaben', 'pass-captain' ),
 		);
 	}
 
 	/* ------------------------------------------------------------------ Reset (SET-PC-11) */
 
-	/** Keys that can be reset: everything described except secrets and protected keys. */
+	/** Keys that can be reset: everything described except secrets, protected keys and network-locked keys (SET-PC-30). */
 	public static function resettable_keys() {
 		$keys = array();
 		foreach ( SettingsSchema::all() as $key => $entry ) {
-			if ( $entry['secret'] || in_array( $key, self::PROTECTED_KEYS, true ) ) { continue; }
+			if ( $entry['secret'] || in_array( $key, self::PROTECTED_KEYS, true ) || NetworkDefaults::is_locked( (string) $key ) ) { continue; }
 			$keys[] = (string) $key;
 		}
 		return $keys;
@@ -250,7 +251,12 @@ final class SettingsManager {
 
 	/** Keys that go into an export (not fields an add-on stores itself, 'storage' => 'external'). */
 	public static function exportable_keys() {
-		return array_values( array_diff( self::resettable_keys(), array_keys( Admin\SettingsPage::external_fields() ) ) );
+		$keys = array();
+		foreach ( SettingsSchema::all() as $key => $entry ) {
+			if ( $entry['secret'] || in_array( $key, self::PROTECTED_KEYS, true ) ) { continue; }
+			$keys[] = (string) $key;
+		}
+		return array_values( array_diff( $keys, array_keys( Admin\SettingsPage::external_fields() ) ) );
 	}
 
 	/**
@@ -299,10 +305,15 @@ final class SettingsManager {
 	 * Preview of an import: per key the current and the new value, whether it changes, and any error.
 	 * Nothing is stored.
 	 *
-	 * @param string|array $data File content.
+	 * Values locked in the network defaults (SET-PC-30) are skipped ('network_locked'); with
+	 * $check_capability (settings screen) also values the current person may not change ('admin_only',
+	 * SET-PC-27). WP-CLI imports without the capability check.
+	 *
+	 * @param string|array $data             File content.
+	 * @param bool         $check_capability Skip values that need a capability the current person lacks.
 	 * @return array|\WP_Error {rows: [{key,label,old,new,changed,legal,error}], skipped: [key => reason], errors: int, changes: int, mail_templates: int}
 	 */
-	public static function preview( $data ) {
+	public static function preview( $data, $check_capability = false ) {
 		$doc = self::parse( $data );
 		if ( is_wp_error( $doc ) ) { return $doc; }
 		$current = Settings::all();
@@ -315,6 +326,11 @@ final class SettingsManager {
 			$key = (string) $key;
 			if ( ! isset( $allowed[ $key ] ) ) {
 				$skipped[ $key ] = Settings::is_secret( $key ) || in_array( $key, self::PROTECTED_KEYS, true ) ? 'protected' : 'unknown';
+				continue;
+			}
+			$refusal = SettingsAccess::refusal( $key, (bool) $check_capability );
+			if ( '' !== $refusal ) {
+				$skipped[ $key ] = $refusal;
 				continue;
 			}
 			$entry = SettingsSchema::get( $key );
@@ -361,12 +377,13 @@ final class SettingsManager {
 	/**
 	 * Imports an export file: all values are checked first; with any error nothing is stored.
 	 *
-	 * @param string|array $data      File content.
-	 * @param bool         $templates Also import the mail templates.
+	 * @param string|array $data             File content.
+	 * @param bool         $templates        Also import the mail templates.
+	 * @param bool         $check_capability See preview().
 	 * @return array|\WP_Error {changed: string[], mail_templates: int}
 	 */
-	public static function import( $data, $templates = true ) {
-		$preview = self::preview( $data );
+	public static function import( $data, $templates = true, $check_capability = false ) {
+		$preview = self::preview( $data, $check_capability );
 		if ( is_wp_error( $preview ) ) { return $preview; }
 		if ( $preview['errors'] > 0 ) {
 			$messages = array_values( array_filter( array_column( $preview['rows'], 'error' ) ) );

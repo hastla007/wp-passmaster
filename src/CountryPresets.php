@@ -190,7 +190,8 @@ final class CountryPresets {
 				'old' => $current[ $key ] ?? null,
 				'new' => $new,
 				'legal' => (bool) $entry['legal'],
-				'error' => is_wp_error( $checked ) ? $checked->get_error_message() : '',
+				// SET-PC-30: a value locked in the network defaults is never applied (also not by WP-CLI).
+				'error' => is_wp_error( $checked ) ? $checked->get_error_message() : ( NetworkDefaults::is_locked( (string) $key ) ? SettingsAccess::message( (string) $key, 'network_locked' ) : '' ),
 			);
 		}
 		return $rows;

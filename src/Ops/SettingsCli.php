@@ -76,6 +76,9 @@ final class SettingsCli {
 	public static function set_value( $key, $value, $confirm = '' ) {
 		$entry = SettingsSchema::get( $key );
 		if ( null === $entry ) { return SettingsSchema::validate( $key, $value ); }
+		if ( \PassCaptain\NetworkDefaults::is_locked( $key ) ) {
+			return new \WP_Error( 'wpcap_setting_forbidden', \PassCaptain\SettingsAccess::message( $key, 'network_locked' ) );
+		}
 		if ( 'client_ip_header' === $key ) {
 			return new \WP_Error( 'wpcap_settings_derived', __( 'Dieser Wert wird aus „Header mit der Client-Adresse“ abgeleitet und kann nicht direkt gesetzt werden.', 'pass-captain' ) );
 		}

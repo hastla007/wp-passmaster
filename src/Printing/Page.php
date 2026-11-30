@@ -221,7 +221,7 @@ final class Page {
 
 		<?php self::render_ticket_pdf(); ?>
 
-		<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<?php if ( \PassCaptain\SettingsAccess::can_manage() ) : // SET-PC-27 ?>
 		<?php Forms::open_form( 'wpcap_print_settings' ); ?>
 		<h2 id="wpcap-print-margin"><?php esc_html_e( 'Druckrand', 'pass-captain' ); ?></h2>
 		<?php $margin_entry = \PassCaptain\SettingsSchema::get( 'print_margin_mm' ); ?>
@@ -463,6 +463,7 @@ final class Page {
 
 	/** Whether the current user may edit the ticket PDF settings of $event_id (0 = the global setting). */
 	public static function can_edit_ticket_pdf( $event_id ) {
+		if ( 0 === (int) $event_id ) { return \PassCaptain\SettingsAccess::can_manage(); } // SET-PC-27: the global value is a setting.
 		if ( current_user_can( 'manage_options' ) ) { return true; }
 		return $event_id > 0 && Scope::can_event( (int) $event_id, 'wpcap_manage_events' );
 	}
@@ -518,6 +519,8 @@ final class Page {
 		// The unchanged built-in text is stored as '' so every language keeps its own translation.
 		if ( str_replace( "\r\n", "\n", $values['footer'] ) === \PassCaptain\TicketPdf::default_footer() ) { $values['footer'] = ''; }
 		$values['legal_links'] = Forms::flag( $in, 'legal_links' ) ? 1 : 0;
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'ticket_pdf' => $values ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'ticket_pdf' => $values ) );
 		return array( 'saved' => $values );
 	}
@@ -534,14 +537,14 @@ final class Page {
 		$events = Queries::event_options( Scope::event_ids( 'wpcap_manage_events' ) );
 		$event_id = absint( Forms::query_arg( 'pdf_event', 0 ) );
 		if ( $event_id && ! self::can_edit_ticket_pdf( $event_id ) ) { $event_id = 0; }
-		if ( ! $event_id && ! current_user_can( 'manage_options' ) ) {
+		if ( ! $event_id && ! \PassCaptain\SettingsAccess::can_manage() ) {
 			if ( ! $events ) { return; }
 		}
 		$global = \PassCaptain\TicketPdf::settings_for_event( 0 );
 		$own = $event_id ? \PassCaptain\EventOverrides::get( $event_id, 'ticket_pdf' ) : array();
 		echo '<h2 id="wpcap-ticket-pdf">' . esc_html__( 'Ticket-PDF: Logo und Fußzeile', 'pass-captain' ) . '</h2>';
 		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><p><label>' . esc_html__( 'Bearbeiten für', 'pass-captain' ) . ' ';
-		$choices = ( current_user_can( 'manage_options' ) ? array( 0 => __( 'alle Events (Standard)', 'pass-captain' ) ) : array() ) + $events;
+		$choices = ( \PassCaptain\SettingsAccess::can_manage() ? array( 0 => __( 'alle Events (Standard)', 'pass-captain' ) ) : array() ) + $events;
 		Forms::select( 'pdf_event', $choices, (string) $event_id );
 		echo '</label> <button class="button">' . esc_html__( 'Anzeigen', 'pass-captain' ) . '</button></p></form>';
 		$overridden = array_intersect_key( $events, array_flip( \PassCaptain\EventOverrides::events( 'ticket_pdf' ) ) );
@@ -575,7 +578,7 @@ final class Page {
 	}
 
 	public static function handle_settings() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( 'wpcap_print_settings' );
 		Forms::finish( self::save_settings( Forms::post() ), __( 'Einstellungen gespeichert.', 'pass-captain' ), Forms::page_url( self::SLUG ) );
 	}
@@ -597,6 +600,8 @@ final class Page {
 		}
 		$checked = \PassCaptain\SettingsSchema::check_many( $values );
 		if ( is_wp_error( $checked ) ) { return new \WP_Error( $checked->get_error_code(), $checked->get_error_message(), array( 'status' => 400, 'field' => 'print_margin_mm' ) ); }
+		$allowed = \PassCaptain\SettingsAccess::check( $checked ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( $checked );
 		return true;
 	}

@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Calendar {
-	const CAP = 'manage_options';
+	/** SET-PC-27: settings page of the module (wpcap_manage_settings; administrators always). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
 	const PAGE = 'wpcap-calendar';
 
 	public static function register() {
@@ -501,7 +502,7 @@ final class Calendar {
 	/* ------------------------------------------------------------------ Admin */
 
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$url = esc_url_raw( trim( (string) ( $in['checkout_url'] ?? '' ) ) );
 		if ( '' !== $url && ! preg_match( '#^https?://#i', $url ) ) {
 			return Forms::error( 'wpcap_calendar_url', __( 'Bitte eine vollständige URL angeben.', 'pass-captain' ) );
@@ -510,6 +511,8 @@ final class Calendar {
 		$checked = \PassCaptain\SettingsSchema::check_group( 'calendar', array( 'first_weekday' => $in['first_weekday'] ?? '' ) );
 		if ( is_wp_error( $checked ) ) { return $checked; }
 		$values = array( 'checkout_url' => $url, 'attach_ics' => Forms::flag( $in, 'attach_ics' ) ? 1 : 0, 'first_weekday' => (int) $checked['first_weekday'] );
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'calendar' => $values ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'calendar' => $values ) );
 		return array( 'saved' => $values );
 	}
@@ -520,7 +523,7 @@ final class Calendar {
 	}
 
 	public static function render_admin() {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		$s = (array) Settings::get( 'calendar' );
 		echo '<div class="wrap wpcap-admin"><h1>' . esc_html__( 'Kalender', 'pass-captain' ) . '</h1>';
 		Forms::render_notices();

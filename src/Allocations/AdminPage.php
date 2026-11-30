@@ -124,7 +124,7 @@ final class AdminPage {
 	}
 
 	public static function save_settings( array $in ) {
-		if ( ! current_user_can( 'manage_options' ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); } // SET-PC-27
 		$before = Module::config();
 		$new = array(
 			'auto_release_hours' => $in['auto_release_hours'] ?? 0,
@@ -134,6 +134,8 @@ final class AdminPage {
 		);
 		$new = \PassCaptain\SettingsSchema::check_group( 'allocations', $new ); // SET-PC-01: reported, not clamped.
 		if ( is_wp_error( $new ) ) { return $new; }
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'allocations' => $new ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'allocations' => $new ) );
 		if ( (int) $before['buyer_limit_strip_plus'] !== $new['buyer_limit_strip_plus'] || (int) $before['buyer_limit_gmail_dots'] !== $new['buyer_limit_gmail_dots'] ) {
 			// A484: other buyer keys from now on – merge the existing orders into the rows of the new keys.
@@ -224,7 +226,7 @@ final class AdminPage {
 		}
 		if ( ! $rows ) { echo '<tr><td colspan="4">' . esc_html__( 'Keine kommenden Termine.', 'pass-captain' ) . '</td></tr>'; }
 		echo '</tbody></table>';
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( \PassCaptain\SettingsAccess::can_manage() ) {
 			$c = Module::config();
 			echo '<h2>' . esc_html__( 'Einstellungen', 'pass-captain' ) . '</h2>';
 			Forms::open_form( 'wpcap_alloc_settings' );

@@ -34,8 +34,8 @@ $sp10_h = SettingsManager::history( array( 'limit' => 1 ) )[0] ?? array();
 check( 'SET-PC-11: reset is logged with the old value and source "reset"', 'reset' === ( $sp10_h['source'] ?? '' ) && 30 === (int) ( $sp10_h['changes'][0]['old'] ?? 0 ) );
 check( 'SET-PC-11: scopes resolve to keys (section, page) without secrets or protected keys', in_array( 'hold_minutes', SettingsManager::scope_keys( 'section:' . SettingsSchema::get( 'hold_minutes' )['section'] ), true ) && in_array( 'waitlist', SettingsManager::scope_keys( 'page:' . SettingsSchema::get( 'waitlist' )['page'] ), true ) && ! in_array( 'stripe_secret_key', SettingsManager::scope_keys( 'all' ), true ) && ! in_array( 'delete_data_on_uninstall', SettingsManager::scope_keys( 'all' ), true ) );
 check( 'SET-PC-11: a section reset needs the confirmation', is_wp_error( SettingsTools::reset_step( array( 'scope' => 'all' ) ) ) && is_array( SettingsTools::reset_step( array( 'scope' => 'key:campaign_max_codes' ) ) ) && Settings::defaults()['campaign_max_codes'] === Settings::get( 'campaign_max_codes' ) );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
-check( 'SET-PC-11: reset, import and export need manage_options', is_wp_error( SettingsTools::reset_step( array( 'scope' => 'key:hold_minutes' ) ) ) && is_wp_error( SettingsTools::import_step( array( 'do' => 'preview' ), array( 'content' => '{}' ) ) ) );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' );
+check( 'SET-PC-11: reset, import and export need wpcap_manage_settings (SET-PC-27)', is_wp_error( SettingsTools::reset_step( array( 'scope' => 'key:hold_minutes' ) ) ) && is_wp_error( SettingsTools::import_step( array( 'do' => 'preview' ), array( 'content' => '{}' ) ) ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
 
 echo "SET-PC-10: export and import\n";

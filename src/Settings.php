@@ -30,7 +30,7 @@ final class Settings {
 	 */
 	private static $defaults_phase = '';
 
-	/** Per-request cache of all(): [stored option value, merged result]. */
+	/** Per-request cache of all(): [stored option value, merged result, network-locked values (SET-PC-30)]. */
 	private static $all = null;
 
 	/**
@@ -330,8 +330,10 @@ final class Settings {
 		$stored['delete_data_on_uninstall'] = self::deletes_data_on_uninstall() ? 1 : 0;
 		// The option is re-read every time (another site, direct update_option), the merge is reused.
 		$defaults = self::defaults(); // May rebuild (and drop self::$all) once init has run.
-		if ( null === self::$all || self::$all[0] !== $stored ) {
-			self::$all = array( $stored, array_merge( $defaults, $stored ) );
+		// SET-PC-30: values locked in the network defaults are the effective values on every site.
+		$locked = NetworkDefaults::available() ? array_intersect_key( NetworkDefaults::locked_values(), $defaults ) : array();
+		if ( null === self::$all || self::$all[0] !== $stored || self::$all[2] !== $locked ) {
+			self::$all = array( $stored, array_merge( $defaults, $stored, $locked ), $locked );
 		}
 		return self::$all[1];
 	}

@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Admin {
-	const CAP = 'manage_options';
+	/** SET-PC-27: settings page of the module (wpcap_manage_settings; administrators always). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
 	const PAGE = 'wpcap-mail-templates';
 	const NONCE = 'wpcap_mail_templates';
 	const ACTION_SAVE = 'wpcap_mail_template_save';
@@ -62,7 +63,7 @@ final class Admin {
 
 	/** Saves an override. */
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$d = self::draft( $in );
 		if ( is_wp_error( $d ) ) { return $d; }
 		if ( '' === trim( $d['subject'] ) || '' === trim( $d['body'] ) ) {
@@ -74,7 +75,7 @@ final class Admin {
 
 	/** Deletes the override of a type and locale. */
 	public static function reset( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$d = self::draft( $in );
 		if ( is_wp_error( $d ) ) { return $d; }
 		Templates::reset( $d['type'], $d['locale'] );
@@ -87,7 +88,7 @@ final class Admin {
 	 * @return array|\WP_Error subject, html (full document for the preview frame), text, format, message.
 	 */
 	public static function preview( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$d = self::draft( $in );
 		if ( is_wp_error( $d ) ) { return $d; }
 		$def = Mailer::type( $d['type'] );
@@ -109,7 +110,7 @@ final class Admin {
 
 	/** Sends the submitted template with sample data to the current user. */
 	public static function send_test( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$user = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
 		$to = (string) apply_filters( 'wpcap_mail_test_recipient', $user && ! empty( $user->user_email ) ? sanitize_email( $user->user_email ) : '', $user );
 		if ( ! is_email( $to ) ) {
@@ -127,7 +128,7 @@ final class Admin {
 
 	/** Saves logo, accent colour and footer of the HTML layout. */
 	public static function save_layout( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$logo = Forms::text( $in, 'logo_url', 500 );
 		$logo = '' !== $logo && preg_match( '#^https?://#i', $logo ) ? esc_url_raw( $logo ) : '';
 		$values = array(
@@ -135,6 +136,8 @@ final class Admin {
 			'color' => Layout::sanitize_color( Forms::text( $in, 'color', 7 ) ),
 			'footer' => Forms::textarea( $in, 'footer', 1000 ),
 		);
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'mail_layout' => $values ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'mail_layout' => $values ) );
 		return array( 'saved' => $values );
 	}
@@ -187,7 +190,7 @@ final class Admin {
 	/* ------------------------------------------------------------------ Rendering */
 
 	public static function render() {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		$type = sanitize_key( (string) Forms::query_arg( 'type' ) );
 		echo '<div class="wrap wpcap-admin">';
 		if ( '' !== $type && Mailer::type( $type ) ) {
