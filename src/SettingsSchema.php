@@ -6,7 +6,8 @@
  * Every key of Settings::defaults() is described by an entry:
  *   key, type, default, min/max, options, tab, section, page, label, help, legal (needs legal review),
  *   secret, country (depends on the seller country, SET-PC-02), capability, source (core|module|addon),
- *   internal (no form field, maintained by the plugin), fields (sub-fields of a group setting).
+ *   internal (no form field, maintained by the plugin), fields (sub-fields of a group setting),
+ *   default_currency (money: amount of the default currency, entered with its decimals).
  *
  * Sources, in this order: the core settings screen (Admin\SettingsPage::all_sections(), including the
  * sections of Security\Policy and add-ons), the modules (optional static settings_schema(): key => entry),
@@ -262,7 +263,9 @@ final class SettingsSchema {
 					}
 					return $value;
 				}
-				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', 2 );
+				// Amounts of the default currency (entry flag default_currency) use its decimals (JPY 0, KWD 3).
+				$decimals = ! empty( $entry['default_currency'] ) ? Localization::currency_decimals( Localization::default_currency() ) : 2;
+				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', $decimals );
 				if ( null === $parsed ) {
 					/* translators: %s: field label */
 					return new \WP_Error( 'wpcap_setting_money', sprintf( __( '„%s“ ist kein gültiger Betrag.', 'pass-captain' ), $label ) );
@@ -397,6 +400,8 @@ final class SettingsSchema {
 			'sanitize' => isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ? $def['sanitize'] : null,
 			'item' => 'list' === $type && is_array( $def['item'] ?? null ) ? $def['item'] : array(),
 			'max_items' => 'list' === $type ? (int) ( $def['max_items'] ?? 0 ) : 0,
+			// money: true = an amount of the default currency (form and validation use its decimals), else 2 decimals.
+			'default_currency' => 'money' === $type && ! empty( $def['default_currency'] ),
 		);
 		// Described: a label, and for anything a person edits also a help text or a self-explaining choice/flag.
 		$entry['described'] = ( $def['described'] ?? true ) && '' !== $label && ( '' !== $help || in_array( $type, array( 'bool', 'choice' ), true ) || $entry['internal'] );

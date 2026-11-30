@@ -385,8 +385,25 @@ final class SettingsPage {
 				'title' => __( 'Servicegebühr', 'pass-captain' ),
 				'tab' => 'general',
 				'fields' => array(
-					'service_fee_ticket_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Ticket', 'pass-captain' ), 'description' => __( '0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen.', 'pass-captain' ) ),
-					'service_fee_order_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Bestellung', 'pass-captain' ), 'description' => __( '0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen.', 'pass-captain' ) ),
+					'service_fee_ticket_mode' => array(
+						'type' => 'choice',
+						'label' => __( 'Servicegebühr je Ticket berechnen als', 'pass-captain' ),
+						'options' => array(
+							'fixed' => __( 'fester Betrag', 'pass-captain' ),
+							'percent' => __( 'Prozent vom Ticketpreis', 'pass-captain' ),
+						),
+						'description' => __( '„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor.', 'pass-captain' ),
+					),
+					'service_fee_ticket_minor' => array( 'type' => 'money', 'default_currency' => true, 'label' => __( 'Servicegebühr je Ticket', 'pass-captain' ), 'description' => __( '0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen.', 'pass-captain' ) ),
+					'service_fee_ticket_percent' => array(
+						'type' => 'text',
+						'label' => __( 'Servicegebühr je Ticket in Prozent', 'pass-captain' ),
+						'description' => __( 'Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine.', 'pass-captain' ),
+						'sanitize' => array( \PassCaptain\ServiceFee::class, 'sanitize_percent' ),
+					),
+					'service_fee_ticket_min_minor' => array( 'type' => 'money', 'default_currency' => true, 'label' => __( 'Mindestbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr.', 'pass-captain' ) ),
+					'service_fee_ticket_max_minor' => array( 'type' => 'money', 'default_currency' => true, 'label' => __( 'Höchstbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag.', 'pass-captain' ) ),
+					'service_fee_order_minor' => array( 'type' => 'money', 'default_currency' => true, 'label' => __( 'Servicegebühr je Bestellung', 'pass-captain' ), 'description' => __( '0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen.', 'pass-captain' ) ),
 					'service_fee_tax' => array(
 						'type' => 'choice',
 						'label' => __( 'Steuer der Servicegebühr', 'pass-captain' ),
@@ -1487,7 +1504,9 @@ final class SettingsPage {
 				}
 				break;
 			case 'money':
-				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, 2 ) ) . '">';
+				// Amounts of the default currency (flag default_currency) with its decimals, others as before.
+				$decimals = ! empty( $def['default_currency'] ) ? \PassCaptain\Localization::currency_decimals( \PassCaptain\Localization::default_currency() ) : 2;
+				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, $decimals ) ) . '">';
 				break;
 			case 'prefix':
 				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" maxlength="10" size="10" pattern="[A-Za-z0-9\-]+" value="' . esc_attr( (string) $value ) . '">';

@@ -128,6 +128,13 @@ final class Settings {
 			// A425: presale/service fee of the own online checkout (gross, minor units; 0 = off).
 			'service_fee_ticket_minor'  => 0,
 			'service_fee_order_minor'   => 0,
+			// SET-PC-35 (owner decision 30.11.2026): per-ticket fee 'fixed' (service_fee_ticket_minor, previous
+			// behaviour) or 'percent' of the ticket price (percent text, e.g. "10" or "7,5") with a minimum and a
+			// maximum (minor units of the default currency, 0 = no bound).
+			'service_fee_ticket_mode'   => 'fixed',
+			'service_fee_ticket_percent' => '',
+			'service_fee_ticket_min_minor' => 0,
+			'service_fee_ticket_max_minor' => 0,
 			// Owner decision 23.11.2026: tax of the fee 'ticket' (like its ticket line, ancillary service) or
 			// 'own' (tax class of the tax profiles; rate fallback when no active profile matches, '' = ticket rate).
 			'service_fee_tax'           => 'ticket',
