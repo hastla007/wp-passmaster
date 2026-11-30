@@ -86,3 +86,56 @@ global $wpdb;
 PassCaptain\Audit::record( 'pfd_redact_probe', 'api_key', 42, array( 'api_key_id' => 42, 'api_key' => $pfd_secret ) );
 $pfd_details = json_decode( (string) $wpdb->get_var( "SELECT details FROM {$wpdb->prefix}wpcap_audit_logs WHERE action='pfd_redact_probe' ORDER BY audit_id DESC LIMIT 1" ), true );
 check( 'Pro 30.11.: audit details show api_key_id and redact the key itself', is_array( $pfd_details ) && 42 === $pfd_details['api_key_id'] && '[redacted]' === $pfd_details['api_key'] && false === strpos( wp_json_encode( $pfd_details ), $pfd_secret ) );
+
+echo "Pro feedback 30.11.2026: test recipe for retry_later, help codes and 503 (docs/TESTING.md)\n";
+$pfd_p = $wpdb->prefix;
+$GLOBALS['wpcap_test_user_id'] = 1;
+$GLOBALS['wpcap_test_denied_caps'] = array();
+/** Free order of $qty tickets on a date that started 30 minutes ago; each ticket gets a known code. */
+$pfd_setup = static function ( $qty ) use ( $wpdb, $pfd_p ) {
+	$type = make_type( 50, 20, 0 );
+	$occ = (int) $wpdb->get_var( "SELECT occurrence_id FROM {$pfd_p}wpcap_ticket_types WHERE ticket_type_id=$type" );
+	$event = (int) $wpdb->get_var( "SELECT event_id FROM {$pfd_p}wpcap_occurrences WHERE occurrence_id=$occ" );
+	wpcap_test_reset_transients();
+	$order = PassCaptain\Orders::create( array( 'email' => 'pfd-scan@example.com', 'items' => array( array( 'ticket_type_id' => $type, 'quantity' => $qty ) ), 'idempotency_key' => 'pfd-' . uniqid( '', true ) ) );
+	if ( is_wp_error( $order ) ) { echo '  (fixture order failed: ' . $order->get_error_code() . ")\n"; return null; }
+	$wpdb->update( "{$pfd_p}wpcap_occurrences", array( 'starts_at' => gmdate( 'Y-m-d H:i:s', time() - 1800 ), 'ends_at' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ), 'timezone' => 'UTC' ), array( 'occurrence_id' => $occ ) );
+	$codes = array();
+	foreach ( tickets( $order['order_id'] ) as $t ) {
+		$code = bin2hex( random_bytes( 32 ) );
+		$wpdb->update( "{$pfd_p}wpcap_tickets", array( 'token_hash' => hash( 'sha256', $code ) ), array( 'ticket_id' => (int) $t->ticket_id ) );
+		$codes[] = array( 'id' => (int) $t->ticket_id, 'code' => $code );
+	}
+	return array( 'type' => $type, 'occ' => $occ, 'event' => $event, 'tickets' => $codes );
+};
+
+// area_full: an area with capacity 1 and a re-entry policy; the second person through the area is refused.
+$pfd_a = $pfd_setup( 2 );
+PassCaptain\Admission\Policies::save( $pfd_a['type'], array( 'policy' => 'reentry', 'max_entries' => '0' ) );
+$pfd_area = (int) PassCaptain\Admission\Areas::save( $pfd_a['event'], 'Rezept', 0, 1 );
+$pfd_in1 = wpcap_check_in_code( $pfd_a['tickets'][0]['code'], array( 'event_id' => $pfd_a['event'], 'area_id' => $pfd_area ) );
+$pfd_in2 = wpcap_check_in_code( $pfd_a['tickets'][1]['code'], array( 'event_id' => $pfd_a['event'], 'area_id' => $pfd_area ) );
+check( 'Recipe: area capacity 1 + re-entry policy gives area_full (retry_later, retry_after ' . PassCaptain\Api\Actions::RETRY_AFTER_AREA_FULL . ') for the second ticket',
+	is_array( $pfd_in1 ) && 'checked_in' === $pfd_in1['result'] && is_array( $pfd_in2 ) && 'area_full' === $pfd_in2['result'] && true === $pfd_in2['retry_later'] && PassCaptain\Api\Actions::RETRY_AFTER_AREA_FULL === $pfd_in2['retry_after'] );
+
+// Help code: HelpCode::for_ticket() with the ticket id and its plain code; the scan accepts it like the code.
+$pfd_hc = $pfd_setup( 1 );
+$pfd_help = PassCaptain\HelpCode::for_ticket( $pfd_hc['tickets'][0]['id'], $pfd_hc['tickets'][0]['code'] );
+PassCaptain\HelpCode::flush();
+$pfd_hin = '' !== $pfd_help ? wpcap_check_in_code( $pfd_help, array( 'event_id' => $pfd_hc['event'] ) ) : null;
+check( 'Recipe: HelpCode::for_ticket() returns a help code (XXXX-XXXX) that wpcap_check_in_code() admits', 1 === preg_match( '/^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/', $pfd_help ) && is_array( $pfd_hin ) && 'checked_in' === $pfd_hin['result'] );
+PassCaptain\HelpCode::flush();
+
+// 503: the WordPress filter `query` breaks the ticket row lock (SELECT … FOR UPDATE) of the check-in.
+$pfd_u = $pfd_setup( 1 );
+$pfd_break = static function ( $sql ) use ( $pfd_p ) {
+	return false !== strpos( (string) $sql, 'FOR UPDATE' ) && false !== strpos( (string) $sql, $pfd_p . 'wpcap_tickets' ) ? 'SELECT * FROM ' . $pfd_p . 'wpcap_no_such_table' : $sql;
+};
+add_filter( 'query', $pfd_break );
+$pfd_503 = wpcap_check_in_code( $pfd_u['tickets'][0]['code'], array( 'event_id' => $pfd_u['event'] ) );
+remove_filter( 'query', $pfd_break );
+$pfd_503_data = is_wp_error( $pfd_503 ) ? (array) $pfd_503->get_error_data() : array();
+check( 'Recipe: a failing ticket lock gives wpcap_action_unavailable (503, retryable, retry_after ' . PassCaptain\Api\Actions::RETRY_AFTER_UNAVAILABLE . '), nothing admitted, a retry succeeds',
+	is_wp_error( $pfd_503 ) && 'wpcap_action_unavailable' === $pfd_503->get_error_code() && 503 === ( $pfd_503_data['status'] ?? 0 ) && true === ( $pfd_503_data['retryable'] ?? null ) && PassCaptain\Api\Actions::RETRY_AFTER_UNAVAILABLE === ( $pfd_503_data['retry_after'] ?? null )
+	&& 'valid' === $wpdb->get_var( "SELECT status FROM {$pfd_p}wpcap_tickets WHERE ticket_id=" . (int) $pfd_u['tickets'][0]['id'] )
+	&& is_array( $pfd_retry = wpcap_check_in_code( $pfd_u['tickets'][0]['code'], array( 'event_id' => $pfd_u['event'] ) ) ) && 'checked_in' === $pfd_retry['result'] );
