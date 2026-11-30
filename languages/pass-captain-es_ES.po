@@ -34043,10 +34043,6 @@ msgstr "El tipo de la categoría de entrada no es válido."
 msgid "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 msgstr "El máximo por entrada debe estar entre 0 y 100 (0 = sin límite)."
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr "Si es entrada o producto adicional no se puede cambiar tras los primeros pedidos."
-
 #: src/Admin/EventsPage.php:2017 templates/event-card.php:94
 msgid "Zusatzprodukte"
 msgstr "Productos adicionales"
@@ -35270,3 +35266,117 @@ msgstr "Anulación de la corrección de factura %s"
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr "Documento de anulación"
+
+#: src/Admin/EventsPage.php:666
+#: src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr "Un paquete necesita al menos un componente (cantidad mayor que 0)."
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr "Si es una entrada, un producto adicional o un paquete no se puede cambiar después de los primeros pedidos."
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr "Paquetes / entradas combinadas"
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr "Paquete / entrada combinada (varios tipos de entrada y productos adicionales a un solo precio)"
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr "Componentes (solo paquetes)"
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr "Crea primero los tipos de entrada y productos adicionales que debe contener el paquete."
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr "Tipo de entrada / producto adicional"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr "Precio de lista"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr "Cantidad por paquete"
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr "Producto adicional"
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr "Un paquete se vende al precio de paquete indicado arriba y contiene los tipos de entrada y productos adicionales seleccionados de este evento (también de otras fechas) en la cantidad indicada. Cada componente usa su propio cupo y las plazas de su fecha; si un componente está agotado, el paquete está agotado. Los componentes de entrada se convierten en entradas reales. El precio del paquete se reparte entre los componentes según sus precios de lista y se factura con su tipo impositivo (no se usan el tipo ni la clase impositiva del propio paquete). Los componentes pueden ser tipos de entrada ocultos que solo existen en el paquete. Al menos un componente debe ser una entrada."
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr "%1$s – en el paquete «%2$s»"
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136
+#: src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr "(incluido: %s)"
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr "Paquetes vendidos"
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr "La cantidad por componente debe estar entre 0 y %d."
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr "Un paquete puede tener como máximo %d componentes."
+
+#: src/Sales/Packages.php:123
+#: src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr "Los componentes de un paquete deben ser tipos de entrada o productos adicionales del mismo evento en la misma moneda (no paquetes)."
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr "Un paquete debe contener al menos una entrada (acceso)."
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr "incluye %s"
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr "%s (paquete)"
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr "%1$s (en el paquete «%2$s»)"
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr "Se ha elegido un tipo de entrada tanto por separado como en un paquete (o en dos paquetes). Pídelos en pedidos separados."
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr "Paquetes y entradas combinadas"
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
+msgstr "IVA incl."

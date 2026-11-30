@@ -34044,10 +34044,6 @@ msgstr "The kind of the ticket type is invalid."
 msgid "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 msgstr "The maximum per ticket must be between 0 and 100 (0 = no limit)."
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr "Whether ticket or add-on cannot be changed after the first orders."
-
 #: src/Admin/EventsPage.php:2017 templates/event-card.php:94
 msgid "Zusatzprodukte"
 msgstr "Add-ons"
@@ -35271,3 +35267,117 @@ msgstr "Reversal of invoice correction %s"
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr "Reversal document"
+
+#: src/Admin/EventsPage.php:666
+#: src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr "A package needs at least one component (quantity greater than 0)."
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr "Whether this is a ticket, an add-on product or a package cannot be changed after the first orders."
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr "Packages / combo tickets"
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr "Package / combo ticket (several ticket types and add-on products at one price)"
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr "Components (packages only)"
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr "First create the ticket types and add-on products the package should contain."
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr "Ticket type / add-on product"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr "List price"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr "Quantity per package"
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr "Add-on product"
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr "A package is sold at the package price above and contains the selected ticket types and add-on products of this event (also of other dates) in the given quantity. Each component uses its own quota and the seats of its date; if a component is sold out, the package is sold out. Ticket components become real admission tickets. The package price is allocated to the components by their list prices and taxed at their rates (the tax rate and tax class of the package itself are not used). Components can be hidden ticket types that are only available in the package. At least one component must be a ticket."
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr "%1$s – in package “%2$s”"
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136
+#: src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr "(included: %s)"
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr "Packages sold"
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr "The quantity per component must be between 0 and %d."
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr "A package can have at most %d components."
+
+#: src/Sales/Packages.php:123
+#: src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr "Components of a package must be ticket types or add-on products of the same event in the same currency (no packages)."
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr "A package must contain at least one ticket (admission)."
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr "includes %s"
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr "%s (package)"
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr "%1$s (in package “%2$s”)"
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr "A ticket type was chosen both on its own and in a package (or in two packages). Please order them in separate orders."
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr "Packages & combo tickets"
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
+msgstr "incl. VAT"

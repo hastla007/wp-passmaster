@@ -34043,10 +34043,6 @@ msgstr "La nature du type de billet n’est pas valide."
 msgid "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 msgstr "Le maximum par billet doit être compris entre 0 et 100 (0 = sans limite)."
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr "Billet ou produit complémentaire ne peut plus être modifié après les premières commandes."
-
 #: src/Admin/EventsPage.php:2017 templates/event-card.php:94
 msgid "Zusatzprodukte"
 msgstr "Produits complémentaires"
@@ -35270,3 +35266,117 @@ msgstr "Annulation de la facture rectificative %s"
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr "Pièce d'annulation"
+
+#: src/Admin/EventsPage.php:666
+#: src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr "Un forfait doit contenir au moins un élément (quantité supérieure à 0)."
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr "Le type (billet, produit complémentaire ou forfait) ne peut plus être modifié après les premières commandes."
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr "Forfaits / billets combinés"
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr "Forfait / billet combiné (plusieurs types de billets et produits complémentaires à un prix unique)"
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr "Éléments (forfaits uniquement)"
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr "Créez d’abord les types de billets et les produits complémentaires que le forfait doit contenir."
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr "Type de billet / produit complémentaire"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr "Prix catalogue"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr "Quantité par forfait"
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr "Produit complémentaire"
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr "Un forfait est vendu au prix de forfait ci-dessus et contient les types de billets et produits complémentaires sélectionnés de cet événement (y compris d’autres dates) dans la quantité indiquée. Chaque élément utilise son propre contingent et les places de sa date ; si un élément est épuisé, le forfait est épuisé. Les éléments de type billet deviennent de vrais billets d’entrée. Le prix du forfait est réparti entre les éléments selon leurs prix catalogue et facturé à leur taux de TVA (le taux et la classe fiscale du forfait lui-même ne sont pas utilisés). Les éléments peuvent être des types de billets masqués, disponibles uniquement dans le forfait. Au moins un élément doit être un billet."
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr "%1$s – dans le forfait « %2$s »"
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136
+#: src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr "(dont %s)"
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr "Forfaits vendus"
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr "La quantité par élément doit être comprise entre 0 et %d."
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr "Un forfait peut contenir au maximum %d éléments."
+
+#: src/Sales/Packages.php:123
+#: src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr "Les éléments d’un forfait doivent être des types de billets ou des produits complémentaires du même événement dans la même devise (pas de forfaits)."
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr "Un forfait doit contenir au moins un billet (entrée)."
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr "comprend %s"
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr "%s (forfait)"
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr "%1$s (dans le forfait « %2$s »)"
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr "Un type de billet a été choisi à la fois seul et dans un forfait (ou dans deux forfaits). Veuillez les commander séparément."
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr "Forfaits et billets combinés"
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
+msgstr "TVA incl."

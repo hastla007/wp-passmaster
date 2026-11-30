@@ -3001,10 +3001,6 @@ msgstr ""
 msgid "Die Währung kann nach den ersten Bestellungen nicht mehr geändert werden."
 msgstr ""
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr ""
-
 #: src/Admin/EventsPage.php:697
 msgid "Bitte bestätige die Änderung mit dem Häkchen unter dem Formular."
 msgstr ""
@@ -35143,4 +35139,118 @@ msgstr ""
 #: src/Invoices.php src/Printing/InvoicePdf.php
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
+msgstr ""
+
+#: src/Admin/EventsPage.php:666
+#: src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr ""
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr ""
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr ""
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr ""
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr ""
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr ""
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136
+#: src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr ""
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr ""
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr ""
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr ""
+
+#: src/Sales/Packages.php:123
+#: src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr ""
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr ""
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr ""
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr ""
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr ""
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr ""
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr ""
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
 msgstr ""
