@@ -6,6 +6,10 @@
 // phpcs:ignoreFile
 use PassCaptain\Settings;
 use PassCaptain\Ops\SettingsCli;
+use PassCaptain\Privacy\FinancialRetention;
+use PassCaptain\Privacy\Retention;
+use PassCaptain\Admin\SettingsPage;
+use PassCaptain\SettingsManager;
 
 echo "SET-PC-P4/P6: review findings\n";
 global $wpdb;
@@ -29,6 +33,87 @@ $GLOBALS['wpcap_test_options']['timezone_string'] = 'America/New_York';
 check( 'P4-07: west of UTC the old local year still counts (cutoff 05:00 UTC)', '2025-01-01 05:00:00' === PassCaptain\Privacy\Retention::order_cutoff( strtotime( '2036-01-01 03:00:00 UTC' ), 10 ) );
 if ( null === $p4_07_tz ) { unset( $GLOBALS['wpcap_test_options']['timezone_string'] ); } else { $GLOBALS['wpcap_test_options']['timezone_string'] = $p4_07_tz; }
 check( 'P4-07: UTC site unchanged (1 January 00:00 UTC)', '2026-01-01 00:00:00' === PassCaptain\Privacy\Retention::order_cutoff( strtotime( '2036-06-01 12:00:00 UTC' ), 10 ) || 'UTC' !== PassCaptain\Frontend\Format::site_timezone()->getName() );
+
+/* ---- P4-02: minimum per seller country, shortening only on the settings screen with confirmation ---- */
+$p4_02_option = get_option( Settings::OPTION, array() );
+$p4_02_country = Settings::get( 'seller_country' );
+Settings::update( array( 'seller_country' => 'DE', 'retention_financial_years' => 0 ) );
+check( 'P4-02: minimum per seller country DE 10, AT 7, CH 10, other 10 (one map)', 10 === FinancialRetention::minimum( 'DE' ) && 7 === FinancialRetention::minimum( 'AT' ) && 10 === FinancialRetention::minimum( 'CH' ) && 10 === FinancialRetention::minimum( 'FR' ) && 10 === FinancialRetention::minimum( '' ) );
+$GLOBALS['wpcap_test_filters']['wpcap_financial_retention_minimum'] = 8;
+check( 'P4-02: filter wpcap_financial_retention_minimum changes the minimum', 8 === FinancialRetention::minimum( 'DE' ) );
+unset( $GLOBALS['wpcap_test_filters']['wpcap_financial_retention_minimum'] );
+check( 'P4-02: shortening means a smaller period, 0 = never is the longest', FinancialRetention::shortens( 10, 0 ) && FinancialRetention::shortens( 10, 12 ) && ! FinancialRetention::shortens( 0, 10 ) && ! FinancialRetention::shortens( 12, 10 ) && ! FinancialRetention::shortens( 10, 10 ) );
+
+// Reproduction of the report: "1" over the normal number field, no confirmation.
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '1' ) );
+check( 'P4-02: settings screen refuses 1 year (below the DE minimum) with a field error, value stays 0', ! empty( $p4_save['field_errors']['retention_financial_years'] ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '12' ) );
+check( 'P4-02: 0 → 12 (shortening from "never") needs the typed confirmation', ! empty( $p4_save['field_errors']['retention_financial_years'] ) && false !== strpos( $p4_save['field_errors']['retention_financial_years'], 'LÖSCHEN' ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '12', 'retention_financial_years_confirm' => 'falsch' ) );
+check( 'P4-02: a wrong word does not confirm', 0 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '12', 'retention_financial_years_confirm' => ' löschen ' ) );
+check( 'P4-02: with "löschen" (any letter case) the period is shortened to 12', empty( $p4_save['field_errors']['retention_financial_years'] ) && 12 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '9', 'retention_financial_years_confirm' => 'DELETE' ) );
+check( 'P4-02: never below the minimum, not even with confirmation (DE: 9 refused)', ! empty( $p4_save['field_errors']['retention_financial_years'] ) && 12 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '15' ) );
+check( 'P4-02: extending (12 → 15) needs no confirmation', empty( $p4_save['field_errors']['retention_financial_years'] ) && 15 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_save = SettingsPage::save( array( 'wpcap_tab' => 'privacy', 'retention_financial_years' => '0' ) );
+check( 'P4-02: back to 0 (never delete) needs no confirmation', empty( $p4_save['field_errors']['retention_financial_years'] ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+ob_start();
+FinancialRetention::render_confirm();
+$p4_html = (string) ob_get_clean();
+check( 'P4-02: the field shows the minimum and the confirmation input', false !== strpos( $p4_html, 'name="retention_financial_years_confirm"' ) && false !== strpos( $p4_html, '10' ) );
+
+// Import, WP-CLI and country presets may extend, never shorten.
+$p4_doc = static fn( $years ) => array( 'format' => SettingsManager::FORMAT, 'format_version' => SettingsManager::FORMAT_VERSION, 'settings' => array( 'retention_financial_years' => $years ) );
+$p4_imp = SettingsManager::import( $p4_doc( 1 ) );
+check( 'P4-02: import of 1 year is refused (reproduction t/d_imp.php), nothing stored', is_wp_error( $p4_imp ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_imp = SettingsManager::import( $p4_doc( 12 ) );
+check( 'P4-02: import cannot shorten 0 (never) to 12 either', is_wp_error( $p4_imp ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+Settings::update( array( 'retention_financial_years' => 12 ) );
+$p4_imp = SettingsManager::import( $p4_doc( 20 ) );
+check( 'P4-02: import may extend (12 → 20)', ! is_wp_error( $p4_imp ) && 20 === (int) Settings::get( 'retention_financial_years' ) );
+$p4_imp = SettingsManager::import( $p4_doc( 0 ) );
+check( 'P4-02: import may set 0 (never delete)', ! is_wp_error( $p4_imp ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+Settings::update( array( 'retention_financial_years' => 20 ) );
+check( 'P4-02: WP-CLI cannot shorten (20 → 10), not even with --confirm', is_wp_error( SettingsCli::set_value( 'retention_financial_years', '10' ) ) && is_wp_error( SettingsCli::set_value( 'retention_financial_years', '10', 'LÖSCHEN' ) ) && 20 === (int) Settings::get( 'retention_financial_years' ) );
+check( 'P4-02: WP-CLI may extend (20 → 25)', 25 === (int) SettingsCli::set_value( 'retention_financial_years', '25' ) );
+Settings::update( array( 'retention_financial_years' => 0 ) );
+$p4_preset = array_column( (array) PassCaptain\CountryPresets::diff( 'AT' ), null, 'key' );
+$p4_applied = PassCaptain\CountryPresets::apply( 'AT', array( 'retention_financial_years' ) );
+check( 'P4-02: country preset AT cannot shorten "never" to 7 years (row error, not applied)', '' !== ( $p4_preset['retention_financial_years']['error'] ?? '' ) && ! in_array( 'retention_financial_years', (array) $p4_applied, true ) && 0 === (int) Settings::get( 'retention_financial_years' ) );
+Settings::update( array( 'retention_financial_years' => 10, 'seller_country' => 'AT' ) );
+$p4_preset = array_column( (array) PassCaptain\CountryPresets::diff( 'AT' ), null, 'key' );
+check( 'P4-02: country preset AT cannot shorten 10 to 7 either', '' !== ( $p4_preset['retention_financial_years']['error'] ?? '' ) );
+Settings::update( array( 'seller_country' => 'DE' ) );
+
+// The run enforces the minimum (last line of defence): reproduction t/b_ret.php with a stored "1".
+$p4_02_type = ex_type( ex_occ( ex_event( 'P4-02 Belege' ) ), 'Beleg', 2000 );
+list( $p4_02_order ) = ex_buy( $p4_02_type, 1, 'p4-02@example.com' );
+PassCaptain\Invoices::issue_for_order( $p4_02_order );
+$wpdb->update( "{$p}wpcap_invoices", array( 'issued_at' => '2024-03-01 10:00:00' ), array( 'order_id' => $p4_02_order ) );
+$p4_02_inv = (int) $wpdb->get_var( $wpdb->prepare( "SELECT invoice_id FROM {$p}wpcap_invoices WHERE order_id=%d", $p4_02_order ) );
+$wpdb->insert( "{$p}wpcap_credit_notes", array( 'invoice_id' => $p4_02_inv, 'refund_id' => 700000 + $p4_02_inv, 'credit_note_number' => 'RK-P402-' . $p4_02_inv, 'currency' => 'EUR', 'net_minor' => 0, 'tax_minor' => 0, 'total_minor' => 100, 'issued_at' => '2024-03-02 10:00:00' ) );
+$p4_02_cn = (int) $wpdb->insert_id;
+Settings::update( array( 'retention_financial_years' => 1 ) ); // Stored by code / an old release, bypassing the screen.
+$p4_02_counts = Retention::run( strtotime( '2026-11-30 12:00:00 UTC' ) );
+check( 'P4-02: run with a stored 1 year uses the minimum (10): invoice and correction of 2024 stay', 10 === Retention::financial_years() && 0 === (int) ( $p4_02_counts['financial_records'] ?? 0 ) && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_invoices WHERE invoice_id=$p4_02_inv" ) && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_credit_notes WHERE credit_note_id=$p4_02_cn" ) );
+$GLOBALS['wpcap_test_filters']['wpcap_financial_retention_years'] = 2;
+check( 'P4-02: filter wpcap_financial_retention_years cannot go below the minimum either', 10 === Retention::financial_years() );
+unset( $GLOBALS['wpcap_test_filters']['wpcap_financial_retention_years'] );
+check( 'P4-02: preview count of documents a shorter period would delete (10 years: none in 2026, the two of 2024 in 2035)', 0 === FinancialRetention::affected( 10, strtotime( '2026-11-30 12:00:00 UTC' ) ) && FinancialRetention::affected( 10, strtotime( '2035-06-01 12:00:00 UTC' ) ) >= 2 );
+
+// Upgrade: stored values below the minimum are raised (no data loss), logged; 0 stays.
+Settings::update( array( 'retention_financial_years' => 3, 'seller_country' => 'AT' ) );
+$p4_02_raised = FinancialRetention::raise_stored();
+check( 'P4-02: upgrade raises 3 years to the AT minimum 7 and records it in the audit log', $p4_02_raised && 7 === (int) Settings::get( 'retention_financial_years' ) && (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_audit_logs WHERE action='financial_retention_raised'" ) >= 1 );
+check( 'P4-02: the upgrade step is idempotent', false === FinancialRetention::raise_stored() && 7 === (int) Settings::get( 'retention_financial_years' ) );
+Settings::update( array( 'retention_financial_years' => 0 ) );
+check( 'P4-02: 0 (never) is left alone by the upgrade', false === FinancialRetention::raise_stored() && 0 === (int) Settings::get( 'retention_financial_years' ) );
+$wpdb->delete( "{$p}wpcap_credit_notes", array( 'credit_note_id' => $p4_02_cn ) );
+update_option( Settings::OPTION, $p4_02_option, true );
+Settings::flush();
+Settings::update( array( 'seller_country' => $p4_02_country, 'retention_financial_years' => 0 ) );
 
 /* ---- P4-04: retention deletes the lines of a correction with it ---- */
 $p4_now = gmmktime( 12, 0, 0, 11, 30, 2026 );

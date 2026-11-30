@@ -129,9 +129,13 @@ final class Retention {
 		return max( 0, (int) apply_filters( 'wpcap_privacy_retention_days', $days, $step ) );
 	}
 
-	/** Years financial records are kept (setting retention_financial_years, filterable); 0 = forever. */
+	/**
+	 * Years financial records are kept (setting retention_financial_years, filterable); 0 = forever.
+	 * SET-PC-P4-02: never less than the minimum of the seller country (FinancialRetention::effective()),
+	 * whatever the stored value or the filter says.
+	 */
 	public static function financial_years() {
-		return max( 0, min( 30, (int) apply_filters( 'wpcap_financial_retention_years', (int) Settings::get( 'retention_financial_years', 0 ) ) ) );
+		return FinancialRetention::effective( max( 0, min( 30, (int) apply_filters( 'wpcap_financial_retention_years', (int) Settings::get( 'retention_financial_years', 0 ) ) ) ) );
 	}
 
 	/**
@@ -143,10 +147,11 @@ final class Retention {
 	 * document issued on 1 January shortly after midnight in Vienna (still 31 December in UTC) thus
 	 * belongs to the new year and is not deleted a year early.
 	 *
-	 * @param int $now Reference time (UNIX).
+	 * @param int      $now   Reference time (UNIX).
+	 * @param int|null $years Period in years (default: financial_years()).
 	 */
-	public static function financial_cutoff( $now ) {
-		$years = self::financial_years();
+	public static function financial_cutoff( $now, $years = null ) {
+		$years = null === $years ? self::financial_years() : max( 0, (int) $years );
 		if ( ! $years ) { return ''; }
 		$zone = \PassCaptain\Frontend\Format::site_timezone();
 		$year = (int) ( new \DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $zone )->format( 'Y' );

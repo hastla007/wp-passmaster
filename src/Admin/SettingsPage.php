@@ -893,6 +893,17 @@ final class SettingsPage {
 				}
 			}
 		}
+		// SET-PC-P4: rules beyond the single field (minimum, typed confirmation as `<key>_confirm`; SettingsSchema::guard()).
+		foreach ( $values as $key => $value ) {
+			$guarded = \PassCaptain\SettingsSchema::guard( (string) $key, $value, $current[ $key ] ?? null, array( 'source' => 'page', 'confirmed' => \PassCaptain\SettingsSchema::confirmed( $in[ $key . '_confirm' ] ?? '' ) ) );
+			if ( is_wp_error( $guarded ) ) {
+				$errors[] = $guarded->get_error_message();
+				$field_errors[ $key ] = $guarded->get_error_message();
+				unset( $values[ $key ] );
+			} else {
+				$values[ $key ] = $guarded;
+			}
+		}
 		if ( array_key_exists( 'stripe_mode', $values ) || array_key_exists( 'stripe_secret_key', $values ) ) {
 			// A274: a key of the other mode is saved (the operator may be switching), but reported – Stripe is
 			// not offered until mode and key fit (StripeGateway::is_available()).
@@ -1427,6 +1438,9 @@ final class SettingsPage {
 		}
 		if ( 'delete_data_on_uninstall' === $key && ! $value ) {
 			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""></p>';
+		}
+		if ( \PassCaptain\Privacy\FinancialRetention::KEY === $key ) {
+			\PassCaptain\Privacy\FinancialRetention::render_confirm(); // SET-PC-P4-02: minimum and typed confirmation.
 		}
 	}
 

@@ -224,7 +224,36 @@ final class SettingsSchema {
 			if ( is_wp_error( $clean ) ) { return $clean; }
 			$checked = $clean;
 		}
-		return $checked;
+		return self::guard( (string) $key, $checked, Settings::get( $key ), array( 'source' => 'other' ) );
+	}
+
+	/** Words that confirm an irreversible deletion (any letter case, multibyte-safe). */
+	const CONFIRM_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
+
+	/** Whether $word is one of CONFIRM_WORDS (trimmed, mb_strtoupper; SET-PC-P4-08). */
+	public static function confirmed( $word ) {
+		return is_scalar( $word ) && in_array( mb_strtoupper( trim( (string) $word ), 'UTF-8' ), self::CONFIRM_WORDS, true );
+	}
+
+	/**
+	 * Rules that depend on the current value or on who makes the change, applied after validate() on every
+	 * way in: settings screen (source 'page'), import, WP-CLI and country presets (validate_complete()).
+	 *
+	 * - retention_financial_years (SET-PC-P4-02): minimum per seller country; shortening the period only on
+	 *   the settings screen with a typed confirmation (Privacy\FinancialRetention).
+	 *
+	 * @param string $key     Setting key.
+	 * @param mixed  $value   Checked value.
+	 * @param mixed  $old     Current value.
+	 * @param array  $context source ('page' or other), confirmed (typed confirmation on the settings screen).
+	 * @return mixed|\WP_Error The value to store or an error.
+	 */
+	public static function guard( $key, $value, $old, array $context = array() ) {
+		$source = (string) ( $context['source'] ?? '' );
+		if ( Privacy\FinancialRetention::KEY === $key ) {
+			return Privacy\FinancialRetention::check( $value, $old, ! empty( $context['confirmed'] ), $source );
+		}
+		return $value;
 	}
 
 	/** Checks one value against a (sub-)entry; see validate(). */

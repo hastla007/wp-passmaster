@@ -29,15 +29,15 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class SettingsCli {
-	/** Words that confirm switching on data deletion at uninstall. */
-	const DELETE_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
+	/** Words that confirm switching on data deletion at uninstall (same as SettingsSchema::CONFIRM_WORDS). */
+	const DELETE_WORDS = SettingsSchema::CONFIRM_WORDS;
 
 	/**
 	 * Whether $word confirms a deletion: LÖSCHEN, LOESCHEN or DELETE in any letter case (multibyte-safe,
 	 * so "löschen" counts as on the settings screen; SET-PC-P4-08).
 	 */
 	public static function confirmed( $word ) {
-		return is_scalar( $word ) && in_array( mb_strtoupper( trim( (string) $word ), 'UTF-8' ), self::DELETE_WORDS, true );
+		return SettingsSchema::confirmed( $word );
 	}
 
 	public static function register() {

@@ -72,6 +72,8 @@ final class Installer {
 		self::pin_legacy_manual_provider( $theirs );
 		// The entry window default was already in force on the other line: only the own baseline decides.
 		self::pin_legacy_entry_window( $previous_version );
+		// SET-PC-P4-02: a financial retention period below the seller country's minimum is raised (idempotent).
+		Privacy\FinancialRetention::raise_stored();
 		self::backfill_capacity_released( $theirs );
 		self::backfill_ticket_updated_at( $theirs );
 		self::backfill_holder_changes( $theirs );
