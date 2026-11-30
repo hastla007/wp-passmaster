@@ -35107,3 +35107,28 @@ msgstr "Non ricevi e-mail pubblicitarie da parte nostra, solo e-mail sui tuoi or
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consenso pubblicitario Pass Captain"
+
+#. translators: 1: correction number, 2: correction date, 3: invoice number
+#: src/Invoices.php src/Printing/InvoicePdf.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s"
+msgstr "Storno della rettifica fattura %1$s del %2$s relativa alla fattura %3$s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt."
+msgstr "Motivo: il rimborso non è andato a buon fine presso il fornitore di pagamento; l'importo non è stato rimborsato."
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Stornobetrag"
+msgstr "Importo stornato"
+
+#. translators: %s: correction (credit note) number
+#: src/Api/Invoices.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %s"
+msgstr "Storno della rettifica fattura %s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgctxt "reversal of an invoice correction"
+msgid "Stornobeleg"
+msgstr "Documento di storno"

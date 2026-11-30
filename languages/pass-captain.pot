@@ -37159,3 +37159,28 @@ msgstr ""
 msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr ""
+
+#. translators: 1: correction number, 2: correction date, 3: invoice number
+#: src/Invoices.php src/Printing/InvoicePdf.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s"
+msgstr ""
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt."
+msgstr ""
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Stornobetrag"
+msgstr ""
+
+#. translators: %s: correction (credit note) number
+#: src/Api/Invoices.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %s"
+msgstr ""
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgctxt "reversal of an invoice correction"
+msgid "Stornobeleg"
+msgstr ""
