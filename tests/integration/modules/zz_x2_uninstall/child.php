@@ -6,6 +6,9 @@
  *
  * Config (env X2U_CONFIG, JSON): {"multisite":bool,"sites":{"<id>":{"data":bool,"delete":bool}},
  * "roles":{"<role>":[caps]},"user_caps":[caps],"sitemeta":[keys]}. Used by zz_a372.php, zz_a514.php.
+ * Print files (SET-PC-P4-03, zz_set_pc_p4_p6.php): "uploads":"<base dir>" enables wp_upload_dir() (site N:
+ * <base>/sites/N); per site "batches":[[token,status,age in seconds]] fills wpcap_print_batches and
+ * "keep_days" sets print_batch_keep_days. The files themselves are created by the caller.
  */
 // phpcs:ignoreFile
 
@@ -52,12 +55,18 @@ $db->query( "INSERT INTO `{$base}sitemeta` (site_id, meta_key, meta_value) VALUE
 foreach ( $sites as $id ) {
 	$p = $wpdb->get_blog_prefix( $id );
 	$site = $cfg['sites'][ $id ] ?? array( 'data' => true, 'delete' => true );
-	$db->query( "DROP TABLE IF EXISTS `{$p}options`, `{$p}wpcap_dummy`" );
+	$db->query( "DROP TABLE IF EXISTS `{$p}options`, `{$p}wpcap_dummy`, `{$p}wpcap_print_batches`" );
 	$db->query( "CREATE TABLE `{$p}options` (option_id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, option_name varchar(191) NOT NULL UNIQUE, option_value longtext NOT NULL) ENGINE=InnoDB" );
 	$db->query( "INSERT INTO `{$p}options` (option_name, option_value) VALUES ('blogname', 'Site $id')" );
 	if ( ! empty( $site['data'] ) ) {
 		$db->query( "CREATE TABLE `{$p}wpcap_dummy` (id int NOT NULL PRIMARY KEY) ENGINE=InnoDB" );
-		$db->query( "INSERT INTO `{$p}options` (option_name, option_value) VALUES ('wpcap_db_version', '3.10.24'), ('wpcap_settings', '" . $db->real_escape_string( serialize( array( 'delete_data_on_uninstall' => ! empty( $site['delete'] ) ? 1 : 0 ) ) ) . "')" );
+		$db->query( "INSERT INTO `{$p}options` (option_name, option_value) VALUES ('wpcap_db_version', '3.10.24'), ('wpcap_settings', '" . $db->real_escape_string( serialize( array( 'delete_data_on_uninstall' => ! empty( $site['delete'] ) ? 1 : 0 ) + ( isset( $site['keep_days'] ) ? array( 'print_batch_keep_days' => (int) $site['keep_days'] ) : array() ) ) ) . "')" );
+		if ( isset( $site['batches'] ) ) {
+			$db->query( "CREATE TABLE `{$p}wpcap_print_batches` (batch_id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, token char(32) NOT NULL, status varchar(20) NOT NULL, updated_at datetime NOT NULL) ENGINE=InnoDB" );
+			foreach ( (array) $site['batches'] as $batch ) {
+				$db->query( "INSERT INTO `{$p}wpcap_print_batches` (token, status, updated_at) VALUES ('" . $db->real_escape_string( (string) $batch[0] ) . "', '" . $db->real_escape_string( (string) $batch[1] ) . "', '" . gmdate( 'Y-m-d H:i:s', time() - (int) $batch[2] ) . "')" );
+			}
+		}
 	}
 	$db->query( "INSERT INTO `{$base}usermeta` (user_id, meta_key, meta_value) VALUES (7, '{$p}wpcap_scope', 'x')" );
 }
@@ -105,6 +114,13 @@ function get_users( $args = array() ) {
 function wp_cache_delete( $k, $g = '' ) { return true; }
 function wp_cache_supports( $f ) { return false; }
 function esc_sql( $v ) { return addslashes( (string) $v ); }
+if ( ! empty( $cfg['uploads'] ) ) {
+	function wp_upload_dir( $time = null, $create_dir = true ) {
+		$base = rtrim( (string) $GLOBALS['x2u_cfg']['uploads'], '/' );
+		$id = get_current_blog_id();
+		return array( 'basedir' => 1 === $id ? $base : $base . '/sites/' . $id, 'error' => false );
+	}
+}
 
 require dirname( __DIR__, 4 ) . '/uninstall.php';
 
@@ -116,7 +132,10 @@ foreach ( $sites as $id ) {
 	foreach ( $GLOBALS['x2u_roles'][ $id ] ?? array() as $role ) { $caps = array_merge( $caps, array_keys( $role->capabilities ) ); }
 	foreach ( $GLOBALS['x2u_users'][ $id ] ?? array() as $user ) { $caps = array_merge( $caps, array_keys( $user->caps ) ); }
 	$out['sites'][ $id ] = array( 'caps' => array_values( array_unique( $caps ) ), 'roles' => array_keys( $GLOBALS['x2u_roles'][ $id ] ?? array() ), 'tables' => $wpdb->get_col( "SHOW TABLES LIKE '" . $wpdb->esc_like( $p . 'wpcap_' ) . "%'" ), 'options' => $wpdb->get_col( "SELECT option_name FROM `{$p}options` ORDER BY option_name" ) );
-	$db->query( "DROP TABLE IF EXISTS `{$p}options`, `{$p}wpcap_dummy`" );
+	if ( $wpdb->get_var( "SHOW TABLES LIKE '" . $wpdb->esc_like( $p . 'wpcap_print_batches' ) . "'" ) ) {
+		$out['sites'][ $id ]['batches'] = $wpdb->get_col( "SELECT token FROM `{$p}wpcap_print_batches` ORDER BY token" );
+	}
+	$db->query( "DROP TABLE IF EXISTS `{$p}options`, `{$p}wpcap_dummy`, `{$p}wpcap_print_batches`" );
 }
 $db->query( "DROP TABLE IF EXISTS `{$base}usermeta`, `{$base}sitemeta`" );
 echo json_encode( $out );

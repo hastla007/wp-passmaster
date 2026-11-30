@@ -2,7 +2,7 @@
 /**
  * Settings of the access-protection features (W9): audit of read access, data minimisation, staff
  * sessions, MFA for sensitive actions, support access, check-out/re-entry, check-in undo, refunds after check-in,
- * the buyer language selection, the event waitlist offer window and the waitlist double opt-in.
+ * the buyer language selection and the waitlist double opt-in (the offer window lives on the waitlist page).
  *
  * The keys are registered through the public settings filters (wp_pass_captain_settings_defaults_v1,
  * wp_pass_captain_settings_sections_v1), so they appear on the settings page next to the core fields.
@@ -43,7 +43,6 @@ final class Policy {
 		'max_reentries'              => 0,
 		'refund_after_checkin'       => 'allow',
 		'buyer_language_selector'    => 1,
-		'waitlist_offer_hours'       => 24,
 		'waitlist_double_opt_in'     => 1,
 	);
 
@@ -116,12 +115,18 @@ final class Policy {
 				),
 			),
 		);
+		// SET-PC-P1-07: the help text names the configured validity of the confirmation link.
+		$confirm_hours = \PassCaptain\Waitlists::config( false )['confirm_hours'];
 		$sections['general'] = array(
 			'title' => __( 'Allgemein / Reservierung', 'pass-captain' ),
 			'fields' => array(
 				'buyer_language_selector' => array( 'type' => 'bool', 'label' => __( 'Sprachauswahl im Checkout und im Bestellportal anzeigen', 'pass-captain' ), 'description' => __( 'Käufer können die Sprache von Checkout, Bestellportal und E-Mails selbst wählen. Angeboten werden nur Sprachen, in die Pass Captain übersetzt ist.', 'pass-captain' ) ),
-				'waitlist_offer_hours' => array( 'type' => 'int', 'label' => __( 'Event-Warteliste: Annahmefrist eines Angebots (Stunden)', 'pass-captain' ), 'description' => __( 'So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden).', 'pass-captain' ), 'min' => 1, 'max' => 720 ),
-				'waitlist_double_opt_in' => array( 'type' => 'bool', 'label' => __( 'Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)', 'pass-captain' ), 'description' => __( 'Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht.', 'pass-captain' ) ),
+				'waitlist_double_opt_in' => array( 'type' => 'bool', 'label' => __( 'Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)', 'pass-captain' ), 'description' => sprintf(
+					/* translators: 1: validity of the event waitlist confirmation link in hours (waitlist page), 2: validity for slot waitlists in hours */
+					_n( 'Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht.', 'Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht.', $confirm_hours, 'pass-captain' ),
+					$confirm_hours,
+					\PassCaptain\Waitlists::CONFIRM_HOURS
+				) ),
 			),
 		);
 		return $sections;

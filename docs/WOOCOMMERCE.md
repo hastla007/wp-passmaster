@@ -13,7 +13,7 @@ Der Adapter ist optional und wird nur geladen, wenn WooCommerce aktiv ist. Er nu
 
 | WooCommerce | Pass Captain |
 |---|---|
-| In den Warenkorb / Menge ändern / Kasse | Prüfung von Verkaufsstatus, Verkaufsfenster, Höchstmenge, Restkontingent und – bei Saalplänen – freien passenden Plätzen (nicht sperrend). Im Warenkorb-Block (Store API) wird die Höchstmenge der Mengenauswahl begrenzt und `update-item` über dem Kontingent abgelehnt |
+| In den Warenkorb / Menge ändern / Kasse | Prüfung von Verkaufsstatus, Verkaufsfenster, Höchstmenge, Restkontingent und – bei Saalplänen – freien passenden Plätzen (nicht sperrend). Im Warenkorb-Block (Store API) wird die Höchstmenge der Mengenauswahl begrenzt und `update-item` über dem Kontingent abgelehnt. Höchstmenge = Minimum aus „Höchstmenge je Bestellung“ der Ticketart und der Einstellung „Höchstmenge je Bestellposition“ (`max_line_quantity`, SET-PC-P2-02). Eine bezahlte Bestellung ohne vorherige Reservierung (z. B. im Admin angelegt) mit zu hoher Menge bekommt keine Tickets, aber eine Bestellnotiz mit der Grenze und einen Eintrag im Fehlerprotokoll (`woocommerce_paid_without_tickets`) |
 | Bestellung angelegt, vor der Zahlung (`woocommerce_checkout_order_processed`, `woocommerce_store_api_checkout_order_processed`) | Bestellung mit Reservierung anlegen (atomar, mit Zeilensperren). Kein Kontingent → Checkout bricht vor der Zahlung ab |
 | Erneuter Checkout derselben offenen Bestellung | vorherige unbezahlte Reservierung wird storniert, neue angelegt |
 | `processing` / `completed` / `payment_complete` | Reservierung umwandeln, je Einheit genau ein Ticket ausstellen, Tickets und persönlichen Bestelllink mailen |
@@ -152,6 +152,8 @@ Die Antworten liegen bis zur Ticketausstellung als Bestellmeta `_wpcap_attendees
 - **Aufbewahrung:** Leert der tägliche Löschlauf die Teilnehmerangaben einer nie bezahlten Pass-Captain-Bestellung (nach 1 Tag, Schritt `unpaid_attendee_data`), verschwindet auch die Kopie an der WooCommerce-Bestellung (Aktion `wpcap_privacy_unpaid_attendee_data_cleared`).
 
 Mit dem Filter `wpcap_woocommerce_collect_attendees` ( `bool $collect, int $type_id` ) lassen sich Name/E-Mail auch für Kategorien ohne Felder abfragen.
+
+Die Einstellung „Teilnehmerdaten im WooCommerce-Checkout“ (`woo_collect_attendees`) wählt *nur wenn die Ticketart Teilnehmerfelder hat* (Standard), *immer* oder *nie (nur Pflichtangaben)*. „nie“ lässt nur freiwillige Angaben weg: Verlangt eine Ticketart den Namen je Ticket oder hat sie Pflichtfelder, fragen klassischer und Block-Checkout genau diese Angaben trotzdem ab, sonst könnte die Reservierung nie gelingen. Fehlen sie, lehnt der Checkout mit der Feldmeldung ab (SET-PC-P2-01).
 
 Ticketkategorien mit Saalplan sind über WooCommerce kaufbar: WooCommerce zeigt keine Platzwahl, der Kern vergibt beim Reservieren automatisch die besten freien Plätze der zugeordneten Zonen. Der Warenkorb prüft vorab, ob genug passende Plätze frei sind.
 

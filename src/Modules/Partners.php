@@ -112,9 +112,29 @@ final class Partners {
 	/** Settings register entries of this module (SET-PC-01, SettingsSchema). */
 	public static function settings_schema() {
 		return array(
-			'partners' => array( 'type' => 'group', 'label' => __( 'Partner und Wiederverkauf', 'pass-captain' ), 'help' => __( 'Nummernkreise für Partnerabrechnungen und Gutschriften sowie Anfragegrenzen der Partner-Schnittstelle.', 'pass-captain' ), 'page' => 'wpcap-partners', 'fields' => array( 'rate_limit' => array( 'type' => 'int', 'min' => 1, 'max' => 100000, 'label' => __( 'Standard-Ratenlimit (Anfragen pro Minute und Key)', 'pass-captain' ) ), 'write_rate_limit' => array( 'type' => 'int', 'min' => 1, 'max' => 100000, 'label' => __( 'Standard-Ratenlimit für Verkäufe (schreibende Anfragen pro Minute und Key)', 'pass-captain' ) ) ) ),
+			'partners' => array( 'type' => 'group', 'label' => __( 'Partner und Wiederverkauf', 'pass-captain' ), 'help' => __( 'Nummernkreise für Partnerabrechnungen und Gutschriften sowie Anfragegrenzen der Partner-Schnittstelle.', 'pass-captain' ), 'page' => 'wpcap-partners', 'sanitize' => array( __CLASS__, 'sanitize_settings' ), 'fields' => array( 'rate_limit' => array( 'type' => 'int', 'min' => 1, 'max' => 100000, 'label' => __( 'Standard-Ratenlimit (Anfragen pro Minute und Key)', 'pass-captain' ) ), 'write_rate_limit' => array( 'type' => 'int', 'min' => 1, 'max' => 100000, 'label' => __( 'Standard-Ratenlimit für Verkäufe (schreibende Anfragen pro Minute und Key)', 'pass-captain' ) ) ) ),
 			'partner_negative_balance' => array( 'type' => 'choice', 'options' => array( 'carry' => __( 'in die nächste Abrechnung vortragen (Standard)', 'pass-captain' ), 'invoice' => __( 'sofort als Forderung an den Veranstalter ausweisen', 'pass-captain' ) ), 'label' => __( 'Negatives Partnersaldo', 'pass-captain' ), 'help' => __( 'Was geschieht, wenn eine Abrechnung für einen Partner negativ ausfällt.', 'pass-captain' ), 'page' => 'wpcap-partners' ),
 		);
+	}
+
+	/**
+	 * Normalises the number prefixes of the setting "partners" as the partner settings form does (SET-PC-P4-05;
+	 * import, WP-CLI and the form pass SettingsSchema::check_group()): A–Z, 0–9, "_" and "-", at most 10
+	 * characters, empty = PA / GU. Only submitted keys are touched.
+	 *
+	 * @param mixed $values  Sub-values.
+	 * @param mixed $current Stored value (unused).
+	 * @return array
+	 */
+	public static function sanitize_settings( $values, $current = null ) {
+		unset( $current );
+		if ( ! is_array( $values ) ) { return array(); }
+		foreach ( array( 'settlement_prefix' => 'PA', 'self_billing_prefix' => 'GU' ) as $key => $fallback ) {
+			if ( ! array_key_exists( $key, $values ) ) { continue; }
+			$prefix = preg_replace( '/[^A-Za-z0-9_-]/', '', \PassCaptain\Admin\Forms::text( $values, $key, 10 ) );
+			$values[ $key ] = '' !== $prefix ? $prefix : $fallback;
+		}
+		return $values;
 	}
 
 	public static function schema( $prefix, $charset ) {

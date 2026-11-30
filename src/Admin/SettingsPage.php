@@ -72,22 +72,36 @@ final class SettingsPage {
 	 * @param array $values Current settings.
 	 */
 	public static function render_number_table( array $def, array $values ) {
+		// SET-PC-P5-05: every input is described by the help text of its column (below the table) and, after a
+		// failed save, by its error (aria-invalid); error rows carry the id the error list links next to.
+		$a11y = static function ( $key, $column ) {
+			$ids = array( 'wpcap-number-help-' . $column );
+			if ( isset( self::$field_errors[ $key ] ) ) { $ids[] = 'wpcap-set-' . $key . '-error'; }
+			return ' aria-describedby="' . esc_attr( implode( ' ', $ids ) ) . '"' . ( isset( self::$field_errors[ $key ] ) ? ' aria-invalid="true"' : '' );
+		};
+		Forms::scroll_open( (string) ( $def['title'] ?? '' ) );
 		echo '<table class="widefat striped wpcap-number-table"><thead><tr><th scope="col">' . esc_html__( 'Belegart', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Muster', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Stellen', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Startnummer', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Jedes Jahr neu', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Nächste Nummer', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		$help = array();
 		foreach ( \PassCaptain\DocumentNumbers::labels() as $kind => $label ) {
 			$keys = array( 'pattern' => $kind . '_number_pattern', 'digits' => $kind . '_number_digits', 'start' => $kind . '_number_start', 'yearly' => $kind . '_number_yearly' );
+			foreach ( $keys as $column => $key ) { $help += array( $column => (string) ( $def['fields'][ $key ]['description'] ?? '' ) ); }
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th>';
-			echo '<td><input type="text" id="' . esc_attr( 'wpcap-set-' . $keys['pattern'] ) . '" name="' . esc_attr( $keys['pattern'] ) . '" size="24" maxlength="60" value="' . esc_attr( (string) ( $values[ $keys['pattern'] ] ?? '' ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['pattern'] ]['label'] ) . '"></td>';
-			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['digits'] ) . '" name="' . esc_attr( $keys['digits'] ) . '" min="1" max="' . esc_attr( (string) \PassCaptain\DocumentNumbers::MAX_DIGITS ) . '" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['digits'] ] ?? 6 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['digits'] ]['label'] ) . '"></td>';
-			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['start'] ) . '" name="' . esc_attr( $keys['start'] ) . '" min="0" max="999999999" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['start'] ] ?? 0 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['start'] ]['label'] ) . '"></td>';
-			echo '<td><input type="checkbox" id="' . esc_attr( 'wpcap-set-' . $keys['yearly'] ) . '" name="' . esc_attr( $keys['yearly'] ) . '" value="1"' . checked( ! empty( $values[ $keys['yearly'] ] ), true, false ) . ' aria-label="' . esc_attr( (string) $def['fields'][ $keys['yearly'] ]['label'] ) . '"></td>';
+			echo '<td><input type="text" id="' . esc_attr( 'wpcap-set-' . $keys['pattern'] ) . '" name="' . esc_attr( $keys['pattern'] ) . '" size="24" maxlength="60" value="' . esc_attr( (string) ( $values[ $keys['pattern'] ] ?? '' ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['pattern'] ]['label'] ) . '"' . $a11y( $keys['pattern'], 'pattern' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['digits'] ) . '" name="' . esc_attr( $keys['digits'] ) . '" min="1" max="' . esc_attr( (string) \PassCaptain\DocumentNumbers::MAX_DIGITS ) . '" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['digits'] ] ?? 6 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['digits'] ]['label'] ) . '"' . $a11y( $keys['digits'], 'digits' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['start'] ) . '" name="' . esc_attr( $keys['start'] ) . '" min="0" max="999999999" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['start'] ] ?? 0 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['start'] ]['label'] ) . '"' . $a11y( $keys['start'], 'start' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="checkbox" id="' . esc_attr( 'wpcap-set-' . $keys['yearly'] ) . '" name="' . esc_attr( $keys['yearly'] ) . '" value="1"' . checked( ! empty( $values[ $keys['yearly'] ] ), true, false ) . ' aria-label="' . esc_attr( (string) $def['fields'][ $keys['yearly'] ]['label'] ) . '"' . $a11y( $keys['yearly'], 'yearly' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
 			echo '<td><code>' . esc_html( \PassCaptain\DocumentNumbers::preview( $kind ) ) . '</code></td></tr>';
 			foreach ( $keys as $key ) {
-				if ( isset( self::$field_errors[ $key ] ) ) { echo '<tr><td></td><td colspan="5" class="wpcap-field-error"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></td></tr>'; }
+				if ( isset( self::$field_errors[ $key ] ) ) { echo '<tr><td></td><td colspan="5" class="wpcap-field-error" id="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></td></tr>'; }
 			}
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 		/* translators: Keep the placeholders {prefix}, {year}, {yy}, {number} unchanged. */
-		echo '<p class="description">' . esc_html__( 'Platzhalter {prefix} (Präfix), {year} (Jahr, vierstellig), {yy} (Jahr, zweistellig), {number} (laufende Nummer, Pflicht). Standard: {prefix}-{year}-{number}.', 'pass-captain' ) . ' ' . esc_html__( 'Die Präfixe stehen bei den Rechnungsdaten, an der Kasse und bei den Partnern. Nummernkreise der Veranstalter im Vermittlermodell behalten das Standardformat.', 'pass-captain' ) . '</p>';
+		echo '<p class="description" id="wpcap-number-help-pattern">' . esc_html__( 'Platzhalter {prefix} (Präfix), {year} (Jahr, vierstellig), {yy} (Jahr, zweistellig), {number} (laufende Nummer, Pflicht). Standard: {prefix}-{year}-{number}.', 'pass-captain' ) . ' ' . esc_html__( 'Die Präfixe stehen bei den Rechnungsdaten, an der Kasse und bei den Partnern. Nummernkreise der Veranstalter im Vermittlermodell behalten das Standardformat.', 'pass-captain' ) . '</p>';
+		foreach ( array( 'digits' => __( 'Stellen', 'pass-captain' ), 'start' => __( 'Startnummer', 'pass-captain' ), 'yearly' => __( 'Jedes Jahr neu', 'pass-captain' ) ) as $column => $title ) {
+			if ( '' !== ( $help[ $column ] ?? '' ) ) { echo '<p class="description" id="' . esc_attr( 'wpcap-number-help-' . $column ) . '"><strong>' . esc_html( $title ) . ':</strong> ' . esc_html( $help[ $column ] ) . '</p>'; }
+		}
 	}
 
 	/**
@@ -102,35 +116,49 @@ final class SettingsPage {
 		$chart = (string) ( $values['datev_chart'] ?? 'skr03' );
 		$base = \PassCaptain\DatevAccounts::chart_defaults( $chart );
 		$stored = \PassCaptain\DatevAccounts::normalize( is_array( $values['datev_accounts'] ?? null ) ? $values['datev_accounts'] : array() );
-		$account = static function ( $name, $value, $placeholder, $label, $id = '' ) {
-			return '<input type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" size="9"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( (string) $placeholder ) . '" aria-label="' . esc_attr( $label ) . '">';
+		// SET-PC-P5-05: inputs are described by the help text of their field and, after a failed save, by the error;
+		// aria-invalid marks single fields (the table of datev_accounts is one value: its error describes every cell).
+		$described = static function ( $key ) {
+			$ids = array( 'wpcap-set-' . $key . '-desc' );
+			$error = isset( self::$field_errors[ $key ] );
+			if ( $error ) { $ids[] = 'wpcap-set-' . $key . '-error'; }
+			return 'aria-describedby="' . esc_attr( implode( ' ', $ids ) ) . '"' . ( $error && 'datev_accounts' !== $key ? ' aria-invalid="true"' : '' );
+		};
+		$group = $described( 'datev_accounts' );
+		$account = static function ( $name, $value, $placeholder, $label, $id = '', $attrs = '' ) {
+			return '<input type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" size="9"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( (string) $placeholder ) . '" aria-label="' . esc_attr( $label ) . '" ' . $attrs . '>';
 		};
 		echo '<p><label for="wpcap-set-datev_chart">' . esc_html( (string) $def['fields']['datev_chart']['label'] ) . '</label> ';
-		Forms::select( 'datev_chart', $def['fields']['datev_chart']['options'], $chart, 'wpcap-set-datev_chart' );
+		Forms::select( 'datev_chart', $def['fields']['datev_chart']['options'], $chart, 'wpcap-set-datev_chart', $described( 'datev_chart' ) );
 		echo '</p>';
+		echo '<p class="description" id="wpcap-set-datev_chart-desc">' . esc_html( (string) ( $def['fields']['datev_chart']['description'] ?? '' ) ) . '</p>';
+		Forms::scroll_open( (string) ( $def['title'] ?? '' ) );
 		echo '<table class="widefat striped wpcap-datev-table"><thead><tr><th scope="col">' . esc_html__( 'Buchung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Steuersatz (%)', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Konto', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'BU-Schlüssel', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		$rates = array_values( array_unique( array_merge( array_keys( $base['revenue'] ), array( 0 ), array_keys( $stored['revenue'] ), array_keys( $stored['bu_keys'] ) ) ) );
 		$rows = array_merge( $rates, array( null, null ) ); // Two empty rows for further rates.
 		foreach ( $rows as $i => $rate_bp ) {
 			$rate_label = null === $rate_bp ? __( 'weiterer Steuersatz', 'pass-captain' ) : Forms::percent_input( (int) $rate_bp ) . ' %';
 			echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>';
-			echo '<input type="text" inputmode="decimal" size="6" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][rate]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : Forms::percent_input( (int) $rate_bp ) ) . '" aria-label="' . esc_attr__( 'Steuersatz (%)', 'pass-captain' ) . '">';
-			echo '</td><td>' . $account( 'datev_accounts[rates][' . $i . '][account]', null === $rate_bp ? '' : ( $stored['revenue'][ $rate_bp ] ?? '' ), null === $rate_bp ? $base['revenue_default'] : ( $base['revenue'][ $rate_bp ] ?? $base['revenue_default'] ), sprintf( /* translators: %s: VAT rate */ __( 'Erlöskonto %s', 'pass-captain' ), $rate_label ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
-			echo '<td><input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" size="5" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][bu]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : ( $stored['bu_keys'][ $rate_bp ] ?? '' ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: VAT rate */ __( 'BU-Schlüssel %s', 'pass-captain' ), $rate_label ) ) . '"></td></tr>';
+			// The first cell is the target of the error list's jump link to datev_accounts.
+			echo '<input type="text" inputmode="decimal" size="6"' . ( 0 === $i ? ' id="wpcap-set-datev_accounts"' : '' ) . ' name="' . esc_attr( 'datev_accounts[rates][' . $i . '][rate]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : Forms::percent_input( (int) $rate_bp ) ) . '" aria-label="' . esc_attr__( 'Steuersatz (%)', 'pass-captain' ) . '" ' . $group . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $group is escaped.
+			echo '</td><td>' . $account( 'datev_accounts[rates][' . $i . '][account]', null === $rate_bp ? '' : ( $stored['revenue'][ $rate_bp ] ?? '' ), null === $rate_bp ? $base['revenue_default'] : ( $base['revenue'][ $rate_bp ] ?? $base['revenue_default'] ), sprintf( /* translators: %s: VAT rate */ __( 'Erlöskonto %s', 'pass-captain' ), $rate_label ), '', $group ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+			echo '<td><input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" size="5" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][bu]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : ( $stored['bu_keys'][ $rate_bp ] ?? '' ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: VAT rate */ __( 'BU-Schlüssel %s', 'pass-captain' ), $rate_label ) ) . '" ' . $group . '></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $group is escaped.
 		}
-		echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle übrigen Sätze', 'pass-captain' ) . '</td><td>' . $account( 'datev_accounts[revenue_default]', $stored['revenue_default'], $base['revenue_default'], __( 'Erlöskonto für alle übrigen Sätze', 'pass-captain' ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
-		echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle Zahlungsarten', 'pass-captain' ) . '</td><td>' . $account( 'datev_contra_account', (string) ( $values['datev_contra_account'] ?? '' ), $base['contra'], (string) $def['fields']['datev_contra_account']['label'], 'wpcap-set-datev_contra_account' ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle übrigen Sätze', 'pass-captain' ) . '</td><td>' . $account( 'datev_accounts[revenue_default]', $stored['revenue_default'], $base['revenue_default'], __( 'Erlöskonto für alle übrigen Sätze', 'pass-captain' ), '', $group ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle Zahlungsarten', 'pass-captain' ) . '</td><td>' . $account( 'datev_contra_account', (string) ( $values['datev_contra_account'] ?? '' ), $base['contra'], (string) $def['fields']['datev_contra_account']['label'], 'wpcap-set-datev_contra_account', $described( 'datev_contra_account' ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		$providers = array();
 		foreach ( Registry::all() as $provider_id => $gateway ) { $providers[ (string) $provider_id ] = $gateway->title(); }
 		foreach ( array_keys( $stored['contra_by_provider'] ) as $provider_id ) { $providers += array( (string) $provider_id => (string) $provider_id ); }
 		foreach ( $providers as $provider_id => $title ) {
-			echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html( $title ) . ' <code>' . esc_html( $provider_id ) . '</code></td><td>' . $account( 'datev_accounts[contra_by_provider][' . $provider_id . ']', $stored['contra_by_provider'][ $provider_id ] ?? '', preg_match( '/^\d{4,8}$/', (string) ( $values['datev_contra_account'] ?? '' ) ) ? (string) $values['datev_contra_account'] : $base['contra'], sprintf( /* translators: %s: payment method */ __( 'Geldkonto %s', 'pass-captain' ), $title ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+			echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html( $title ) . ' <code>' . esc_html( $provider_id ) . '</code></td><td>' . $account( 'datev_accounts[contra_by_provider][' . $provider_id . ']', $stored['contra_by_provider'][ $provider_id ] ?? '', preg_match( '/^\d{4,8}$/', (string) ( $values['datev_contra_account'] ?? '' ) ) ? (string) $values['datev_contra_account'] : $base['contra'], sprintf( /* translators: %s: payment method */ __( 'Geldkonto %s', 'pass-captain' ), $title ), '', $group ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 		foreach ( array( 'datev_chart', 'datev_contra_account', 'datev_accounts' ) as $key ) {
 			if ( isset( self::$field_errors[ $key ] ) ) { echo '<p class="wpcap-field-error" id="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></p>'; }
 		}
-		echo '<p class="description" id="wpcap-set-datev_accounts">' . esc_html( (string) $def['fields']['datev_accounts']['description'] ) . '</p>';
+		echo '<p class="description" id="wpcap-set-datev_contra_account-desc">' . esc_html( (string) ( $def['fields']['datev_contra_account']['description'] ?? '' ) ) . '</p>';
+		echo '<p class="description" id="wpcap-set-datev_accounts-desc">' . esc_html( (string) $def['fields']['datev_accounts']['description'] ) . '</p>';
 	}
 
 	/** Service fee tax rate fallback: '' or a percent ("19", "7,7"); invalid input is refused. */
@@ -261,7 +289,7 @@ final class SettingsPage {
 				'fields' => array(
 					'woo_hold_minutes' => array( 'type' => 'int', 'label' => __( 'Reservierung bei WooCommerce-Bestellungen (Minuten)', 'pass-captain' ), 'min' => 0, 'max' => 1440, 'description' => __( '0 = automatisch: die Reservierungsdauer von Pass Captain, mindestens aber „Lagerbestand halten“ aus WooCommerce. Ein eigener Wert verlängert die Reservierung, verkürzt sie aber nie.', 'pass-captain' ) ),
 					'woo_issue_on_completed_gateways' => array( 'type' => 'text', 'label' => __( 'Tickets erst bei Status „Abgeschlossen“ für diese Zahlungsarten', 'pass-captain' ), 'description' => __( 'Kennungen der WooCommerce-Zahlungsarten, durch Komma getrennt, z. B. „cod, bacs“. Bei allen anderen Zahlungsarten werden Tickets nach der Zahlung ausgestellt.', 'pass-captain' ) ),
-					'woo_collect_attendees' => array( 'type' => 'choice', 'label' => __( 'Teilnehmerdaten im WooCommerce-Checkout', 'pass-captain' ), 'options' => array( 'fields' => __( 'nur wenn die Ticketart Teilnehmerfelder hat (Standard)', 'pass-captain' ), 'always' => __( 'immer (Name und E-Mail je Ticket)', 'pass-captain' ), 'never' => __( 'nie', 'pass-captain' ) ), 'description' => __( 'Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt.', 'pass-captain' ) ),
+					'woo_collect_attendees' => array( 'type' => 'choice', 'label' => __( 'Teilnehmerdaten im WooCommerce-Checkout', 'pass-captain' ), 'options' => array( 'fields' => __( 'nur wenn die Ticketart Teilnehmerfelder hat (Standard)', 'pass-captain' ), 'always' => __( 'immer (Name und E-Mail je Ticket)', 'pass-captain' ), 'never' => __( 'nie (nur Pflichtangaben)', 'pass-captain' ) ), 'description' => __( 'Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab.', 'pass-captain' ) ),
 				),
 			),
 			'event_pages' => array(
@@ -577,7 +605,8 @@ final class SettingsPage {
 	 * addon_section_tab(); default "general"). A field with 'storage' => 'external' is checked by the core
 	 * but not written to wpcap_settings: the add-on stores it from wp_pass_captain_settings_saved_v1 and
 	 * may pass 'value' (callable( string $key ) returning the current value for the form). Secret fields
-	 * cannot be external.
+	 * cannot be external; every field of type secret is stored encrypted (Settings::secret_keys(),
+	 * SET-PC-P4-01), also without the filter wpcap_secret_settings.
 	 */
 	public static function all_sections() {
 		$core = self::sections();
@@ -938,7 +967,14 @@ final class SettingsPage {
 						if ( Forms::flag( $in, $key . '__clear' ) ) {
 							$values[ $key ] = '';
 						} elseif ( is_scalar( $raw ) && '' !== trim( (string) $raw ) ) {
-							$values[ $key ] = trim( sanitize_text_field( (string) $raw ) );
+							// SET-PC-P4-06: kept byte for byte; control characters or excess length are reported.
+							$checked = \PassCaptain\SettingsSchema::check_secret( $key, $raw, (string) $def['label'] );
+							if ( is_wp_error( $checked ) ) {
+								$errors[] = $checked->get_error_message();
+								$field_errors[ $key ] = $checked->get_error_message();
+								break;
+							}
+							$values[ $key ] = $checked;
 						}
 						break;
 					default:
@@ -948,6 +984,7 @@ final class SettingsPage {
 				// Deleting all data on uninstall (incl. invoices, credit notes and fiscal records) needs a typed confirmation.
 				if ( 'delete_data_on_uninstall' === $key && ! empty( $values[ $key ] ) && empty( $current[ $key ] ) && ! self::uninstall_confirmed( $in ) ) {
 					$errors[] = __( '„Beim Löschen des Plugins alle Daten entfernen“ wurde nicht aktiviert: Bitte zur Bestätigung LÖSCHEN eintragen.', 'pass-captain' );
+					$field_errors[ $key ] = end( $errors ); // SET-PC-P5-06: also at the field and in the error list.
 					$values[ $key ] = 0;
 				}
 				if ( array_key_exists( $key, $values ) && isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ) {
@@ -962,6 +999,17 @@ final class SettingsPage {
 				}
 			}
 		}
+		// SET-PC-P4: rules beyond the single field (minimum, typed confirmation as `<key>_confirm`; SettingsSchema::guard()).
+		foreach ( $values as $key => $value ) {
+			$guarded = \PassCaptain\SettingsSchema::guard( (string) $key, $value, $current[ $key ] ?? null, array( 'source' => 'page', 'confirmed' => \PassCaptain\SettingsSchema::confirmed( $in[ $key . '_confirm' ] ?? '' ) ) );
+			if ( is_wp_error( $guarded ) ) {
+				$errors[] = $guarded->get_error_message();
+				$field_errors[ $key ] = $guarded->get_error_message();
+				unset( $values[ $key ] );
+			} else {
+				$values[ $key ] = $guarded;
+			}
+		}
 		if ( array_key_exists( 'stripe_mode', $values ) || array_key_exists( 'stripe_secret_key', $values ) ) {
 			// A274: a key of the other mode is saved (the operator may be switching), but reported – Stripe is
 			// not offered until mode and key fit (StripeGateway::is_available()).
@@ -973,8 +1021,14 @@ final class SettingsPage {
 		}
 		$changed = array();
 		foreach ( $values as $key => $value ) {
-			// Secrets are compared with the encrypted store (Settings::all() never contains them).
-			$before = \PassCaptain\Secrets::is_secret( $key ) ? \PassCaptain\Secrets::stored( $key ) : ( $current[ $key ] ?? null );
+			// Secrets are compared with their stored plaintext (Settings::all() never contains it).
+			if ( \PassCaptain\Secrets::is_secret( $key ) ) {
+				$before = \PassCaptain\Secrets::stored( $key );
+			} elseif ( Settings::is_secret( $key ) && is_string( $current[ $key ] ?? null ) ) {
+				$before = \PassCaptain\Security\Vault::decrypt( $current[ $key ], $key );
+			} else {
+				$before = $current[ $key ] ?? null;
+			}
 			if ( $before != $value ) { $changed[] = $key; } // phpcs:ignore Universal.Operators.StrictComparisons -- stored types may differ.
 		}
 		// External fields are checked here but stored by the add-on (wp_pass_captain_settings_saved_v1).
@@ -1033,7 +1087,7 @@ final class SettingsPage {
 			foreach ( Settings::TEXT_KEYS as $key ) {
 				$raw_text = isset( $texts[ $key ] ) && is_scalar( $texts[ $key ] ) ? (string) $texts[ $key ] : '';
 				// Legal texts keep their formatting; short checkout texts (SET-PC-18) are plain text.
-				$text = in_array( $key, Settings::LEGAL_KEYS, true ) ? trim( wp_kses_post( $raw_text ) ) : \PassCaptain\Text::cut( trim( sanitize_text_field( $raw_text ) ), 500 );
+				$text = in_array( $key, Settings::HTML_TEXT_KEYS, true ) ? trim( wp_kses_post( $raw_text ) ) : \PassCaptain\Text::cut( trim( sanitize_text_field( $raw_text ) ), 500 );
 				if ( '' !== $text ) { $out[ $locale ][ $key ] = $text; }
 			}
 		}
@@ -1147,13 +1201,15 @@ final class SettingsPage {
 		$visible_errors = array();
 		foreach ( $sections as $def ) {
 			foreach ( array_keys( $def['fields'] ) as $field_key ) {
-				if ( isset( self::$field_errors[ $field_key ] ) ) { $visible_errors[ $field_key ] = array( (string) $def['fields'][ $field_key ]['label'], self::$field_errors[ $field_key ] ); }
+				if ( isset( self::$field_errors[ $field_key ] ) ) { $visible_errors[ $field_key ] = array( (string) $def['fields'][ $field_key ]['label'], self::$field_errors[ $field_key ], self::field_input_id( $field_key, $def['fields'][ $field_key ] ) ); }
 			}
 		}
 		if ( $visible_errors ) {
 			echo '<div class="notice notice-error inline wpcap-error-summary" role="alert" tabindex="-1"><p><strong>' . esc_html__( 'Bitte prüfe diese Felder:', 'pass-captain' ) . '</strong></p><ul>';
 			foreach ( $visible_errors as $field_key => $error ) {
-				echo '<li><a href="#' . esc_attr( 'wpcap-set-' . $field_key ) . '">' . esc_html( $error[0] ) . '</a>: ' . esc_html( $error[1] ) . '</li>';
+				// SET-PC-P5-09: most messages already name the field; then the message itself is the link.
+				$named = '' !== $error[0] && false !== mb_strpos( $error[1], $error[0] );
+				echo '<li><a href="#' . esc_attr( $error[2] ) . '">' . esc_html( $named ? $error[1] : $error[0] ) . '</a>' . ( $named ? '' : ': ' . esc_html( $error[1] ) ) . '</li>';
 			}
 			echo '</ul></div>';
 		}
@@ -1178,7 +1234,11 @@ final class SettingsPage {
 			<table class="form-table"><tbody>
 			<?php foreach ( $def['fields'] as $key => $field ) : ?>
 				<tr>
+					<?php if ( in_array( $field['type'], array( 'providers', 'modules' ), true ) ) : // SET-PC-P5-03: checkbox groups are named by their legend. ?>
+					<th scope="row"><?php echo esc_html( $field['label'] ); ?></th>
+					<?php else : ?>
 					<th scope="row"><label for="<?php echo esc_attr( self::field_input_id( $key, $field ) ); ?>"><?php echo esc_html( $field['label'] ); ?></label></th>
+					<?php endif; ?>
 					<td><?php self::render_field( $key, $field, $values[ $key ] ?? null ); ?></td>
 				</tr>
 			<?php endforeach; ?>
@@ -1209,12 +1269,14 @@ final class SettingsPage {
 		$rows = \PassCaptain\Privacy\Retention::overview();
 		echo '<h2 id="wpcap-retention-overview">' . esc_html__( 'Was wird wann gelöscht', 'pass-captain' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Übersicht der gespeicherten Fristen (nur Anzeige). Gelöscht oder anonymisiert wird im täglichen Datenschutz-Lauf bzw. im stündlichen Aufräumlauf. Ein Filter kann eine Frist abweichend festlegen; die Tabelle zeigt den wirksamen Wert.', 'pass-captain' ) . '</p>';
+		Forms::scroll_open( __( 'Was wird wann gelöscht', 'pass-captain' ) ); // SET-PC-P5-08
 		echo '<table class="widefat striped wpcap-retention-overview"><thead><tr><th scope="col">' . esc_html__( 'Daten', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Gelöscht bzw. anonymisiert', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$setting = '' !== $row['setting'] ? (string) ( \PassCaptain\SettingsSchema::get( $row['setting'] )['label'] ?? '' ) : '';
 			echo '<tr><td>' . esc_html( $row['data'] ) . '</td><td>' . esc_html( $row['when'] ) . '</td><td>' . ( '' !== $setting ? esc_html( $setting ) : esc_html__( 'fest (Filter wpcap_privacy_retention_days)', 'pass-captain' ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 	}
 
 	/** admin-post action of the "Verbindung testen" button (A295). */
@@ -1360,7 +1422,8 @@ final class SettingsPage {
 			$texts = isset( $raw[ $locale ] ) && is_array( $raw[ $locale ] ) ? $raw[ $locale ] : array();
 			echo '<h3 id="wpcap-legal-' . esc_attr( $locale ) . '">' . esc_html( $locale ) . '</h3>';
 			echo '<table class="form-table"><tbody>';
-			foreach ( array( 'terms_text' => __( 'AGB / Teilnahmebedingungen', 'pass-captain' ), 'consumer_info_text' => __( 'Verbraucherinformationen (z. B. Widerrufshinweis)', 'pass-captain' ) ) as $key => $label ) {
+			// SET-PC-P3-05: the withdrawal notices of the checkout also exist per language.
+			foreach ( array( 'terms_text' => __( 'AGB / Teilnahmebedingungen', 'pass-captain' ), 'consumer_info_text' => __( 'Verbraucherinformationen (z. B. Widerrufshinweis)', 'pass-captain' ), 'withdrawal_notice_text' => __( 'Text: kein Widerrufsrecht (terminierte Tickets)', 'pass-captain' ), 'withdrawal_right_text' => __( 'Text: Widerrufsrecht besteht (Produkte ohne Termin, z. B. Pässe, Gutscheine)', 'pass-captain' ) ) as $key => $label ) {
 				$field_id = 'wpcap-legal-' . $locale . '-' . $key;
 				echo '<tr><th scope="row"><label for="' . esc_attr( $field_id ) . '">' . esc_html( $label ) . '</label></th><td>';
 				echo '<textarea id="' . esc_attr( $field_id ) . '" name="' . esc_attr( 'legal_texts[' . $locale . '][' . $key . ']' ) . '" class="large-text" rows="6">' . esc_textarea( isset( $texts[ $key ] ) && is_scalar( $texts[ $key ] ) ? (string) $texts[ $key ] : '' ) . '</textarea>';
@@ -1410,6 +1473,8 @@ final class SettingsPage {
 		$html = (string) ob_get_clean();
 		// SET-PC-44: the help text and an error message describe the input (aria-describedby, aria-invalid).
 		$id = 'wpcap-set-' . $key;
+		// SET-PC-P5-03/-04: the described element is the editor's textarea of HTML fields, the fieldset of a checkbox group.
+		$target = self::field_input_id( $key, $def );
 		$described = array();
 		if ( ! empty( $def['description'] ) ) {
 			$html = str_replace( '<p class="description">' . esc_html( $def['description'] ) . '</p>', '<p class="description" id="' . esc_attr( $id . '-desc' ) . '">' . esc_html( $def['description'] ) . '</p>', $html );
@@ -1421,8 +1486,15 @@ final class SettingsPage {
 			$described[] = $id . '-error';
 		}
 		if ( $described ) {
-			$attr = ' aria-describedby="' . esc_attr( implode( ' ', $described ) ) . '"' . ( '' !== $error ? ' aria-invalid="true"' : '' );
-			$html = preg_replace( '/(<(?:input|select|textarea)\b[^>]*\bid="' . preg_quote( esc_attr( $id ), '/' ) . '")/', '$1' . $attr, $html, 1 );
+			$html = (string) preg_replace_callback(
+				'/<(input|select|textarea|fieldset)\b[^>]*\bid="' . preg_quote( esc_attr( $target ), '/' ) . '"/',
+				static function ( $m ) use ( $described, $error ) {
+					// aria-invalid belongs to the input, not to a group (fieldset).
+					return $m[0] . ' aria-describedby="' . esc_attr( implode( ' ', $described ) ) . '"' . ( '' !== $error && 'fieldset' !== $m[1] ? ' aria-invalid="true"' : '' );
+				},
+				$html,
+				1
+			);
 		}
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 	}
@@ -1449,6 +1521,8 @@ final class SettingsPage {
 				Forms::select( $key, $options, (string) $value, $id );
 				break;
 			case 'providers':
+				// SET-PC-P5-03: a named group (fieldset/legend) instead of a label pointing to no input.
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				$enabled = (array) $value;
 				foreach ( Registry::all() as $provider_id => $gateway ) {
 					echo '<div style="min-height:24px;padding:2px 0"><label><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $provider_id ) . '"' . checked( in_array( $provider_id, $enabled, true ), true, false ) . '> ' . esc_html( $gateway->title() ) . ' <code>' . esc_html( $provider_id ) . '</code>';
@@ -1463,9 +1537,10 @@ final class SettingsPage {
 					}
 					echo '</div>';
 				}
+				echo '</fieldset>';
 				break;
 			case 'modules':
-				echo '<fieldset><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				foreach ( Dashboard::hideable_modules() as $module => $label ) {
 					echo '<label style="display:block;min-height:24px;padding:2px 0"><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $module ) . '"' . checked( in_array( $module, (array) $value, true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
 				}
@@ -1487,7 +1562,8 @@ final class SettingsPage {
 				}
 				break;
 			case 'money':
-				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, 2 ) ) . '">';
+				// SET-PC-P3-06: decimals of the default currency (JPY "200", KWD "1,250"), shown next to the field.
+				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, \PassCaptain\SettingsSchema::money_decimals(), Forms::decimal_point() ) ) . '"> <span class="wpcap-money-currency">' . esc_html( \PassCaptain\SettingsSchema::money_currency() ) . '</span>';
 				break;
 			case 'prefix':
 				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" maxlength="10" size="10" pattern="[A-Za-z0-9\-]+" value="' . esc_attr( (string) $value ) . '">';
@@ -1515,7 +1591,12 @@ final class SettingsPage {
 			echo '<p class="description">' . esc_html( $def['description'] ) . '</p>';
 		}
 		if ( 'delete_data_on_uninstall' === $key && ! $value ) {
-			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""></p>';
+			// SET-PC-P5-06: a missing confirmation word is the error of this input too.
+			$confirm_error = isset( self::$field_errors[ $key ] ) ? ' aria-describedby="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '" aria-invalid="true"' : '';
+			echo '<p><label for="wpcap-set-delete-confirm">' . esc_html__( 'Zum Aktivieren LÖSCHEN eintragen:', 'pass-captain' ) . '</label> <input type="text" id="wpcap-set-delete-confirm" name="delete_data_on_uninstall_confirm" autocomplete="off" size="10" value=""' . $confirm_error . '></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $confirm_error is escaped.
+		}
+		if ( \PassCaptain\Privacy\FinancialRetention::KEY === $key ) {
+			\PassCaptain\Privacy\FinancialRetention::render_confirm(); // SET-PC-P4-02: minimum and typed confirmation.
 		}
 	}
 

@@ -47,16 +47,17 @@ final class LegalNotice {
 	/**
 	 * Withdrawal notice for a checkout.
 	 *
-	 * @param bool $all_dated Whether every position has a fixed event date.
+	 * @param bool        $all_dated Whether every position has a fixed event date.
+	 * @param string|null $locale    Buyer locale (null = determine_locale()); texts per language, SET-PC-P3-05.
 	 * @return array{kind:string,text:string} kind `excluded` (no right of withdrawal), `right` (right of
 	 *                                        withdrawal exists) or '' (nothing to show).
 	 */
-	public static function withdrawal( $all_dated ) {
+	public static function withdrawal( $all_dated, $locale = null ) {
 		if ( $all_dated ) {
-			$text = trim( (string) Settings::get( 'withdrawal_notice_text' ) );
+			$text = trim( Settings::legal_text( 'withdrawal_notice_text', $locale ) ); // SET-PC-P3-05: text of the buyer's language.
 			return Settings::get( 'withdrawal_notice' ) && '' !== $text ? array( 'kind' => 'excluded', 'text' => $text ) : array( 'kind' => '', 'text' => '' );
 		}
-		$text = trim( (string) Settings::get( 'withdrawal_right_text' ) );
+		$text = trim( Settings::legal_text( 'withdrawal_right_text', $locale ) );
 		return '' !== $text ? array( 'kind' => 'right', 'text' => $text ) : array( 'kind' => '', 'text' => '' );
 	}
 

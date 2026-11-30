@@ -150,7 +150,7 @@ vorübergehende Fehler (503) nennen `retry_after` ([unten](#retry_after-wann-ein
   Zahlart bzw. `manual`, oder der dieser Aktion) nicht zur Bestellung: `wpcap_action_idempotency_conflict`. Ohne
   Treffer wird normal angelegt. Namensraum `[a-z0-9_]{1,32}` und kein Kanal des Kerns (`admin`, `api`, `comp`,
   `form_captain`, `guestlist`, `pos`, `partner…`, `service_supplement`, `service_waitlist`, `voucher`, `waitlist`,
-  `woocommerce`), Key 1–64 sichtbare ASCII-Zeichen; sonst `wpcap_action_invalid` (`arg` `legacy_idempotency`).
+  `woocommerce`), Key 1–191 sichtbare ASCII-Zeichen (seit Vertrag 1.8.0; vorher 64); sonst `wpcap_action_invalid` (`arg` `legacy_idempotency`).
 - **Aktueller Benutzer:** `user_id` und `api_request` wechseln den Benutzer nur für die Dauer der Aktion; der vorherige
   wird immer wiederhergestellt (auch nach Fehler oder Ausnahme, `finally`).
 - **Audit:** jeder Aufruf nach der Argumentprüfung als `api_action` (Aktion, Objekt-ID, Benutzer, Hash des Keys,

@@ -336,16 +336,26 @@ final class Settings {
 		return self::$all[1];
 	}
 
-	/** One setting; $fallback when it is unknown (not stored and no default in defaults()). */
+	/**
+	 * One setting; $fallback when it is unknown (not stored and no default in defaults()). A secret held
+	 * encrypted in wpcap_settings (fields of type secret, SET-PC-P4-01) is returned decrypted ('' when it
+	 * cannot be decrypted), so an add-on that reads its own field keeps working; all() keeps the
+	 * ciphertext. Provider secrets (Secrets::KEYS) are only available through secret().
+	 */
 	public static function get( $key, $fallback = null ) {
 		$all = self::all();
-		return $all[ $key ] ?? $fallback;
+		$value = $all[ $key ] ?? $fallback;
+		if ( is_string( $value ) && Security\Vault::is_encrypted( $value ) && self::is_secret( $key ) ) {
+			return (string) Security\Vault::decrypt( $value, (string) $key );
+		}
+		return $value;
 	}
 
 	/**
 	 * Settings that hold provider secrets. Secrets::KEYS live in the credential store (Secrets); further
-	 * keys registered by add-ons are stored encrypted in wpcap_settings (Security\Vault, "pcv1:" values).
-	 * get()/all() never return a plaintext secret, only secret() does.
+	 * secret keys (registered with wpcap_secret_settings or described as type secret, see secret_keys())
+	 * are stored encrypted in wpcap_settings (Security\Vault, "pcv1:" values). all() never returns a
+	 * plaintext secret; secret() returns the value (constant/environment variable first).
 	 */
 	const SECRET_KEYS = array(
 		'stripe_secret_key', 'stripe_webhook_secret', 'paypal_client_secret',
@@ -353,10 +363,26 @@ final class Settings {
 		'apple_pass_cert', 'apple_pass_key', 'apple_pass_key_password', 'apple_wwdr_cert', 'google_wallet_service_account',
 	);
 
-	/** Secret setting keys (filter wpcap_secret_settings lets add-ons register their own). */
-	public static function secret_keys() {
+	/**
+	 * Secret keys declared in code: Secrets::KEYS, SECRET_KEYS and the keys of the filter
+	 * wpcap_secret_settings (add-ons). The settings register uses this list (it cannot ask itself).
+	 */
+	public static function declared_secret_keys() {
 		$keys = function_exists( 'apply_filters' ) ? (array) apply_filters( 'wpcap_secret_settings', self::SECRET_KEYS ) : self::SECRET_KEYS;
 		return array_values( array_unique( array_map( 'strval', array_merge( Secrets::KEYS, $keys ) ) ) );
+	}
+
+	/**
+	 * Every secret setting key: the declared ones plus every key the settings register marks as secret
+	 * (SET-PC-P4-01): a field of type secret in any section (core or add-on,
+	 * wp_pass_captain_settings_sections_v1), in a module schema, or an undescribed key that looks like a
+	 * secret. Storage, encryption, export, reset and change log use this one list, so a field of type
+	 * secret is never stored in plaintext, also without wpcap_secret_settings.
+	 */
+	public static function secret_keys() {
+		$keys = self::declared_secret_keys();
+		if ( class_exists( SettingsSchema::class ) ) { $keys = array_merge( $keys, SettingsSchema::secret_keys() ); }
+		return array_values( array_unique( $keys ) );
 	}
 
 	public static function is_secret( $key ) {
@@ -365,8 +391,9 @@ final class Settings {
 
 	/**
 	 * Persist already sanitised values (unknown keys are ignored). Provider secrets (Secrets::KEYS) are
-	 * encrypted into the credential store ('' removes them) and never written to wpcap_settings; secret
-	 * keys registered by add-ons (filter wpcap_secret_settings) are encrypted in place (Security\Vault).
+	 * encrypted into the credential store ('' removes them) and never written to wpcap_settings; every
+	 * other secret key (secret_keys(): wpcap_secret_settings or a field of type secret) is encrypted in
+	 * place (Security\Vault).
 	 */
 	public static function update( array $values ) {
 		$values = array_intersect_key( $values, self::defaults() );
@@ -555,7 +582,7 @@ final class Settings {
 		if ( defined( $constant ) && '' !== (string) constant( $constant ) ) { return (string) constant( $constant ); }
 		$env = getenv( $constant );
 		if ( is_string( $env ) && '' !== $env ) { return $env; }
-		$stored = self::get( $key );
+		$stored = self::all()[ $key ] ?? null;
 		if ( ! is_string( $stored ) ) { return is_scalar( $stored ) ? (string) $stored : ''; }
 		return (string) Security\Vault::decrypt( $stored, $key );
 	}
@@ -574,7 +601,7 @@ final class Settings {
 			if ( '' === (string) $plain ) { return array( 'state' => 'empty', 'hint' => '', 'source' => '' ); }
 			return array( 'state' => 'stored', 'hint' => Security\Vault::mask( (string) $plain ), 'source' => '' );
 		}
-		$stored = self::get( $key );
+		$stored = self::all()[ $key ] ?? null;
 		if ( ! is_string( $stored ) || '' === $stored ) { return array( 'state' => 'empty', 'hint' => '', 'source' => '' ); }
 		$plain = Security\Vault::decrypt( $stored, $key );
 		if ( null === $plain ) { return array( 'state' => 'undecryptable', 'hint' => '', 'source' => '' ); }
@@ -586,10 +613,14 @@ final class Settings {
 
 	/**
 	 * Texts with translations per language in legal_texts: the legal texts (versioned with each order,
-	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18, the
-	 * marketing opt-in label: versioned in its own consent record, MarketingConsent).
+	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18; the
+	 * marketing opt-in label is versioned in its own consent record, MarketingConsent) and the withdrawal
+	 * notices of the checkout (SET-PC-P3-05).
 	 */
-	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text', 'marketing_optin_text' );
+	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text', 'marketing_optin_text', 'withdrawal_notice_text', 'withdrawal_right_text' );
+
+	/** TEXT_KEYS kept as formatted text (HTML filtered with wp_kses_post); the others are plain text. */
+	const HTML_TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'withdrawal_notice_text', 'withdrawal_right_text' );
 
 	/**
 	 * Locale of the default-language legal texts (the plain terms_text / consumer_info_text keys):

@@ -175,7 +175,14 @@ final class Attendees {
 			 * @param int  $type_id Ticket type ID.
 			 */
 			$mode = (string) \PassCaptain\Settings::get( 'woo_collect_attendees', 'fields' ); // SET-PC-29: fields | always | never.
-			$collect = 'always' === $mode ? true : ( 'never' === $mode ? false : ( $fields || $name_required ) );
+			if ( 'never' === $mode ) {
+				// SET-PC-P2-01: "never" skips optional data only. Mandatory data of the ticket type (required name,
+				// required fields) is always asked, otherwise the reservation could never succeed.
+				$fields  = array_values( array_filter( $fields, static function ( $field ) { return ! empty( $field['required'] ); } ) );
+				$collect = $fields || $name_required;
+			} else {
+				$collect = 'always' === $mode || $fields || $name_required;
+			}
 			if ( ! apply_filters( 'wpcap_woocommerce_collect_attendees', $collect, $type_id ) ) {
 				continue;
 			}

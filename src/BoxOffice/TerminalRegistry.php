@@ -69,6 +69,21 @@ final class TerminalRegistry {
 		return isset( self::entries()[ self::key( $location_id, $register_id ) ] );
 	}
 
+	/** Longest register list (characters), on the box office page and in import/WP-CLI (SET-PC-P1-03). */
+	const MAX_LENGTH = 10000;
+
+	/**
+	 * Sanitizer of the setting (box office page, import, WP-CLI): an invalid list is refused with the line
+	 * numbers instead of being stored as "configured with 0 registers", which would lock every register.
+	 *
+	 * @return string|\WP_Error
+	 */
+	public static function sanitize_setting( $value ) {
+		$value = is_scalar( $value ) ? (string) $value : '';
+		$valid = self::validate( $value );
+		return is_wp_error( $valid ) ? $valid : $value;
+	}
+
 	/** Check input before saving so malformed or duplicate register IDs are never silently ignored. */
 	public static function validate( $raw ) {
 		$parsed = self::parse( $raw );

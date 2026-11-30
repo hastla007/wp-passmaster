@@ -129,9 +129,13 @@ final class Retention {
 		return max( 0, (int) apply_filters( 'wpcap_privacy_retention_days', $days, $step ) );
 	}
 
-	/** Years financial records are kept (setting retention_financial_years, filterable); 0 = forever. */
+	/**
+	 * Years financial records are kept (setting retention_financial_years, filterable); 0 = forever.
+	 * SET-PC-P4-02: never less than the minimum of the seller country (FinancialRetention::effective()),
+	 * whatever the stored value or the filter says.
+	 */
 	public static function financial_years() {
-		return max( 0, min( 30, (int) apply_filters( 'wpcap_financial_retention_years', (int) Settings::get( 'retention_financial_years', 0 ) ) ) );
+		return FinancialRetention::effective( max( 0, min( 30, (int) apply_filters( 'wpcap_financial_retention_years', (int) Settings::get( 'retention_financial_years', 0 ) ) ) ) );
 	}
 
 	/**
@@ -143,10 +147,11 @@ final class Retention {
 	 * document issued on 1 January shortly after midnight in Vienna (still 31 December in UTC) thus
 	 * belongs to the new year and is not deleted a year early.
 	 *
-	 * @param int $now Reference time (UNIX).
+	 * @param int      $now   Reference time (UNIX).
+	 * @param int|null $years Period in years (default: financial_years()).
 	 */
-	public static function financial_cutoff( $now ) {
-		$years = self::financial_years();
+	public static function financial_cutoff( $now, $years = null ) {
+		$years = null === $years ? self::financial_years() : max( 0, (int) $years );
 		if ( ! $years ) { return ''; }
 		$zone = \PassCaptain\Frontend\Format::site_timezone();
 		$year = (int) ( new \DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $zone )->format( 'Y' );
@@ -172,9 +177,16 @@ final class Retention {
 	/**
 	 * First moment that is still inside the statutory period: orders created before it are past
 	 * their period (10 years from the end of the calendar year of the order).
+	 *
+	 * SET-PC-P4-07: like financial_cutoff() (A605) the years are calendar years of the site time zone:
+	 * 1 January 00:00 site time, converted to UTC (created_at is UTC). An order placed on 1 January
+	 * shortly after midnight in Vienna (still 31 December in UTC) belongs to the new year.
 	 */
 	public static function order_cutoff( $now, $years ) {
-		return sprintf( '%04d-01-01 00:00:00', (int) gmdate( 'Y', (int) $now ) - (int) $years );
+		$zone = \PassCaptain\Frontend\Format::site_timezone();
+		$year = (int) ( new \DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $zone )->format( 'Y' );
+		$start = new \DateTimeImmutable( sprintf( '%04d-01-01 00:00:00', $year - (int) $years ), $zone );
+		return $start->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 	}
 
 	/** Global attendee retention (setting); 0 = per-field setting for answers, default for names. */
@@ -529,8 +541,8 @@ final class Retention {
 	}
 
 	/**
-	 * Financial records past the statutory period (A123): invoice lines, invoices and correction
-	 * documents; the orders' buyer data (e-mail, billing address, access link) is pseudonymised.
+	 * Financial records past the statutory period (A123): invoice lines, invoices, correction
+	 * documents and their lines (wpcap_credit_note_lines); the orders' buyer data (e-mail, billing address, access link) is pseudonymised.
 	 */
 	private static function step_financial_records( $now, $deadline ) {
 		$cutoff = self::financial_cutoff( $now );
@@ -543,7 +555,10 @@ final class Retention {
 				return $wpdb->get_col( $wpdb->prepare( "SELECT credit_note_id FROM {$p}wpcap_credit_notes WHERE issued_at<%s LIMIT %d", $cutoff, self::BATCH ) );
 			},
 			static function ( $ids ) use ( $wpdb, $p ) {
-				return (int) $wpdb->query( "DELETE FROM {$p}wpcap_credit_notes WHERE credit_note_id IN (" . self::in_list( $ids ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- self::in_list() is an absint() integer list.
+				$list = self::in_list( $ids );
+				// SET-PC-P4-04: the per-rate ledger of a correction goes with it (as invoice lines with their invoice).
+				$wpdb->query( "DELETE FROM {$p}wpcap_credit_note_lines WHERE credit_note_id IN ($list)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- self::in_list() is an absint() integer list.
+				return (int) $wpdb->query( "DELETE FROM {$p}wpcap_credit_notes WHERE credit_note_id IN ($list)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- self::in_list() is an absint() integer list.
 			}
 		);
 		$invoices = self::loop(

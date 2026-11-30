@@ -25,7 +25,7 @@
 
 ## Zugangsdaten (Secrets-Vault)
 
-Betroffen sind alle Anbieter-Geheimnisse: Stripe Secret Key und Webhook-Signing-Secret, PayPal Client-Secret, Mollie API-Key, Twilio Auth Token, Auth-Header des generischen SMS-Anbieters, Apple-Wallet-Zertifikat/Schlüssel/Passwort/WWDR, Google-Wallet-Servicekonto sowie die Signing-Secrets ausgehender Webhooks (`Settings::SECRET_KEYS`, erweiterbar über den Filter `wpcap_secret_settings`).
+Betroffen sind alle Anbieter-Geheimnisse: Stripe Secret Key und Webhook-Signing-Secret, PayPal Client-Secret, Mollie API-Key, Twilio Auth Token, Auth-Header des generischen SMS-Anbieters, Apple-Wallet-Zertifikat/Schlüssel/Passwort/WWDR, Google-Wallet-Servicekonto sowie die Signing-Secrets ausgehender Webhooks (`Settings::SECRET_KEYS`, erweiterbar über den Filter `wpcap_secret_settings`; jedes Einstellungsfeld vom Typ `secret` zählt automatisch dazu, SET-PC-P4-01).
 
 **Reihenfolge der Quellen** (unverändert): Konstante `WPCAP_<KEY>` in `wp-config.php` → Umgebungsvariable `WPCAP_<KEY>` → in der Datenbank gespeicherter Wert. Konstanten bleiben die empfohlene Variante; sie werden nie in der Datenbank gespeichert.
 
@@ -69,7 +69,7 @@ Für vom Admin konfigurierbare Ziele – Webhooks, HTTP/JSON-Connectors, generis
 - die Prüfung läuft beim Speichern **und** vor jedem Versand (DNS-Rebinding nach dem Anlegen wird erkannt); zusätzlich `wp_safe_remote_*`;
 - keine Weiterleitungen (3xx = Fehlversuch), Timeout max. 15 s, Antwortgröße begrenzt (Webhooks/SMS 64 KB, Fiskal 512 KB), optionale JSON-Prüfung;
 - Fehlermeldungen enthalten weder URL-Parameter noch Header oder Bodies.
-- Lokale Fiskaldienste (z. B. efsta EFR unter `http://127.0.0.1:5618`) sind nur erreichbar, wenn „Lokalen Fiskaldienst erlauben“ (`fiscal_allow_local_service`, Filter `wpcap_fiscal_allow_local_service`) aktiv ist – und auch dann nur Loopback/private Adressen, nie Klartext-HTTP ins Internet.
+- Lokale Fiskaldienste (z. B. efsta EFR unter `http://127.0.0.1:5618`) sind nur erreichbar, wenn „Lokalen Fiskaldienst erlauben“ (`fiscal_allow_local_service`, Filter `wpcap_fiscal_allow_local_service`) aktiv ist – und auch dann nur Loopback/private Adressen, nie Klartext-HTTP ins Internet. In einem Multisite-Netz schaltet nur ein Netzwerk-Admin (oder WP-CLI) die Freigabe ein, auch per Import nicht ein Website-Admin; `define( 'WPCAP_FISCAL_ALLOW_LOCAL_SERVICE', true );` in der `wp-config.php` erlaubt es allen Website-Admins, `false` sperrt die Freigabe im ganzen Netz (SET-PC-P4-09). Ausschalten darf jeder mit Zugriff auf die Einstellungen.
 - APNs: das Pass-Type-Zertifikat wird nur `api.push.apple.com`/`api.sandbox.push.apple.com` vorgelegt (nur HTTPS, keine Redirects). Google Wallet: der Token-Endpunkt ist fest (`https://oauth2.googleapis.com/token`, Filter `wpcap_wallet_google_token_uris`); ein abweichendes `token_uri` im Servicekonto-JSON wird ignoriert.
 - Zahlungsanbieter (Stripe, PayPal, Mollie, Twilio) verwenden feste Anbieter-Hosts.
 
@@ -163,9 +163,9 @@ Alle Plugin-Limits (Checkout pro IP und pro IP + E-Mail, Servicebuchungen, Termi
 
 Warteliste (Event): 5 Anmeldungen je Adresse (Groß-/Kleinschreibung egal) und Event, 20 je IP und Event und 60 je IP über alle Events pro Stunde (Filter `wp_pass_captain_waitlist_ip_limit_v1`). Die Antwort verrät nicht, ob eine Adresse schon eingetragen ist, und jede Eintragungsmail enthält einen Austragen-Link.
 
-**Double-Opt-in für Wartelisten (SEC-5)** – Einstellung *Allgemein / Reservierung → Wartelisten: Eintragung per E-Mail bestätigen lassen* (`waitlist_double_opt_in`, Standard an), gilt für Event- und Zeitfenster-Wartelisten:
+**Double-Opt-in für Wartelisten (SEC-5)** – Einstellung *Allgemein / Reservierung → Wartelisten: Eintragung per E-Mail bestätigen lassen* (`waitlist_double_opt_in`, Standard an), einziger Schalter für Event- und Zeitfenster-Wartelisten (die Seite *Warteliste* zeigt ihn nur an und verlinkt hierher, SET-PC-P1-07):
 
-- Eine Anmeldung legt einen Eintrag mit Status `unconfirmed` **ohne Position** an und sendet die Mail „Warteliste: Eintragung bestätigen“ (`waitlist_confirm` bzw. `service_waitlist_confirm`) mit Bestätigungslink. Gespeichert wird nur der SHA-256-Hash des Tokens (`confirm_token_hash`), gültig 48 Stunden (`confirm_expires_at`).
+- Eine Anmeldung legt einen Eintrag mit Status `unconfirmed` **ohne Position** an und sendet die Mail „Warteliste: Eintragung bestätigen“ (`waitlist_confirm` bzw. `service_waitlist_confirm`) mit Bestätigungslink. Gespeichert wird nur der SHA-256-Hash des Tokens (`confirm_token_hash`), gültig 48 Stunden (`confirm_expires_at`; Event-Warteliste: einstellbar auf der Seite *Warteliste*, „Gültigkeit des Bestätigungslinks“, 1–168 Stunden).
 - Der Link zeigt nur ein Bestätigungsformular (Mail-Scanner bestätigen nichts); erst der POST (Nonce) setzt den Eintrag auf `waiting` und vergibt die Position am Ende der Warteschlange. Danach folgt die bisherige Eintragungsmail mit Position und Austragen-Link.
 - Unbestätigte Einträge zählen nicht für Positionen, Angebote, Reservierungen und „Platz frei“-Prüfungen und werden vom täglichen Aufbewahrungslauf gelöscht, sobald der Link abgelaufen ist (`Privacy\Retention`, Schritt `unconfirmed_waitlists`).
 - Eine erneute Anmeldung derselben Adresse vor der Bestätigung ersetzt den Link (die Limits oben begrenzen die Mails).
@@ -853,7 +853,7 @@ HTML-Dokumente ohne `wp_head`) sowie `onclick="window.print()"` der Druckknöpfe
 
 ## Offenlegung
 
-Betroffen sind alle Anbieter-Geheimnisse: Stripe Secret Key und Webhook-Signing-Secret, PayPal Client-Secret, Mollie API-Key, Twilio Auth Token, Auth-Header des generischen SMS-Anbieters, Apple-Wallet-Zertifikat/Schlüssel/Passwort/WWDR, Google-Wallet-Servicekonto sowie die Signing-Secrets ausgehender Webhooks (`Settings::SECRET_KEYS`, erweiterbar über den Filter `wpcap_secret_settings`).
+Betroffen sind alle Anbieter-Geheimnisse: Stripe Secret Key und Webhook-Signing-Secret, PayPal Client-Secret, Mollie API-Key, Twilio Auth Token, Auth-Header des generischen SMS-Anbieters, Apple-Wallet-Zertifikat/Schlüssel/Passwort/WWDR, Google-Wallet-Servicekonto sowie die Signing-Secrets ausgehender Webhooks (`Settings::SECRET_KEYS`, erweiterbar über den Filter `wpcap_secret_settings`; jedes Einstellungsfeld vom Typ `secret` zählt automatisch dazu, SET-PC-P4-01).
 
 **Reihenfolge der Quellen** (unverändert): Konstante `WPCAP_<KEY>` in `wp-config.php` → Umgebungsvariable `WPCAP_<KEY>` → in der Datenbank gespeicherter Wert. Konstanten bleiben die empfohlene Variante; sie werden nie in der Datenbank gespeichert.
 
