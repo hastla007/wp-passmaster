@@ -104,7 +104,7 @@ final class NoShowFees {
 	}
 
 	public static function status_label( $status ) {
-		$labels = array( 'open' => __( 'Offen', 'pass-captain' ), 'paid' => __( 'Bezahlt', 'pass-captain' ), 'cancelled' => __( 'Storniert', 'pass-captain' ) );
+		$labels = array( 'open' => _x( 'Offen', 'status of a no-show fee: not paid yet', 'pass-captain' ), 'paid' => __( 'Bezahlt', 'pass-captain' ), 'cancelled' => __( 'Storniert', 'pass-captain' ) );
 		return $labels[ $status ] ?? (string) $status;
 	}
 

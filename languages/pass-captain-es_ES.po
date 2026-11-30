@@ -37035,6 +37035,7 @@ msgstr ""
 "Justificante: %5$s"
 
 #: src/Services/NoShowFees.php:107
+msgctxt "status of a no-show fee: not paid yet"
 msgid "Offen"
 msgstr "Abierta"
 
