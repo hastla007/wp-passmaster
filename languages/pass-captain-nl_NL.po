@@ -37163,3 +37163,32 @@ msgstr[1] "%d tickets van deze terugbetaling zijn inmiddels gebruikt voor toegan
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "Minstens één ticket van deze boeking is al gebruikt voor toegang. Annuleer zonder terugbetaling of maak de terugbetaling met een reden aan in de bestelling."
+
+#: src/Admin/ProHints.php:43
+msgid "White Label"
+msgstr "White label"
+
+#: src/Admin/ProHints.php:44
+msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+msgstr "Je eigen naam in plaats van ‘Pass Captain’ in portaal, e-mails en sjablonen"
+
+#: src/Admin/ProHints.php:50
+msgid "Warteraum"
+msgstr "Wachtruimte"
+
+#: src/Admin/ProHints.php:51
+msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
+msgstr "Wachtruimte bij grote drukte vóór de start van de verkoop"
+
+#: src/Admin/ProHints.php:57
+msgid "Einlass-Rücknahme über die Schreib-API"
+msgstr "Toegang terugdraaien via de schrijf-API"
+
+#: src/Admin/ProHints.php:58
+msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+msgstr "Hoeveel dagen na de toegang een check-in via de schrijf-API mag worden teruggedraaid"
+
+#: src/Admin/ProHints.php:124
+msgctxt "marker in front of a Pass Captain Pro hint line"
+msgid "Pro"
+msgstr "Pro"

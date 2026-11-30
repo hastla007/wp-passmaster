@@ -37037,3 +37037,32 @@ msgstr ""
 msgctxt "block keyword"
 msgid "Service"
 msgstr ""
+
+#: src/Admin/ProHints.php:43
+msgid "White Label"
+msgstr ""
+
+#: src/Admin/ProHints.php:44
+msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+msgstr ""
+
+#: src/Admin/ProHints.php:50
+msgid "Warteraum"
+msgstr ""
+
+#: src/Admin/ProHints.php:51
+msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
+msgstr ""
+
+#: src/Admin/ProHints.php:57
+msgid "Einlass-Rücknahme über die Schreib-API"
+msgstr ""
+
+#: src/Admin/ProHints.php:58
+msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+msgstr ""
+
+#: src/Admin/ProHints.php:124
+msgctxt "marker in front of a Pass Captain Pro hint line"
+msgid "Pro"
+msgstr ""
