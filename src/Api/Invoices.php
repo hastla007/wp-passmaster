@@ -260,42 +260,47 @@ final class Invoices {
 		if ( ! $credit ) { return null; }
 		$invoice = self::invoice( (int) $credit->invoice_id );
 		if ( ! $invoice ) { return null; }
-		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT refund_id,ticket_ids,reason FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_refunds', (int) $credit->refund_id ) );
+		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT refund_id,reason FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_refunds', (int) $credit->refund_id ) );
 		$gross = (int) $credit->total_minor;
 		$vat = (int) $credit->tax_minor;
-		// Per VAT rate: weights = value of the refunded tickets (order lines), else the corrected invoice lines.
-		$weights = array();
-		$ticket_ids = $refund ? array_filter( array_map( 'absint', (array) json_decode( (string) $refund->ticket_ids, true ) ) ) : array();
-		if ( $ticket_ids ) {
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT oi.tax_rate_bp,oi.line_total_minor,oi.quantity FROM %i t INNER JOIN %i oi ON oi.order_id=t.order_id AND oi.ticket_type_id=t.ticket_type_id WHERE t.order_id=%d AND t.ticket_id IN (' . implode( ',', array_fill( 0, count( array_map( 'intval', $ticket_ids ) ), '%d' ) ) . ')', array_merge( array( $wpdb->prefix . 'wpcap_tickets', $wpdb->prefix . 'wpcap_order_items', (int) $invoice['references']['order_id'] ), array_map( 'intval', $ticket_ids ) ) ) );
-			foreach ( $rows as $row ) {
-				$key = (string) ( (int) $row->tax_rate_bp / 100 );
-				$weights[ $key ] = ( $weights[ $key ] ?? 0 ) + intdiv( (int) $row->line_total_minor, max( 1, (int) $row->quantity ) );
+		// Per VAT rate (P2-02): the same figures as print view, PDF and accounting export. Primary source
+		// is the ledger wpcap_credit_note_lines (frozen at issue); it is used only when it adds up to the
+		// header (gross and VAT), like Invoices::credit_rates() does with its stored breakdown. Otherwise
+		// (documents from before the ledger, deferred upgrade, inconsistent rows) the breakdown of the
+		// print view is used (Invoices::credit_rates(): stored rates or the same computation from the
+		// refund). VAT is never apportioned by gross share, so a 0 % rate never receives VAT.
+		$parts = array();
+		$ledger = \PassCaptain\Invoices::credit_note_lines( array( (int) $credit->credit_note_id ) );
+		foreach ( (array) ( $ledger[ (int) $credit->credit_note_id ] ?? array() ) as $row ) {
+			$key = (string) ( (int) $row->tax_rate_bp / 100 );
+			$parts[ $key ] = array( ( $parts[ $key ][0] ?? 0 ) + (int) $row->total_minor, ( $parts[ $key ][1] ?? 0 ) + (int) $row->tax_minor );
+		}
+		if ( $parts && ( array_sum( array_column( $parts, 0 ) ) !== $gross || array_sum( array_column( $parts, 1 ) ) !== $vat ) ) {
+			$parts = array();
+		}
+		if ( ! $parts ) {
+			foreach ( \PassCaptain\Invoices::credit_rates( $credit ) as $r ) {
+				$key = (string) ( (int) $r['rate_bp'] / 100 );
+				$parts[ $key ] = array( ( $parts[ $key ][0] ?? 0 ) + (int) $r['gross'], ( $parts[ $key ][1] ?? 0 ) + (int) $r['tax'] );
 			}
 		}
-		if ( ! $weights ) {
-			foreach ( $invoice['lines'] as $line ) {
-				$key = (string) $line['vat_rate'];
-				$weights[ $key ] = ( $weights[ $key ] ?? 0 ) + (int) $line['gross_minor'];
-			}
-		}
-		$weights = $weights ? $weights : array( '0' => 1 );
-		$gross_parts = self::allocate( $weights, $gross );
-		$vat_parts = self::allocate( $weights, $vat );
+		$parts = $parts ? $parts : array( '0' => array( $gross, $vat ) );
+		uksort( $parts, static function ( $a, $b ) { return (float) $a <=> (float) $b; } );
 		$lines = array();
 		$position = 0;
-		foreach ( $weights as $rate => $weight ) {
+		foreach ( $parts as $rate => $part ) {
+			list( $part_gross, $part_vat ) = $part;
 			$lines[] = array(
 				'position' => ++$position,
 				/* translators: %s: invoice number */
 				'description' => sprintf( __( 'Korrektur zu Rechnung %s', 'pass-captain' ), $invoice['number'] ),
 				'quantity' => 1,
-				'unit_gross_minor' => -$gross_parts[ $rate ],
+				'unit_gross_minor' => -$part_gross,
 				'discount_minor' => 0,
-				'net_minor' => -( $gross_parts[ $rate ] - $vat_parts[ $rate ] ),
+				'net_minor' => -( $part_gross - $part_vat ),
 				'vat_rate' => (float) $rate,
-				'vat_minor' => -$vat_parts[ $rate ],
-				'gross_minor' => -$gross_parts[ $rate ],
+				'vat_minor' => -$part_vat,
+				'gross_minor' => -$part_gross,
 			);
 		}
 		return array(
