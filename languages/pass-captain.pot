@@ -13369,6 +13369,14 @@ msgstr ""
 msgid "Keine Berechtigung für diese Aktion."
 msgstr ""
 
+#: src/Api/Actions.php:525
+msgid "Das Ticket gehört zu einem anderen Event oder Termin."
+msgstr ""
+
+#: src/Api/Actions.php:540
+msgid "Dieser Code wurde ersetzt und gilt nicht mehr."
+msgstr ""
+
 #: src/Api/Actions.php:291
 #: src/Api/Actions.php:299
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."

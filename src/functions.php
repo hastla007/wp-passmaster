@@ -236,7 +236,8 @@ if ( ! function_exists( 'wpcap_is_connector_enabled' ) ) {
 }
 
 /*
- * Public write actions (contract actions 1.0.0, WPCAP_CONTRACT_VERSION 1.4.0; PC-7), see PassCaptain\Api\Actions.
+ * Public write actions (contract actions 1.0.0, WPCAP_CONTRACT_VERSION 1.4.0; PC-7; actions 1.1.0 in 1.6.0: P6-06),
+ * see PassCaptain\Api\Actions.
  * Each checks the capability of the current user or of $args['user_id'], runs the regular core service,
  * writes an audit entry and returns a result array (with `action`, `replayed`) or a WP_Error. Optional
  * $args['idempotency_key'] (8–64 characters): the same key with the same arguments returns the stored result.
@@ -309,5 +310,82 @@ if ( ! function_exists( 'wpcap_confirm_attendance' ) ) {
 	 */
 	function wpcap_confirm_attendance( $ticket, $method = 'manual', $args = array() ) {
 		return PassCaptain\Api\Actions::confirm_attendance( $ticket, $method, (array) $args );
+	}
+}
+
+/*
+ * Contract 1.6.0 (P6-06): further actions (contract actions 1.1.0) and reads for add-ons, so they need no core
+ * internals: reissue a ticket, undo a check-in, admit a scanned code (PassCaptain\Api\Actions, same rules as
+ * above), the payment instruction text of a manual payment and the order limits (PassCaptain\Api\OrderInfo,
+ * pure reads without capability checks like the read facade).
+ */
+
+if ( ! function_exists( 'wpcap_reissue_ticket' ) ) {
+	/**
+	 * Reissues a valid ticket of a paid order: new code, the old code stops working; mails the new ticket to
+	 * its holder unless send_mail is false (capability wpcap_manage_orders and access to the ticket's event).
+	 * The result never contains the code or the recipient.
+	 *
+	 * @param int|string $ticket Ticket ID or public ticket ID.
+	 * @param array      $args   send_mail (bool, default true), reason (string, audit), user_id, idempotency_key.
+	 * @return array<string,mixed>|WP_Error {action, replayed, ticket_id, status: reissued, mailed}
+	 */
+	function wpcap_reissue_ticket( $ticket, $args = array() ) {
+		return PassCaptain\Api\Actions::reissue_ticket( $ticket, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_undo_checkin' ) ) {
+	/**
+	 * Takes back the latest admission of a ticket (capability wpcap_checkin and check-in access to the
+	 * ticket's date; the undo rules apply, including the capability wpcap_undo_checkin). Single-entry tickets
+	 * become valid again, repeatable admission policies lose their latest entry.
+	 *
+	 * @param int|string $ticket Ticket ID or public ticket ID.
+	 * @param array      $args   reason (required), occurrence_id, area_id, user_id, idempotency_key.
+	 * @return array<string,mixed>|WP_Error {action, replayed, ticket_id, status: undone, ticket_status, remaining_entries}
+	 */
+	function wpcap_undo_checkin( $ticket, $args = array() ) {
+		return PassCaptain\Api\Actions::undo_checkin( $ticket, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_check_in_code' ) ) {
+	/**
+	 * Admits a scanned ticket code for a third-party scanner through the regular check-in (capability
+	 * wpcap_checkin and check-in access to the date). A code of another event or date is refused
+	 * (wpcap_action_wrong_event, 409), an unknown code is wpcap_action_not_found (404). The code is never
+	 * echoed or logged.
+	 *
+	 * @param string $code Scanned code.
+	 * @param array  $args event_id (required), occurrence_id, area_id, user_id, idempotency_key.
+	 * @return array<string,mixed>|WP_Error {action, replayed, ticket_id, status: checked_in|already|refused, result}
+	 */
+	function wpcap_check_in_code( $code, $args = array() ) {
+		return PassCaptain\Api\Actions::check_in_code( $code, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_payment_instructions' ) ) {
+	/**
+	 * Payment instruction text of an order with manual payment (bank transfer), see
+	 * PassCaptain\Api\OrderInfo::payment_instructions(). No side effects (no payment attempt).
+	 *
+	 * @param int|string $order Order ID or public order ID.
+	 * @return string|null Null when the order is unknown or not paid manually.
+	 */
+	function wpcap_get_payment_instructions( $order ) {
+		return PassCaptain\Api\OrderInfo::payment_instructions( $order );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_order_limits' ) ) {
+	/**
+	 * Limits of one order in the checkout, see PassCaptain\Api\OrderInfo::limits().
+	 *
+	 * @return array{max_lines: int, max_line_quantity: int}
+	 */
+	function wpcap_get_order_limits() {
+		return PassCaptain\Api\OrderInfo::limits();
 	}
 }

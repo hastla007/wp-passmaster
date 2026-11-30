@@ -27,7 +27,7 @@ final class ReadFacade {
 	const VERSION = 1;
 
 	/** Keys of each result, in this order (the contract; tests compare against these lists). */
-	const ORDER_KEYS = array( 'version', 'order_id', 'public_id', 'status', 'payment_status', 'payment_provider', 'currency', 'total_minor', 'subtotal_minor', 'discount_minor', 'tax_minor', 'refunded_minor', 'ticket_count', 'checked_in_count', 'customer_user_id', 'created_at', 'updated_at' );
+	const ORDER_KEYS = array( 'version', 'order_id', 'public_id', 'status', 'payment_status', 'payment_provider', 'currency', 'total_minor', 'subtotal_minor', 'discount_minor', 'tax_minor', 'refunded_minor', 'ticket_count', 'checked_in_count', 'customer_user_id', 'created_at', 'updated_at', 'order_reference' );
 	const TICKET_KEYS = array( 'version', 'ticket_id', 'public_id', 'order_id', 'order_public_id', 'ticket_type_id', 'occurrence_id', 'event_id', 'status', 'checked_in', 'refunded', 'issued_at' );
 	const REFUND_KEYS = array( 'version', 'refund_id', 'order_id', 'order_public_id', 'status', 'currency', 'amount_minor', 'tax_minor', 'deducted_minor', 'ticket_count', 'requested_by_user_id', 'approved_by_user_id', 'created_at', 'updated_at' );
 	const OCCURRENCE_KEYS = array( 'version', 'occurrence_id', 'event_id', 'status', 'starts_at', 'ends_at', 'timezone', 'capacity', 'issued_ticket_count', 'rescheduled_at' );
@@ -72,6 +72,8 @@ final class ReadFacade {
 			'customer_user_id' => self::user( $row['customer_user_id'] ),
 			'created_at' => self::utc( $row['created_at'] ),
 			'updated_at' => self::utc( $row['updated_at'] ),
+			// Contract 1.6.0 (P6-06): the short order number of mails and payment reference ("3F2A-9C1E").
+			'order_reference' => \PassCaptain\Frontend\Format::order_reference( (string) $row['public_id'] ),
 		);
 	}
 
