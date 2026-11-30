@@ -389,6 +389,10 @@ if ( ! function_exists( 'wpcap_get_order_limits' ) ) {
 	 */
 	function wpcap_get_order_limits( $ticket_type_ids = array() ) {
 		return PassCaptain\Api\OrderInfo::limits( (array) $ticket_type_ids );
+	}
+}
+
+/*
  * Marketing opt-in at purchase (contract 1.6.0, owner decision 30.11.2026), see PassCaptain\MarketingConsent.
  * Pass Captain records the optional opt-in of its checkouts; other plugins (Workflow Captain) ask for the state
  * and report unsubscriptions. The e-mail address itself is never stored or logged in clear.
