@@ -163,6 +163,23 @@ check( 'P1-03: the Wallet page refuses a foreign push server too', is_wp_error( 
 check( 'P1-03: the SMS page refuses an invalid account SID', is_wp_error( PassCaptain\Modules\Sms::save( array( 'twilio_account_sid' => 'AC!!' ) ) ) );
 Settings::forget( array_merge( array_keys( $pq_cases ) ) );
 
+/* ---- P1-05: resetting the event page address or switch schedules the rewrite flush ---- */
+$pq_flush = PassCaptain\Frontend\EventPage::FLUSH_OPTION;
+Settings::update( array( 'event_base' => SettingsSchema::validate_complete( 'event_base', 'veranstaltung' ) ) );
+delete_option( $pq_flush );
+SettingsManager::reset( array( 'event_base' ) );
+check( 'P1-05: resetting event_base schedules the permalink flush', (bool) get_option( $pq_flush ) && 'event' === PassCaptain\Frontend\EventPage::base() );
+Settings::update( array( 'event_pages' => PassCaptain\Settings::defaults()['event_pages'] ? 0 : 1 ) );
+delete_option( $pq_flush );
+SettingsManager::reset( array( 'event_pages' ) );
+check( 'P1-05: resetting event_pages schedules the permalink flush', (bool) get_option( $pq_flush ) );
+delete_option( $pq_flush );
+SettingsManager::reset( array( 'event_base' ) );
+check( 'P1-05: a reset without change schedules nothing', ! get_option( $pq_flush ) );
+
+/* ---- P1-06: register limit of payment_poll_after_minutes matches the code (5) ---- */
+check( 'P1-06: 1–4 minutes are reported, 5 is accepted', is_wp_error( SettingsSchema::validate( 'payment_poll_after_minutes', 4 ) ) && is_wp_error( PassCaptain\Ops\SettingsCli::set_value( 'payment_poll_after_minutes', '1' ) ) && 5 === SettingsSchema::validate( 'payment_poll_after_minutes', '5' ) );
+
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );
 Settings::flush();
