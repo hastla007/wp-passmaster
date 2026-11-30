@@ -24,7 +24,9 @@ echo "Service passes vs event passes\n";
 list( $pp_event, $pp_type ) = svc_event( 2000 );
 // Event entry with a pass only on the day of a scheduled date inside the admission window (A482):
 // a second date of the event starting in 30 minutes carries the entry ticket type.
-$wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => $pp_event, 'starts_at' => gmdate( 'Y-m-d H:i:s', time() + 1800 ), 'timezone' => 'Europe/Vienna', 'location' => 'Wien', 'capacity' => 0, 'status' => 'scheduled' ) );
+// Same local day in Vienna: 30 minutes ahead, or 30 minutes back when that would cross midnight.
+$pp_start = ( new DateTimeImmutable( '@' . ( time() + 1800 ) ) )->setTimezone( new DateTimeZone( 'Europe/Vienna' ) )->format( 'Y-m-d' ) === ( new DateTimeImmutable( 'now', new DateTimeZone( 'Europe/Vienna' ) ) )->format( 'Y-m-d' ) ? time() + 1800 : time() - 1800;
+$wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => $pp_event, 'starts_at' => gmdate( 'Y-m-d H:i:s', $pp_start ), 'timezone' => 'Europe/Vienna', 'location' => 'Wien', 'capacity' => 0, 'status' => 'scheduled' ) );
 $wpdb->insert( "{$p}wpcap_ticket_types", array( 'occurrence_id' => (int) $wpdb->insert_id, 'name' => 'Eintritt', 'price_minor' => 2000, 'currency' => 'EUR', 'capacity' => 100, 'max_per_order' => 10, 'status' => 'active' ) );
 $pp_entry_type = (int) $wpdb->insert_id;
 $pp_free_res = svc_resource( $pp_event, array( 'name' => 'Freies Training', 'capacity' => 10 ) );
