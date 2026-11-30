@@ -49,6 +49,7 @@
 			'Heute nicht gültig': 'Not valid today',
 			'Tageskontingent erreicht': 'Daily quota reached',
 			'Einlasslimit erreicht': 'Entry limit reached',
+			'Pass: alle wählbaren Termine genutzt': 'Pass: all selectable dates used',
 			'Außerhalb des Einlassfensters': 'Outside the entry window',
 			'Bereits drinnen': 'Already inside',
 			'Bereich voll': 'Area full',
