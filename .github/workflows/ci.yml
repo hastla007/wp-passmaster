@@ -34,9 +34,11 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          tools: composer:v2, wp-cli
+          tools: composer:v2
           extensions: mbstring
           coverage: none
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        run: bash build/ci-install-wp-cli.sh
       - name: Validate Composer metadata
         run: composer validate --no-check-publish
       - name: Install dependencies (no Composer scripts or plugins, A653)
@@ -194,8 +196,9 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, mysqli, gd, zip, sodium, openssl, curl
-          tools: wp-cli
           coverage: none
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        run: bash build/ci-install-wp-cli.sh
       - name: Server versions
         run: php -r 'echo "PHP ", PHP_VERSION, PHP_EOL; $m = new mysqli("127.0.0.1", "wp", "wp", "wp"); echo "DB  ", $m->server_info, PHP_EOL;'
       - name: Shipped Composer dependencies (as in the release ZIP; the QR encoder is the committed vendor-prefixed/ copy)
@@ -332,10 +335,12 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
-          # wp-cli: script translations (wp i18n make-json) in build/release.sh.
-          tools: composer:${{ env.COMPOSER_VERSION }}, wp-cli
+          tools: composer:${{ env.COMPOSER_VERSION }}
           extensions: mbstring
           coverage: none
+      # WP-CLI: script translations (wp i18n make-json) in build/release.sh.
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        run: bash build/ci-install-wp-cli.sh
       - name: Reproducible build test (two builds at different times, checksum, build-info.txt, file times)
         run: bash tests/reproducible-build.sh
       - name: Build installable plugin ZIP
@@ -424,6 +429,9 @@ jobs:
           tools: composer:${{ env.COMPOSER_VERSION }}
           extensions: mbstring, mysqli, gd, zip, sodium, openssl, intl
           coverage: none
+      # Sets WPCAP_IT_WP_CLI, so the install/multisite scripts use this phar instead of an unverified download.
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        run: bash build/ci-install-wp-cli.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pass-captain
@@ -471,9 +479,10 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
-          tools: wp-cli
           extensions: mbstring, mysqli, zip
           coverage: none
+      - name: Install WP-CLI (pinned 2.12.0, SHA-512 verified, retries; build/ci-install-wp-cli.sh)
+        run: bash build/ci-install-wp-cli.sh
       - name: Throw-away WordPress with the latest Plugin Check and the ZIP
         run: |
           mkdir -p "$RUNNER_TEMP/pcp" && cd "$RUNNER_TEMP/pcp"

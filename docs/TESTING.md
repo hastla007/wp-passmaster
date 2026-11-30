@@ -42,6 +42,24 @@ WebKit 26 aus dem offiziellen Playwright-Image über `playwright run-server`): E
 **10/10** (ohne WooCommerce-Blocks), Pixel 7 und iPhone 14 je **8/8**; Installationstest mit Update von 1.4.0
 und Deinstallation bestanden; Restore-Probe bestanden auf MariaDB 10.11, MySQL 8.0 und 8.4.
 
+## WP-CLI in der CI
+
+Kein Job installiert WP-CLI über `shivammathur/setup-php` (`tools: wp-cli`): Dieser Download schlug zufällig
+fehl („Could not setup wp-cli“, Exit 127/1) und traf bei jedem Lauf andere Jobs. Stattdessen folgt auf
+`setup-php` der Schritt `bash build/ci-install-wp-cli.sh`. Das Skript lädt die gepinnte Version (2.12.0, wie
+`build/ci-install-test.sh` und `build/ci-multisite-test.sh`) von den GitHub-Releases von WP-CLI, mit bis zu
+6 Versuchen und exponentiellem Backoff, prüft die fest eingetragene SHA-512 (eine Abweichung bricht sofort ab
+und wird nicht wiederholt), legt das Phar als `wp` in den `PATH` (`$GITHUB_PATH`) und führt `wp --info` aus.
+Außerdem setzt es `WPCAP_IT_WP_CLI` (`$GITHUB_ENV`), sodass Installations- und Multisite-Test dasselbe geprüfte
+Phar nutzen. Betroffen: `ci.yml` (`php`, `integration`, `package`, `install-test`, `plugin-check`),
+`wp-matrix.yml` (alle vier Jobs), `load.yml` (`rest`) und `release.yml` (`release`). Die Schritte, die `wp`
+aufrufen (`wp i18n make-pot`/`make-json` in `build/release.sh`, WordPress-Installationen), sind unverändert.
+`tests/consistency.php` schlägt fehl, wenn ein Workflow wieder `tools: … wp-cli` verwendet.
+
+Update: `WP_CLI_VERSION` und `WP_CLI_SHA512` in `build/ci-install-wp-cli.sh` gemeinsam ändern (Wert aus der
+`.sha512`-Datei neben dem Phar im Release) und `WP_CLI_VERSION` in den beiden Testskripten nachziehen. Lokal:
+`WPCAP_WP_CLI_DIR=/pfad bash build/ci-install-wp-cli.sh`.
+
 ## Gemeinsame Voraussetzungen
 
 - PHP 8.5+ mit `mysqli`, `mbstring`, `sodium`, `gd`, `zip`, `openssl`; `composer install` (inkl. Dev-Paketen

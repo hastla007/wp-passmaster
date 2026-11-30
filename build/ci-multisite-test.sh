@@ -41,7 +41,7 @@ section() { echo; echo "== $* =="; }
 
 WP_CLI="${WPCAP_IT_WP_CLI:-${WORK}/wp-cli.phar}"
 if [ ! -f "${WP_CLI}" ]; then
-	curl -fsSL -o "${WP_CLI}" "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
+	curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "${WP_CLI}" "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
 fi
 WP_PATH="${WORK}/wordpress"
 DEBUG_LOG="${WORK}/debug.log"
