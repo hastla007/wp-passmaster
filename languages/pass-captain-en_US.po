@@ -11808,6 +11808,14 @@ msgstr "You do not have permission for this action."
 msgid "Das Ticket gehört zu einem anderen Event oder Termin."
 msgstr "The ticket belongs to a different event or date."
 
+#: src/Api/Actions.php:819
+msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+msgstr "This Idempotency-Key has already been used for a different order."
+
+#: src/Api/Actions.php:893
+msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+msgstr "Only unpaid orders can be cancelled; a paid order is cancelled with a refund."
+
 #: src/Api/Actions.php:291
 #: src/Api/Actions.php:299
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."

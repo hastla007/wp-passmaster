@@ -94,6 +94,11 @@ final class PublicApi {
 		'wpcap_check_in_code'            => '1.6.0',
 		'wpcap_get_payment_instructions' => '1.6.0',
 		'wpcap_get_order_limits'         => '1.6.0',
+		'wpcap_create_order'             => '1.6.0', // P6-06b: ordering for add-ons without core internals.
+		'wpcap_cancel_order'             => '1.6.0',
+		'wpcap_get_order_items'          => '1.6.0',
+		'wpcap_get_checkout_options'     => '1.6.0',
+		'wpcap_api_request_key'          => '1.6.0',
 	);
 
 	/** Public global functions (see FUNCTIONS). */
