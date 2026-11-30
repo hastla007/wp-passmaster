@@ -608,17 +608,19 @@ final class Page {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( 'wpcap_pos_settings' );
 		$in = Forms::post();
-		$terminal_raw = Forms::textarea( $in, 'boxoffice_terminals', 10000 );
-		$valid_terminals = TerminalRegistry::validate( $terminal_raw );
-		if ( is_wp_error( $valid_terminals ) ) { Forms::finish( $valid_terminals, '', self::back() ); }
+		// SET-PC-P1-03: the same checks as import and WP-CLI (register entries of Modules\BoxOffice).
+		$terminals = \PassCaptain\SettingsSchema::validate_complete( 'boxoffice_terminals', Forms::textarea( $in, 'boxoffice_terminals', TerminalRegistry::MAX_LENGTH + 1 ) );
+		if ( is_wp_error( $terminals ) ) { Forms::finish( $terminals, '', self::back() ); }
+		$footer = \PassCaptain\SettingsSchema::validate_complete( 'boxoffice_receipt_footer', Forms::text( $in, 'boxoffice_receipt_footer', 301 ) );
+		if ( is_wp_error( $footer ) ) { Forms::finish( $footer, '', self::back() ); }
 		$cashier = \PassCaptain\SettingsSchema::validate( 'boxoffice_receipt_cashier', $in['boxoffice_receipt_cashier'] ?? 'id' ); // SET-PC-01
 		if ( is_wp_error( $cashier ) ) { Forms::finish( $cashier, '', self::back() ); }
 		$rules = self::check_shift_rules( $in );
 		if ( is_wp_error( $rules ) ) { Forms::finish( $rules, '', self::back() ); }
 		Settings::update( $rules + array(
-			'boxoffice_receipt_prefix' => preg_replace( '/[^A-Za-z0-9_-]/', '', Forms::text( $in, 'boxoffice_receipt_prefix', 10 ) ) ?: 'BON',
-			'boxoffice_receipt_footer' => Forms::text( $in, 'boxoffice_receipt_footer', 300 ),
-			'boxoffice_terminals' => $terminal_raw,
+			'boxoffice_receipt_prefix' => Service::clean_receipt_prefix( Forms::text( $in, 'boxoffice_receipt_prefix', 190 ) ),
+			'boxoffice_receipt_footer' => $footer,
+			'boxoffice_terminals' => $terminals,
 			'boxoffice_receipt_cashier' => $cashier,
 			'boxoffice_cash_confirmed' => Forms::flag( $in, 'boxoffice_cash_confirmed' ) ? 1 : 0,
 			'boxoffice_fiscal_closing' => Forms::flag( $in, 'boxoffice_fiscal_closing' ) ? 1 : 0,

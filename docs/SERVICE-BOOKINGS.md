@@ -241,7 +241,7 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
 - Eintragen: `POST /service-slots/{id}/waitlist` (`email`, `quantity`) – nur wenn das Zeitfenster voll ist.
   Antwort ist immer gleich (verrät nicht, ob die Adresse schon eingetragen ist); die Position kommt per Mail mit
   Link zur aktuellen Position und zum Austragen.
-- **Double-Opt-in** (Einstellung `waitlist_double_opt_in`, Standard an; gilt auch für die Event-Warteliste): Die
+- **Double-Opt-in** (Einstellung `waitlist_double_opt_in`, Standard an; einziger Schalter, gilt auch für die Event-Warteliste): Die
   Anmeldung ist zunächst `unconfirmed` (ohne Position, keine Angebote) und bekommt die Mail
   `service_waitlist_confirm` mit `?wpcap_service_waitlist=ID&do=confirm&token=…` (48 Stunden gültig, gespeichert nur
   als Hash). Erst die Bestätigung (POST) vergibt die Position; sind schon Plätze frei, folgt sofort das Angebot.
@@ -269,9 +269,9 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
 - Das Angebot wird unter derselben Zeilensperre (Ticketart, Termin) erstellt wie Bestellungen; reservierte
   Tickets sind über die Filter `wpcap_ticket_availability` und `wpcap_reserve_capacity` für alle anderen
   gesperrt. Nur die Bestellung aus der Annahme dieses Angebots darf sie verwenden.
-- Mail mit Annahme-, Ablehnungs- und Austragelink; Annahmefrist aus der Einstellung „Event-Warteliste:
-  Annahmefrist eines Angebots (Stunden)“ (`waitlist_offer_hours`, Standard 24, 1–720; Filter
-  `wpcap_waitlist_offer_hours`).
+- Mail mit Annahme-, Ablehnungs- und Austragelink; Annahmefrist aus der Einstellung „Gültigkeit eines
+  Angebots (Stunden)“ auf der Seite *Warteliste* (`waitlist.offer_hours`, Standard 24, 1–336; der Filter
+  `wpcap_waitlist_offer_hours` gewinnt, SET-PC-P1-01).
 - Annahme legt die Bestellung an; in **derselben Transaktion** (Hook `wpcap_order_creating`) wird das Angebot auf
   „angenommen“ gesetzt und seine Reservierung aufgelöst – die Reservierung der Bestellung ersetzt sie, ohne dass
   ein Ticket kurzzeitig doppelt zählt. Parallele Annahmen verschiedener Angebote gelingen alle, parallele Annahmen

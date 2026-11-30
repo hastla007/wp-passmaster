@@ -357,7 +357,7 @@ final class Secrets {
 		}
 		// Vault first: if the request dies in between, the plaintext is still there and the next run repeats.
 		if ( $moved ) { self::save_vault( $vault ); }
-		update_option( Settings::OPTION, $raw, false );
+		update_option( Settings::OPTION, $raw, true ); // SET-PC-P6-02: wpcap_settings stays autoloaded (Settings::update()).
 		update_option( self::VERSION_OPTION, self::VERSION );
 		Settings::flush();
 		if ( $moved ) {

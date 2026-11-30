@@ -147,17 +147,21 @@ check( 'multi-entry undo after two entries in a row: the earlier entry keeps the
 /* ------------------------------------------------------------------ 5. Waitlist offer window setting */
 echo "X3: event waitlist offer window is a setting\n";
 $x3_sections = apply_filters( 'wp_pass_captain_settings_sections_v1', array() );
-check( 'setting waitlist_offer_hours is registered (default 24) on the settings page', 24 === PassCaptain\Waitlists::offer_hours() && isset( $x3_sections['general']['fields']['waitlist_offer_hours'] ) && 24 === (int) Settings::defaults()['waitlist_offer_hours'] );
-Settings::update( array( 'waitlist_offer_hours' => 6 ) );
+// SET-PC-P1-01: the offer window lives only on the waitlist page (waitlist.offer_hours, 1–336); the filter wins.
+check( 'the offer window is no longer a general setting (only on the waitlist page, default 24)', 24 === PassCaptain\Waitlists::offer_hours() && ! isset( $x3_sections['general']['fields']['waitlist_offer_hours'] ) && ! array_key_exists( 'waitlist_offer_hours', Settings::defaults() ) );
+$x3_group = (array) Settings::get( 'waitlist' );
+Settings::update( array( 'waitlist' => array_merge( $x3_group, array( 'offer_hours' => 6 ) ) ) );
 $x3_six = PassCaptain\Waitlists::offer_hours();
-Settings::update( array( 'waitlist_offer_hours' => 5000 ) );
+$x3_filter = static fn( $h ) => 5000;
+add_filter( 'wpcap_waitlist_offer_hours', $x3_filter );
 $x3_capped = PassCaptain\Waitlists::offer_hours();
+remove_filter( 'wpcap_waitlist_offer_hours', $x3_filter );
 $x3_filter = static fn( $h ) => 2;
 add_filter( 'wpcap_waitlist_offer_hours', $x3_filter );
 $x3_filtered = PassCaptain\Waitlists::offer_hours();
 remove_filter( 'wpcap_waitlist_offer_hours', $x3_filter );
-Settings::update( array( 'waitlist_offer_hours' => 24 ) );
-check( 'offer window follows the setting (capped at 720 h); the filter still overrides it', 6 === $x3_six && 720 === $x3_capped && 2 === $x3_filtered );
+Settings::update( array( 'waitlist' => $x3_group ) );
+check( 'offer window follows the waitlist page setting; the filter overrides it (capped at 336 h)', 6 === $x3_six && 336 === $x3_capped && 2 === $x3_filtered );
 
 /* ------------------------------------------------------------------ 6. Consent on reassignment */
 echo "X3: consent does not carry over to a new attendee\n";

@@ -91,7 +91,7 @@ $rv_html = (string) ob_get_clean();
 unset( $_GET['view'], $_GET['preset'] );
 $rv_box = static function ( $key ) use ( $rv_html ) { return preg_match( '/<input type="checkbox" id="wpcap-preset-' . preg_quote( $key, '/' ) . '"[^>]*>/', $rv_html, $m ) ? $m[0] : ''; };
 check( 'P3-10: legal rows of the preset preview are not preselected, other rows are', '' !== $rv_box( 'billing_required_threshold_minor' ) && false === strpos( $rv_box( 'billing_required_threshold_minor' ), ' checked' ) && false === strpos( $rv_box( 'seller_country' ), ' checked' ) && false !== strpos( $rv_box( 'default_currency' ), ' checked' ) );
-check( 'P3-9: the preset preview shows money values formatted, not in minor units', false !== strpos( $rv_html, esc_html( Money::format( 40000, 'EUR' ) ) ) );
+check( 'P3-9: the preset preview shows money values formatted, not in minor units', false !== strpos( $rv_html, esc_html( Money::format( 40000, 'CHF' ) ) ) ); // SET-PC-P3-03: in the currency the CH preset makes the default.
 
 echo "Review P3: payment rules\n";
 Settings::update( array( 'payment_rules' => "manual | countries=DE,AT\nstripe | currency=eur,CHF" ) );

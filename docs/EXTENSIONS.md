@@ -56,6 +56,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.5.0 | 1.7.0 | zusätzlich im [Lesedienst für Connectoren](#lesedienst-für-connectoren) (C9, Wunsch des LearnBoating-Ticket-Connectors): auf Anfrage der Veranstaltungsort am Termin (`include_location` → `location`, `venue_country`) und das Kennzeichen „Inhaber gewechselt“ (`include_holder_changes` → `holder_changed`, `holder_change_count`); die Ticket-IDs je Termin, Event oder Ticketart `wpcap_get_ticket_ids()` (`TicketDetails::ticket_ids()`) und die Liste der Events mit Ticketarten, auch ohne künftige Termine, `wpcap_get_event_catalog()` (`TicketDetails::catalog()`). Additiv: ohne die neuen Argumente liefern `wpcap_get_ticket_details()` und `wpcap_get_order_ticket_details()` genau die Arrays von 1.4.0 |
 | 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`; außerdem (P6-06b, gleicher Schritt) die Aktionen `wpcap_create_order()` und `wpcap_cancel_order()` (Bestellung im Auftrag einer Käuferin über den regulären Checkout-Dienst mit Idempotenz bzw. Stornierung unbezahlter Bestellungen; auch mit geprüftem API-Key `api_request`), die Lesefunktionen `wpcap_get_order_items()` und `wpcap_get_checkout_options()` ([unten](#bestellen-für-add-ons-p6-06b)) und `wpcap_api_request_key()` (der von `wpcap_api_request_can()` geprüfte Key, nie das Geheimnis). Additiv: bestehende Funktionen und Schlüssel bleiben unverändert |
 | 1.7.0 | 1.7.0 | zusätzlich für die Einstellungsseite die Aktion `wp_pass_captain_settings_saved_v1` (nach dem Speichern), das Feldmerkmal `storage` => `external` und das Merkmal `tab` von Add-on-Abschnitten in `wp_pass_captain_settings_sections_v1` (SET-PC-07); die [Werbe-Einwilligung beim Kauf](#werbe-einwilligung-beim-kauf) `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` und die Action `wpcap_marketing_consent_changed`; Vertrag `actions` 1.2.0 ([CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)): `wpcap_revoke_ticket()` mit `$args['release_capacity']` (Ergebnis `capacity_released`), `retry_after` (Sekunden oder `null`) in Scanergebnissen von `wpcap_check_in_code()` mit `retry_later` und in Fehlern mit Status 503; der Filter `wpcap_connector_audit_limit` für das Ratenlimit von `wpcap_connector_audit()` ([unten](#protokolleintrag-eines-connectors)). Additiv: ohne die neuen Argumente verhalten sich alle Funktionen wie in 1.6.0 |
+| 1.8.0 | 1.7.0 | zusätzlich aus der Prüfphase der Einstellungen (SET-PC-P1 bis P6): der Filter `wpcap_financial_retention_minimum( int $minimum, string $country )` (Untergrenze der Aufbewahrung von Rechnungen je Verkäuferland), das Registermerkmal `max_length` für Textfelder (längere Werte sind ein Fehler statt still gekürzt) und Felder vom Typ `secret` aus Add-on-Abschnitten werden immer verschlüsselt gespeichert (siehe „Feldtyp `secret`“ unter „Ohne Modulklasse: Menü und Einstellungen“); `Settings::get()` liefert für solche Add-on-Geheimnisse den entschlüsselten Wert; außerdem für Add-ons `wpcap_get_checkout_options()` mit Mindestalter (`age_confirmation`, `min_age`, `age_confirmation_text`) und `legacy_idempotency.key` bis 191 Zeichen |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -217,7 +218,7 @@ Kernmodule werden erst geladen, wenn eine ihrer Methoden gebraucht wird). Add-on
 |---|---|---|
 | `register()` | – | Wird auf `plugins_loaded` aufgerufen; hier eigene Hooks registrieren. |
 | `schema( $prefix, $charset )` | `string[]` CREATE-TABLE-Anweisungen (dbDelta-Format) | Tabellen werden mit dem Kernschema angelegt und aktualisiert; Änderungen werden über einen Hash erkannt. |
-| `settings_schema()` | `array` Schlüssel → Register-Eintrag (`type`, `label`, `help`, optional `min`/`max`, `options`, `page`, `legal`, `country`, `capability`) | Beschreibt die Einstellungen des Moduls im Einstellungs-Register (`PassCaptain\SettingsSchema`, SET-PC-01): eine Quelle für Formulare, Prüfung, Export/Import und WP-CLI. Jeder Schlüssel aus `settings_defaults()` braucht eine Beschreibung. |
+| `settings_schema()` | `array` Schlüssel → Register-Eintrag (`type`, `label`, `help`, optional `min`/`max`, `max_length` (Text/Textarea: längere Werte werden abgelehnt statt gekürzt), `sanitize` (Callable `( $value, $current )` → Wert oder `WP_Error`), `options`, `page`, `legal`, `country`, `capability`) | Beschreibt die Einstellungen des Moduls im Einstellungs-Register (`PassCaptain\SettingsSchema`, SET-PC-01): eine Quelle für Formulare, Prüfung, Export/Import und WP-CLI. Jeder Schlüssel aus `settings_defaults()` braucht eine Beschreibung. Prüft die Modulseite einen Wert genauer als der Typ, gehört dieselbe Prüfung als `sanitize` in den Eintrag, sonst umgehen Import und WP-CLI sie (SET-PC-P1-03). |
 | `settings_defaults()` | `array` Schlüssel → Standardwert | Wird in `Settings::defaults()` übernommen; Werte liest das Add-on mit `Settings::get( $key )`. Modul-Einstellungen erscheinen **nicht** auf der Kern-Einstellungsseite, sondern werden auf der eigenen Seite des Moduls bearbeitet (`Settings::update()`). |
 | `admin_pages()` | Liste von `[ slug, title, capability, callable ]` | Unterseiten im Menü **Pass Captain** (vor „Einstellungen“). |
 | `admin_handlers()` | `array` `admin-post`-Aktion → callable | Formular-Handler (`admin_post_{action}`). Nonce und Rechte prüft der Handler selbst. |
@@ -260,6 +261,23 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
 
+**Feldtyp `secret` (SET-PC-P4-01/-06, 30.11.2026):** Jedes Feld vom Typ `secret` gilt automatisch als Geheimnis,
+auch ohne zusätzlichen Eintrag über `wpcap_secret_settings` (der Filter bleibt für Schlüssel ohne Formularfeld):
+
+- Der Wert liegt nur verschlüsselt (`pcv1:…`, `Security\Vault`) in `wpcap_settings`, nie im Klartext. Er fehlt in
+  Export, Import, Zurücksetzen und in der Aktion `wp_pass_captain_settings_saved_v1`; das Änderungsprotokoll
+  schreibt nur „geändert“ bzw. „entfernt“. Das Formular zeigt „gespeichert ••••1234“ (die letzten vier Zeichen
+  erst ab 16 Zeichen).
+- Lesen mit `Settings::secret( $key )` (Konstante/Umgebungsvariable `WPCAP_<SCHLÜSSEL>` vor dem gespeicherten Wert)
+  oder `Settings::get( $key )` (entschlüsselter gespeicherter Wert); `Settings::all()` enthält nur den
+  verschlüsselten Wert.
+- Klartextwerte aus früheren Versionen werden beim nächsten Admin-Aufruf bzw. Plugin-Update verschlüsselt
+  (`Vault::migrate()`, idempotent; Audit-Eintrag `settings_secrets_encrypted` nur mit den Schlüsselnamen).
+- Gespeichert wird der Wert Byte für Byte; nur Leerraum am Anfang und Ende fällt weg. Enthält er einen
+  Zeilenumbruch oder ein anderes Steuerzeichen oder ist er länger als 4096 Bytes, meldet das Formular (ebenso
+  WP-CLI `settings set`) einen Fehler und behält den bisherigen Wert (`SettingsSchema::check_secret()`).
+- `'storage' => 'external'` ist für Geheimnisse nicht möglich; das Feld wird dann normal (verschlüsselt) gespeichert.
+
 **Reiter, Speichern, externe Felder, späte Standardwerte (SET-PC-07, 30.11.2026):**
 
 - `tab` legt den Reiter eines neuen Abschnitts fest: `general` (Standard), `admission`, `legal`, `invoices`,
@@ -272,7 +290,12 @@ Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt 
   Aktion selbst und gibt den aktuellen Wert für das Formular über `'value' => callable( string $key )` zurück
   (ohne `value` zeigt das Formular den Standardwert). „Auf Standard zurücksetzen“ (Werkzeuge) feuert die Aktion
   für externe Felder mit ihren Standardwerten. Externe Felder fehlen im Export/Import der Einstellungen; Felder
-  vom Typ `secret` können nicht extern sein (Geheimnisse über `wpcap_secret_settings`).
+  vom Typ `secret` können nicht extern sein (siehe oben, Feldtyp `secret`).
+- WP-CLI und die Übersicht unter „Werkzeuge“ zeigen bei externen Feldern den Wert aus `value` (Spalte `storage` =
+  `external` bzw. Hinweis „gespeichert von der Erweiterung“). `wp pass-captain settings set` prüft den Wert wie das
+  Formular und feuert dann `wp_pass_captain_settings_saved_v1` für den Reiter des Felds mit genau diesem Wert; danach
+  wird über `value` nachgelesen. Fehlt `value` oder ein Handler der Aktion, oder übernimmt das Add-on den Wert nicht,
+  meldet die CLI einen Fehler statt eines Erfolgs (SET-PC-P1-02).
 - Standardwerte (`wp_pass_captain_settings_defaults_v1`) werden spät aufgelöst: Was vor oder während `init`
   abgefragt wurde, gilt nur vorläufig und wird danach neu gebaut. Übersetzte Standardwerte eines Add-ons, das
   seine Textdomain auf `init` lädt, kommen damit an; `Settings::get()` funktioniert auch vorher (dann ohne diese
@@ -683,7 +706,7 @@ aufzurufen:
 | Funktion | Methode | Rückgabe |
 |---|---|---|
 | `wpcap_get_order_items( $order )` | `PassCaptain\Api\OrderInfo::items()` | `order_id` (öffentliche ID), `currency`, `items` (je Ticketposition `ticket_type_id`, `occurrence_id`, `event_id`, `quantity`, `refunded_quantity`, `unit_price_minor`, `line_total_minor`, `discount_minor`, `tax_minor`), `ticket_count` (Summe der Mengen), `service_fee_minor` (Servicegebühr-Positionen als Summe), `hold_expires_at` (Ende der aktiven Reservierung, UTC, ISO 8601, sonst `null`); `null` für unbekannte Bestellungen (ID oder `public_id`). Keine Namen, keine E-Mail |
-| `wpcap_get_checkout_options( $args = [] )` | `OrderInfo::checkout_options()` | `currency` (`$args['currency']`, sonst `default_currency`), `providers` (Zahlarten, die eine Käuferin jetzt wählen kann: aktiviert und für die Währung eingerichtet; nur `id` und `title`), `order_providers` (was `wpcap_create_order()` gerade annimmt: `manual` nur, wenn die Überweisung nutzbar ist, und `free`), `hold_minutes`, `manual_hold_hours`, `manual_cutoff_hours`, `require_terms` (bool), `terms_version` und `locale` (`$args['locale']`, sonst Website-Sprache). Keine Geheimnisse, keine Kontodaten |
+| `wpcap_get_checkout_options( $args = [] )` | `OrderInfo::checkout_options()` | `currency` (`$args['currency']`, sonst `default_currency`), `providers` (Zahlarten, die eine Käuferin jetzt wählen kann: aktiviert und für die Währung eingerichtet; nur `id` und `title`), `order_providers` (was `wpcap_create_order()` gerade annimmt: `manual` nur, wenn die Überweisung nutzbar ist, und `free`), `hold_minutes`, `manual_hold_hours`, `manual_cutoff_hours`, `require_terms` (bool), `terms_version`, `locale` (`$args['locale']`, sonst Website-Sprache) und seit Vertrag 1.8.0 `age_confirmation` (bool, Einstellung verlangt die Altersbestätigung), `min_age` und `age_confirmation_text` (mit `$args['ticket_type_ids']`: höchstes Mindestalter dieser Ticketarten mit Bestätigungspflicht bzw. der Bestätigungstext in `locale`; sonst 0 / `null`). Keine Geheimnisse, keine Kontodaten |
 | `wpcap_api_request_key( WP_REST_Request $request )` | `Api\Auth::key_for()` | der Key, den `wpcap_api_request_can()` für genau diese Anfrage geprüft hat: `api_key_id`, `user_id` (Inhaberin), `event_id`, `scopes` (alle Scopes des Keys), `scope` (der geprüfte); `null` ohne geprüften Key. Nie das Geheimnis oder sein Hash |
 
 - **Rechte:** `wpcap_create_order()`/`wpcap_cancel_order()` prüfen `wpcap_manage_orders` mit Event-Recht – oder, in

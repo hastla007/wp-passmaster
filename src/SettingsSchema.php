@@ -4,8 +4,9 @@
  * export/import, reset, WP-CLI and the change log.
  *
  * Every key of Settings::defaults() is described by an entry:
- *   key, type, default, min/max, options, tab, section, page, label, help, legal (needs legal review),
- *   secret, country (depends on the seller country, SET-PC-02), capability, source (core|module|addon),
+ *   key, type, default, min/max, max_length (text/textarea: longer is an error), options, tab, section, page,
+ *   label, help, legal (needs legal review),
+ *   secret, country (a built-in country preset proposes a value, SET-PC-02), capability, source (core|module|addon),
  *   internal (no form field, maintained by the plugin), fields (sub-fields of a group setting).
  *
  * Sources, in this order: the core settings screen (Admin\SettingsPage::all_sections(), including the
@@ -47,24 +48,44 @@ final class SettingsSchema {
 		'receipt_number_pattern', 'receipt_number_digits', 'receipt_number_start', 'receipt_number_yearly',
 		'settlement_number_pattern', 'settlement_number_digits', 'settlement_number_start', 'settlement_number_yearly',
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
+		// SET-PC-P3-01: a general deletion period for attendee data (data protection), never pre-selected by a preset.
+		'attendee_retention_days',
 		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
 		'marketing_optin', 'marketing_optin_text',
-	);
-
-	/** Settings a country preset (DE, AT, CH, EU, OTHER; SET-PC-02) proposes a value for. */
-	const COUNTRY = array(
-		'seller_country', 'withdrawal_notice_text', 'withdrawal_right_text', 'seller_small_business', 'seller_small_business_note',
-		'invoice_prefix', 'credit_note_prefix', 'billing_required_threshold_minor', 'retention_financial_years',
-		'retention_order_years', 'datev_chart', 'datev_contra_account', 'fiscal_allow_local_service', 'service_fee_tax_class',
-		'boxoffice_receipt_prefix', 'sms', 'mollie', 'default_currency', 'currencies',
 	);
 
 	/** @var array|null Per-request cache of all(). */
 	private static $cache = null;
 
+	/** @var string[]|null Per-request cache of secret_keys() (built with all()). */
+	private static $secret_cache = null;
+
+	/** @var bool True while all() builds the register (secret_keys() then answers without it). */
+	private static $building = false;
+
 	/** Drops the per-request cache (settings or locale changed). */
 	public static function flush() {
 		self::$cache = null;
+		self::$secret_cache = null;
+	}
+
+	/**
+	 * Keys of every entry marked secret (SET-PC-P4-01; Settings::secret_keys() adds them to the declared
+	 * secrets). Empty while the register is being built, so a filter that asks for secrets meanwhile gets
+	 * the declared ones only instead of recursing.
+	 *
+	 * @return string[]
+	 */
+	public static function secret_keys() {
+		if ( self::$building ) { return array(); }
+		if ( null === self::$cache || null === self::$secret_cache ) {
+			$keys = array();
+			foreach ( self::all() as $key => $entry ) {
+				if ( ! empty( $entry['secret'] ) ) { $keys[] = (string) $key; }
+			}
+			self::$secret_cache = $keys;
+		}
+		return self::$secret_cache;
 	}
 
 	/**
@@ -74,7 +95,25 @@ final class SettingsSchema {
 	 */
 	public static function all() {
 		if ( null !== self::$cache ) { return self::$cache; }
-		$defaults = Settings::defaults();
+		$defaults = Settings::defaults(); // May flush this cache when the defaults phase changed.
+		self::$building = true;
+		try {
+			$entries = self::build( $defaults );
+		} finally {
+			self::$building = false;
+		}
+		self::$cache = $entries;
+		self::$secret_cache = null;
+		return $entries;
+	}
+
+	/**
+	 * Builds the register (see all()).
+	 *
+	 * @param array $defaults Settings::defaults().
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function build( array $defaults ) {
 		$entries = array();
 		foreach ( Admin\SettingsPage::all_sections() as $section_id => $section ) {
 			foreach ( (array) ( $section['fields'] ?? array() ) as $key => $def ) {
@@ -130,7 +169,6 @@ final class SettingsSchema {
 				$entries[ $key ] = self::normalize( (string) $key, array( 'described' => false, 'source' => 'unknown' ), $fallback );
 			}
 		}
-		self::$cache = $entries;
 		return $entries;
 	}
 
@@ -165,7 +203,9 @@ final class SettingsSchema {
 	/**
 	 * Checks the sub-values of a group setting against the field descriptions of its entry (SET-PC-01:
 	 * module pages validate through the register, no form checks on its own). Only submitted fields are
-	 * checked; fields without a description pass unchanged.
+	 * checked; fields without a description pass unchanged, unless the group has a fixed set of sub-keys
+	 * (its default) and the field is not one of them: such unknown sub-keys are dropped (SET-PC-P4-05, e.g.
+	 * from an import or WP-CLI). The group's own sanitize callback normalises the rest as its form does.
 	 *
 	 * @param string $key Group setting key (e.g. 'waitlist').
 	 * @param array  $raw Submitted sub-values.
@@ -176,9 +216,14 @@ final class SettingsSchema {
 		if ( null === $entry ) { return self::validate( $key, $raw ); }
 		$out = array();
 		$errors = array();
+		$known = is_array( $entry['default'] ) && $entry['default'] && array_keys( $entry['default'] ) !== range( 0, count( $entry['default'] ) - 1 ) ? $entry['default'] : null;
 		foreach ( $raw as $field => $value ) {
 			$def = $entry['fields'][ $field ] ?? null;
-			if ( ! is_array( $def ) ) { $out[ $field ] = $value; continue; }
+			if ( ! is_array( $def ) ) {
+				if ( null !== $known && ! array_key_exists( $field, $known ) ) { continue; } // Unknown sub-key (SET-PC-P4-05).
+				$out[ $field ] = $value;
+				continue;
+			}
 			$sub = self::normalize( (string) $field, $def, $entry['default'][ $field ] ?? null );
 			// An emptied number field means "back to the default", as on the core settings screen.
 			if ( 'int' === $sub['type'] && ( null === $value || '' === $value ) ) { $value = $sub['default'] ?? $sub['min']; }
@@ -189,8 +234,9 @@ final class SettingsSchema {
 		if ( $errors ) { return new \WP_Error( 'wpcap_setting_invalid', implode( ' ', $errors ), array( 'messages' => $errors ) ); }
 		if ( $entry['sanitize'] ) { // A group's own sanitize callback (e.g. legal texts) also applies outside its form.
 			$out = call_user_func( $entry['sanitize'], $out, Settings::get( $key ) );
+			if ( is_wp_error( $out ) ) { return $out; }
 		}
-		return $out;
+		return self::guard( (string) $key, $out, Settings::get( $key ), array( 'source' => 'other' ) );
 	}
 
 	/**
@@ -226,7 +272,124 @@ final class SettingsSchema {
 			if ( is_wp_error( $clean ) ) { return $clean; }
 			$checked = $clean;
 		}
-		return $checked;
+		return self::guard( (string) $key, $checked, Settings::get( $key ), array( 'source' => 'other' ) );
+	}
+
+	/**
+	 * Longest text (characters, HTML included) of a legal/HTML text field and of each language in legal_texts
+	 * (SET-PC-P6-01): all of them live in the autoloaded option wpcap_settings, read on every request.
+	 */
+	const HTML_MAX = 20000;
+
+	/** Words that confirm an irreversible deletion (any letter case, multibyte-safe). */
+	const CONFIRM_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
+
+	/** Whether $word is one of CONFIRM_WORDS (trimmed, mb_strtoupper; SET-PC-P4-08). */
+	public static function confirmed( $word ) {
+		return is_scalar( $word ) && in_array( mb_strtoupper( trim( (string) $word ), 'UTF-8' ), self::CONFIRM_WORDS, true );
+	}
+
+	/**
+	 * Rules that depend on the current value or on who makes the change, applied after validate() on every
+	 * way in: settings screen (source 'page'), import, WP-CLI and country presets (validate_complete()).
+	 *
+	 * - retention_financial_years (SET-PC-P4-02): minimum per seller country; shortening the period only on
+	 *   the settings screen with a typed confirmation (Privacy\FinancialRetention).
+	 * - HTML texts and legal_texts per language (SET-PC-P6-01): at most HTML_MAX characters.
+	 * - fiscal_allow_local_service (SET-PC-P4-09): on a network only super admins switch it on
+	 *   (Fiscalization\ProviderHttp::may_enable_local_service()).
+	 *
+	 * @param string $key     Setting key.
+	 * @param mixed  $value   Checked value.
+	 * @param mixed  $old     Current value.
+	 * @param array  $context source ('page' or other), confirmed (typed confirmation on the settings screen).
+	 * @return mixed|\WP_Error The value to store or an error.
+	 */
+	public static function guard( $key, $value, $old, array $context = array() ) {
+		$source = (string) ( $context['source'] ?? '' );
+		if ( Privacy\FinancialRetention::KEY === $key ) {
+			return Privacy\FinancialRetention::check( $value, $old, ! empty( $context['confirmed'] ), $source );
+		}
+		$too_long = self::too_long( $key, $value );
+		if ( is_wp_error( $too_long ) ) { return $too_long; }
+		if ( 'fiscal_allow_local_service' === $key && ! empty( $value ) && empty( $old ) && ! Fiscalization\ProviderHttp::may_enable_local_service() ) {
+			return new \WP_Error( 'wpcap_setting_network_only', __( '„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php).', 'pass-captain' ) );
+		}
+		return $value;
+	}
+
+	/** Error when an HTML text or a language of legal_texts exceeds HTML_MAX characters (SET-PC-P6-01), else null. */
+	private static function too_long( $key, $value ) {
+		$entry = self::get( $key );
+		if ( null === $entry ) { return null; }
+		$texts = array();
+		if ( 'html' === $entry['type'] && is_scalar( $value ) ) {
+			$texts[ $entry['label'] ] = (string) $value;
+		} elseif ( 'legal_texts' === $key && is_array( $value ) ) {
+			$fields = Admin\SettingsPage::field_definitions();
+			foreach ( $value as $locale => $per_locale ) {
+				foreach ( is_array( $per_locale ) ? $per_locale : array() as $text_key => $text ) {
+					$label = '';
+					foreach ( $fields as $section ) {
+						if ( isset( $section['fields'][ $text_key ]['label'] ) ) { $label = (string) $section['fields'][ $text_key ]['label']; break; }
+					}
+					$texts[ ( '' !== $label ? $label : (string) $text_key ) . ' (' . $locale . ')' ] = is_scalar( $text ) ? (string) $text : '';
+				}
+			}
+		}
+		foreach ( $texts as $label => $text ) {
+			$length = mb_strlen( $text, 'UTF-8' );
+			if ( $length > self::HTML_MAX ) {
+				/* translators: 1: field label, 2: length of the text, 3: largest allowed length */
+				return new \WP_Error( 'wpcap_setting_too_long', sprintf( __( '„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken.', 'pass-captain' ), $label, number_format_i18n( $length ), number_format_i18n( self::HTML_MAX ) ) );
+			}
+		}
+		return null;
+	}
+
+	/** Longest secret (bytes) of a single-line secret (SET-PC-P4-06). */
+	const SECRET_MAX = 4096;
+
+	/** Longest secret (bytes) of a multi-line secret (certificates, key files; as the Wallet page). */
+	const SECRET_MULTILINE_MAX = 20000;
+
+	/** Secrets that hold a file (PEM, JSON) and may contain line breaks and tabs. */
+	const MULTILINE_SECRETS = array( 'apple_pass_cert', 'apple_pass_key', 'apple_wwdr_cert', 'google_wallet_service_account' );
+
+	/**
+	 * Checks a secret (SET-PC-P4-06) for the settings screen, the SMS page, WP-CLI and the register. Only
+	 * white space at both ends is removed; everything else is kept byte for byte (no sanitize_text_field(),
+	 * which drops "%xx" and "<…>" parts). A value with control characters (line break, NUL, …; in a
+	 * multi-line secret only line breaks and tabs are allowed) or above the length limit is an error,
+	 * never shortened or changed silently.
+	 *
+	 * @param string $key   Setting key.
+	 * @param mixed  $value Submitted value.
+	 * @param string $label Field label for the message ('' = from the register, else the key).
+	 * @return string|\WP_Error The value to store ('' = remove) or an error.
+	 */
+	public static function check_secret( $key, $value, $label = '' ) {
+		if ( '' === $label ) {
+			$entry = self::$building ? null : self::get( $key );
+			$label = $entry && '' !== $entry['label'] ? $entry['label'] : (string) $key;
+		}
+		if ( null === $value ) { return ''; }
+		if ( ! is_scalar( $value ) || is_bool( $value ) ) {
+			/* translators: %s: field label */
+			return new \WP_Error( 'wpcap_setting_secret_type', sprintf( __( '„%s“ muss ein einzelner Text sein.', 'pass-captain' ), $label ) );
+		}
+		$value = trim( (string) $value );
+		$multiline = in_array( (string) $key, self::MULTILINE_SECRETS, true );
+		if ( preg_match( $multiline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/', $value ) ) {
+			/* translators: %s: field label */
+			return new \WP_Error( 'wpcap_setting_secret_chars', sprintf( __( '„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben.', 'pass-captain' ), $label ) );
+		}
+		$max = $multiline ? self::SECRET_MULTILINE_MAX : self::SECRET_MAX;
+		if ( strlen( $value ) > $max ) {
+			/* translators: 1: field label, 2: length of the value, 3: largest allowed length */
+			return new \WP_Error( 'wpcap_setting_secret_length', sprintf( __( '„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert.', 'pass-captain' ), $label, number_format_i18n( strlen( $value ) ), number_format_i18n( $max ) ) );
+		}
+		return $value;
 	}
 
 	/** Checks one value against a (sub-)entry; see validate(). */
@@ -262,7 +425,7 @@ final class SettingsSchema {
 					}
 					return $value;
 				}
-				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', 2 );
+				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', self::money_decimals() );
 				if ( null === $parsed ) {
 					/* translators: %s: field label */
 					return new \WP_Error( 'wpcap_setting_money', sprintf( __( '„%s“ ist kein gültiger Betrag.', 'pass-captain' ), $label ) );
@@ -339,9 +502,9 @@ final class SettingsSchema {
 			case 'html':
 				return is_scalar( $value ) ? wp_kses_post( (string) $value ) : '';
 			case 'textarea':
-				return is_scalar( $value ) ? Text::cut( sanitize_textarea_field( (string) $value ), 5000 ) : '';
+				return is_scalar( $value ) ? self::check_length( $entry, sanitize_textarea_field( (string) $value ), 5000, $label ) : '';
 			case 'secret':
-				return is_scalar( $value ) ? trim( sanitize_text_field( (string) $value ) ) : '';
+				return self::check_secret( (string) $key, $value, $label ); // SET-PC-P4-06: byte-exact or an error.
 			case 'providers':
 			case 'modules':
 			case 'list':
@@ -364,8 +527,37 @@ final class SettingsSchema {
 				}
 				return $value;
 			default:
-				return is_scalar( $value ) ? Text::cut( sanitize_text_field( (string) $value ), 'trusted_proxies' === $key ? 1000 : 190 ) : '';
+				return is_scalar( $value ) ? self::check_length( $entry, sanitize_text_field( (string) $value ), 'trusted_proxies' === $key ? 1000 : 190, $label ) : '';
 		}
+	}
+
+	/**
+	 * SET-PC-P3-06: currency of the money settings (service fees, thresholds): the default currency. Their
+	 * values are minor units; form input and display use this currency's decimals (JPY 0, KWD 3), so
+	 * "200" for JPY is stored as 200, not 20000. Stored values are never converted.
+	 */
+	public static function money_currency() {
+		return Localization::default_currency();
+	}
+
+	/** Decimals of money_currency() for parsing and showing money settings. */
+	public static function money_decimals() {
+		return Localization::currency_decimals( self::money_currency() );
+	}
+
+	/**
+	 * Text of a text/textarea entry: with an explicit max_length (SET-PC-P1-03, e.g. the box office register
+	 * list) a longer text is an error instead of being cut; otherwise it is cut to $fallback characters.
+	 *
+	 * @return string|\WP_Error
+	 */
+	private static function check_length( array $entry, $text, $fallback, $label ) {
+		$max = (int) ( $entry['max_length'] ?? 0 );
+		if ( $max > 0 && mb_strlen( $text ) > $max ) {
+			/* translators: 1: field label, 2: largest number of characters */
+			return new \WP_Error( 'wpcap_setting_length', sprintf( __( '„%1$s“ darf höchstens %2$d Zeichen lang sein.', 'pass-captain' ), $label, $max ) );
+		}
+		return Text::cut( $text, $max > 0 ? $max : $fallback );
 	}
 
 	/** Entry with every field set (types and limits checked, flags from the class lists). */
@@ -387,8 +579,10 @@ final class SettingsSchema {
 			'label' => $label,
 			'help' => $help,
 			'legal' => (bool) ( $def['legal'] ?? in_array( $key, self::LEGAL, true ) ),
-			'secret' => (bool) ( $def['secret'] ?? ( 'secret' === $type || Settings::is_secret( $key ) ) ),
-			'country' => (bool) ( $def['country'] ?? in_array( $key, self::COUNTRY, true ) ),
+			// A field of type secret is always secret (SET-PC-P4-01). Declared list only: Settings::secret_keys()
+			// itself is built from these flags.
+			'secret' => 'secret' === $type || (bool) ( $def['secret'] ?? in_array( (string) $key, Settings::declared_secret_keys(), true ) ),
+			'country' => (bool) ( $def['country'] ?? in_array( $key, self::country_keys(), true ) ),
 			'capability' => (string) ( $def['capability'] ?? Admin\SettingsPage::CAP ),
 			'source' => (string) ( $def['source'] ?? 'core' ),
 			'module' => (string) ( $def['module'] ?? '' ),
@@ -397,10 +591,28 @@ final class SettingsSchema {
 			'sanitize' => isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ? $def['sanitize'] : null,
 			'item' => 'list' === $type && is_array( $def['item'] ?? null ) ? $def['item'] : array(),
 			'max_items' => 'list' === $type ? (int) ( $def['max_items'] ?? 0 ) : 0,
+			'max_length' => in_array( $type, array( 'text', 'textarea' ), true ) ? (int) ( $def['max_length'] ?? 0 ) : 0, // SET-PC-P1-03
 		);
 		// Described: a label, and for anything a person edits also a help text or a self-explaining choice/flag.
 		$entry['described'] = ( $def['described'] ?? true ) && '' !== $label && ( '' !== $help || in_array( $type, array( 'bool', 'choice' ), true ) || $entry['internal'] );
 		return $entry;
+	}
+
+	/**
+	 * SET-PC-P3-09: keys a built-in country preset (DE, AT, CH, EU, OTHER) proposes a value for; the flag
+	 * "country" of an entry is derived from the presets, so it cannot drift from them. The preset filter is
+	 * not applied here (its callbacks may read the register).
+	 *
+	 * @return string[]
+	 */
+	private static function country_keys() {
+		static $keys = null;
+		if ( null === $keys ) {
+			$keys = array();
+			foreach ( CountryPresets::builtin() as $preset ) { $keys = array_merge( $keys, array_keys( (array) ( $preset['values'] ?? array() ) ) ); }
+			$keys = array_values( array_unique( array_map( 'strval', $keys ) ) );
+		}
+		return $keys;
 	}
 
 	/** Type guessed from the default (only for keys nobody described). */
@@ -425,7 +637,7 @@ final class SettingsSchema {
 			),
 			'payment_poll_after_minutes' => array(
 				'type' => 'int',
-				'min' => 1,
+				'min' => 5, // SET-PC-P1-06: Payments\Reconcile never polls earlier; 1–4 are reported, not silently raised.
 				'max' => 1440,
 				'label' => __( 'Zahlungsstatus nachfragen nach (Minuten)', 'pass-captain' ),
 				'help' => __( 'Nach dieser Zeit fragt Pass Captain den Zahlungsanbieter selbst nach dem Status, falls keine Benachrichtigung (Webhook) eingegangen ist.', 'pass-captain' ),

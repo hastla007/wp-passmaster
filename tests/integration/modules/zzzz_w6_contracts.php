@@ -128,6 +128,10 @@ check( 'duplicate paid hook / manual retry reports the sale once', $count <= 1 &
 
 /* ------------------------------------------------------------------------------------------ */
 echo "W6 contracts: mobile / offline scanner API\n";
+// The contract checks scan a date a week ahead: no entry window (on by default since A465; in a full run
+// an earlier module has switched it off already), so the module also runs on its own (Z1).
+$w6c_entry_window = PassCaptain\Settings::get( 'default_entry_window' );
+PassCaptain\Settings::update( array( 'default_entry_window' => 0 ) );
 $m_type = make_type( 0, 10, 0 );
 $m_event = (int) $wpdb->get_var( "SELECT o.event_id FROM {$p}wpcap_ticket_types tt JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE tt.ticket_type_id=$m_type" );
 $GLOBALS['wpcap_test_user_id'] = 1;
@@ -157,3 +161,4 @@ $res2 = app_call( 'sync', 'POST', $token, array( 'scans' => array_slice( $scans,
 check( 'whole batch uploaded again (lost response) changes nothing', true === $res2['results'][0]['ok'] && ! empty( $res2['results'][0]['replayed'] ) && ! empty( $res2['results'][1]['replayed'] ) && 2 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_tickets WHERE order_id=" . (int) $mo['order_id'] . " AND status='checked_in'" ) );
 $too_many = app_call( 'sync', 'POST', $token, array( 'scans' => array_fill( 0, 201, array( 'code' => $codes[2], 'idempotency_key' => 'x' ) ) ) );
 check( 'batch above the documented limit (200) is rejected as a whole', is_wp_error( $too_many ) && 400 === $too_many->get_error_data()['status'] );
+PassCaptain\Settings::update( array( 'default_entry_window' => $w6c_entry_window ) );

@@ -134,7 +134,7 @@ check( 'P6-06b create_order: within manual_cutoff_hours a bank transfer is refus
 
 // ---- checkout options
 $p6b_opts = wpcap_get_checkout_options();
-check( 'P6-06b checkout options: usable providers (id, title), providers of create_order, holds and terms – no secrets', array( 'currency', 'providers', 'order_providers', 'hold_minutes', 'manual_hold_hours', 'manual_cutoff_hours', 'require_terms', 'terms_version', 'locale' ) === array_keys( $p6b_opts ) && 'EUR' === $p6b_opts['currency'] && array( array( 'id' => 'manual', 'title' => PassCaptain\Payments\Registry::get( 'manual' )->title() ) ) === $p6b_opts['providers'] && array( 'manual', 'free' ) === $p6b_opts['order_providers'] && (int) PassCaptain\Settings::get( 'manual_hold_hours' ) === $p6b_opts['manual_hold_hours'] && false === $p6b_opts['require_terms'] && false === strpos( wp_json_encode( $p6b_opts ), 'AT61' ) && false === strpos( wp_json_encode( $p6b_opts ), 'Testverein' ) );
+check( 'P6-06b checkout options: usable providers (id, title), providers of create_order, holds and terms – no secrets', array( 'currency', 'providers', 'order_providers', 'hold_minutes', 'manual_hold_hours', 'manual_cutoff_hours', 'require_terms', 'terms_version', 'locale', 'age_confirmation', 'min_age', 'age_confirmation_text' ) === array_keys( $p6b_opts ) && 'EUR' === $p6b_opts['currency'] && array( array( 'id' => 'manual', 'title' => PassCaptain\Payments\Registry::get( 'manual' )->title() ) ) === $p6b_opts['providers'] && array( 'manual', 'free' ) === $p6b_opts['order_providers'] && (int) PassCaptain\Settings::get( 'manual_hold_hours' ) === $p6b_opts['manual_hold_hours'] && false === $p6b_opts['require_terms'] && false === strpos( wp_json_encode( $p6b_opts ), 'AT61' ) && false === strpos( wp_json_encode( $p6b_opts ), 'Testverein' ) );
 check( 'P6-06b checkout options: another currency is passed through', 'CHF' === wpcap_get_checkout_options( array( 'currency' => 'chf' ) )['currency'] );
 
 // ---- cancel
@@ -227,7 +227,7 @@ Orders::create( array( 'email' => 'p6b-legacy@example.com', 'items' => array( ar
 $l_other = wpcap_create_order( $p6b_lpayload, $p6b_largs( $p6b_okey ) );
 check( 'P6-06b legacy: an old order of another API key or another event is not handed out (403)', 'wpcap_action_forbidden' === $p6b_err( $l_foreign ) && 'wpcap_action_forbidden' === $p6b_err( $l_other ) );
 $p6b_ln = $p6b_orders();
-$p6b_lbad = array_map( static fn( $legacy ) => $p6b_err( wpcap_create_order( $p6b_lpayload, array( 'idempotency_key' => $p6b_key( 'lbad' ), 'legacy_idempotency' => $legacy ) ) ), array( array( 'namespace' => 'pos', 'key' => 'k1:x' ), array( 'namespace' => 'Bad-NS', 'key' => 'k1:x' ), array( 'namespace' => str_repeat( 'a', 33 ), 'key' => 'k1:x' ), array( 'namespace' => 'pcpro_api', 'key' => str_repeat( 'x', 65 ) ), array( 'namespace' => 'pcpro_api', 'key' => 'with space' ), array( 'namespace' => 'pcpro_api' ), 'pcpro_api', array( 'namespace' => 'partner7', 'key' => 'k1:x' ) ) );
+$p6b_lbad = array_map( static fn( $legacy ) => $p6b_err( wpcap_create_order( $p6b_lpayload, array( 'idempotency_key' => $p6b_key( 'lbad' ), 'legacy_idempotency' => $legacy ) ) ), array( array( 'namespace' => 'pos', 'key' => 'k1:x' ), array( 'namespace' => 'Bad-NS', 'key' => 'k1:x' ), array( 'namespace' => str_repeat( 'a', 33 ), 'key' => 'k1:x' ), array( 'namespace' => 'pcpro_api', 'key' => str_repeat( 'x', 192 ) ), array( 'namespace' => 'pcpro_api', 'key' => 'with space' ), array( 'namespace' => 'pcpro_api' ), 'pcpro_api', array( 'namespace' => 'partner7', 'key' => 'k1:x' ) ) );
 check( 'P6-06b legacy: namespace [a-z0-9_]{1,32} without core channels, key 1–64 visible characters, both required', array( 'wpcap_action_invalid' ) === array_values( array_unique( $p6b_lbad ) ) && $p6b_ln === $p6b_orders() );
 $l_new = wpcap_create_order( $p6b_order( $at, 1 ), $p6b_largs( 'k' . (int) $p6b_api['api_key_id'] . ':hdr-unknown' ) );
 check( 'P6-06b legacy: without an old order under that key a new order is created as usual', is_array( $l_new ) && false === $l_new['replayed'] && $p6b_ln + 1 === $p6b_orders() );
@@ -261,3 +261,16 @@ check( 'P6-06b: create_order keeps no record in the action table (the order is i
 
 $GLOBALS['wpcap_test_hooks'] = $p6b_hooks_before;
 PassCaptain\Settings::update( array( 'require_terms' => 0 ) );
+
+// Contract 1.8.0 (Pro feedback): minimum age in the checkout options; legacy keys up to 191 characters.
+$p6b_age_type = make_type( 10, 10, 1500 );
+$wpdb->update( $wpdb->prefix . 'wpcap_ticket_types', array( 'min_age' => 18 ), array( 'ticket_type_id' => $p6b_age_type ) );
+$p6b_age_before = PassCaptain\Settings::get( 'min_age_checkbox' );
+PassCaptain\Settings::update( array( 'min_age_checkbox' => 1 ) );
+$p6b_age_opts = wpcap_get_checkout_options( array( 'ticket_type_ids' => array( $p6b_age_type ) ) );
+$p6b_age_none = wpcap_get_checkout_options();
+check( 'P6-06b checkout options name the age confirmation, the minimum age of the given types and the confirmation text', true === $p6b_age_opts['age_confirmation'] && 18 === $p6b_age_opts['min_age'] && is_string( $p6b_age_opts['age_confirmation_text'] ) && false !== strpos( $p6b_age_opts['age_confirmation_text'], '18' ) && 0 === $p6b_age_none['min_age'] && null === $p6b_age_none['age_confirmation_text'] );
+PassCaptain\Settings::update( array( 'min_age_checkbox' => $p6b_age_before ? 1 : 0 ) );
+$p6b_long = wpcap_create_order( $p6b_lpayload, array( 'idempotency_key' => $p6b_key( 'llong' ), 'legacy_idempotency' => array( 'namespace' => 'pcpro_api', 'key' => 'k1:' . str_repeat( 'y', 150 ) ) ) );
+check( 'P6-06b legacy_idempotency accepts keys up to 191 characters (no lookup hit → a new order)', ! is_wp_error( $p6b_long ) || 'wpcap_action_invalid' !== $p6b_long->get_error_code() );
+

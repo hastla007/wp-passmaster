@@ -197,8 +197,14 @@ final class SettingsTools {
 		}
 	}
 
-	/** Value for display: secrets as status, lists as JSON, long texts shortened. */
-	public static function value_text( $key, $value ) {
+	/**
+	 * Value for display: secrets as status, lists as JSON, long texts shortened.
+	 *
+	 * @param string $key      Setting key.
+	 * @param mixed  $value    Value.
+	 * @param string $currency Currency of a money value ('' = default currency; SET-PC-P3-03).
+	 */
+	public static function value_text( $key, $value, $currency = '' ) {
 		$entry = SettingsSchema::get( $key );
 		if ( $entry && $entry['secret'] ) {
 			return '' !== (string) \PassCaptain\Settings::secret( $key ) ? __( 'gesetzt (geheim)', 'pass-captain' ) : __( 'nicht gesetzt', 'pass-captain' );
@@ -208,21 +214,61 @@ final class SettingsTools {
 		if ( $entry && 'bool' === $entry['type'] ) { return empty( $value ) ? __( 'aus', 'pass-captain' ) : __( 'ein', 'pass-captain' ); }
 		if ( $entry && 'choice' === $entry['type'] && isset( $entry['options'][ (string) $value ] ) ) { return (string) $entry['options'][ (string) $value ]; }
 		// Amounts are stored in minor units: show them as money in the default currency.
-		if ( $entry && 'money' === $entry['type'] && is_numeric( $value ) ) { return Forms::money( (int) $value, \PassCaptain\Localization::default_currency() ); }
+		if ( $entry && 'money' === $entry['type'] && is_numeric( $value ) ) { return Forms::money( (int) $value, '' !== $currency ? $currency : \PassCaptain\Localization::default_currency() ); }
 		$value = wp_strip_all_tags( (string) $value );
 		return '' === $value ? '—' : \PassCaptain\Text::cut( $value, 80 );
 	}
 
 	/**
+	 * Before/after texts of one change (preset, import, CLI). A group setting shows only its changed
+	 * sub-values as "Label: value" (SET-PC-P3-02), so "+49 → +43" is visible instead of two equal JSON beginnings.
+	 *
+	 * @param string $key          Setting key.
+	 * @param mixed  $current           Current value.
+	 * @param mixed  $proposed          Proposed value.
+	 * @param string $proposed_currency Currency the proposed money value applies in ('' = default currency; SET-PC-P3-03).
+	 * @return string[] array( old text, new text )
+	 */
+	public static function value_pair( $key, $current, $proposed, $proposed_currency = '' ) {
+		$entry = SettingsSchema::get( $key );
+		if ( $entry && ! $entry['secret'] && 'group' === $entry['type'] && ( is_array( $current ) || is_array( $proposed ) ) ) {
+			$current = is_array( $current ) ? $current : array();
+			$proposed = is_array( $proposed ) ? $proposed : array();
+			$current_parts = array();
+			$new_parts = array();
+			foreach ( array_unique( array_merge( array_keys( $current ), array_keys( $proposed ) ) ) as $sub ) {
+				if ( wp_json_encode( $current[ $sub ] ?? null ) === wp_json_encode( $proposed[ $sub ] ?? null ) ) { continue; }
+				$label = (string) ( $entry['fields'][ $sub ]['label'] ?? '' );
+				$label = '' !== $label ? $label : (string) $sub;
+				$current_parts[] = $label . ': ' . self::sub_value_text( $current[ $sub ] ?? null );
+				$new_parts[] = $label . ': ' . self::sub_value_text( $proposed[ $sub ] ?? null );
+			}
+			if ( $current_parts ) { return array( implode( '; ', $current_parts ), implode( '; ', $new_parts ) ); }
+		}
+		return array( self::value_text( $key, $current ), self::value_text( $key, $proposed, $proposed_currency ) );
+	}
+
+	/** One sub-value of a group for display (scalars as text, lists as JSON, shortened). */
+	private static function sub_value_text( $value ) {
+		if ( null === $value || '' === $value ) { return '—'; }
+		if ( is_bool( $value ) ) { $value = (int) $value; }
+		$value = is_array( $value ) ? (string) wp_json_encode( $value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) : wp_strip_all_tags( (string) $value );
+		return \PassCaptain\Text::cut( $value, 80 );
+	}
+
+	/**
 	 * Rows of the overview, filtered by a search text (key, label, help text or value).
 	 *
-	 * @return array[] key, label, help, value, default, source, changed, legal, tab
+	 * @return array[] key, label, help, value, default, source, changed, legal, tab, external (stored by an add-on)
 	 */
 	public static function overview_rows( $query = '' ) {
 		$all = Settings::all();
 		$query = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( (string) $query ) ) : strtolower( trim( (string) $query ) );
 		$sources = array( 'core' => __( 'Kern', 'pass-captain' ), 'module' => __( 'Modul', 'pass-captain' ), 'addon' => __( 'Erweiterung', 'pass-captain' ), 'unknown' => __( 'unbeschrieben', 'pass-captain' ) );
 		$rows = array();
+		// SET-PC-P1-02: fields an add-on stores itself show the add-on's value (as on the settings screen).
+		$external = SettingsPage::external_fields();
+		foreach ( $external as $key => $def ) { $all[ $key ] = SettingsPage::external_value( $key, $def ); }
 		foreach ( SettingsSchema::all() as $key => $entry ) {
 			if ( 'client_ip_header' === $key ) { continue; }
 			$value = self::value_text( $key, $all[ $key ] ?? null );
@@ -238,6 +284,7 @@ final class SettingsTools {
 				'legal' => $entry['legal'],
 				'resettable' => in_array( $key, SettingsManager::resettable_keys(), true ),
 				'link' => self::field_link( $entry ),
+				'external' => isset( $external[ $key ] ),
 			);
 			if ( '' !== $query ) {
 				$haystack = strtolower( $row['key'] . ' ' . $row['label'] . ' ' . $row['help'] . ' ' . $row['value'] );
@@ -264,11 +311,12 @@ final class SettingsTools {
 		echo '<p class="search-box"><label for="wpcap-settings-search">' . esc_html__( 'Einstellungen durchsuchen', 'pass-captain' ) . '</label> <input type="search" id="wpcap-settings-search" name="q" value="' . esc_attr( $query ) . '"> <button type="submit" class="button">' . esc_html__( 'Suchen', 'pass-captain' ) . '</button></p></form>';
 		/* translators: %d: number of settings */
 		echo '<p>' . esc_html( sprintf( _n( '%d Einstellung', '%d Einstellungen', count( $rows ), 'pass-captain' ), count( $rows ) ) ) . '</p>';
+		Forms::scroll_open( __( 'Alle Einstellungen', 'pass-captain' ) ); // SET-PC-P5-08
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Wert', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Standard', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Herkunft', 'pass-captain' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Aktionen', 'pass-captain' ) . '</span></th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$label = '' !== $row['link'] ? '<a href="' . esc_url( $row['link'] ) . '">' . esc_html( $row['label'] ) . '</a>' : esc_html( $row['label'] );
 			echo '<tr><td>' . $label . '<br><code>' . esc_html( $row['key'] ) . '</code>' . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . ( '' !== $row['help'] ? '<br><span class="description">' . esc_html( $row['help'] ) . '</span>' : '' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $label is escaped above.
-			echo '<td>' . ( $row['changed'] ? '<strong>' . esc_html( $row['value'] ) . '</strong>' : esc_html( $row['value'] ) ) . ( '' !== $row['override'] ? '<br><span class="description">' . esc_html__( 'festgelegt in wp-config.php oder Umgebung', 'pass-captain' ) . '</span>' : '' ) . '</td>';
+			echo '<td>' . ( $row['changed'] ? '<strong>' . esc_html( $row['value'] ) . '</strong>' : esc_html( $row['value'] ) ) . ( '' !== $row['override'] ? '<br><span class="description">' . esc_html__( 'festgelegt in wp-config.php oder Umgebung', 'pass-captain' ) . '</span>' : '' ) . ( $row['external'] ? '<br><span class="description">' . esc_html__( 'gespeichert von der Erweiterung', 'pass-captain' ) . '</span>' : '' ) . '</td>';
 			echo '<td>' . esc_html( $row['default'] ) . '</td><td>' . esc_html( $row['source'] ) . '</td><td>';
 			if ( $row['changed'] && $row['resettable'] ) {
 				Forms::open_form( self::RESET_ACTION );
@@ -279,6 +327,7 @@ final class SettingsTools {
 			echo ' <a href="' . esc_url( self::url( array( 'view' => 'history', 'key' => $row['key'] ) ) ) . '">' . esc_html__( 'Verlauf', 'pass-captain' ) . '</a></td></tr>';
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 	}
 
 	private static function render_preset( $code ) {
@@ -300,12 +349,17 @@ final class SettingsTools {
 		Forms::open_form( self::PRESET_ACTION );
 		Forms::hidden( 'preset', $code );
 		echo '<p class="description">' . esc_html__( 'Werte mit „Rechtsprüfung“ sind nicht vorausgewählt: Wähle sie erst aus, wenn du sie geprüft hast.', 'pass-captain' ) . '</p>';
+		Forms::scroll_open( __( 'Länderprofil', 'pass-captain' ) ); // SET-PC-P5-08
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Übernehmen', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Bisher', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Vorschlag', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		// SET-PC-P3-03: amounts of the proposal in the currency the preset makes the default (CH: CHF).
+		$currency = \PassCaptain\CountryPresets::currency( $code );
 		foreach ( $diff as $row ) {
 			$id = 'wpcap-preset-' . $row['key'];
-			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( $row['key'] ) . '"' . ( '' !== $row['error'] ? ' disabled' : ( $row['legal'] ? '' : ' checked' ) ) . '></td><td><label for="' . esc_attr( $id ) . '">' . esc_html( $row['label'] ) . '</label>' . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . '</td><td>' . esc_html( self::value_text( $row['key'], $row['old'] ) ) . '</td><td>' . ( '' !== $row['error'] ? esc_html( $row['error'] ) : esc_html( self::value_text( $row['key'], $row['new'] ) ) ) . '</td></tr>';
+			list( $old_text, $new_text ) = self::value_pair( $row['key'], $row['old'], $row['new'], $currency );
+			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( $row['key'] ) . '"' . ( '' !== $row['error'] ? ' disabled' : ( $row['legal'] ? '' : ' checked' ) ) . '></td><td><label for="' . esc_attr( $id ) . '">' . esc_html( $row['label'] ) . '</label>' . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . '</td><td>' . esc_html( $old_text ) . '</td><td>' . ( '' !== $row['error'] ? esc_html( $row['error'] ) : esc_html( $new_text ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 		submit_button( __( 'Ausgewählte Werte übernehmen', 'pass-captain' ) );
 		echo '</form>';
 	}
@@ -323,12 +377,15 @@ final class SettingsTools {
 		if ( is_array( $data ) ) {
 			/* translators: 1: number of changes, 2: number of errors */
 			echo '<p>' . esc_html( sprintf( __( 'Vorschau: %1$d Änderungen, %2$d Fehler. Es wird erst nach deiner Bestätigung etwas gespeichert.', 'pass-captain' ), $data['changes'], $data['errors'] ) ) . '</p>';
+			Forms::scroll_open( __( 'Import', 'pass-captain' ) ); // SET-PC-P5-08
 			echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Bisher', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Neu', 'pass-captain' ) . '</th></tr></thead><tbody>';
 			foreach ( $data['rows'] as $row ) {
 				if ( ! $row['changed'] && '' === $row['error'] ) { continue; }
-				echo '<tr><td>' . esc_html( $row['label'] ) . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . '</td><td>' . esc_html( self::value_text( $row['key'], $row['old'] ) ) . '</td><td>' . ( '' !== $row['error'] ? '<span class="wpcap-error">' . esc_html( $row['error'] ) . '</span>' : esc_html( self::value_text( $row['key'], $row['new'] ) ) ) . '</td></tr>';
+				list( $old_text, $new_text ) = self::value_pair( $row['key'], $row['old'], $row['new'] );
+				echo '<tr><td>' . esc_html( $row['label'] ) . ( $row['legal'] ? ' <span class="wpcap-badge">' . esc_html__( 'Rechtsprüfung', 'pass-captain' ) . '</span>' : '' ) . '</td><td>' . esc_html( $old_text ) . '</td><td>' . ( '' !== $row['error'] ? '<span class="wpcap-error">' . esc_html( $row['error'] ) . '</span>' : esc_html( $new_text ) ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
+			Forms::scroll_close();
 			if ( $data['skipped'] ) {
 				echo '<p class="description">' . esc_html__( 'Übersprungen (unbekannt oder geschützt):', 'pass-captain' ) . ' <code>' . esc_html( implode( ', ', array_keys( $data['skipped'] ) ) ) . '</code></p>';
 			}
@@ -399,6 +456,7 @@ final class SettingsTools {
 		}
 		echo '<p class="description">' . esc_html__( 'Geheime Werte werden nie protokolliert; lange Texte erscheinen als Prüfsumme.', 'pass-captain' ) . '</p>';
 		if ( ! $entries ) { echo '<p>' . esc_html__( 'Noch keine Änderungen protokolliert.', 'pass-captain' ) . '</p>'; return; }
+		Forms::scroll_open( __( 'Verlauf der Einstellungen', 'pass-captain' ) ); // SET-PC-P5-08
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Zeitpunkt', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Person', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Quelle', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Bisher', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Neu', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $entries as $entry ) {
 			foreach ( $entry['changes'] as $change ) {
@@ -407,5 +465,6 @@ final class SettingsTools {
 			}
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 	}
 }

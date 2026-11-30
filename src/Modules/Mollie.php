@@ -186,7 +186,8 @@ final class Mollie {
 		if ( Forms::flag( $in, 'mollie_api_key__clear' ) ) {
 			$update['mollie_api_key'] = '';
 		} elseif ( '' !== trim( (string) ( $in['mollie_api_key'] ?? '' ) ) ) {
-			$key = trim( sanitize_text_field( (string) $in['mollie_api_key'] ) );
+			$key = \PassCaptain\SettingsSchema::check_secret( 'mollie_api_key', $in['mollie_api_key'] ); // SET-PC-P4-06: never altered silently.
+			if ( is_wp_error( $key ) ) { return $key; }
 			if ( ! preg_match( '/^(test|live)_[A-Za-z0-9]{20,}$/', $key ) ) {
 				return Forms::error( 'wpcap_mollie_key', __( 'Der Mollie-API-Schlüssel muss mit test_ oder live_ beginnen.', 'pass-captain' ) );
 			}

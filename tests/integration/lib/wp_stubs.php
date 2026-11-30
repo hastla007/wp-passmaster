@@ -35,3 +35,4 @@ if ( ! function_exists( 'wp_verify_nonce' ) ) { function wp_verify_nonce( $n, $a
 // User meta in memory (first used by modules/p3_boxoffice_shifts.php).
 if ( ! function_exists( 'get_user_meta' ) ) { function get_user_meta( $u, $k, $single = false ) { return $GLOBALS['p1u_user_meta'][ $u ][ $k ] ?? ''; } }
 if ( ! function_exists( 'update_user_meta' ) ) { function update_user_meta( $u, $k, $v ) { $GLOBALS['p1u_user_meta'][ $u ][ $k ] = $v; return true; } }
+if ( ! function_exists( 'is_super_admin' ) ) { function is_super_admin( $user_id = false ) { return ! empty( $GLOBALS['wpcap_test_super_admin'] ); } }

@@ -136,6 +136,8 @@ final class OrderInfo {
 		}
 		$locale = \PassCaptain\Mail\Mailer::normalize_locale( is_string( $args['locale'] ?? null ) ? $args['locale'] : '' );
 		if ( '' === $locale ) { $locale = \PassCaptain\Mail\Mailer::current_locale(); }
+		$type_ids = array_slice( array_values( array_filter( array_map( 'absint', (array) ( $args['ticket_type_ids'] ?? array() ) ) ) ), 0, 100 );
+		$min_age = $type_ids ? (int) \PassCaptain\AdmissionChecks::confirmation_age( $type_ids ) : 0;
 		$providers = array();
 		foreach ( \PassCaptain\Payments\Registry::enabled( $currency ) as $id => $gateway ) {
 			$providers[] = array( 'id' => (string) $id, 'title' => wp_strip_all_tags( (string) $gateway->title() ) );
@@ -152,6 +154,9 @@ final class OrderInfo {
 			'require_terms' => (bool) \PassCaptain\Settings::get( 'require_terms' ),
 			'terms_version' => (string) \PassCaptain\Settings::terms_version( $locale ),
 			'locale' => $locale,
+			'age_confirmation' => (bool) \PassCaptain\Settings::get( 'min_age_checkbox' ),
+			'min_age' => $min_age,
+			'age_confirmation_text' => $min_age > 0 ? \PassCaptain\Mail\Mailer::with_locale( $locale, static fn() => \PassCaptain\Settings::min_age_notice( $min_age, $locale ) ) : null,
 		);
 	}
 }
