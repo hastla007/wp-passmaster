@@ -397,6 +397,65 @@ final class ParticipantFields {
 	}
 
 	/**
+	 * PASS-FE-04: self-service rule of the attendee name or e-mail address, in the shape of a field
+	 * definition for self_editable(): settings attendee_{name|email}_self_service ('edit' = until the
+	 * general deadline, 'hours' = own deadline attendee_{name|email}_edit_hours before the start,
+	 * 'locked' = locked after the purchase) – without settings the general deadline only (as before).
+	 *
+	 * @param string $key 'name' or 'email'.
+	 * @return object self_service ('edit'|'locked'), edit_hours (int), label.
+	 */
+	public static function core_rule( $key ) {
+		$key = 'email' === $key ? 'email' : 'name';
+		$mode = (string) Settings::get( 'attendee_' . $key . '_self_service' );
+		$hours = 'hours' === $mode ? max( 0, (int) Settings::get( 'attendee_' . $key . '_edit_hours' ) ) : 0;
+		return (object) array(
+			'self_service' => 'locked' === $mode ? 'locked' : 'edit',
+			'edit_hours' => $hours,
+			'label' => 'email' === $key ? __( 'Teilnehmer-E-Mail', 'pass-captain' ) : __( 'Teilnehmername', 'pass-captain' ),
+		);
+	}
+
+	/**
+	 * PASS-FE-04: whether buyers/holders may still change the attendee name or e-mail address themselves
+	 * (the general deadline attendee_edit_hours closes the whole form anyway).
+	 *
+	 * @param string $key       'name' or 'email'.
+	 * @param string $starts_at Start of the occurrence (UTC, Y-m-d H:i:s).
+	 */
+	public static function core_editable( $key, $starts_at ) {
+		return self::self_editable( self::core_rule( $key ), $starts_at );
+	}
+
+	/**
+	 * PASS-FE-04: refusal of a self-service change of the locked attendee name or e-mail address (same code
+	 * and status as a locked custom field, field_key attendee_name / attendee_email).
+	 *
+	 * @param string $key 'name' or 'email'.
+	 */
+	public static function core_locked_error( $key ) {
+		$rule = self::core_rule( $key );
+		/* translators: %s: field label */
+		return new \WP_Error( 'wpcap_attendee_field_locked', sprintf( __( '„%s“ kann nicht mehr selbst geändert werden. Bitte wende dich an den Veranstalter.', 'pass-captain' ), $rule->label ), array( 'status' => 403, 'field_key' => 'email' === $key ? 'attendee_email' : 'attendee_name' ) );
+	}
+
+	/**
+	 * PASS-FE-04: short explanation next to a field shown read only – locked after the purchase, or the
+	 * field's own deadline has passed.
+	 *
+	 * @param object|array $field Field definition (self_service, edit_hours).
+	 */
+	public static function lock_note( $field ) {
+		$field = (object) $field;
+		if ( 'locked' === (string) ( $field->self_service ?? 'edit' ) ) {
+			return __( 'Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter.', 'pass-captain' );
+		}
+		$hours = max( 0, (int) ( $field->edit_hours ?? 0 ) );
+		/* translators: %d: hours */
+		return sprintf( _n( 'Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter.', 'Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter.', $hours, 'pass-captain' ), $hours );
+	}
+
+	/**
 	 * A683: field keys a holder may no longer change on this ticket type/occurrence.
 	 *
 	 * @return string[]

@@ -163,6 +163,11 @@ final class Settings {
 			'retention_partner_codes_days' => 30,
 			'retention_financial_years' => 0,
 			'attendee_edit_hours'       => 24,
+			// PASS-FE-04: self-service of the attendee name/e-mail: 'edit' (general deadline), 'hours' (own deadline), 'locked'.
+			'attendee_name_self_service' => 'edit',
+			'attendee_name_edit_hours'  => 0,
+			'attendee_email_self_service' => 'edit',
+			'attendee_email_edit_hours' => 0,
 			// Privacy\Retention: order personal data after the statutory period (years from the end of
 			// the order's calendar year), waitlists after the date, member passes after valid_until.
 			'retention_order_years'     => 10,
