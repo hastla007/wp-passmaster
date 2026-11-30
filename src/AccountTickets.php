@@ -43,9 +43,15 @@ final class AccountTickets {
 		// WooCommerce adds rewrite endpoints and is_wc_endpoint_url() for every query var of this filter.
 		add_filter( 'woocommerce_get_query_vars', array( __CLASS__, 'query_vars' ) );
 		add_filter( 'woocommerce_account_menu_items', array( __CLASS__, 'menu_items' ) );
+		// The slug is read on init, after add-ons had the chance to filter it (WooCommerce adds its endpoints on init, 10).
+		add_action( 'init', array( __CLASS__, 'register_endpoint_hooks' ), 1 );
+		add_action( 'init', array( __CLASS__, 'maybe_flush' ), 99 );
+	}
+
+	/** init (priority 1): content and title of the endpoint under its (filtered) slug. */
+	public static function register_endpoint_hooks() {
 		add_action( 'woocommerce_account_' . self::endpoint() . '_endpoint', array( __CLASS__, 'render_endpoint' ) );
 		add_filter( 'woocommerce_endpoint_' . self::endpoint() . '_title', array( __CLASS__, 'endpoint_title' ) );
-		add_action( 'init', array( __CLASS__, 'maybe_flush' ), 99 );
 	}
 
 	/** Slug of the account endpoint (filter wpcap_account_tickets_endpoint, default "tickets"). */
