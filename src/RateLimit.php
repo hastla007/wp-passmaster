@@ -48,6 +48,13 @@ final class RateLimit {
 		return self::hit( $key, $limit, max( 1, ( $slot + 1 ) * $window - Clock::real() ) );
 	}
 
+	/** Seconds until the current fixed window of length $window ends (the counters of allow()/hits() reset then). */
+	public static function reset_in( $window = 60 ) {
+		$window = max( 1, (int) $window );
+		$slot = (int) floor( Clock::real() / $window );
+		return max( 1, ( $slot + 1 ) * $window - Clock::real() );
+	}
+
 	/**
 	 * Hits of the bucket in the current window, without counting one (A279/A288). Failure counters
 	 * check `hits() >= $limit` before the attempt and record a failure with allow() afterwards, so only

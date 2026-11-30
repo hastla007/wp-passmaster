@@ -490,8 +490,10 @@ final class Orders {
 		$s->subtotal = $s->total;
 		$campaign_codes = $s->external ? array() : ( $s->payload['campaign_codes'] ?? array() );
 		if ( ! is_array( $campaign_codes ) ) { throw new \RuntimeException( 'campaign_invalid' ); }
-		// Pure unlock codes (code list of a selected type) are no discount codes.
-		$unlock_only = $s->public_checkout ? Sales\Visibility::unlock_only_codes( array_keys( $s->occurrences ), $s->entered_codes ) : array();
+		// Pure unlock codes (code list of a selected type) are no discount codes. Trusted channels (API,
+		// box office, partners) may sell hidden and code-only types without a code: an access code they
+		// pass along unlocks nothing more and is accepted and ignored instead of failing as campaign_invalid.
+		$unlock_only = $campaign_codes ? Sales\Visibility::unlock_only_codes( array_keys( $s->occurrences ), $s->entered_codes ) : array();
 		if ( $unlock_only ) {
 			$campaign_codes = array_values( array_filter( $campaign_codes, static function ( $code ) use ( $unlock_only ) { return ! in_array( Campaigns::normalize_code( $code ), $unlock_only, true ); } ) );
 		}
