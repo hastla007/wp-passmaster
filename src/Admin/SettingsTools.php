@@ -224,28 +224,28 @@ final class SettingsTools {
 	 * sub-values as "Label: value" (SET-PC-P3-02), so "+49 → +43" is visible instead of two equal JSON beginnings.
 	 *
 	 * @param string $key          Setting key.
-	 * @param mixed  $old          Current value.
-	 * @param mixed  $new          Proposed value.
-	 * @param string $new_currency Currency the new money value applies in ('' = default currency; SET-PC-P3-03).
+	 * @param mixed  $current           Current value.
+	 * @param mixed  $proposed          Proposed value.
+	 * @param string $proposed_currency Currency the proposed money value applies in ('' = default currency; SET-PC-P3-03).
 	 * @return string[] array( old text, new text )
 	 */
-	public static function value_pair( $key, $old, $new, $new_currency = '' ) {
+	public static function value_pair( $key, $current, $proposed, $proposed_currency = '' ) {
 		$entry = SettingsSchema::get( $key );
-		if ( $entry && ! $entry['secret'] && 'group' === $entry['type'] && ( is_array( $old ) || is_array( $new ) ) ) {
-			$old = is_array( $old ) ? $old : array();
-			$new = is_array( $new ) ? $new : array();
-			$before = array();
-			$after = array();
-			foreach ( array_unique( array_merge( array_keys( $old ), array_keys( $new ) ) ) as $sub ) {
-				if ( wp_json_encode( $old[ $sub ] ?? null ) === wp_json_encode( $new[ $sub ] ?? null ) ) { continue; }
+		if ( $entry && ! $entry['secret'] && 'group' === $entry['type'] && ( is_array( $current ) || is_array( $proposed ) ) ) {
+			$current = is_array( $current ) ? $current : array();
+			$proposed = is_array( $proposed ) ? $proposed : array();
+			$current_parts = array();
+			$new_parts = array();
+			foreach ( array_unique( array_merge( array_keys( $current ), array_keys( $proposed ) ) ) as $sub ) {
+				if ( wp_json_encode( $current[ $sub ] ?? null ) === wp_json_encode( $proposed[ $sub ] ?? null ) ) { continue; }
 				$label = (string) ( $entry['fields'][ $sub ]['label'] ?? '' );
 				$label = '' !== $label ? $label : (string) $sub;
-				$before[] = $label . ': ' . self::sub_value_text( $old[ $sub ] ?? null );
-				$after[] = $label . ': ' . self::sub_value_text( $new[ $sub ] ?? null );
+				$current_parts[] = $label . ': ' . self::sub_value_text( $current[ $sub ] ?? null );
+				$new_parts[] = $label . ': ' . self::sub_value_text( $proposed[ $sub ] ?? null );
 			}
-			if ( $before ) { return array( implode( '; ', $before ), implode( '; ', $after ) ); }
+			if ( $current_parts ) { return array( implode( '; ', $current_parts ), implode( '; ', $new_parts ) ); }
 		}
-		return array( self::value_text( $key, $old ), self::value_text( $key, $new, $new_currency ) );
+		return array( self::value_text( $key, $current ), self::value_text( $key, $proposed, $proposed_currency ) );
 	}
 
 	/** One sub-value of a group for display (scalars as text, lists as JSON, shortened). */
