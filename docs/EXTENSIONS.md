@@ -641,6 +641,12 @@ $result = wpcap_create_order( array(
 ), array( 'idempotency_key' => $request->get_header( 'idempotency-key' ), 'api_request' => $request ) );
 ```
 
+- **Ablehnungen** tragen einen `data.reason` der geschlossenen Liste `Actions::ORDER_REASONS`
+  ([CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order)), z. B. `terms_required`, `terms_outdated`,
+  `age_required`, `sold_out`, `quantity_limit`; unbekannte Gründe werden `not_allowed` bzw. `invalid`.
+- **Umstieg:** Bestellungen, die das Add-on früher selbst mit `Orders::create()` angelegt hat, findet
+  `$args['legacy_idempotency'] = array( 'namespace' => 'pcpro_api', 'key' => 'k<api_key_id>:<Header>' )` als
+  Wiederholung (nur im Rahmen des Keys bzw. Benutzers; andere Angaben → Konflikt).
 - **Zahlarten:** `manual` (Überweisung; Hinweistext im Ergebnis `payment_instructions`, Bankdaten in der Bestellmail
   und im Bestellportal) und `free`. Online-Zahlarten bietet die Aktion nicht an: deren Zahlungsseite braucht den
   Browser der Käuferin; dafür bleibt der Checkout (`POST /pass-captain/v1/checkout`).
