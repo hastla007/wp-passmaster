@@ -85,6 +85,15 @@ final class EventsPage {
 		$status = Forms::choice( $in, 'status', array( 'draft', 'published' ), 'draft' );
 		$repeat = Forms::choice( $in, 'repeat_frequency', array( 'none', 'weekly' ), 'none' );
 		$repeat_count = 'weekly' === $repeat ? min( 12, max( 1, Forms::int( $in, 'repeat_count', 1 ) ) ) : 1;
+		// A299 (decision 30.11.2026): with the module "Serientermine" the weekly repetition creates a
+		// series (first date = template, the module creates and manages the other dates); without the
+		// module it falls back to plain weekly occurrences.
+		$series_rule = null;
+		if ( $repeat_count > 1 && self::series_available() ) {
+			$series_rule = self::weekly_series_rule( $start_utc, $duration, $timezone, $repeat_count );
+			if ( is_wp_error( $series_rule ) ) { return Forms::with_field( $series_rule, 'repeat_count' ); }
+		}
+		$plain_count = null === $series_rule ? $repeat_count : 1;
 		$now = \PassCaptain\Clock::mysql();
 		$slug = \PassCaptain\Text::cut( sanitize_title( $name ), 180 ) . '-' . strtolower( wp_generate_password( 6, false, false ) );
 
@@ -106,7 +115,8 @@ final class EventsPage {
 		}
 		$local_start = new \DateTimeImmutable( $start_utc, new \DateTimeZone( 'UTC' ) );
 		$local_start = $local_start->setTimezone( new \DateTimeZone( $timezone ) );
-		for ( $index = 0; $index < $repeat_count; $index++ ) {
+		$first_occurrence_id = 0;
+		for ( $index = 0; $index < $plain_count; $index++ ) {
 			// Weekly repetition keeps the local wall-clock time across DST changes.
 			$occ_start = Forms::weekly_repeat_start( $local_start, $index, $timezone, $dst_notes );
 			$occ_end = $duration ? $occ_start->modify( '+' . $duration . ' seconds' ) : null;
@@ -124,6 +134,7 @@ final class EventsPage {
 				$wpdb->query( 'ROLLBACK' );
 				return Forms::error( 'wpcap_occurrence_save', __( 'Ein Termin konnte nicht gespeichert werden.', 'pass-captain' ), 500 );
 			}
+			if ( ! $first_occurrence_id ) { $first_occurrence_id = $occurrence_id; }
 			$price = self::entry_to_gross( $entered_price, self::net_rate_bp( (int) $tax_bp, Queries::occurrence( $occurrence_id ) ) );
 			$wpdb->insert( "{$p}wpcap_ticket_types", array(
 				'occurrence_id' => $occurrence_id,
@@ -145,10 +156,72 @@ final class EventsPage {
 			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (event_id,user_id,capability) VALUES (%d,%d,%s)', $p . 'wpcap_event_staff', $event_id, get_current_user_id(), self::CAP ) );
 		}
 		$wpdb->query( 'COMMIT' );
-		Audit::record( 'event_created', 'event', $event_id, array( 'status' => $status, 'occurrences' => $repeat_count ) );
+		$result = array( 'event_id' => $event_id );
+		$occurrences = $plain_count;
+		if ( null !== $series_rule ) {
+			$series = self::create_weekly_series( $event_id, $first_occurrence_id, $name, $series_rule );
+			if ( is_wp_error( $series ) ) {
+				// The event and its first date are saved; the repetition can be created on the series page.
+				$dst_notes[] = sprintf(
+					/* translators: %s: error message */
+					__( 'Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen.', 'pass-captain' ),
+					$series->get_error_message()
+				);
+			} else {
+				$result['series_id'] = (int) $series['series_id'];
+				$occurrences += count( $series['created'] );
+				if ( ! empty( $series['warning'] ) ) { $dst_notes[] = (string) $series['warning']; }
+			}
+		}
+		Audit::record( 'event_created', 'event', $event_id, array( 'status' => $status, 'occurrences' => $occurrences ) + ( isset( $result['series_id'] ) ? array( 'series_id' => $result['series_id'] ) : array() ) );
 		\PassCaptain\PageCache::event_changed( $event_id, 'event' ); // A446: listing/calendar pages.
-		$result = array( 'event_id' => $event_id ) + Forms::dst_warning( $dst_notes );
+		$result += Forms::dst_warning( $dst_notes );
 		return 'published' === $status ? self::with_publish_warning( $result, $event_id ) : $result;
+	}
+
+	/**
+	 * Rule of the weekly repetition of the event form as a series rule (A299): weekday, local time and
+	 * date of the first start, duration, $count dates. Validated before anything is saved.
+	 *
+	 * @param string $start_utc First start (UTC).
+	 * @param int    $duration  Duration in seconds (0 = no end).
+	 * @return array|\WP_Error Rule input for Series\Generator.
+	 */
+	private static function weekly_series_rule( $start_utc, $duration, $timezone, $count ) {
+		$local = ( new \DateTimeImmutable( $start_utc, new \DateTimeZone( 'UTC' ) ) )->setTimezone( new \DateTimeZone( $timezone ) );
+		$rule = array(
+			'freq' => 'weekly',
+			'interval' => 1,
+			'weekdays' => array( (int) $local->format( 'N' ) ),
+			'start_date' => $local->format( 'Y-m-d' ),
+			'time' => $local->format( 'H:i' ),
+			'duration_minutes' => (int) round( $duration / 60 ),
+			'timezone' => $timezone,
+			'count' => (int) $count,
+		);
+		$normalized = \PassCaptain\Series\Rules::normalize( $rule );
+		return is_wp_error( $normalized ) ? $normalized : $rule;
+	}
+
+	/**
+	 * Creates the series of a weekly repetition (A299): the first occurrence is the template (ticket
+	 * type, participant fields, admission settings are copied to the other dates) and a member of the
+	 * series, so the module manages all dates (editing the series later changes them together).
+	 *
+	 * @return array|\WP_Error Result of Series\Generator::create().
+	 */
+	private static function create_weekly_series( $event_id, $first_occurrence_id, $name, array $rule ) {
+		$series = \PassCaptain\Series\Generator::create( $rule + array(
+			'event_id' => (int) $event_id,
+			'template_occurrence_id' => (int) $first_occurrence_id,
+			'name' => $name,
+			'location' => '',
+			'capacity' => 0,
+		) );
+		if ( ! is_wp_error( $series ) ) {
+			\PassCaptain\Series\Generator::link_occurrence( (int) $series['series_id'], (int) $first_occurrence_id );
+		}
+		return $series;
 	}
 
 	/**
@@ -1237,7 +1310,8 @@ final class EventsPage {
 	public static function handle_create_event() {
 		Forms::verify( 'wpcap_create_event' );
 		$result = self::create_event( Forms::post() );
-		Forms::finish( $result, __( 'Event gespeichert.', 'pass-captain' ), is_wp_error( $result ) ? self::url() : self::event_url( $result['event_id'] ) );
+		$message = ! is_wp_error( $result ) && ! empty( $result['series_id'] ) ? __( 'Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“.', 'pass-captain' ) : __( 'Event gespeichert.', 'pass-captain' );
+		Forms::finish( $result, $message, is_wp_error( $result ) ? self::url() : self::event_url( $result['event_id'] ) );
 	}
 
 	public static function handle_update_event() {
@@ -1715,7 +1789,7 @@ final class EventsPage {
 			<tr><th><label for="wpcap-description"><?php esc_html_e( 'Beschreibung', 'pass-captain' ); ?></label></th><td><textarea id="wpcap-description" name="description" class="large-text" rows="4"><?php echo esc_textarea( $v( 'description', '' ) ); ?></textarea></td></tr>
 			<tr><th><label for="wpcap-start"><?php esc_html_e( 'Beginn', 'pass-captain' ); ?></label></th><td><input id="wpcap-start" name="starts_at" type="datetime-local" required value="<?php echo esc_attr( $v( 'starts_at', '' ) ); ?>"<?php echo $bad( 'starts_at' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>> <?php Forms::timezone_select( 'timezone', $v( 'timezone', wp_timezone_string() ), '', 'aria-label="' . esc_attr__( 'Zeitzone', 'pass-captain' ) . '"' . $bad( 'timezone' ) ); ?></td></tr>
 			<tr><th><label for="wpcap-end"><?php esc_html_e( 'Ende (optional)', 'pass-captain' ); ?></label></th><td><input id="wpcap-end" name="ends_at" type="datetime-local" value="<?php echo esc_attr( $v( 'ends_at', '' ) ); ?>"<?php echo $bad( 'ends_at' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>></td></tr>
-			<tr><th><label for="wpcap-repeat"><?php esc_html_e( 'Terminserie', 'pass-captain' ); ?></label></th><td><?php Forms::select( 'repeat_frequency', array( 'none' => __( 'Einmalig', 'pass-captain' ), 'weekly' => __( 'Wöchentlich', 'pass-captain' ) ), $v( 'repeat_frequency', 'none' ), 'wpcap-repeat' ); ?> <label><?php esc_html_e( 'Anzahl Termine (max. 12)', 'pass-captain' ); ?> <input type="number" name="repeat_count" min="1" max="12" value="<?php echo esc_attr( $v( 'repeat_count', '1' ) ); ?>"></label><?php if ( self::series_available() ) : ?><p class="description"><?php esc_html_e( 'Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden.', 'pass-captain' ); ?></p><?php endif; ?></td></tr>
+			<tr><th><label for="wpcap-repeat"><?php esc_html_e( 'Terminserie', 'pass-captain' ); ?></label></th><td><?php Forms::select( 'repeat_frequency', array( 'none' => __( 'Einmalig', 'pass-captain' ), 'weekly' => __( 'Wöchentlich', 'pass-captain' ) ), $v( 'repeat_frequency', 'none' ), 'wpcap-repeat' ); ?> <label><?php esc_html_e( 'Anzahl Termine (max. 12)', 'pass-captain' ); ?> <input type="number" name="repeat_count" min="1" max="12" value="<?php echo esc_attr( $v( 'repeat_count', '1' ) ); ?>"></label><p class="description"><?php echo esc_html( self::series_available() ? __( 'Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events).', 'pass-captain' ) : __( 'Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet).', 'pass-captain' ) ); ?></p></td></tr>
 			<tr><th><label for="wpcap-location"><?php esc_html_e( 'Ort', 'pass-captain' ); ?></label></th><td><input id="wpcap-location" name="location" type="text" class="regular-text" maxlength="190" value="<?php echo esc_attr( $v( 'location', '' ) ); ?>"></td></tr>
 			<tr><th><label for="wpcap-event-capacity"><?php esc_html_e( 'Kontingent pro Termin', 'pass-captain' ); ?></label></th><td><input id="wpcap-event-capacity" name="event_capacity" type="number" min="0" value="<?php echo esc_attr( $v( 'event_capacity', '0' ) ); ?>"> <span class="description"><?php esc_html_e( '0 bedeutet unbegrenzt.', 'pass-captain' ); ?></span></td></tr>
 			<tr><th><label for="wpcap-type-name"><?php esc_html_e( 'Ticketart', 'pass-captain' ); ?></label></th><td><input id="wpcap-type-name" name="ticket_name" type="text" value="<?php echo esc_attr( $v( 'ticket_name', 'Standard' ) ); ?>" required maxlength="190"<?php echo $bad( 'ticket_name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>></td></tr>

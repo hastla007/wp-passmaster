@@ -171,10 +171,11 @@ final class Capacity {
 				if ( $linked ) { $pass_need += $quantity; }
 			}
 			if ( ! $need ) { continue; }
-			$occ = $wpdb->get_row( $wpdb->prepare( "SELECT o.occurrence_id,o.capacity,o.status,o.starts_at,o.timezone,e.name AS event_name FROM {$p}wpcap_occurrences o INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE o.occurrence_id=%d", $occurrence_id ) );
+			$occ = $wpdb->get_row( $wpdb->prepare( "SELECT o.occurrence_id,o.capacity,o.status,o.starts_at,o.ends_at,o.timezone,e.name AS event_name FROM {$p}wpcap_occurrences o INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE o.occurrence_id=%d", $occurrence_id ) );
 			if ( '' !== $wpdb->last_error ) { return self::busy(); }
-			// A cancelled linked date no longer holds places (the pass stays valid for the others).
-			if ( ! $occ || ( 'cancelled' === $occ->status && $foreign_need === $need ) ) { continue; }
+			// A cancelled linked date no longer holds places (the pass stays valid for the others); neither
+			// does a linked date that is over (passes sold until the last date, decision 30.11.2026).
+			if ( ! $occ || ( $foreign_need === $need && ( 'cancelled' === $occ->status || \PassCaptain\Occurrence::is_over( $occ, strtotime( $state['now'] . ' UTC' ) ) ) ) ) { continue; }
 			if ( (int) $occ->capacity > 0 ) {
 				$used = self::core_used( $occurrence_id, $state['order_id'], $state['now'] ) + self::pass_used( $occurrence_id, $state['order_id'], $state['now'], true );
 				if ( '' !== $wpdb->last_error ) { return self::busy(); }
@@ -240,7 +241,7 @@ final class Capacity {
 		$min = $remaining;
 		foreach ( $check as $occurrence_id ) {
 			$occ = $occurrence && (int) $occurrence->occurrence_id === $occurrence_id ? $occurrence : $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id=%d", $occurrence_id ) );
-			if ( ! $occ || ( 'cancelled' === $occ->status && $occurrence_id !== $anchor_id ) ) { continue; }
+			if ( ! $occ || ( $occurrence_id !== $anchor_id && ( 'cancelled' === $occ->status || \PassCaptain\Occurrence::is_over( $occ ) ) ) ) { continue; }
 			$limits = array( self::occurrence_remaining( $occ, $now ) );
 			if ( $config && in_array( $occurrence_id, $config->occurrence_ids, true ) ) { $limits[] = self::quota_remaining( $occurrence_id, $now ); }
 			foreach ( $limits as $left ) {

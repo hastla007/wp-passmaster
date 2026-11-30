@@ -3418,10 +3418,6 @@ msgstr "Settimanale"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Numero di date (max. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Semplice ripetizione settimanale. Per altre cadenze, eccezioni, più di 12 date e modifiche successive all'intera serie: dopo la creazione usa «Date ricorrenti» nell'evento."
-
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
 msgstr "Contingente per data"
@@ -35459,3 +35455,97 @@ msgstr "Il rimborso in WooCommerce non è riuscito."
 #, php-format
 msgid "WooCommerce #%d"
 msgstr "WooCommerce n. %d"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "Non è stato possibile creare la ripetizione settimanale (%s). L’evento e la prima data sono salvati; crea le altre date in “Date ricorrenti” dell’evento."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Evento salvato con una serie di date. Puoi modificare la serie in “Crea o modifica date ricorrenti”."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Settimanale crea una serie di date: la prima data è il modello, il modulo delle serie crea e gestisce le altre date (modifiche successive dell’intera serie, altri ritmi, eccezioni e altre date in “Date ricorrenti” dell’evento)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Settimanale crea singole date a distanza di una settimana (il modulo “Date ricorrenti” è disattivato)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pass “N su M” superato (ingresso offline)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pass: tutte le date selezionabili usate"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "La vendita online termina"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "all’inizio dell’ultima data inclusa"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "all’inizio della prima data inclusa"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Fino all’ultima data il pass viene venduto sulla prossima data non ancora iniziata. Le date annullate non contano. La biglietteria non è interessata."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Ridurre il prezzo in proporzione appena sono iniziate date incluse"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Prezzo × date non ancora iniziate ÷ tutte le date non annullate. Predefinito: disattivato (prezzo pieno)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Vendita online: nessuna data inclusa rimasta"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Vendita online fino a: %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(dopo %1$d su %2$d date)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Ora puoi usarlo in %1$d date su %2$d; la data annullata non conta più."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "La vendita online di questo pass è terminata all’inizio della prima data inclusa."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "La vendita online di questo pass è terminata all’inizio dell’ultima data inclusa."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "In proporzione: %1$d su %2$d date"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Ora è valido per la %d data rimanente."
+msgstr[1] "Ora è valido per tutte le %d date rimanenti."

@@ -654,6 +654,9 @@ final class Menu {
 	public static function linked_pages() {
 		return array(
 			\PassCaptain\Modules\Mollie::PAGE => SettingsPage::SLUG,
+			// A299 (decision 30.11.2026): series are created from the event form (weekly repetition) and
+			// edited from the event screen ("Serientermine anlegen oder bearbeiten"), no own menu entry.
+			\PassCaptain\Series\AdminPage::SLUG => EventsPage::SLUG,
 		);
 	}
 

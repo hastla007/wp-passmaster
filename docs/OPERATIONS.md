@@ -2146,10 +2146,13 @@ scheitert eine, wird der Termin übersprungen und in der Warnung genannt („Nic
 haben dieselbe Option; die Felder der anderen Termine werden über ihren Schlüssel gefunden (sonst angelegt).
 Vergangene und abgesagte Termine bleiben unverändert.
 
-Wiederkehrende Termine: Das Formular „Event anlegen“ behält die einfache wöchentliche Wiederholung (bis 12
-Termine). Ist das Modul „Serientermine“ aktiv, weisen das Formular und die Eventseite („Serientermine anlegen
-oder bearbeiten“) darauf hin – für andere Rhythmen, Ausnahmen, mehr Termine, Vorlagen mit Teilnehmerfeldern und
-Einlassregeln (A332) und spätere Änderungen der ganzen Serie.
+Wiederkehrende Termine (A299, Entscheidung 30.11.2026 „Serien-Modul ist der Weg“): Die wöchentliche
+Wiederholung im Formular „Event anlegen“ (bis 12 Termine) legt bei aktivem Modul „Serientermine“ eine **Serie**
+an – der erste Termin ist Vorlage und Mitglied, die weiteren Termine erzeugt und verwaltet das Serienmodul.
+Andere Rhythmen, Ausnahmen, mehr Termine und spätere Änderungen der ganzen Serie: auf der Eventseite
+„Serientermine anlegen oder bearbeiten“ (die Serienseite hat keinen eigenen Menüpunkt mehr). Ist das Modul
+abgeschaltet, entstehen wie bisher einzelne Termine im Wochenabstand. Bestehende Termine werden nicht
+migriert. Details: [SERIES.md](SERIES.md#ein-weg-für-wiederkehrende-termine-a299-entscheidung-der-inhaberin-30112026).
 
 ### Termin- und Eventabsage (A266, A267, A356)
 

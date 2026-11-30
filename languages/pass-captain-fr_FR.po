@@ -3418,10 +3418,6 @@ msgstr "Hebdomadaire"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Nombre de dates (max. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Répétition hebdomadaire simple. Autres rythmes, exceptions, plus de 12 dates et modifications ultérieures de toute la série : après la création, utilisez « Dates de séries » dans l’événement."
-
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
 msgstr "Contingent par date"
@@ -35459,3 +35455,97 @@ msgstr "Le remboursement dans WooCommerce a échoué."
 #, php-format
 msgid "WooCommerce #%d"
 msgstr "WooCommerce n° %d"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "La répétition hebdomadaire n’a pas pu être créée (%s). L’événement et la première date sont enregistrés ; créez les autres dates dans « Dates de séries » de l’événement."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Événement enregistré avec une série de dates. Vous pouvez modifier la série sous « Créer ou modifier des dates de séries »."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Hebdomadaire crée une série de dates : la première date sert de modèle, le module de séries crée et gère les autres dates (modifications ultérieures de toute la série, autres rythmes, exceptions et dates supplémentaires dans « Dates de séries » de l’événement)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Hebdomadaire crée des dates individuelles à une semaine d’intervalle (le module « Dates de séries » est désactivé)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pass « N sur M » dépassé (admis hors ligne)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pass : toutes les dates au choix utilisées"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "La vente en ligne se termine"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "au début de la dernière date incluse"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "au début de la première date incluse"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Jusqu’à la dernière date, le pass est vendu sur la prochaine date qui n’a pas encore commencé. Les dates annulées ne comptent pas. La billetterie sur place n’est pas concernée."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Réduire le prix au prorata dès que des dates incluses ont commencé"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Prix × dates pas encore commencées ÷ toutes les dates non annulées. Par défaut : désactivé (prix plein)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Vente en ligne : plus aucune date incluse"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Vente en ligne jusqu’au : %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(ensuite %1$d sur %2$d dates)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Vous pouvez maintenant l’utiliser pour %1$d dates sur %2$d ; la date annulée ne compte plus."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "La vente en ligne de ce pass s’est terminée au début de la première date incluse."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "La vente en ligne de ce pass s’est terminée au début de la dernière date incluse."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "Au prorata : %1$d dates sur %2$d"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Il est désormais valable pour la %d date restante."
+msgstr[1] "Il est désormais valable pour les %d dates restantes."

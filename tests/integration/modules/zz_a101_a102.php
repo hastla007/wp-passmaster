@@ -118,7 +118,7 @@ $ev_amb_starts = is_wp_error( $ev_amb ) ? array() : $wpdb->get_col( $wpdb->prepa
 check( 'weekly repetition onto the fall-back night uses the first instance and warns', array( '2027-10-17 00:30:00', '2027-10-24 00:30:00', '2027-10-31 00:30:00' ) === $ev_amb_starts && false !== strpos( $ev_amb['warning'] ?? '', '31.10.2027 02:30' ) );
 $ev_spring = EventsPage::create_event( $event_base + array( 'starts_at' => '2027-03-14T02:30', 'repeat_frequency' => 'weekly', 'repeat_count' => '3' ) );
 $ev_spring_starts = is_wp_error( $ev_spring ) ? array() : $wpdb->get_col( $wpdb->prepare( "SELECT starts_at FROM {$p}wpcap_occurrences WHERE event_id=%d ORDER BY starts_at", $ev_spring['event_id'] ) );
-check( 'weekly repetition into the spring gap is moved forward and reported', array( '2027-03-14 01:30:00', '2027-03-21 01:30:00', '2027-03-28 01:30:00' ) === $ev_spring_starts && false !== strpos( $ev_spring['warning'] ?? '', '28.03.2027 03:30' ) );
+check( 'weekly repetition into the spring gap is moved forward and reported', array( '2027-03-14 01:30:00', '2027-03-21 01:30:00', '2027-03-28 01:30:00' ) === $ev_spring_starts && ( false !== strpos( $ev_spring['warning'] ?? '', '28.03.2027 03:30' ) || false !== strpos( $ev_spring['warning'] ?? '', '28.03.2027 → 03:30' ) ) ); // A299: series notes when the module is on.
 
 echo "A102: series generator\n";
 $rule = Rules::normalize( array( 'timezone' => 'Europe/Vienna', 'time' => '02:30', 'duration_minutes' => 60, 'freq' => 'dates', 'dates' => "2027-03-28\n2027-10-31\n2027-11-07" ) );

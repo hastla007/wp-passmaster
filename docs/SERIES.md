@@ -1,12 +1,41 @@
 # Serientermine: Bearbeiten und Änderungsverläufe
 
-Modul „Serientermine“ (Pass Captain → Serientermine). Grundfunktionen: Wiederholungsregel (täglich,
+Modul „Serientermine“ (Seite `admin.php?page=wpcap-series`, erreichbar über das Event: „Serientermine
+anlegen oder bearbeiten“; seit 30.11.2026 ohne eigenen Menüpunkt, siehe unten). Grundfunktionen: Wiederholungsregel (täglich,
 wöchentlich an Wochentagen, monatlich am Tag X oder am n-ten Wochentag, Datumsliste) mit Ausnahmen,
 Vorschau, idempotentes Anlegen, Ticketarten aus einem Vorlagentermin, Terminkontingent,
 Verkaufsfenster relativ zum Beginn, Saalplan-Verknüpfung, Preisregeln (Frühbucher, Last-Minute,
 Nachfrage, Wochentag/Zeitfenster) und gemeinsame Kontingente über alle Termine der Serie.
 Sommer-/Winterzeit: Die Uhrzeit bleibt Ortszeit; Zeiten in der ausgelassenen Stunde werden
 verschoben, doppelte Zeiten nehmen die erste (Sommerzeit) – beides wird in jeder Vorschau markiert.
+
+## Ein Weg für wiederkehrende Termine (A299, Entscheidung der Inhaberin 30.11.2026)
+
+„Serien-Modul ist der Weg“: Die Terminserie im Formular **Event anlegen** (Feld „Terminserie:
+Wöchentlich“, Anzahl Termine, höchstens 12) legt eine **Serie dieses Moduls** an – gleiche Felder wie
+bisher, aber das Ergebnis ist ein Serien-Datensatz (`wpcap_series`), dessen Termine das Modul verwaltet:
+
+- Der erste Termin (mit der Ticketart aus dem Formular) wird angelegt und ist **Vorlage und Mitglied**
+  der Serie (`Series\Generator::link_occurrence()`); die weiteren Termine erzeugt
+  `Series\Generator::create()` mit der Regel „wöchentlich am Wochentag des ersten Termins, gleiche
+  Ortszeit, Dauer aus Beginn/Ende, Anzahl = Formularwert“. Ticketart, Teilnehmerfelder, Einlassregeln
+  usw. kommen damit wie bei jeder Serie aus der Vorlage; spätere Änderungen der ganzen Serie, andere
+  Rhythmen, Ausnahmen und mehr Termine über „Serientermine anlegen oder bearbeiten“ am Event.
+- Die Regel wird geprüft, bevor etwas gespeichert wird (z. B. eine Dauer über 14 Tage →
+  `wpcap_series_duration`, nichts angelegt). Scheitert das Anlegen der Serie danach (Datenbank), bleiben
+  Event und erster Termin gespeichert; die Meldung verweist auf die Serienseite.
+- Sommer-/Winterzeit wie bei jeder Serie (Hinweis in der Meldung). Wiederholungen, die schon begonnen
+  hätten, legt die Serie nicht an (wie jede Serie).
+- Ergebnis von `EventsPage::create_event()`: zusätzlich `series_id`; Audit `event_created` mit
+  `occurrences` (alle Termine) und `series_id`, dazu `series_generated` der Serie.
+- **Modul „Serientermine“ abgeschaltet** (Einstellungen → Funktionen, `disabled_modules`): Rückfall auf
+  einzelne Termine im Wochenabstand wie bisher (keine Serie, je Termin eigene Ticketart); das Formular
+  sagt das.
+- **Bestand:** Bereits angelegte Termine bleiben unverändert; es gibt keine Migration früherer
+  Wochenwiederholungen in Serien.
+- **Kein doppelter Menüweg:** Die Seite „Serientermine“ hat keinen eigenen Menüpunkt mehr
+  (`Admin\Menu::linked_pages()`: verlinkte Seite des Menüpunkts „Events“, Lesezeichen und Links
+  funktionieren weiter); Einstieg ist das Event.
 
 ## Was aus dem Vorlagentermin übernommen wird (A332)
 

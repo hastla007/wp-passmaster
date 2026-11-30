@@ -76,6 +76,7 @@
 		legacyApi: '', // API base of the database of versions before A473
 		packages: {}, // occurrence_id -> { record, index: Map, meta, error }
 		admitted: {}, // occurrence_id -> Set of hash keys admitted on this device
+		deviceIns: {}, // occurrence_id -> Set of hash keys with an admission in this device's scan log (renderLog)
 		local: {}, // occurrence_id -> Map hash key -> { ins: [ms of admissions], inside: bool } (entry counters)
 		busy: false, lastRefresh: 0, syncing: false, pendingCount: 0,
 		i18n: null, // { v, locale, lang, strings } from GET /app/offline/i18n
@@ -136,7 +137,7 @@
 			if (dbPromise) { dbPromise.then(function (d) { if (d.close) { d.close(); } }, function () {}); }
 			dbPromise = null;
 			dbName = name;
-			state.token = ''; state.deviceId = ''; state.keys = {}; state.packages = {}; state.admitted = {}; state.occurrences = []; state.selected = 0;
+			state.token = ''; state.deviceId = ''; state.keys = {}; state.packages = {}; state.admitted = {}; state.deviceIns = {}; state.occurrences = []; state.selected = 0;
 		}
 		state.api = apiBase;
 		try { localStorage.setItem(CURRENT_API_KEY, apiBase); } catch (e) { /* only for this visit */ }
@@ -285,7 +286,7 @@
 		checked_in: 'Einlass OK', already_checked_in: 'Bereits verwendet', revoked: 'Widerrufen', replaced: 'Code ersetzt', unknown: 'Unbekanntes Ticket',
 		wrong_event: 'Falsches Event', wrong_occurrence: 'Falscher Termin', wrong_area: 'Falscher Einlassbereich',
 		cancelled_event: 'Termin abgesagt', out_of_window: 'Außerhalb des Einlasszeitraums', not_valid_today: 'Heute nicht gültig',
-		daily_limit_reached: 'Tageskontingent erreicht', entry_limit_reached: 'Einlasslimit erreicht', outside_entry_window: 'Außerhalb des Einlassfensters',
+		daily_limit_reached: 'Tageskontingent erreicht', entry_limit_reached: 'Einlasslimit erreicht', pass_limit_reached: 'Pass: alle wählbaren Termine genutzt', outside_entry_window: 'Außerhalb des Einlassfensters',
 		already_inside: 'Bereits drinnen', area_full: 'Bereich voll', undone: 'Einlass zurückgenommen', forbidden: 'Kein Einlasszugriff', package_expired: 'Prüfpaket abgelaufen', no_package: 'Kein gültiges Prüfpaket',
 		checked_out: 'Ausgecheckt', not_checked_in: 'Nicht eingecheckt', checkout_forbidden: 'Check-out nicht erlaubt',
 		invalid_code: 'Kein Ticketcode erkannt', invalid_signature: 'QR-Signatur ungültig', retry: 'Bitte erneut scannen', rate_limited: 'Zu viele Hilfscode-Eingaben'
@@ -548,6 +549,7 @@
 		state.qrKeys = {};
 		state.packages = {};
 		state.admitted = {};
+		state.deviceIns = {};
 		state.occurrences = [];
 		state.selected = 0;
 		state.hw = {};
@@ -669,6 +671,7 @@
 		if ('wpcap-offline-package' !== payload.format || (1 !== payload.v && 2 !== payload.v)) { throw new Error(t('Unbekanntes Paketformat')); }
 		if (2 === payload.v) { payload.tickets = compactTickets(payload); }
 		if (!Array.isArray(payload.tickets)) { throw new Error(t('Unbekanntes Paketformat')); }
+		attachPassUsed(payload);
 		if (payload.key_id !== doc.key_id) { throw new Error(t('Schlüssel-ID passt nicht')); }
 		if (payload.device_id !== state.deviceId) { throw new Error(t('Paket gehört zu einem anderen Gerät')); }
 		return payload;
@@ -701,6 +704,18 @@
 			}
 		});
 		return out;
+	}
+	/**
+	 * N-of-M passes (offline contract 1.2): `pass_used` maps a hash prefix to the other included dates the
+	 * server knows an entry for; kept per ticket as `u` (a delta row without it clears the dates).
+	 */
+	function attachPassUsed(payload) {
+		var used = payload.pass_used && typeof payload.pass_used === 'object' ? payload.pass_used : null;
+		if (!used) { return; }
+		payload.tickets.forEach(function (tk) {
+			var u = used[hkey(tk.h)];
+			if (Array.isArray(u)) { tk.u = u.map(Number).filter(function (n) { return isFinite(n) && n > 0; }); }
+		});
 	}
 	/** Index key of a ticket hash: its first HASH_KEY hex digits (full sha256 or format-2 prefix). */
 	function hkey(hash) { return String(hash || '').slice(0, HASH_KEY); }
@@ -1054,6 +1069,7 @@
 		} else if (multi) {
 			blocked = localLimit(entry, type, hash, atMs === undefined || atMs === null ? now() : atMs);
 		}
+		if (!blocked && !here && 'checked_in' !== t.s) { blocked = passLimit(occurrenceId, type, t, hash); }
 		if (blocked) {
 			var d = { ok: false, result: blocked, ticket: t, type: type };
 			var ago = 'not_valid_today' === blocked ? -1 : recentLocal(occurrenceId, hash);
@@ -1063,6 +1079,29 @@
 		var area = entry.meta.device_area_id || state.areaId || 0;
 		if (type && type.areas.length && type.areas.indexOf(area) < 0) { return { ok: false, result: 'wrong_area', ticket: t, type: type }; }
 		return { ok: true, result: 'checked_in', ticket: t, type: type, multi: multi, reentry: reentry };
+	}
+
+	/**
+	 * "N aus M" pass offline (decision 30.11.2026): strictly by device state. Used dates = the other
+	 * included dates the package lists for the ticket (`u`, server state) plus the included dates this
+	 * device admitted it at (this session and its scan log). At N the scan is refused; entries on other
+	 * devices that were not synced yet are caught by the server at sync (conflict "pass_limit_reached").
+	 */
+	function passLimit(occurrenceId, type, ticket, hash) {
+		var max = type && type.pass ? Number(type.max_occurrences) || 0 : 0;
+		if (max < 1 || !Array.isArray(type.occurrence_ids)) { return ''; }
+		var used = {};
+		(ticket.u || []).forEach(function (id) { if (Number(id) !== Number(occurrenceId)) { used[Number(id)] = true; } });
+		type.occurrence_ids.forEach(function (id) {
+			id = Number(id);
+			if (id === Number(occurrenceId) || used[id]) { return; }
+			var key = hkey(hash);
+			var mem = state.admitted[id];
+			var logged = state.deviceIns[id];
+			var local = state.local[id] && state.local[id].get(key);
+			if ((mem && mem.has(key)) || (logged && logged.has(key)) || (local && local.ins && local.ins.length)) { used[id] = true; }
+		});
+		return Object.keys(used).length >= max ? 'pass_limit_reached' : '';
 	}
 
 	/**
@@ -1699,7 +1738,14 @@
 			state.pendingCount = pending;
 			$('pending').textContent = t('%d offen', pending);
 			state.pendingIn = {};
-			entries.forEach(function (e) { if (!e.synced && e.ok && 'in' === (e.direction || 'in')) { state.pendingIn[e.occurrence_id] = (state.pendingIn[e.occurrence_id] || 0) + 1; } });
+			state.deviceIns = {};
+			entries.forEach(function (e) {
+				var admission = e.ok && 'in' === (e.direction || 'in') && 'undone' !== e.decision;
+				if (!e.synced && admission) { state.pendingIn[e.occurrence_id] = (state.pendingIn[e.occurrence_id] || 0) + 1; }
+				// Admissions of this device per date (scan log), for the offline "N aus M" check of passes.
+				var h = e.ticket_hash || e.hash;
+				if (admission && h) { (state.deviceIns[e.occurrence_id] = state.deviceIns[e.occurrence_id] || new Set()).add(hkey(h)); }
+			});
 			renderCounter();
 			var log = $('log');
 			log.textContent = '';
@@ -2164,7 +2210,7 @@
 	}) : {};
 
 	// Exposed for diagnostics/tests only (no secrets in here).
-	window.wpcapOffline = { apiBaseOk: apiBaseOk, validApiBase: validApiBase, pair: pair, storeName: function () { return dbName; }, normalizeCode: normalizeCode, scanCode: scanCode, signedCode: signedCode, classifyScan: classifyScan, handleScan: handleScan, lastScan: function () { return lastScan; }, serviceDay: serviceDay, beep: beep, showIdle: showIdle, toggleTorch: toggleTorch, setupTrack: setupTrack, refreshPackage: refreshPackage, t: t, fmtTime: fmtTime, verifySignedQr: verifySignedQr, decideSigned: decideSigned, verifyDoc: verifyDoc, buildIndex: buildIndex, loadPackage: loadPackage, packageStatus: packageStatus, decideOffline: decideOffline, validI18n: validI18n, applyI18n: applyI18n, state: publicState, syncNow: syncNow, refreshAll: refreshAll, pruneExpired: pruneExpired, pruneLog: pruneLog, qrWindow: qrWindow, startCamera: startCamera, stopCamera: stopCamera, camera: camera, undoSecondsLeft: undoSecondsLeft, offerUndo: offerUndo, confirmUndo: confirmUndo, localCounts: localCounts, counterValues: counterValues, refreshCounts: refreshCounts, searchPackage: searchPackage, searchTickets: searchTickets, checkInResult: checkInResult, holdTimes: holdTimes, shortCode: shortCode, showResult: showResult, decideCheckout: decideCheckout, canUndo: canUndo, canCheckOut: canCheckOut, setMode: setMode, notePerms: notePerms };
+	window.wpcapOffline = { apiBaseOk: apiBaseOk, validApiBase: validApiBase, pair: pair, storeName: function () { return dbName; }, normalizeCode: normalizeCode, scanCode: scanCode, signedCode: signedCode, classifyScan: classifyScan, handleScan: handleScan, lastScan: function () { return lastScan; }, serviceDay: serviceDay, beep: beep, showIdle: showIdle, toggleTorch: toggleTorch, setupTrack: setupTrack, refreshPackage: refreshPackage, t: t, fmtTime: fmtTime, verifySignedQr: verifySignedQr, decideSigned: decideSigned, verifyDoc: verifyDoc, buildIndex: buildIndex, loadPackage: loadPackage, packageStatus: packageStatus, decideOffline: decideOffline, validI18n: validI18n, applyI18n: applyI18n, state: publicState, syncNow: syncNow, refreshAll: refreshAll, pruneExpired: pruneExpired, pruneLog: pruneLog, qrWindow: qrWindow, startCamera: startCamera, stopCamera: stopCamera, camera: camera, undoSecondsLeft: undoSecondsLeft, offerUndo: offerUndo, confirmUndo: confirmUndo, localCounts: localCounts, counterValues: counterValues, refreshCounts: refreshCounts, searchPackage: searchPackage, searchTickets: searchTickets, checkInResult: checkInResult, holdTimes: holdTimes, shortCode: shortCode, showResult: showResult, decideCheckout: decideCheckout, canUndo: canUndo, canCheckOut: canCheckOut, setMode: setMode, notePerms: notePerms, attachPassUsed: attachPassUsed, passLimit: passLimit, renderLog: renderLog };
 
 	boot();
 }());

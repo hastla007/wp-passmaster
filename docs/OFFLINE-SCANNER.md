@@ -153,6 +153,17 @@ Rights and check-out rules (both formats, every full package and delta; older ap
 - `ticket_types[].own_policy` – the type has its own admission rule (then the re-entry setting does not
   apply, like on the server).
 
+Passes "N aus M" (offline contract 1.2, owner decision 30.11.2026; details in [PASSES.md](PASSES.md#offline-scanner)):
+
+- `ticket_types[]` of an N-of-M pass carry `max_occurrences` (N) and `occurrence_ids` (the M included dates).
+- `pass_used` (both formats, signed, only when non-empty): `{"<32 hex hash prefix>": [occurrence ids]}` – the
+  other included dates the server knows an entry for. A delta row of a hash without an entry here clears it.
+  Further module fields come through the filter `wpcap_offline_package_extra` (only new keys).
+- The app enforces N strictly by its own state: dates of `pass_used` plus included dates this device admitted
+  the ticket at (session and scan log). At N it refuses with `pass_limit_reached` ("Pass: alle wählbaren
+  Termine genutzt"). Over-use across devices that were not synced is refused by the server at upload and
+  recorded as open admission conflict with result `pass_limit_reached` (never auto-resolved).
+
 Measured with 50,000 tickets of one occurrence (`Package::build`, no names): format 1 payload 4.34 MB,
 HTTP body 4.82 MB, gzip 1.83 MB; format 2 payload/body 1.53 MB, gzip 0.86 MB. A compact delta after
 20,000 check-ins: 0.61 MB, gzip 0.35 MB.
