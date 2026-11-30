@@ -51,7 +51,7 @@ final class Invoices {
 		if ( ! $order || 'paid' !== $order->payment_status ) { return new \WP_Error( 'wpcap_invoice_order_unpaid', __( 'Eine Rechnung kann erst für bezahlte Bestellungen erstellt werden.', 'pass-captain' ), array( 'status' => 409 ) ); }
 		$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT invoice_id,invoice_number FROM %i WHERE order_id=%d LIMIT 1', $p . 'wpcap_invoices', $order_id ) );
 		if ( $existing ) { return array( 'invoice_id' => (int) $existing->invoice_id, 'invoice_number' => $existing->invoice_number, 'reused' => true ); }
-		$items = $wpdb->get_results( $wpdb->prepare( "SELECT oi.*," . OrderLines::paid_columns() . ",tt.name,e.name AS event_name,o.starts_at,o.ends_at,o.timezone FROM {$wpdb->prefix}wpcap_order_items oi INNER JOIN {$wpdb->prefix}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$wpdb->prefix}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$wpdb->prefix}wpcap_events e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id", $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
+		$items = $wpdb->get_results( $wpdb->prepare( "SELECT oi.*," . OrderLines::paid_columns() . ",tt.name" . Sales\Addons::column_sql( 'tt' ) . ",e.name AS event_name,o.starts_at,o.ends_at,o.timezone FROM {$wpdb->prefix}wpcap_order_items oi INNER JOIN {$wpdb->prefix}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$wpdb->prefix}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$wpdb->prefix}wpcap_events e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id", $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
 		// Lines created by a ticket exchange carry no paid amount (OrderLines): not invoiced here.
 		$items = array_values( array_filter( $items, static function ( $item ) { return ! OrderLines::is_moved_in( $item ); } ) );
 		/** Invoice lines of an order (item rows with name, event_name, starts_at, timezone); e.g. exchange fee lines. */
@@ -105,9 +105,17 @@ final class Invoices {
 			}
 		}
 		foreach ( $items as $index => $item ) {
+			// Packages (Sales\Packages): the package line carries no amount; its components are invoiced as
+			// lines of their own (own VAT rate), each naming the package.
+			if ( Sales\Packages::is_package( $item ) && 0 === (int) $item->line_total_minor ) { continue; }
 			$line_total = (int) $after[ $index ];
 			$line_discount = max( 0, (int) $item->line_total_minor - $line_total );
 			$description = $item->event_name . ' – ' . $item->name . ' (' . Frontend\Format::local( $item->starts_at, (string) $item->timezone ) . ')';
+			$package_mark = Sales\Packages::line_package( $item );
+			if ( isset( $package_mark['package_id'] ) ) {
+				/* translators: 1: invoice line description, 2: package name */
+				$description = sprintf( __( '%1$s – im Paket „%2$s“', 'pass-captain' ), $description, (string) ( $package_mark['name'] ?? '' ) );
+			}
 			$line_saved = $wpdb->insert( $p . 'wpcap_invoice_lines', array( 'invoice_id' => $invoice_id, 'description' => mb_substr( $description, 0, 190 ), 'quantity' => $item->quantity, 'unit_minor' => $item->unit_price_minor, 'discount_minor' => $line_discount, 'tax_rate' => (int) $item->tax_rate_bp / 100, 'tax_minor' => (int) $item->tax_minor, 'total_minor' => $line_total ) );
 			if ( false === $line_saved ) { $wpdb->query( 'ROLLBACK' ); return new \WP_Error( 'wpcap_invoice_line', __( 'Rechnungsposition konnte nicht gespeichert werden.', 'pass-captain' ), array( 'status' => 500 ) ); }
 		}

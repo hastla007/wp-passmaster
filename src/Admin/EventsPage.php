@@ -652,7 +652,19 @@ final class EventsPage {
 			if ( ! in_array( $kind, \PassCaptain\Sales\Addons::KINDS, true ) ) { return Forms::error( 'wpcap_type_kind', __( 'Die Art der Ticketart ist ungültig.', 'pass-captain' ), 400, 'kind' ); }
 			$addon_max = Forms::int( $in, 'addon_max_per_ticket' );
 			if ( $addon_max < 0 || $addon_max > 100 ) { return Forms::error( 'wpcap_type_addon_max', __( 'Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze).', 'pass-captain' ), 400, 'addon_max_per_ticket' ); }
-			if ( \PassCaptain\Sales\Addons::TICKET === $kind ) { $addon_max = 0; }
+			if ( \PassCaptain\Sales\Addons::ADDON !== $kind ) { $addon_max = 0; }
+		}
+		// Sales\Packages: components of a package (ticket_type_id => quantity), only when submitted (schema 3.18.6).
+		$components = null;
+		$package_kind = null !== $kind ? $kind : ( $old ? \PassCaptain\Sales\Addons::kind( $old ) : \PassCaptain\Sales\Addons::TICKET );
+		if ( \PassCaptain\Sales\Addons::PACKAGE === $package_kind ) {
+			if ( ! \PassCaptain\Sales\Packages::ready() ) { return Forms::error( 'wpcap_type_kind', __( 'Die Art der Ticketart ist ungültig.', 'pass-captain' ), 400, 'kind' ); }
+			if ( array_key_exists( 'package_components', $in ) ) {
+				$components = \PassCaptain\Sales\Packages::validate( $in['package_components'], (int) $occ->event_id, $currency, $old ? (int) $old->ticket_type_id : 0 );
+				if ( is_wp_error( $components ) ) { return Forms::error( $components->get_error_code(), $components->get_error_message(), 400, 'package_components' ); }
+			} elseif ( ! $old || ! \PassCaptain\Sales\Packages::components( $old ) ) {
+				return Forms::error( 'wpcap_package_empty', __( 'Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0).', 'pass-captain' ), 400, 'package_components' );
+			}
 		}
 		global $wpdb;
 		if ( $old ) {
@@ -683,7 +695,7 @@ final class EventsPage {
 			}
 			// Ticket ↔ add-on after orders would leave sold units without (or with unwanted) tickets.
 			if ( null !== $kind && $kind !== \PassCaptain\Sales\Addons::kind( $old ) && Queries::type_has_orders( $old->ticket_type_id ) ) {
-				return $refuse( Forms::error( 'wpcap_type_kind_locked', __( 'Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden.', 'pass-captain' ), 409, 'kind' ) );
+				return $refuse( Forms::error( 'wpcap_type_kind_locked', __( 'Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden.', 'pass-captain' ), 409, 'kind' ) );
 			}
 			$sold = Queries::sold_for_type( $old->ticket_type_id );
 			if ( $capacity > 0 && $capacity < $sold ) {
@@ -754,12 +766,19 @@ final class EventsPage {
 			$data['kind'] = $kind;
 			$data['addon_max_per_ticket'] = $addon_max;
 			array_push( $formats, '%s', '%d' );
-			if ( \PassCaptain\Sales\Addons::ADDON === $kind ) {
-				// An add-on gets no ticket: no attendee name is asked or required.
+			if ( \PassCaptain\Sales\Addons::TICKET !== $kind ) {
+				// An add-on or package line gets no ticket: no attendee name is asked or required (a package's tickets are its components).
 				foreach ( array( 'attendee_name' => 'off', 'attendee_name_required' => 0 ) as $column => $value ) {
 					if ( array_key_exists( $column, $data ) ) { $data[ $column ] = $value; }
 				}
 			}
+		}
+		if ( null !== $components ) {
+			$data['components'] = \PassCaptain\Sales\Packages::encode( $components );
+			$formats[] = '%s';
+		} elseif ( null !== $kind && \PassCaptain\Sales\Addons::PACKAGE !== $kind && \PassCaptain\Sales\Packages::ready() ) {
+			$data['components'] = null;
+			$formats[] = '%s';
 		}
 		global $wpdb;
 		$table = $wpdb->prefix . 'wpcap_ticket_types';
@@ -859,7 +878,8 @@ final class EventsPage {
 	private static function apply_type_to_siblings( array $in, $old, $occ, array $sales ) {
 		$applied = 0;
 		$skipped = array();
-		$base = array_diff_key( $in, array_flip( array( 'apply_all', 'ticket_type_id', 'occurrence_id', 'capacity', 'sales_start', 'sales_end', 'revision' ) ) );
+		// Package components (Sales\Packages) are types of this date: other dates keep their own components.
+		$base = array_diff_key( $in, array_flip( array( 'apply_all', 'ticket_type_id', 'occurrence_id', 'capacity', 'sales_start', 'sales_end', 'revision', 'package_components' ) ) );
 		$base['_wpcap_sibling'] = 1;
 		$jobs = array();
 		if ( $old ) {
@@ -2012,9 +2032,12 @@ final class EventsPage {
 
 		<?php
 		// Sales\Addons: add-on products (parking, merchandise …) in their own table under the tickets.
-		list( $wpcap_tickets, $wpcap_addons ) = \PassCaptain\Sales\Addons::split( $types );
+		list( $wpcap_tickets, $wpcap_addons, $wpcap_packages ) = \PassCaptain\Sales\Addons::split( $types );
 		$wpcap_groups = array( array( __( 'Ticketarten', 'pass-captain' ), $wpcap_tickets, __( 'Noch keine Ticketarten.', 'pass-captain' ) ) );
 		if ( $wpcap_addons ) { $wpcap_groups[] = array( __( 'Zusatzprodukte', 'pass-captain' ), $wpcap_addons, '' ); }
+		// Sales\Packages: packages (combo tickets) with their contents.
+		$wpcap_contents = $wpcap_packages ? \PassCaptain\Sales\Packages::describe( $wpcap_packages ) : array();
+		if ( $wpcap_packages ) { $wpcap_groups[] = array( __( 'Pakete / Kombi-Tickets', 'pass-captain' ), $wpcap_packages, '' ); }
 		foreach ( $wpcap_groups as list( $wpcap_title, $wpcap_rows, $wpcap_empty ) ) :
 		?>
 		<h2><?php echo esc_html( $wpcap_title ); ?></h2>
@@ -2032,7 +2055,7 @@ final class EventsPage {
 			<?php if ( ! $wpcap_rows ) : ?><tr><td colspan="7"><?php echo esc_html( $wpcap_empty ); ?></td></tr><?php endif; ?>
 			<?php foreach ( $wpcap_rows as $type ) : ?>
 				<tr>
-					<td><a href="<?php echo esc_url( self::url( array( 'view' => 'ticket_type', 'ticket_type_id' => $type->ticket_type_id ) ) ); ?>"><?php echo esc_html( $type->name ); ?></a></td>
+					<td><a href="<?php echo esc_url( self::url( array( 'view' => 'ticket_type', 'ticket_type_id' => $type->ticket_type_id ) ) ); ?>"><?php echo esc_html( $type->name ); ?></a><?php if ( isset( $wpcap_contents[ (int) $type->ticket_type_id ] ) ) : ?><br><small><?php echo esc_html( \PassCaptain\Sales\Packages::contents_label( $wpcap_contents[ (int) $type->ticket_type_id ] ) ); ?></small><?php endif; ?></td>
 					<td><?php echo esc_html( Forms::money( $type->price_minor, $type->currency ) ); ?></td>
 					<td><?php echo esc_html( Forms::percent_input( $type->tax_rate_bp ) . ' %' ); ?></td>
 					<td><?php echo esc_html( Queries::sold_for_type( $type->ticket_type_id ) . ' / ' . ( (int) $type->capacity ? (int) $type->capacity : '∞' ) ); ?></td>
@@ -2080,10 +2103,11 @@ final class EventsPage {
 		<table class="form-table"><tbody>
 			<tr><th><label for="wpcap-tt-name"><?php esc_html_e( 'Name', 'pass-captain' ); ?></label></th><td><input id="wpcap-tt-name" name="name" type="text" class="regular-text" required maxlength="190" value="<?php echo esc_attr( $v( 'name', $type ? $type->name : '' ) ); ?>"<?php echo $bad( 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>></td></tr>
 			<?php if ( \PassCaptain\Sales\Addons::ready() ) : $wpcap_kind = (string) $v( 'kind', \PassCaptain\Sales\Addons::kind( $type ) ); ?>
-			<tr><th><label for="wpcap-tt-kind"><?php esc_html_e( 'Art', 'pass-captain' ); ?></label></th><td><?php Forms::select( 'kind', array( 'ticket' => __( 'Ticket (Einlass)', 'pass-captain' ), 'addon' => __( 'Zusatzprodukt (z. B. Parken, Merch)', 'pass-captain' ) ), $wpcap_kind, 'wpcap-tt-kind', 'aria-describedby="wpcap-tt-kind-help"' . $bad( 'kind' ) ); ?>
+			<tr><th><label for="wpcap-tt-kind"><?php esc_html_e( 'Art', 'pass-captain' ); ?></label></th><td><?php Forms::select( 'kind', array( 'ticket' => __( 'Ticket (Einlass)', 'pass-captain' ), 'addon' => __( 'Zusatzprodukt (z. B. Parken, Merch)', 'pass-captain' ) ) + ( \PassCaptain\Sales\Packages::ready() ? array( 'package' => __( 'Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)', 'pass-captain' ) ) : array() ), $wpcap_kind, 'wpcap-tt-kind', 'aria-describedby="wpcap-tt-kind-help"' . $bad( 'kind' ) ); ?>
 				<label><?php esc_html_e( 'Höchstens je Ticket', 'pass-captain' ); ?> <input name="addon_max_per_ticket" type="number" min="0" max="100" class="small-text" value="<?php echo esc_attr( (string) $v( 'addon_max_per_ticket', (string) \PassCaptain\Sales\Addons::max_per_ticket( $type ) ) ); ?>"<?php echo $bad( 'addon_max_per_ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>></label>
 				<p class="description" id="wpcap-tt-kind-help"><?php esc_html_e( 'Ein Zusatzprodukt gibt es nur zusammen mit mindestens einem Ticket desselben Termins in derselben Bestellung. Es erzeugt kein Ticket und keinen QR-Code, belegt keine Plätze des Termins und steht als eigene Position mit eigenem Steuersatz in Bestellübersicht und Rechnung. „Höchstens je Ticket“ gilt nur für Zusatzprodukte (0 = ohne Grenze). Nach den ersten Bestellungen lässt sich die Art nicht mehr ändern.', 'pass-captain' ); ?></p></td></tr>
 			<?php endif; ?>
+			<?php if ( \PassCaptain\Sales\Packages::ready() ) { self::package_components_row( $type, $occ, $v( 'package_components', null ), $bad( 'package_components' ) ); } ?>
 			<tr><th><label for="wpcap-tt-price"><?php echo esc_html( self::price_label() ); ?></label></th><td><input id="wpcap-tt-price" name="price" type="text" inputmode="decimal" required size="10" value="<?php echo esc_attr( $v( 'price', Forms::money_input( $type ? self::gross_to_entry( (int) $type->price_minor, self::net_rate_bp( (int) $type->tax_rate_bp, $occ, (string) ( $type->tax_class ?? '' ) ) ) : 0, Forms::currency_decimals( $currency ) ) ) ); ?>"<?php echo $bad( 'price' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>> <?php Forms::select( 'currency', array_combine( array_unique( array_merge( Localization::currencies(), array( $currency ) ) ), array_unique( array_merge( Localization::currencies(), array( $currency ) ) ) ), $currency, '', 'aria-label="' . esc_attr__( 'Währung', 'pass-captain' ) . '"' . $bad( 'currency' ) ); ?> <span class="description"><?php esc_html_e( 'z. B. 12,50', 'pass-captain' ); ?></span></td></tr>
 			<tr><th><label for="wpcap-tt-tax"><?php esc_html_e( 'Steuersatz in %', 'pass-captain' ); ?></label></th><td><input id="wpcap-tt-tax" name="tax_rate" type="text" inputmode="decimal" size="6" value="<?php echo esc_attr( $v( 'tax_rate', Forms::percent_input( $type ? $type->tax_rate_bp : 0 ) ) ); ?>"<?php echo $bad( 'tax_rate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>> <span class="description"><?php esc_html_e( 'Im Preis enthaltene Umsatzsteuer, z. B. 19 oder 7,7', 'pass-captain' ); ?></span></td></tr>
 			<tr><th><label for="wpcap-tt-taxclass"><?php esc_html_e( 'Steuerklasse (optional)', 'pass-captain' ); ?></label></th><td><input id="wpcap-tt-taxclass" name="tax_class" type="text" size="16" maxlength="64" pattern="[a-z0-9_-]*" aria-describedby="wpcap-tt-taxclass-help" value="<?php echo esc_attr( $v( 'tax_class', $type ? (string) ( $type->tax_class ?? '' ) : '' ) ); ?>"> <span class="description" id="wpcap-tt-taxclass-help"><?php esc_html_e( 'z. B. culture. Gibt es für das Veranstaltungsland ein aktives Steuerprofil dieser Klasse, gilt dessen Satz; sonst der Steuersatz oben.', 'pass-captain' ); ?></span></td></tr>
@@ -2134,6 +2158,34 @@ final class EventsPage {
 		</tbody></table>
 		<?php submit_button( $type ? __( 'Ticketart speichern', 'pass-captain' ) : __( 'Ticketart hinzufügen', 'pass-captain' ) ); ?>
 		</form>
+		<?php
+	}
+
+	/**
+	 * Form row "Bestandteile" of a package (Sales\Packages): every ticket type and add-on product of the
+	 * event (all dates) with the quantity per package (0 = not included).
+	 *
+	 * @param object|null $type      Edited type.
+	 * @param object      $occ       Its date.
+	 * @param mixed       $submitted Quantities of a failed save (ticket_type_id => quantity) or null.
+	 * @param string      $bad       aria-invalid attribute string.
+	 */
+	private static function package_components_row( $type, $occ, $submitted, $bad ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$current = is_array( $submitted ) ? array_map( 'absint', $submitted ) : ( $type ? \PassCaptain\Sales\Packages::components( $type ) : array() );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT tt.ticket_type_id,tt.name,tt.kind,tt.price_minor,tt.currency,o.starts_at,o.timezone FROM {$p}wpcap_ticket_types tt INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE o.event_id=%d AND tt.kind<>%s AND tt.ticket_type_id<>%d ORDER BY o.starts_at,tt.position,tt.ticket_type_id LIMIT 200", (int) $occ->event_id, \PassCaptain\Sales\Addons::PACKAGE, $type ? (int) $type->ticket_type_id : 0 ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table prefix only.
+		?>
+		<tr><th><?php esc_html_e( 'Bestandteile (nur Pakete)', 'pass-captain' ); ?></th><td>
+			<?php if ( ! $rows ) : ?><p class="description"><?php esc_html_e( 'Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll.', 'pass-captain' ); ?></p><?php else : ?>
+			<table class="widefat striped" style="max-width:44rem"<?php echo $bad; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute string. ?>><thead><tr><th><?php esc_html_e( 'Ticketart / Zusatzprodukt', 'pass-captain' ); ?></th><th><?php esc_html_e( 'Listenpreis', 'pass-captain' ); ?></th><th><?php esc_html_e( 'Anzahl je Paket', 'pass-captain' ); ?></th></tr></thead><tbody>
+			<?php foreach ( $rows as $row ) : $wpcap_input = 'wpcap-tt-comp-' . (int) $row->ticket_type_id; ?>
+				<tr><td><label for="<?php echo esc_attr( $wpcap_input ); ?>"><?php echo esc_html( $row->name . ( \PassCaptain\Sales\Addons::is_addon( $row ) ? ' (' . __( 'Zusatzprodukt', 'pass-captain' ) . ')' : '' ) . ' · ' . Forms::datetime( $row->starts_at, $row->timezone, false ) ); ?></label></td><td><?php echo esc_html( Forms::money( (int) $row->price_minor, (string) $row->currency ) ); ?></td><td><input id="<?php echo esc_attr( $wpcap_input ); ?>" name="package_components[<?php echo esc_attr( (string) (int) $row->ticket_type_id ); ?>]" type="number" min="0" max="<?php echo esc_attr( (string) \PassCaptain\Sales\Packages::MAX_QUANTITY ); ?>" class="small-text" value="<?php echo esc_attr( (string) (int) ( $current[ (int) $row->ticket_type_id ] ?? 0 ) ); ?>"></td></tr>
+			<?php endforeach; ?>
+			</tbody></table>
+			<?php endif; ?>
+			<p class="description"><?php esc_html_e( 'Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein.', 'pass-captain' ); ?></p>
+		</td></tr>
 		<?php
 	}
 

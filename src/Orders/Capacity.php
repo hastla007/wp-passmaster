@@ -60,17 +60,17 @@ final class Capacity {
 				return 'sold_out';
 			}
 		}
-		if ( (int) $occurrence->capacity > 0 && ! Sales\Addons::is_addon( $type ) ) {
+		if ( (int) $occurrence->capacity > 0 && Sales\Addons::admits( $type ) ) {
 			// The occurrence's types first, then one range per type on counted_type (ticket_type_id,
 			// counted_qty): a join would read every historical hold of each type (A429).
-			// Add-on products (Sales\Addons) use no seats: the occurrence counters hold the units of every
-			// type, so the add-on types' own counters are taken off again (and their holds are not "lapsed").
+			// Add-on products and package lines (Sales\Addons, Sales\Packages) use no seats: the occurrence counters hold the units of every
+			// type, so the add-on/package types' own counters are taken off again (and their holds are not "lapsed").
 			$occ_rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,sold_qty,held_qty' . Sales\Addons::column_sql( '' ) . " FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", $occurrence->occurrence_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal column list.
 			if ( '' !== $wpdb->last_error ) { return 'db_busy'; }
 			$occ_types = array();
 			$addon_units = 0;
 			foreach ( $occ_rows as $occ_row ) {
-				if ( Sales\Addons::is_addon( $occ_row ) ) { $addon_units += (int) $occ_row->sold_qty + (int) $occ_row->held_qty; } else { $occ_types[] = (int) $occ_row->ticket_type_id; }
+				if ( ! Sales\Addons::admits( $occ_row ) ) { $addon_units += (int) $occ_row->sold_qty + (int) $occ_row->held_qty; } else { $occ_types[] = (int) $occ_row->ticket_type_id; }
 			}
 			$lapsed = $occ_types ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(counted_qty),0) FROM {$p}wpcap_reservations WHERE ticket_type_id IN (" . implode( ',', $occ_types ) . ") AND counted_qty>0 AND (status<>'active' OR expires_at <= %s)", $now ) ) : 0; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
 			if ( '' !== $wpdb->last_error ) { return 'db_busy'; }
@@ -106,7 +106,7 @@ final class Capacity {
 				return 'sold_out';
 			}
 		}
-		if ( (int) $occurrence->capacity > 0 && ! Sales\Addons::is_addon( $type ) ) {
+		if ( (int) $occurrence->capacity > 0 && Sales\Addons::admits( $type ) ) {
 			$no_addon = Sales\Addons::not_addon_sql( 'tt' ); // Add-on products use no seats.
 			$occ_used = $wpdb->get_var( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal fragment.
 				"SELECT (SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN %i ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d$no_addon) + (SELECT COALESCE(SUM(r.quantity),0) FROM %i r INNER JOIN %i tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d$no_addon)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal add-on fragment (Sales\Addons::not_addon_sql()).

@@ -1293,11 +1293,14 @@ final class Service {
 		$lines = array_values( (array) self::receipt_lines( (int) $sale->order_id ) );
 		$after = $order ? self::lines_after_discount( $order, $lines ) : array();
 		foreach ( $lines as $index => $item ) {
+			// Packages (Sales\Packages): the package line carries no amount; its components are listed with their share and VAT rate.
+			if ( \PassCaptain\Sales\Packages::is_package( $item ) && 0 === (int) $item->line_total_minor ) { continue; }
+			$package_mark = \PassCaptain\Sales\Packages::line_package( $item );
 			$gross = (int) $item->line_total_minor;
 			$tax = (int) $item->tax_minor;
 			$rate = (int) $item->tax_rate_bp;
 			$paid = (int) ( $after[ $index ] ?? $gross );
-			$items[] = array( 'name' => $item->name, 'event' => $item->event_name, 'quantity' => (int) $item->quantity, 'unit_minor' => (int) $item->unit_price_minor, 'total_minor' => $gross, 'tax_rate_bp' => $rate );
+			$items[] = array( 'name' => isset( $package_mark['package_id'] ) ? \PassCaptain\Sales\Packages::part_label( (string) $item->name, (string) ( $package_mark['name'] ?? '' ) ) : $item->name, 'event' => $item->event_name, 'quantity' => (int) $item->quantity, 'unit_minor' => (int) $item->unit_price_minor, 'total_minor' => $gross, 'tax_rate_bp' => $rate );
 			if ( ! isset( $vat[ $rate ] ) ) { $vat[ $rate ] = array( 'gross' => 0, 'tax' => 0, 'net' => 0 ); }
 			$vat[ $rate ]['gross'] += $paid;
 			$vat[ $rate ]['tax'] += $tax;
@@ -1338,7 +1341,7 @@ final class Service {
 	private static function receipt_lines( $order_id ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT oi.*,' . \PassCaptain\OrderLines::paid_columns() . ',tt.name,e.name AS event_name FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', $p . 'wpcap_events', absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT oi.*,' . \PassCaptain\OrderLines::paid_columns() . ',tt.name' . \PassCaptain\Sales\Addons::column_sql( 'tt' ) . ',e.name AS event_name FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', $p . 'wpcap_events', absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
 	}
 
 	/**

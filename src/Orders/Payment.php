@@ -215,7 +215,7 @@ final class Payment {
 				$check_occurrence->capacity = 0; // Occurrence capacity is checked below for the summed quantity.
 				$error = Capacity::error( $type, $check_occurrence, (int) $line->quantity, $order_id );
 				if ( $error ) { break; }
-				$per_occurrence[ (int) $occurrence->occurrence_id ] = ( $per_occurrence[ (int) $occurrence->occurrence_id ] ?? 0 ) + ( Sales\Addons::is_addon( $type ) ? 0 : (int) $line->quantity ); // Add-ons use no seats.
+				$per_occurrence[ (int) $occurrence->occurrence_id ] = ( $per_occurrence[ (int) $occurrence->occurrence_id ] ?? 0 ) + ( Sales\Addons::admits( $type ) ? (int) $line->quantity : 0 ); // Add-ons use no seats.
 			}
 			if ( ! $error && $reserve_error ) {
 				$error = $reserve_error->get_error_code();

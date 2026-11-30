@@ -60,7 +60,7 @@ final class Delivery {
 	 */
 	public static function addon_free_join() {
 		global $wpdb;
-		return Sales\Addons::ready() ? " INNER JOIN {$wpdb->prefix}wpcap_ticket_types att ON att.ticket_type_id=oi.ticket_type_id AND att.kind<>'" . Sales\Addons::ADDON . "'" : '';
+		return Sales\Addons::ready() ? " INNER JOIN {$wpdb->prefix}wpcap_ticket_types att ON att.ticket_type_id=oi.ticket_type_id AND att.kind NOT IN (" . Sales\Addons::non_admission_list() . ')' : '';
 	}
 
 	/**

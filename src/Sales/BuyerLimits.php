@@ -239,7 +239,7 @@ final class BuyerLimits {
 				if ( ! $occurrence || (int) $occurrence->event_id !== (int) $limit->event_id ) { continue; }
 				if ( (int) $limit->occurrence_id && (int) $limit->occurrence_id !== (int) $type->occurrence_id ) { continue; }
 				if ( (int) $limit->ticket_type_id && (int) $limit->ticket_type_id !== (int) $type_id ) { continue; }
-				if ( ! (int) $limit->ticket_type_id && Addons::is_addon( $type ) ) { continue; } // Add-on products count for no "all types" limit.
+				if ( ! (int) $limit->ticket_type_id && ! Addons::admits( $type ) ) { continue; } // Add-on products count for no "all types" limit.
 				$requested += (int) $quantity;
 			}
 			if ( ! $requested ) { continue; }

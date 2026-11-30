@@ -65,8 +65,12 @@ final class CheckoutState {
 	public $request_hash = '';
 
 	// Lines, buyer and limits (before the transaction).
-	/** @var array<int,int> Ticket type id => quantity. */
+	/** @var array<int,int> Ticket type id => quantity (package lines expanded into their components, Sales\Packages). */
 	public $clean_lines = array();
+	/** @var array Package type id => {quantity, components, raw} (Sales\Packages::expand()). */
+	public $packages = array();
+	/** @var array<int,int> Component type id => package type id. */
+	public $package_of = array();
 	/** @var array */
 	public $shown_state = array();
 	/** @var mixed */

@@ -42,7 +42,7 @@ echo "Review P6: contracts and docs\n";
 $rv_public = wpcap_contract_fixture( 'public' );
 $rv_app = wpcap_contract_fixture( 'app' );
 $rv_offline = wpcap_contract_fixture( 'offline' );
-check( 'P6-1: public contract is 1.3 (minor bump for link-request and form_guard); the fixture names the same version', '1.3' === Contracts::version( 'public' ) && '1.3' === $rv_public['version'] );
+check( 'P6-1: public contract is 1.4 (1.3: minor bump for link-request and form_guard; 1.4: kind/components of packages in /events); the fixture names the same version', '1.4' === Contracts::version( 'public' ) && '1.4' === $rv_public['version'] );
 check( 'P6-1: the public fixture has POST /orders/link-request and the optional checkout param form_guard', isset( $rv_public['endpoints']['POST /orders/link-request']['response']['message'] ) && isset( $rv_public['endpoints']['POST /checkout']['request']['form_guard']['ms'] ) );
 OrderLinkRequest::register_routes();
 $rv_route = $GLOBALS['wpcap_test_routes']['pass-captain/v1/orders/link-request'] ?? null;
