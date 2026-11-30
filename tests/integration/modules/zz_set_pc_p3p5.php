@@ -122,5 +122,29 @@ check( 'P3-07: rows with an error are shown, never applied or counted', array( '
 PassCaptain\CountryPresets::apply( 'AT', $p35_plan['apply'] );
 check( 'P3-07: applying the plan without --include-legal leaves legal values unchanged', 'DE' === Settings::get( 'seller_country' ) && 0 === (int) Settings::get( 'attendee_retention_days' ) && 'd.m.Y' === Settings::get( 'document_date_format' ) );
 
+// P5-03: checkbox groups (payment methods, modules) are fieldsets with a legend, described by their help text.
+$p35_tab = static function ( $tab ) {
+	ob_start();
+	PassCaptain\Admin\SettingsPage::render( $tab );
+	return (string) ob_get_clean();
+};
+$p35_pay = $p35_tab( 'payments' );
+$p35_gen = $p35_general();
+check( 'P5-03: "Aktive Zahlungsarten" is a fieldset with legend and linked help text', 1 === preg_match( '#<fieldset id="wpcap-set-enabled_providers" aria-describedby="wpcap-set-enabled_providers-desc"><legend class="screen-reader-text">Aktive Zahlungsarten</legend>#u', $p35_pay ) && false !== strpos( $p35_pay, 'id="wpcap-set-enabled_providers-desc"' ) );
+check( 'P5-03: disabled_modules and hidden_modules likewise', 1 === preg_match( '#<fieldset id="wpcap-set-disabled_modules" aria-describedby="wpcap-set-disabled_modules-desc"><legend#', $p35_gen ) && 1 === preg_match( '#<fieldset id="wpcap-set-hidden_modules" aria-describedby="wpcap-set-hidden_modules-desc"><legend#', $p35_gen ) );
+$p35_missing = array();
+foreach ( array( $p35_pay, $p35_gen, $p35_tab( 'legal' ), $p35_tab( 'invoices' ), $p35_tab( 'privacy' ), $p35_tab( 'advanced' ), $p35_tab( 'admission' ) ) as $p35_page ) {
+	preg_match_all( '/<label for="([^"]+)"/', $p35_page, $p35_for );
+	foreach ( $p35_for[1] as $p35_id ) { if ( false === strpos( $p35_page, 'id="' . $p35_id . '"' ) ) { $p35_missing[] = $p35_id; } }
+}
+check( 'P5-03: no label on the settings tabs points to a missing id', array() === $p35_missing );
+// P5-04: with the WordPress editor the help text and the error describe the editor's textarea (child process with a wp_editor() stub).
+$p35_raw = (string) shell_exec( 'WPCAP_TEST_PREFIX=' . escapeshellarg( $GLOBALS['wpdb']->prefix ) . ' ' . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/zz_set_pc_p3p5/editor_child.php' ) . ' 2>&1' );
+$p35_child = json_decode( trim( $p35_raw ), true );
+$p35_ed = is_array( $p35_child ) ? (string) $p35_child['html'] : '';
+check( 'P5-04: editor child process ran' . ( '' !== $p35_ed ? '' : ' – ' . substr( $p35_raw, 0, 300 ) ), '' !== $p35_ed );
+check( 'P5-04: the editor textarea of a legal text carries aria-describedby (help text, error) and aria-invalid', 1 === preg_match( '#<textarea class="wp-editor-area" id="wpcap_set_terms_text" aria-describedby="wpcap-set-terms_text-desc wpcap-set-terms_text-error" aria-invalid="true" name="terms_text">#', $p35_ed ) && false !== strpos( $p35_ed, 'id="wpcap-set-terms_text-desc"' ) );
+check( 'P5-04: the error list links to the editor textarea and its label points to it', false !== strpos( $p35_ed, '<a href="#wpcap_set_terms_text">' ) && false !== strpos( $p35_ed, '<label for="wpcap_set_terms_text">' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

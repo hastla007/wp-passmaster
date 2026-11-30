@@ -1138,7 +1138,7 @@ final class SettingsPage {
 		$visible_errors = array();
 		foreach ( $sections as $def ) {
 			foreach ( array_keys( $def['fields'] ) as $field_key ) {
-				if ( isset( self::$field_errors[ $field_key ] ) ) { $visible_errors[ $field_key ] = array( (string) $def['fields'][ $field_key ]['label'], self::$field_errors[ $field_key ] ); }
+				if ( isset( self::$field_errors[ $field_key ] ) ) { $visible_errors[ $field_key ] = array( (string) $def['fields'][ $field_key ]['label'], self::$field_errors[ $field_key ], self::field_input_id( $field_key, $def['fields'][ $field_key ] ) ); }
 			}
 		}
 		if ( $visible_errors ) {
@@ -1146,7 +1146,7 @@ final class SettingsPage {
 			foreach ( $visible_errors as $field_key => $error ) {
 				// SET-PC-P5-09: most messages already name the field; then the message itself is the link.
 				$named = '' !== $error[0] && false !== mb_strpos( $error[1], $error[0] );
-				echo '<li><a href="#' . esc_attr( 'wpcap-set-' . $field_key ) . '">' . esc_html( $named ? $error[1] : $error[0] ) . '</a>' . ( $named ? '' : ': ' . esc_html( $error[1] ) ) . '</li>';
+				echo '<li><a href="#' . esc_attr( $error[2] ) . '">' . esc_html( $named ? $error[1] : $error[0] ) . '</a>' . ( $named ? '' : ': ' . esc_html( $error[1] ) ) . '</li>';
 			}
 			echo '</ul></div>';
 		}
@@ -1171,7 +1171,11 @@ final class SettingsPage {
 			<table class="form-table"><tbody>
 			<?php foreach ( $def['fields'] as $key => $field ) : ?>
 				<tr>
+					<?php if ( in_array( $field['type'], array( 'providers', 'modules' ), true ) ) : // SET-PC-P5-03: checkbox groups are named by their legend. ?>
+					<th scope="row"><?php echo esc_html( $field['label'] ); ?></th>
+					<?php else : ?>
 					<th scope="row"><label for="<?php echo esc_attr( self::field_input_id( $key, $field ) ); ?>"><?php echo esc_html( $field['label'] ); ?></label></th>
+					<?php endif; ?>
 					<td><?php self::render_field( $key, $field, $values[ $key ] ?? null ); ?></td>
 				</tr>
 			<?php endforeach; ?>
@@ -1398,6 +1402,8 @@ final class SettingsPage {
 		$html = (string) ob_get_clean();
 		// SET-PC-44: the help text and an error message describe the input (aria-describedby, aria-invalid).
 		$id = 'wpcap-set-' . $key;
+		// SET-PC-P5-03/-04: the described element is the editor's textarea of HTML fields, the fieldset of a checkbox group.
+		$target = self::field_input_id( $key, $def );
 		$described = array();
 		if ( ! empty( $def['description'] ) ) {
 			$html = str_replace( '<p class="description">' . esc_html( $def['description'] ) . '</p>', '<p class="description" id="' . esc_attr( $id . '-desc' ) . '">' . esc_html( $def['description'] ) . '</p>', $html );
@@ -1409,8 +1415,15 @@ final class SettingsPage {
 			$described[] = $id . '-error';
 		}
 		if ( $described ) {
-			$attr = ' aria-describedby="' . esc_attr( implode( ' ', $described ) ) . '"' . ( '' !== $error ? ' aria-invalid="true"' : '' );
-			$html = preg_replace( '/(<(?:input|select|textarea)\b[^>]*\bid="' . preg_quote( esc_attr( $id ), '/' ) . '")/', '$1' . $attr, $html, 1 );
+			$html = (string) preg_replace_callback(
+				'/<(input|select|textarea|fieldset)\b[^>]*\bid="' . preg_quote( esc_attr( $target ), '/' ) . '"/',
+				static function ( $m ) use ( $described, $error ) {
+					// aria-invalid belongs to the input, not to a group (fieldset).
+					return $m[0] . ' aria-describedby="' . esc_attr( implode( ' ', $described ) ) . '"' . ( '' !== $error && 'fieldset' !== $m[1] ? ' aria-invalid="true"' : '' );
+				},
+				$html,
+				1
+			);
 		}
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 	}
@@ -1437,6 +1450,8 @@ final class SettingsPage {
 				Forms::select( $key, $options, (string) $value, $id );
 				break;
 			case 'providers':
+				// SET-PC-P5-03: a named group (fieldset/legend) instead of a label pointing to no input.
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				$enabled = (array) $value;
 				foreach ( Registry::all() as $provider_id => $gateway ) {
 					echo '<div style="min-height:24px;padding:2px 0"><label><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $provider_id ) . '"' . checked( in_array( $provider_id, $enabled, true ), true, false ) . '> ' . esc_html( $gateway->title() ) . ' <code>' . esc_html( $provider_id ) . '</code>';
@@ -1451,9 +1466,10 @@ final class SettingsPage {
 					}
 					echo '</div>';
 				}
+				echo '</fieldset>';
 				break;
 			case 'modules':
-				echo '<fieldset><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				foreach ( Dashboard::hideable_modules() as $module => $label ) {
 					echo '<label style="display:block;min-height:24px;padding:2px 0"><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $module ) . '"' . checked( in_array( $module, (array) $value, true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
 				}
