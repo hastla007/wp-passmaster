@@ -172,9 +172,16 @@ final class Retention {
 	/**
 	 * First moment that is still inside the statutory period: orders created before it are past
 	 * their period (10 years from the end of the calendar year of the order).
+	 *
+	 * SET-PC-P4-07: like financial_cutoff() (A605) the years are calendar years of the site time zone:
+	 * 1 January 00:00 site time, converted to UTC (created_at is UTC). An order placed on 1 January
+	 * shortly after midnight in Vienna (still 31 December in UTC) belongs to the new year.
 	 */
 	public static function order_cutoff( $now, $years ) {
-		return sprintf( '%04d-01-01 00:00:00', (int) gmdate( 'Y', (int) $now ) - (int) $years );
+		$zone = \PassCaptain\Frontend\Format::site_timezone();
+		$year = (int) ( new \DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $zone )->format( 'Y' );
+		$start = new \DateTimeImmutable( sprintf( '%04d-01-01 00:00:00', $year - (int) $years ), $zone );
+		return $start->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 	}
 
 	/** Global attendee retention (setting); 0 = per-field setting for answers, default for names. */
