@@ -198,6 +198,27 @@ if ( $e17_has_audit ) {
 	$e17_last = end( $e17_results );
 	$e17_written = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}wpcap_audit_logs WHERE action='connector_log_flood' AND details LIKE %s", '%' . $wpdb->esc_like( $e17_flood ) . '%' ) );
 	check( 'E17-2: rate-safe: ' . PassCaptain\Integrations\ConnectorAudit::RATE_LIMIT . ' entries per connector and minute, then wpcap_connector_audit_rate_limited (429); other connectors unaffected', 60 === PassCaptain\Integrations\ConnectorAudit::RATE_LIMIT && PassCaptain\Integrations\ConnectorAudit::RATE_LIMIT === $e17_written && is_wp_error( $e17_last ) && 'wpcap_connector_audit_rate_limited' === $e17_last->get_error_code() && 429 === ( $e17_last->get_error_data()['status'] ?? 0 ) && true === wpcap_connector_audit( $e17_key, 'still_allowed' ) );
+	// Contract 1.7.0: wpcap_connector_audit_limit raises (or lowers) the limit of one connector, bounded to 1 … 6000.
+	$e17_busy = 'e17_busy_' . substr( md5( uniqid( '', true ) ), 0, 8 );
+	$e17_busy_filter = static function ( $list ) use ( $e17_busy ) { $list[] = new E17_Stub_Connector( $e17_busy ); return $list; };
+	add_filter( 'wp_pass_captain_connectors_v1', $e17_busy_filter );
+	$e17_limit_filter = static function ( $limit, $source ) use ( $e17_busy ) { return $e17_busy === $source ? 75 : $limit; };
+	add_filter( 'wpcap_connector_audit_limit', $e17_limit_filter, 10, 2 );
+	$e17_busy_results = array();
+	for ( $e17_i = 0; $e17_i <= 75; $e17_i++ ) { $e17_busy_results[] = wpcap_connector_audit( $e17_busy, 'busy', '', 0, array( 'n' => $e17_i ) ); }
+	$e17_busy_ok = count( array_filter( $e17_busy_results, static fn( $r ) => true === $r ) );
+	$e17_busy_last = end( $e17_busy_results );
+	check( 'E17-2: wpcap_connector_audit_limit raises the limit of one connector (75 written, the 76th refused); the others keep 60', 75 === $e17_busy_ok && is_wp_error( $e17_busy_last ) && 'wpcap_connector_audit_rate_limited' === $e17_busy_last->get_error_code() && 75 === PassCaptain\Integrations\ConnectorAudit::rate_limit( $e17_busy ) && 60 === PassCaptain\Integrations\ConnectorAudit::rate_limit( $e17_flood ) );
+	remove_filter( 'wpcap_connector_audit_limit', $e17_limit_filter, 10 );
+	$e17_bounds = array();
+	foreach ( array( array( 1000000, 6000 ), array( 0, 1 ), array( -5, 1 ), array( 'viel', 60 ), array( '120', 120 ) ) as $e17_case ) {
+		$e17_f = static fn() => $e17_case[0];
+		add_filter( 'wpcap_connector_audit_limit', $e17_f );
+		$e17_bounds[] = $e17_case[1] === PassCaptain\Integrations\ConnectorAudit::rate_limit( $e17_busy );
+		remove_filter( 'wpcap_connector_audit_limit', $e17_f );
+	}
+	check( 'E17-2: the filtered limit is bounded to 1 … ' . PassCaptain\Integrations\ConnectorAudit::MAX_RATE_LIMIT . ' per minute; a non-numeric value keeps the default 60', 6000 === PassCaptain\Integrations\ConnectorAudit::MAX_RATE_LIMIT && ! in_array( false, $e17_bounds, true ) );
+	remove_filter( 'wp_pass_captain_connectors_v1', $e17_busy_filter );
 	remove_filter( 'wp_pass_captain_connectors_v1', $e17_flood_filter );
 	remove_filter( 'wp_pass_captain_connectors_v1', $e17_filter );
 	$e17_audit_doc = $e17_section( 'Protokolleintrag eines Connectors', '###' );
