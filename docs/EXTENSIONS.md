@@ -246,6 +246,23 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
 
+**Feldtyp `secret` (SET-PC-P4-01/-06, 30.11.2026):** Jedes Feld vom Typ `secret` gilt automatisch als Geheimnis,
+auch ohne zusätzlichen Eintrag über `wpcap_secret_settings` (der Filter bleibt für Schlüssel ohne Formularfeld):
+
+- Der Wert liegt nur verschlüsselt (`pcv1:…`, `Security\Vault`) in `wpcap_settings`, nie im Klartext. Er fehlt in
+  Export, Import, Zurücksetzen und in der Aktion `wp_pass_captain_settings_saved_v1`; das Änderungsprotokoll
+  schreibt nur „geändert“ bzw. „entfernt“. Das Formular zeigt „gespeichert ••••1234“ (die letzten vier Zeichen
+  erst ab 16 Zeichen).
+- Lesen mit `Settings::secret( $key )` (Konstante/Umgebungsvariable `WPCAP_<SCHLÜSSEL>` vor dem gespeicherten Wert)
+  oder `Settings::get( $key )` (entschlüsselter gespeicherter Wert); `Settings::all()` enthält nur den
+  verschlüsselten Wert.
+- Klartextwerte aus früheren Versionen werden beim nächsten Admin-Aufruf bzw. Plugin-Update verschlüsselt
+  (`Vault::migrate()`, idempotent; Audit-Eintrag `settings_secrets_encrypted` nur mit den Schlüsselnamen).
+- Gespeichert wird der Wert Byte für Byte; nur Leerraum am Anfang und Ende fällt weg. Enthält er einen
+  Zeilenumbruch oder ein anderes Steuerzeichen oder ist er länger als 4096 Bytes, meldet das Formular (ebenso
+  WP-CLI `settings set`) einen Fehler und behält den bisherigen Wert (`SettingsSchema::check_secret()`).
+- `'storage' => 'external'` ist für Geheimnisse nicht möglich; das Feld wird dann normal (verschlüsselt) gespeichert.
+
 **Reiter, Speichern, externe Felder, späte Standardwerte (SET-PC-07, 30.11.2026):**
 
 - `tab` legt den Reiter eines neuen Abschnitts fest: `general` (Standard), `admission`, `legal`, `invoices`,
@@ -258,7 +275,7 @@ Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt 
   Aktion selbst und gibt den aktuellen Wert für das Formular über `'value' => callable( string $key )` zurück
   (ohne `value` zeigt das Formular den Standardwert). „Auf Standard zurücksetzen“ (Werkzeuge) feuert die Aktion
   für externe Felder mit ihren Standardwerten. Externe Felder fehlen im Export/Import der Einstellungen; Felder
-  vom Typ `secret` können nicht extern sein (Geheimnisse über `wpcap_secret_settings`).
+  vom Typ `secret` können nicht extern sein (siehe oben, Feldtyp `secret`).
 - Standardwerte (`wp_pass_captain_settings_defaults_v1`) werden spät aufgelöst: Was vor oder während `init`
   abgefragt wurde, gilt nur vorläufig und wird danach neu gebaut. Übersetzte Standardwerte eines Add-ons, das
   seine Textdomain auf `init` lädt, kommen damit an; `Settings::get()` funktioniert auch vorher (dann ohne diese
