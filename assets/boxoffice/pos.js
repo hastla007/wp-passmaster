@@ -239,7 +239,7 @@
 		form.querySelectorAll('tr[data-type]').forEach(function (row) {
 			var type = row.getAttribute('data-type');
 			var n = Math.max(0, parseInt(row.querySelector('.wpcap-pos-qty').value, 10) || 0);
-			var fields = [];
+			var fields;
 			try { fields = JSON.parse(row.getAttribute('data-fields') || '[]'); } catch (e) { fields = []; }
 			for (var i = 0; i < n; i++) {
 				count++;

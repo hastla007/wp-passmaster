@@ -637,7 +637,7 @@
 		} catch (e) { return bad; }
 		var key = claims && typeof claims.k === 'string' && Object.prototype.hasOwnProperty.call(state.qrKeys, claims.k) ? state.qrKeys[claims.k] : null;
 		if (!key || (key.valid_until && Date.parse(key.valid_until) < now())) { return bad; }
-		var ok = false;
+		var ok;
 		try {
 			ok = nacl.sign.detached.verify(new TextEncoder().encode(parts[0] + '.' + parts[1]), b64uToBytes(parts[2]), b64ToBytes(key.public_key));
 		} catch (e) { ok = false; }
@@ -660,7 +660,7 @@
 		var key = doc && state.keys[doc.key_id];
 		if (!key) { throw new Error(t('Unbekannter Signaturschlüssel')); }
 		if (key.valid_until && Date.parse(key.valid_until) < now()) { throw new Error(t('Signaturschlüssel abgelaufen')); }
-		var ok = false;
+		var ok;
 		try {
 			ok = nacl.sign.detached.verify(new TextEncoder().encode(doc.payload), b64ToBytes(doc.signature), b64ToBytes(key.public_key));
 		} catch (e) { ok = false; }
@@ -1836,7 +1836,7 @@
 	/** Torch switch and continuous autofocus where the camera supports them. */
 	function setupTrack(stream) {
 		var track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-		var caps = {};
+		var caps;
 		try { caps = track && track.getCapabilities ? track.getCapabilities() || {} : {}; } catch (e) { caps = {}; }
 		camera.track = track;
 		camera.torch = false;

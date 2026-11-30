@@ -158,7 +158,6 @@ async function tabUntil(page, scope, predicate, max = 300) {
 	await page.keyboard.type('Alex Muster');
 	await page.keyboard.press('Enter');
 	await page.waitForTimeout(200);
-	f = await focused(page, scope);
 	const emailError = await page.evaluate((sel) => { const i = document.querySelector(sel + ' [name="email"]'); const described = i ? (i.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map((id) => (document.getElementById(id) || {}).textContent || '').join(' ').trim() : ''; return { invalid: i && i.getAttribute('aria-invalid'), described, summary: document.activeElement && document.activeElement.classList.contains('wpcap-error-summary') }; }, scope);
 	check('invalid e-mail: summary focused, field has aria-invalid and a described error', emailError.summary && emailError.invalid === 'true' && /E-Mail|e-?mail/i.test(emailError.described), emailError.described);
 	await page.evaluate((sel) => document.querySelector(sel + ' [name="email"]').focus(), scope);
@@ -226,7 +225,7 @@ async function tabUntil(page, scope, predicate, max = 300) {
 	await page.keyboard.press('Space');
 	const slotChecked = await page.evaluate((sel) => !!document.querySelector(sel + ' input[name="slot_id"]:checked'), sb);
 	check('Space selects the focused slot', slotChecked);
-	st = await tabUntil(page, sb, (x) => /Weiter zu deinen Angaben|Continue to your details/.test(x.name), 20);
+	await tabUntil(page, sb, (x) => /Weiter zu deinen Angaben|Continue to your details/.test(x.name), 20);
 	await page.keyboard.press('Enter');
 	await page.waitForTimeout(150);
 	const step2 = await page.evaluate(() => ({ heading: /^H[2-6]$/.test(document.activeElement.tagName), text: document.activeElement.textContent }));
