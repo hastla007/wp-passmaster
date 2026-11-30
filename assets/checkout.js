@@ -1221,7 +1221,7 @@
 		if (!ids.length) return;
 		const localeInput = forms[0].querySelector('input[type="hidden"][name="locale"]');
 		// Unlock code of the page (?wpcap_code=): code-only ticket types it unlocks stay in the live state.
-		let unlockCode = '';
+		let unlockCode;
 		try { unlockCode = new URLSearchParams(window.location.search || '').get('wpcap_code') || ''; } catch (e) { unlockCode = ''; }
 		for (let i = 0; i < ids.length; i += 50) {
 			const chunk = ids.slice(i, i + 50);
@@ -1243,7 +1243,7 @@
 		if (!config.optionsUrl) return false;
 		const localeInput = form.querySelector('input[type="hidden"][name="locale"]');
 		const url = config.optionsUrl + (config.optionsUrl.indexOf('?') === -1 ? '?' : '&') + 'locale=' + encodeURIComponent(localeInput ? localeInput.value : '');
-		let data = null;
+		let data;
 		try {
 			const response = await fetch(url, { method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' } });
 			if (!response.ok) return false;
@@ -1303,7 +1303,7 @@
 		writeStore(pendingSlot(form), JSON.stringify(entry));
 	}
 	function pendingEntry(form) {
-		let entry = null;
+		let entry;
 		try { entry = JSON.parse(form.dataset.pending || readStore(pendingSlot(form)) || 'null'); } catch (e) { entry = null; }
 		if (!entry || typeof entry !== 'object' || !entry.key || !entry.until || entry.until <= Date.now() || !/^https?:\/\//i.test(String(entry.redirect || ''))) {
 			if (entry) clearPending(form);

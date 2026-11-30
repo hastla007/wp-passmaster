@@ -179,7 +179,7 @@
 		// The booking token is sent in the JSON body only, never in a URL: reads use POST with a method override.
 		if (override) headers['X-HTTP-Method-Override'] = override;
 		const response = await fetch(apiUrl(config.restUrl, path, params), { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
-		let data = {};
+		let data;
 		try { data = await response.json(); } catch (e) { data = {}; }
 		return { ok: response.ok, status: response.status, data: data || {} };
 	}

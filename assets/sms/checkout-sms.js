@@ -11,7 +11,7 @@
 
 	async function post( url, body ) {
 		var response = await fetch( url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( body ) } );
-		var data = {};
+		var data;
 		try { data = await response.json(); } catch ( e ) { data = {}; }
 		return { ok: response.ok, data: data };
 	}

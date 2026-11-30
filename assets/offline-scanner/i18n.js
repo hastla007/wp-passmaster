@@ -182,7 +182,7 @@
 	}
 
 	var lang = '';
-	var param = '';
+	var param;
 	try { param = new URLSearchParams(location.search).get('lang') || ''; } catch (e) { param = ''; }
 	lang = pick(param);
 	try {
