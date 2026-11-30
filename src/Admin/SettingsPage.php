@@ -930,7 +930,14 @@ final class SettingsPage {
 						if ( Forms::flag( $in, $key . '__clear' ) ) {
 							$values[ $key ] = '';
 						} elseif ( is_scalar( $raw ) && '' !== trim( (string) $raw ) ) {
-							$values[ $key ] = trim( sanitize_text_field( (string) $raw ) );
+							// SET-PC-P4-06: kept byte for byte; control characters or excess length are reported.
+							$checked = \PassCaptain\SettingsSchema::check_secret( $key, $raw, (string) $def['label'] );
+							if ( is_wp_error( $checked ) ) {
+								$errors[] = $checked->get_error_message();
+								$field_errors[ $key ] = $checked->get_error_message();
+								break;
+							}
+							$values[ $key ] = $checked;
 						}
 						break;
 					default:

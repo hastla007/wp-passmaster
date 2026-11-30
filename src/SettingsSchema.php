@@ -350,6 +350,51 @@ final class SettingsSchema {
 		return null;
 	}
 
+	/** Longest secret (bytes) of a single-line secret (SET-PC-P4-06). */
+	const SECRET_MAX = 4096;
+
+	/** Longest secret (bytes) of a multi-line secret (certificates, key files; as the Wallet page). */
+	const SECRET_MULTILINE_MAX = 20000;
+
+	/** Secrets that hold a file (PEM, JSON) and may contain line breaks and tabs. */
+	const MULTILINE_SECRETS = array( 'apple_pass_cert', 'apple_pass_key', 'apple_wwdr_cert', 'google_wallet_service_account' );
+
+	/**
+	 * Checks a secret (SET-PC-P4-06) for the settings screen, the SMS page, WP-CLI and the register. Only
+	 * white space at both ends is removed; everything else is kept byte for byte (no sanitize_text_field(),
+	 * which drops "%xx" and "<…>" parts). A value with control characters (line break, NUL, …; in a
+	 * multi-line secret only line breaks and tabs are allowed) or above the length limit is an error,
+	 * never shortened or changed silently.
+	 *
+	 * @param string $key   Setting key.
+	 * @param mixed  $value Submitted value.
+	 * @param string $label Field label for the message ('' = from the register, else the key).
+	 * @return string|\WP_Error The value to store ('' = remove) or an error.
+	 */
+	public static function check_secret( $key, $value, $label = '' ) {
+		if ( '' === $label ) {
+			$entry = self::$building ? null : self::get( $key );
+			$label = $entry && '' !== $entry['label'] ? $entry['label'] : (string) $key;
+		}
+		if ( null === $value ) { return ''; }
+		if ( ! is_scalar( $value ) || is_bool( $value ) ) {
+			/* translators: %s: field label */
+			return new \WP_Error( 'wpcap_setting_secret_type', sprintf( __( '„%s“ muss ein einzelner Text sein.', 'pass-captain' ), $label ) );
+		}
+		$value = trim( (string) $value );
+		$multiline = in_array( (string) $key, self::MULTILINE_SECRETS, true );
+		if ( preg_match( $multiline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/', $value ) ) {
+			/* translators: %s: field label */
+			return new \WP_Error( 'wpcap_setting_secret_chars', sprintf( __( '„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben.', 'pass-captain' ), $label ) );
+		}
+		$max = $multiline ? self::SECRET_MULTILINE_MAX : self::SECRET_MAX;
+		if ( strlen( $value ) > $max ) {
+			/* translators: 1: field label, 2: length of the value, 3: largest allowed length */
+			return new \WP_Error( 'wpcap_setting_secret_length', sprintf( __( '„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert.', 'pass-captain' ), $label, number_format_i18n( strlen( $value ) ), number_format_i18n( $max ) ) );
+		}
+		return $value;
+	}
+
 	/** Checks one value against a (sub-)entry; see validate(). */
 	private static function check_value( array $entry, $value, $key ) {
 		$label = '' !== $entry['label'] ? $entry['label'] : (string) $key;
@@ -462,7 +507,7 @@ final class SettingsSchema {
 			case 'textarea':
 				return is_scalar( $value ) ? Text::cut( sanitize_textarea_field( (string) $value ), 5000 ) : '';
 			case 'secret':
-				return is_scalar( $value ) ? trim( sanitize_text_field( (string) $value ) ) : '';
+				return self::check_secret( (string) $key, $value, $label ); // SET-PC-P4-06: byte-exact or an error.
 			case 'providers':
 			case 'modules':
 			case 'list':

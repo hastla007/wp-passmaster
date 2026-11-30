@@ -35059,3 +35059,21 @@ msgstr "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzw
 #, php-format
 msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
 msgstr "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+
+#. translators: field label
+#: src/SettingsSchema.php:382
+#, php-format
+msgid "„%s“ muss ein einzelner Text sein."
+msgstr "„%s“ muss ein einzelner Text sein."
+
+#. translators: field label
+#: src/SettingsSchema.php:388
+#, php-format
+msgid "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben."
+msgstr "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte geben Sie den Wert ohne diese Zeichen erneut ein."
+
+#. translators: 1: field label, 2: length of the value, 3: largest allowed length
+#: src/SettingsSchema.php:393
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
+msgstr "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."

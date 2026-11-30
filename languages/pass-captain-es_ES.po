@@ -35058,3 +35058,21 @@ msgstr "En una red, solo un administrador de la red puede activar «Permitir ser
 #, php-format
 msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
 msgstr "«%1$s» es demasiado largo (%2$s caracteres, como máximo %3$s). Publica los textos más largos en una página propia y enlázala aquí."
+
+#. translators: field label
+#: src/SettingsSchema.php:382
+#, php-format
+msgid "„%s“ muss ein einzelner Text sein."
+msgstr "«%s» debe ser un único texto."
+
+#. translators: field label
+#: src/SettingsSchema.php:388
+#, php-format
+msgid "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben."
+msgstr "«%s» contiene un salto de línea u otro carácter de control y no se ha guardado. Vuelve a introducir el valor sin esos caracteres."
+
+#. translators: 1: field label, 2: length of the value, 3: largest allowed length
+#: src/SettingsSchema.php:393
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
+msgstr "«%1$s» es demasiado largo (%2$s caracteres, como máximo %3$s) y no se ha guardado."

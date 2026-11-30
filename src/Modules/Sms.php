@@ -517,7 +517,14 @@ final class Sms {
 		if ( is_wp_error( $values ) ) { return $values; }
 		$update = array( 'sms' => $values );
 		foreach ( array( 'twilio_auth_token', 'sms_http_secret', 'sms_http_webhook_secret' ) as $secret ) {
-			if ( Forms::flag( $in, $secret . '__clear' ) ) { $update[ $secret ] = ''; } elseif ( '' !== trim( (string) ( $in[ $secret ] ?? '' ) ) ) { $update[ $secret ] = trim( sanitize_text_field( (string) $in[ $secret ] ) ); }
+			if ( Forms::flag( $in, $secret . '__clear' ) ) {
+				$update[ $secret ] = '';
+			} elseif ( is_scalar( $in[ $secret ] ?? null ) && '' !== trim( (string) $in[ $secret ] ) ) {
+				// SET-PC-P4-06: kept byte for byte; control characters or excess length are an error, nothing is saved.
+				$checked = \PassCaptain\SettingsSchema::check_secret( $secret, $in[ $secret ] );
+				if ( is_wp_error( $checked ) ) { return $checked; }
+				$update[ $secret ] = $checked;
+			}
 		}
 		if ( isset( $in['twilio_account_sid'] ) ) { $update['twilio_account_sid'] = preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['twilio_account_sid'] ); }
 		Settings::update( $update );
