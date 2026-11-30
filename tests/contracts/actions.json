@@ -1,7 +1,7 @@
 {
     "contract": "actions",
-    "version": "1.1.0",
-    "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06 und P6-06b; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
+    "version": "1.2.0",
+    "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06 und P6-06b; 1.2.0: release_capacity/capacity_released, retry_after; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
     "endpoints": {
         "resend_ticket_mail": {
             "direction": "inbound",
@@ -27,6 +27,7 @@
                 "ticket": "int|string",
                 "reason": "string",
                 "?args": {
+                    "?release_capacity": "bool",
                     "?user_id": "int",
                     "?idempotency_key": "string"
                 }
@@ -35,7 +36,8 @@
                 "action": "string",
                 "replayed": "bool",
                 "ticket_id": "string",
-                "status": "string"
+                "status": "string",
+                "capacity_released": "bool"
             }
         },
         "cancel_event": {
@@ -160,6 +162,7 @@
                 "status": "string",
                 "result": "string",
                 "retry_later": "bool",
+                "retry_after": "int|null",
                 "reentry": "bool",
                 "message": "string"
             }

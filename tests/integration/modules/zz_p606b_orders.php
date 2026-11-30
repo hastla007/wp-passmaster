@@ -37,7 +37,7 @@ $p6b_order = static fn( $type, $qty, array $extra = array() ) => $extra + array(
 $p6b_results = array();
 
 echo "P6-06b: ordering for add-ons (create and cancel an order, order lines, checkout options, API key)\n";
-check( 'P6-06b: create_order and cancel_order are actions of contract actions 1.1.0 with wpcap_manage_orders', '1.1.0' === Actions::VERSION && 'wpcap_manage_orders' === ( Actions::ACTIONS['create_order'] ?? '' ) && 'wpcap_manage_orders' === ( Actions::ACTIONS['cancel_order'] ?? '' ) && array( 'manual', 'free' ) === Actions::ORDER_PROVIDERS );
+check( 'P6-06b: create_order and cancel_order are actions of contract actions 1.1.0 with wpcap_manage_orders', version_compare( Actions::VERSION, '1.1.0', '>=' ) && 'wpcap_manage_orders' === ( Actions::ACTIONS['create_order'] ?? '' ) && 'wpcap_manage_orders' === ( Actions::ACTIONS['cancel_order'] ?? '' ) && array( 'manual', 'free' ) === Actions::ORDER_PROVIDERS );
 $p6b_fns = array( 'wpcap_create_order', 'wpcap_cancel_order', 'wpcap_get_order_items', 'wpcap_get_checkout_options', 'wpcap_api_request_key' );
 check( 'P6-06b: the five functions exist and are public since contract 1.6.0', array() === array_filter( $p6b_fns, static fn( $f ) => ! function_exists( $f ) || '1.6.0' !== ( PassCaptain\PublicApi::FUNCTIONS[ $f ] ?? '' ) ) );
 
