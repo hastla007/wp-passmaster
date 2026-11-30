@@ -254,7 +254,7 @@ final class SettingsSchema {
 					}
 					return $value;
 				}
-				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', 2 );
+				$parsed = Admin\Forms::parse_money( is_scalar( $value ) && '' !== trim( (string) $value ) ? $value : '0', self::money_decimals() );
 				if ( null === $parsed ) {
 					/* translators: %s: field label */
 					return new \WP_Error( 'wpcap_setting_money', sprintf( __( '„%s“ ist kein gültiger Betrag.', 'pass-captain' ), $label ) );
@@ -358,6 +358,20 @@ final class SettingsSchema {
 			default:
 				return is_scalar( $value ) ? Text::cut( sanitize_text_field( (string) $value ), 'trusted_proxies' === $key ? 1000 : 190 ) : '';
 		}
+	}
+
+	/**
+	 * SET-PC-P3-06: currency of the money settings (service fees, thresholds): the default currency. Their
+	 * values are minor units; form input and display use this currency's decimals (JPY 0, KWD 3), so
+	 * "200" for JPY is stored as 200, not 20000. Stored values are never converted.
+	 */
+	public static function money_currency() {
+		return Localization::default_currency();
+	}
+
+	/** Decimals of money_currency() for parsing and showing money settings. */
+	public static function money_decimals() {
+		return Localization::currency_decimals( self::money_currency() );
 	}
 
 	/** Entry with every field set (types and limits checked, flags from the class lists). */

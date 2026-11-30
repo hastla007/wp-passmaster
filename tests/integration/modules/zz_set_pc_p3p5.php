@@ -32,5 +32,25 @@ $p35_flagged = array_keys( array_filter( SettingsSchema::all(), static fn( $e ) 
 check( 'P3-09: exactly the keys of the built-in presets carry the flag "country"', array() === array_diff( array_unique( $p35_preset_keys ), $p35_flagged ) && array() === array_diff( $p35_flagged, $p35_preset_keys ) && ! SettingsSchema::get( 'invoice_prefix' )['country'] && SettingsSchema::get( 'calendar' )['country'] );
 check( 'P3-09: the unused list SettingsSchema::COUNTRY is gone', ! defined( SettingsSchema::class . '::COUNTRY' ) );
 
+// P3-06: money settings use the decimals of the default currency (JPY 0, KWD 3) for input and display.
+$p35_general = static function () {
+	ob_start();
+	PassCaptain\Admin\SettingsPage::render( 'general' );
+	return (string) ob_get_clean();
+};
+Settings::update( array( 'currencies' => 'JPY,EUR,KWD', 'default_currency' => 'JPY' ) );
+$p35_jpy = SettingsSchema::validate( 'service_fee_ticket_minor', '200' );
+Settings::update( array( 'service_fee_ticket_minor' => $p35_jpy ) );
+$p35_html = $p35_general();
+check( 'P3-06: JPY service fee "200" is stored as 200 (not 20000) and shown as "200 JPY"', 200 === $p35_jpy && 1 === preg_match( '/id="wpcap-set-service_fee_ticket_minor"[^>]*value="200"> <span class="wpcap-money-currency">JPY</', $p35_html ) );
+check( 'P3-06: JPY round trip of the form value', 200 === SettingsSchema::validate( 'service_fee_ticket_minor', PassCaptain\Admin\Forms::money_input( 200, SettingsSchema::money_decimals() ) ) && 0 === SettingsSchema::money_decimals() );
+Settings::update( array( 'default_currency' => 'KWD' ) );
+$p35_kwd = SettingsSchema::validate( 'service_fee_order_minor', '1,250' );
+Settings::update( array( 'service_fee_order_minor' => $p35_kwd ) );
+check( 'P3-06: KWD amounts have three decimals (1,250 = 1250 fils) and survive the round trip', 1250 === $p35_kwd && 3 === SettingsSchema::money_decimals() && 1 === preg_match( '/id="wpcap-set-service_fee_order_minor"[^>]*value="1,250">/', $p35_general() ) && 1250 === SettingsSchema::validate( 'service_fee_order_minor', PassCaptain\Admin\Forms::money_input( 1250, 3 ) ) );
+check( 'P3-06: values in minor units (import, CLI) stay unchanged', 40000 === SettingsSchema::validate( 'billing_required_threshold_minor', 40000 ) );
+Settings::update( array( 'default_currency' => 'EUR', 'currencies' => '' ) );
+check( 'P3-06: EUR keeps two decimals', 1250 === SettingsSchema::validate( 'refund_approval_threshold', '12,50' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

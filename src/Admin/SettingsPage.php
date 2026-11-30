@@ -1472,7 +1472,8 @@ final class SettingsPage {
 				}
 				break;
 			case 'money':
-				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, 2 ) ) . '">';
+				// SET-PC-P3-06: decimals of the default currency (JPY "200", KWD "1,250"), shown next to the field.
+				echo '<input type="text" inputmode="decimal" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" size="10" value="' . esc_attr( Forms::money_input( (int) $value, \PassCaptain\SettingsSchema::money_decimals() ) ) . '"> <span class="wpcap-money-currency">' . esc_html( \PassCaptain\SettingsSchema::money_currency() ) . '</span>';
 				break;
 			case 'prefix':
 				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" maxlength="10" size="10" pattern="[A-Za-z0-9\-]+" value="' . esc_attr( (string) $value ) . '">';
