@@ -210,6 +210,21 @@ $pq_res2 = PqWoo::reserve( make_wc_order( 9303, $pq_type, 2 ) );
 check( 'P2-01: without the data the reservation fails with the field error (no silent issue)', is_wp_error( $pq_res2 ) );
 Settings::forget( array( 'woo_collect_attendees' ) );
 
+/* ---- P2-02: the WooCommerce cart follows max_line_quantity ---- */
+Settings::update( array( 'max_line_quantity' => 5 ) );
+$pq_cap = make_type( 50, 10 );
+$pq_cap_error = PqWoo::quantity_error( $pq_cap, 8 );
+check( 'P2-02: the cart limit (classic and Store API maximum) is min(max_per_order, max_line_quantity)', 5 === PqWoo::quantity_limit( $pq_cap ) && 3 === PqWoo::quantity_limit( $pq_cap, 2 ) );
+check( 'P2-02: the cart refuses 8 tickets with a clear message (classic and block share quantity_error)', false !== strpos( $pq_cap_error, 'höchstens 5 Tickets' ) && '' === PqWoo::quantity_error( $pq_cap, 5 ) );
+$pq_cap_res = PqWoo::reserve( make_wc_order( 9310, $pq_cap, 8 ) );
+check( 'P2-02: the checkout reservation names the limit instead of "invalid line"', is_wp_error( $pq_cap_res ) && 'wpcap_line_quantity' === $pq_cap_res->get_error_code() && false !== strpos( $pq_cap_res->get_error_message(), 'höchstens 5 Tickets' ) );
+$pq_cap_wc = make_wc_order( 9311, $pq_cap, 8 );
+$pq_log_before = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_logs WHERE channel='woocommerce_paid_without_tickets'" );
+$pq_sync = PqWoo::sync_paid_order( 9311 );
+$pq_notes = implode( ' | ', (array) ( $pq_cap_wc->notes ?? array() ) );
+check( 'P2-02: a paid order without hold does not fail silently (clear error, order note and error log)', is_wp_error( $pq_sync ) && 'wpcap_line_quantity' === $pq_sync->get_error_code() && false !== strpos( $pq_notes, 'höchstens 5 Tickets' ) && array() === PqWoo::core_order_ids( $pq_cap_wc ) && $pq_log_before + 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_logs WHERE channel='woocommerce_paid_without_tickets'" ) );
+Settings::forget( array( 'max_line_quantity' ) );
+
 // Restore the settings of the run.
 update_option( Settings::OPTION, $pq_saved );
 Settings::flush();

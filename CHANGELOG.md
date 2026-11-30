@@ -10,6 +10,7 @@
 - „Auf Standard zurücksetzen“ (Seite und `wp pass-captain settings reset`) von Eventseiten-Adresse oder -Schalter plant wie das Speichern das Neuschreiben der Permalinks; vorher gaben die Eventseiten bis zum nächsten Speichern der Permalinks 404 (SET-PC-P1-05).
 - `payment_poll_after_minutes`: Das Register erlaubt wie der Code erst ab 5 Minuten; 1–4 werden bei Import und WP-CLI gemeldet statt still auf 5 angehoben (SET-PC-P1-06).
 - WooCommerce: „Teilnehmerdaten im WooCommerce-Checkout: nie“ gilt nur für freiwillige Angaben. Pflichtangaben einer Ticketart (Name je Ticket, Pflichtfelder) fragen klassischer und Block-Checkout immer ab; vorher war eine solche Ticketart über WooCommerce nicht kaufbar. Die Einstellung erklärt das (SET-PC-P2-01).
+- WooCommerce: Warenkorb (klassisch und Block) und Reservierung beachten „Höchstmenge je Bestellposition“ (`max_line_quantity`) mit der klaren Meldung „Pro Bestellung sind höchstens … Tickets möglich“ statt „Eine Ticketposition ist ungültig“. Eine bezahlte Bestellung ohne vorherige Reservierung, die daran scheitert, erhält eine Bestellnotiz und einen Eintrag im Fehlerprotokoll (`woocommerce_paid_without_tickets`) (SET-PC-P2-02).
 
 ### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
 - Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.

@@ -450,7 +450,7 @@ final class OrderAdapter {
 		if ( ! $type ) {
 			return 0;
 		}
-		$limits    = array( (int) $type->max_per_order - $others );
+		$limits    = array( self::per_order_limit( $type ) - $others );
 		$available = Orders::availability( $type_id );
 		if ( null !== $available ) {
 			$limits[] = $available - $others;
@@ -460,6 +460,14 @@ final class OrderAdapter {
 			$limits[] = $seats - $others;
 		}
 		return max( 0, min( $limits ) );
+	}
+
+	/**
+	 * Most tickets of a type per order: the type's max_per_order, capped by the setting max_line_quantity
+	 * (Orders::max_line_quantity(), checked again when the hold is placed; SET-PC-P2-02).
+	 */
+	private static function per_order_limit( $type ) {
+		return min( (int) $type->max_per_order, Orders::max_line_quantity() );
 	}
 
 	/** Classic cart/checkout validation. Store API requests use store_api_cart_errors instead. */
@@ -533,9 +541,10 @@ final class OrderAdapter {
 			/* translators: %s: event and ticket name */
 			return sprintf( __( 'Der Verkauf für „%s“ ist derzeit geschlossen.', 'pass-captain' ), $name );
 		}
-		if ( $quantity > (int) $type->max_per_order ) {
+		$per_order = self::per_order_limit( $type );
+		if ( $quantity > $per_order ) {
 			/* translators: 1: max quantity, 2: event and ticket name */
-			return sprintf( __( 'Pro Bestellung sind höchstens %1$d Tickets für „%2$s“ möglich.', 'pass-captain' ), (int) $type->max_per_order, $name );
+			return sprintf( __( 'Pro Bestellung sind höchstens %1$d Tickets für „%2$s“ möglich.', 'pass-captain' ), $per_order, $name );
 		}
 		$available = Orders::availability( $type_id );
 		if ( null !== $available && $quantity > $available ) {
@@ -668,6 +677,17 @@ final class OrderAdapter {
 		$fiscal_extra = self::fiscal_additional_items( $wc_order, $allocation );
 		if ( is_wp_error( $fiscal_extra ) ) {
 			return $fiscal_extra;
+		}
+		// SET-PC-P2-02: a quantity above the per-order limit (e.g. an order created in the admin) is named
+		// instead of failing later with the generic "invalid line" of Orders::create().
+		foreach ( $allocation['sellers'] as $seller ) {
+			foreach ( $seller['lines'] as $line ) {
+				$type = self::ticket_type( $line['ticket_type_id'] );
+				if ( $type && (int) $line['quantity'] > self::per_order_limit( $type ) ) {
+					/* translators: 1: max quantity, 2: event and ticket name */
+					return new \WP_Error( 'wpcap_line_quantity', sprintf( __( 'Pro Bestellung sind höchstens %1$d Tickets für „%2$s“ möglich.', 'pass-captain' ), self::per_order_limit( $type ), sprintf( '%s – %s', $type->event_name, $type->name ) ), array( 'status' => 400 ) );
+				}
+			}
 		}
 		$fiscal_extra   = self::assign_fiscal_extras( $fiscal_extra, $allocation );
 		$payment_method = is_callable( array( $wc_order, 'get_payment_method' ) ) ? sanitize_key( (string) $wc_order->get_payment_method() ) : '';
@@ -1175,6 +1195,8 @@ final class OrderAdapter {
 				}
 				/* translators: %s: error message */
 				$wc_order->add_order_note( sprintf( __( 'Pass Captain: Tickets konnten nicht reserviert werden: %s', 'pass-captain' ), \PassCaptain\Redact::text( $core_id->get_error_message(), false ) ) );
+				// SET-PC-P2-02: a paid order without tickets must not stay unnoticed (error log, admin notice of the log).
+				\PassCaptain\Log::error( 'woocommerce_paid_without_tickets', 'WooCommerce order is paid, but no tickets could be reserved; please resolve it manually.', array( 'details' => array( 'wc_order_id' => (int) $wc_order->get_id(), 'code' => $core_id->get_error_code(), 'message' => \PassCaptain\Text::cut( \PassCaptain\Redact::text( $core_id->get_error_message(), false ), 190 ) ) ) );
 				return $core_id;
 			}
 			if ( ! $core_id ) {
