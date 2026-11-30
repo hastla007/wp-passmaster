@@ -94,7 +94,11 @@ check( 'P6-06b create_order: an invalid line is wpcap_action_order_invalid (400,
 PassCaptain\Settings::update( array( 'require_terms' => 1 ) );
 $p6b_terms = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_key( 'terms' ) ) );
 $p6b_terms_ok = wpcap_create_order( $p6b_order( $t, 1, array( 'accept_terms' => true ) ), array( 'idempotency_key' => $p6b_key( 'terms-ok' ) ) );
+$p6b_terms_old = wpcap_create_order( $p6b_order( $t, 1, array( 'accept_terms' => true, 'terms_version' => 'p6b-old-version' ) ), array( 'idempotency_key' => $p6b_key( 'terms-old' ) ) );
+$p6b_terms_now = wpcap_get_checkout_options()['terms_version'];
+$p6b_terms_cur = wpcap_create_order( $p6b_order( $t, 1, array( 'accept_terms' => true, 'terms_version' => $p6b_terms_now ) ), array( 'idempotency_key' => $p6b_key( 'terms-cur' ) ) );
 PassCaptain\Settings::update( array( 'require_terms' => 0 ) );
+check( 'P6-06b create_order: an outdated terms_version is refused (reason terms_outdated, data.terms_version = current), the current one passes', 'wpcap_action_order_invalid' === $p6b_err( $p6b_terms_old ) && 400 === $p6b_status( $p6b_terms_old ) && 'terms_outdated' === $p6b_reason( $p6b_terms_old ) && $p6b_terms_now === ( $p6b_terms_old->get_error_data()['terms_version'] ?? null ) && is_array( $p6b_terms_cur ) );
 check( 'P6-06b create_order: with require_terms the buyer\'s consent is required as in the checkout (reason terms_required)', 'wpcap_action_order_invalid' === $p6b_err( $p6b_terms ) && 'terms_required' === $p6b_reason( $p6b_terms ) && is_array( $p6b_terms_ok ) && 'pending' === $p6b_terms_ok['payment_status'] );
 $adult = make_type( 20, 10, 2000 );
 $wpdb->update( "{$p}wpcap_ticket_types", array( 'min_age' => 18 ), array( 'ticket_type_id' => $adult ) );
@@ -102,7 +106,7 @@ PassCaptain\Settings::update( array( 'min_age_checkbox' => 1 ) );
 $p6b_age = wpcap_create_order( $p6b_order( $adult, 1 ), array( 'idempotency_key' => $p6b_key( 'age' ) ) );
 $p6b_age_ok = wpcap_create_order( $p6b_order( $adult, 1, array( 'confirm_age' => true ) ), array( 'idempotency_key' => $p6b_key( 'age-ok' ) ) );
 PassCaptain\Settings::update( array( 'min_age_checkbox' => 0 ) );
-check( 'P6-06b create_order: the minimum age confirmation of the checkout is required (reason age_confirmation_required)', 'wpcap_action_order_invalid' === $p6b_err( $p6b_age ) && 'age_confirmation_required' === $p6b_reason( $p6b_age ) && 18 === ( $p6b_age->get_error_data()['min_age'] ?? 0 ) && is_array( $p6b_age_ok ) );
+check( 'P6-06b create_order: the minimum age confirmation of the checkout is required (reason age_required)', 'wpcap_action_order_invalid' === $p6b_err( $p6b_age ) && 'age_required' === $p6b_reason( $p6b_age ) && 18 === ( $p6b_age->get_error_data()['min_age'] ?? 0 ) && is_array( $p6b_age_ok ) );
 $p6b_sold_key = $p6b_key( 'retry' );
 $p6b_first = wpcap_create_order( $p6b_order( $small, 2 ), array( 'idempotency_key' => $p6b_sold_key ) );
 $p6b_retry = wpcap_create_order( $p6b_order( $small, 1 ), array( 'idempotency_key' => $p6b_sold_key ) );
@@ -146,7 +150,8 @@ $c3 = wpcap_cancel_order( $m['order_id'], array( 'reason' => 'Nochmal' ) );
 $p6b_results = array_merge( $p6b_results, array( $c1, $c2, $c3 ) );
 check( 'P6-06b cancel_order: a pending order is cancelled through the core cancellation, its tickets go back on sale', is_array( $c1 ) && 'cancelled' === $c1['status'] && 'cancelled' === $c1['payment_status'] && 'pending' === $c1['previous_payment_status'] && $m['order_id'] === $c1['order_id'] && $p6b_shape( 'cancel_order', $c1 ) && $p6b_avail1 + 2 === $p6b_avail( $t ) && 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_reservations WHERE status='active' AND order_id=" . (int) $m_row->order_id ) && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_audit_logs WHERE action='order_cancelled' AND object_id=" . (int) $m_row->order_id ) );
 check( 'P6-06b cancel_order: the same key replays; a second cancellation is a success without a second run', is_array( $c2 ) && true === $c2['replayed'] && is_array( $c3 ) && 'cancelled' === $c3['status'] && 'cancelled' === $c3['previous_payment_status'] && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_audit_logs WHERE action='order_cancelled' AND object_id=" . (int) $m_row->order_id ) );
-$m3 = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_key( 'paid' ) ) );
+$p6b_m3_key = $p6b_key( 'paid' );
+$m3 = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_m3_key ) );
 $m3_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$p}wpcap_orders WHERE public_id=%s", $m3['order_id'] ) );
 Orders::confirm_manual_payment( $m3_id );
 $p6b_paid = wpcap_cancel_order( $m3['order_id'], array( 'reason' => 'Kunde storniert' ) );
@@ -184,6 +189,68 @@ check( 'P6-06b api_request: an authorised write key creates an order for its eve
 check( 'P6-06b api_request: another event, a read scope, an unchecked request are refused (403); with user_id invalid', 'wpcap_action_forbidden' === $p6b_err( $a_other ) && 'wpcap_action_forbidden' === $p6b_err( $a_read ) && 'wpcap_action_forbidden' === $p6b_err( $a_raw ) && 'wpcap_action_invalid' === $p6b_err( $a_both ) && 'user_id' === ( is_wp_error( $a_both ) ? $a_both->get_error_data()['arg'] ?? '' : '' ) );
 check( 'P6-06b api_request: the key cancels an order of its event, not of another event', is_array( $a_cancel ) && 'cancelled' === $a_cancel['status'] && 'wpcap_action_forbidden' === $p6b_err( $a_cancel_foreign ) );
 check( 'P6-06b api_request: create and cancel are audited with the key id (never the key)', 2 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}wpcap_audit_logs WHERE action='api_action' AND object_id=%d AND details LIKE %s", is_array( $a1 ) ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$p}wpcap_orders WHERE public_id=%s", $a1['order_id'] ) ) : -1, '%"developer_key_id":' . (int) $p6b_api['api_key_id'] . '%' ) ) );
+
+// ---- the closed list of refusal reasons
+$p6b_reasons = array();
+foreach ( array( $p6b_max, $p6b_sold, $p6b_closed, $p6b_item, $p6b_terms, $p6b_terms_old, $p6b_age, $p6b_first ) as $p6b_e ) { $p6b_reasons[] = $p6b_reason( $p6b_e ); }
+$p6b_veto_status = 409;
+$p6b_veto = static function ( $ok, $ctx ) use ( &$p6b_veto_status ) { return 'api' === ( $ctx['source'] ?? '' ) ? new WP_Error( 'p6b_module_rule', 'Modulregel', array( 'status' => $p6b_veto_status ) ) : $ok; };
+add_filter( 'wpcap_checkout_validate', $p6b_veto, 10, 2 );
+$p6b_v409 = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_key( 'veto409' ) ) );
+$p6b_veto_status = 400;
+$p6b_v400 = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_key( 'veto400' ) ) );
+remove_filter( 'wpcap_checkout_validate', $p6b_veto, 10 );
+check( 'P6-06b reasons: the fixture lists exactly Actions::ORDER_REASONS (rejected or invalid), with the catch-alls not_allowed and invalid', $p6b_fx['endpoints']['create_order']['reasons'] === Actions::ORDER_REASONS && array() === array_diff( array_unique( Actions::ORDER_REASONS ), array( 'rejected', 'invalid' ) ) && 'rejected' === Actions::ORDER_REASONS['not_allowed'] && 'invalid' === Actions::ORDER_REASONS['invalid'] );
+check( 'P6-06b reasons: every refusal of this test names a reason of the list, with the code of its kind', array() === array_diff( $p6b_reasons, array_keys( Actions::ORDER_REASONS ) ) && array() === array_filter( array( $p6b_max, $p6b_sold, $p6b_closed, $p6b_item, $p6b_terms, $p6b_age ), static fn( $e ) => ( 'rejected' === Actions::ORDER_REASONS[ $e->get_error_data()['reason'] ] ? 'wpcap_action_order_rejected' : 'wpcap_action_order_invalid' ) !== $e->get_error_code() ) );
+check( 'P6-06b reasons: an unknown checkout reason (add-on rule) becomes not_allowed (409) or invalid (400) – the list stays closed', 'wpcap_action_order_rejected' === $p6b_err( $p6b_v409 ) && 'not_allowed' === $p6b_reason( $p6b_v409 ) && 'wpcap_action_order_invalid' === $p6b_err( $p6b_v400 ) && 'invalid' === $p6b_reason( $p6b_v400 ) && 400 === $p6b_status( $p6b_v400 ) );
+
+// ---- hold_expires_at is always in the result
+$p6b_m3_replay = wpcap_create_order( $p6b_order( $t, 1 ), array( 'idempotency_key' => $p6b_m3_key ) );
+check( 'P6-06b create_order: hold_expires_at is always present – a time while the payment is open, null once paid or for free orders', array_key_exists( 'hold_expires_at', $f ) && null === $f['hold_expires_at'] && is_array( $p6b_m3_replay ) && true === $p6b_m3_replay['replayed'] && 'paid' === $p6b_m3_replay['payment_status'] && array_key_exists( 'hold_expires_at', $p6b_m3_replay ) && null === $p6b_m3_replay['hold_expires_at'] && is_string( $m['hold_expires_at'] ) );
+
+// ---- legacy idempotency: orders Pro created with Orders::create() itself
+$p6b_lpayload = array( 'email' => 'p6b-legacy@example.com', 'items' => array( array( 'ticket_type_id' => $at, 'quantity' => 2 ) ) );
+$p6b_lkey = 'k' . (int) $p6b_api['api_key_id'] . ':hdr-' . substr( md5( uniqid( '', true ) ), 0, 8 );
+$p6b_legacy_core = Orders::create( $p6b_lpayload + array( 'idempotency_key' => $p6b_lkey ), array( 'key_namespace' => 'pcpro_api', 'source' => 'pcpro_api', 'payment_provider' => 'manual', 'hold_minutes' => 600, 'skip_rate_limit' => true, 'request_fingerprint' => Orders::request_fingerprint( $p6b_lpayload, 'manual' ) ) );
+$p6b_lpub = is_array( $p6b_legacy_core ) ? (string) $p6b_legacy_core['public_id'] : '';
+$p6b_ln = $p6b_orders();
+$p6b_largs = static fn( $key, array $extra = array() ) => $extra + array( 'idempotency_key' => $p6b_key( 'leg' ), 'api_request' => $p6b_wreq, 'legacy_idempotency' => array( 'namespace' => 'pcpro_api', 'key' => $key ) );
+$l1 = wpcap_create_order( $p6b_lpayload, $p6b_largs( $p6b_lkey ) );
+$l_conflict = wpcap_create_order( array( 'email' => 'p6b-legacy@example.com', 'items' => array( array( 'ticket_type_id' => $at, 'quantity' => 3 ) ) ), $p6b_largs( $p6b_lkey ) );
+check( 'P6-06b legacy: an order created earlier under the add-on\'s own namespace and key is returned as a replay, nothing new is booked', is_array( $l1 ) && true === $l1['replayed'] && $p6b_lpub === $l1['order_id'] && 2 === $l1['ticket_count'] && $p6b_shape( 'create_order', $l1 ) && $p6b_ln === $p6b_orders() );
+check( 'P6-06b legacy: the same old key with another order is a conflict (409)', 'wpcap_action_idempotency_conflict' === $p6b_err( $l_conflict ) && $p6b_ln === $p6b_orders() );
+$p6b_fkey = 'k999999:hdr-foreign';
+Orders::create( $p6b_lpayload + array( 'idempotency_key' => $p6b_fkey ), array( 'key_namespace' => 'pcpro_api', 'source' => 'pcpro_api', 'payment_provider' => 'manual', 'hold_minutes' => 600, 'skip_rate_limit' => true ) );
+$l_foreign = wpcap_create_order( $p6b_lpayload, $p6b_largs( $p6b_fkey ) );
+$p6b_okey = 'k' . (int) $p6b_api['api_key_id'] . ':hdr-other-event';
+Orders::create( array( 'email' => 'p6b-legacy@example.com', 'items' => array( array( 'ticket_type_id' => $other, 'quantity' => 1 ) ), 'idempotency_key' => $p6b_okey ), array( 'key_namespace' => 'pcpro_api', 'source' => 'pcpro_api', 'payment_provider' => 'manual', 'hold_minutes' => 600, 'skip_rate_limit' => true ) );
+$l_other = wpcap_create_order( $p6b_lpayload, $p6b_largs( $p6b_okey ) );
+check( 'P6-06b legacy: an old order of another API key or another event is not handed out (403)', 'wpcap_action_forbidden' === $p6b_err( $l_foreign ) && 'wpcap_action_forbidden' === $p6b_err( $l_other ) );
+$p6b_ln = $p6b_orders();
+$p6b_lbad = array_map( static fn( $legacy ) => $p6b_err( wpcap_create_order( $p6b_lpayload, array( 'idempotency_key' => $p6b_key( 'lbad' ), 'legacy_idempotency' => $legacy ) ) ), array( array( 'namespace' => 'pos', 'key' => 'k1:x' ), array( 'namespace' => 'Bad-NS', 'key' => 'k1:x' ), array( 'namespace' => str_repeat( 'a', 33 ), 'key' => 'k1:x' ), array( 'namespace' => 'pcpro_api', 'key' => str_repeat( 'x', 65 ) ), array( 'namespace' => 'pcpro_api', 'key' => 'with space' ), array( 'namespace' => 'pcpro_api' ), 'pcpro_api', array( 'namespace' => 'partner7', 'key' => 'k1:x' ) ) );
+check( 'P6-06b legacy: namespace [a-z0-9_]{1,32} without core channels, key 1–64 visible characters, both required', array( 'wpcap_action_invalid' ) === array_values( array_unique( $p6b_lbad ) ) && $p6b_ln === $p6b_orders() );
+$l_new = wpcap_create_order( $p6b_order( $at, 1 ), $p6b_largs( 'k' . (int) $p6b_api['api_key_id'] . ':hdr-unknown' ) );
+check( 'P6-06b legacy: without an old order under that key a new order is created as usual', is_array( $l_new ) && false === $l_new['replayed'] && $p6b_ln + 1 === $p6b_orders() );
+
+// ---- the current user is never switched permanently
+$wpdb->update( "{$p}wpcap_api_keys", array( 'user_id' => 4713 ), array( 'api_key_id' => (int) $p6b_api['api_key_id'] ) );
+wpcap_test_reset_transients();
+$p6b_oreq = $p6b_req( 'orders.write' );
+$GLOBALS['p6b_seen_user'] = 0;
+add_action( 'wpcap_order_created', static function () { $GLOBALS['p6b_seen_user'] = get_current_user_id(); } );
+$u_ok = $p6b_oreq ? wpcap_create_order( $p6b_order( $at, 1 ), array( 'idempotency_key' => $p6b_key( 'owner' ), 'api_request' => $p6b_oreq ) ) : null;
+$u_after_ok = get_current_user_id();
+$u_err = $p6b_oreq ? wpcap_create_order( $p6b_order( $other, 1 ), array( 'idempotency_key' => $p6b_key( 'owner-err' ), 'api_request' => $p6b_oreq ) ) : null;
+$u_after_err = get_current_user_id();
+$p6b_boom = static function () { throw new RuntimeException( 'p6b boom' ); };
+add_filter( 'wpcap_checkout_validate', $p6b_boom );
+$u_throw = $p6b_oreq ? wpcap_create_order( $p6b_order( $at, 1 ), array( 'idempotency_key' => $p6b_key( 'owner-throw' ), 'api_request' => $p6b_oreq ) ) : null;
+$u_after_throw = get_current_user_id();
+remove_filter( 'wpcap_checkout_validate', $p6b_boom );
+$u_cancel = is_array( $u_ok ) ? wpcap_cancel_order( $u_ok['order_id'], array( 'reason' => 'API', 'api_request' => $p6b_oreq ) ) : null;
+$u_after_cancel = get_current_user_id();
+check( 'P6-06b api_request: the action runs as the key owner (seen inside the order hooks) …', null !== $p6b_oreq && is_array( $u_ok ) && 4713 === $GLOBALS['p6b_seen_user'] );
+check( 'P6-06b api_request: … and the current user is restored after success, refusal, exception and cancellation', 1 === $u_after_ok && 'wpcap_action_forbidden' === $p6b_err( $u_err ) && 1 === $u_after_err && 'wpcap_action_failed' === $p6b_err( $u_throw ) && 1 === $u_after_throw && is_array( $u_cancel ) && 1 === $u_after_cancel );
 
 // ---- results and audit: no personal data
 $p6b_blob = wp_json_encode( $p6b_results );

@@ -191,7 +191,11 @@
                 "args": {
                     "idempotency_key": "string",
                     "?user_id": "int",
-                    "?api_request": "object"
+                    "?api_request": "object",
+                    "?legacy_idempotency": {
+                        "namespace": "string",
+                        "key": "string"
+                    }
                 }
             },
             "response": {
@@ -209,6 +213,38 @@
                 "ticket_count": "int",
                 "hold_expires_at": "string|null",
                 "payment_instructions": "string|null"
+            },
+            "reasons": {
+                "ticket_type_unavailable": "rejected",
+                "occurrence_unavailable": "rejected",
+                "sales_closed": "rejected",
+                "sold_out": "rejected",
+                "occurrence_sold_out": "rejected",
+                "quantity_limit": "rejected",
+                "buyer_limit": "rejected",
+                "mixed_currency": "rejected",
+                "campaign_invalid": "rejected",
+                "campaign_redeem_failed": "rejected",
+                "addon_requires_ticket": "rejected",
+                "addon_limit": "rejected",
+                "small_business_vat": "rejected",
+                "manual_hold_limit": "rejected",
+                "manual_event_hold_limit": "rejected",
+                "not_allowed": "rejected",
+                "invalid_checkout": "invalid",
+                "invalid_item": "invalid",
+                "email_too_long": "invalid",
+                "invalid_data": "invalid",
+                "terms_required": "invalid",
+                "terms_outdated": "invalid",
+                "age_required": "invalid",
+                "billing_required": "invalid",
+                "billing_invalid": "invalid",
+                "attendees_invalid": "invalid",
+                "attendee_field_required": "invalid",
+                "attendee_field_invalid": "invalid",
+                "provider_unavailable": "invalid",
+                "invalid": "invalid"
             }
         },
         "cancel_order": {
