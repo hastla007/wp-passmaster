@@ -157,6 +157,60 @@ Die Einstellung „Teilnehmerdaten im WooCommerce-Checkout“ (`woo_collect_atte
 
 Ticketkategorien mit Saalplan sind über WooCommerce kaufbar: WooCommerce zeigt keine Platzwahl, der Kern vergibt beim Reservieren automatisch die besten freien Plätze der zugeordneten Zonen. Der Warenkorb prüft vorab, ob genug passende Plätze frei sind.
 
+## Zeitfenster (Servicebuchungen) verkaufen (PASS-FE-17)
+
+Neben Ticketprodukten verkauft WooCommerce auch Plätze in **Zeitfenstern einer Ressource** (Boot, Kurs, Raum;
+siehe [SERVICE-BOOKINGS.md](SERVICE-BOOKINGS.md)). Code: `src/Integrations/WooCommerce/ServiceSlots.php`, Test
+`tests/integration/modules/zzzz_services_h_woocommerce.php`.
+
+**Einrichtung:** In Pass Captain eine Ressource mit Preis (Ticketart als Preisposition) und Zeitfenstern anlegen. In
+WooCommerce ein Produkt anlegen und im Tab „Allgemein“ unter **Pass Captain Zeitfenster (Ressource)** die Ressource
+wählen (Produktmeta `_wpcap_service_resource_id`, das Produkt wird virtuell; Varianten erben die Ressource). Es gelten
+dieselben Rechte wie beim Ticketfeld: Administratoren und Personen, die die Ressource verwalten
+(`ServiceResources::can_manage()`: Event-Rechte oder verknüpfter Veranstalter); andere Speicherwege (REST-API,
+Schnellbearbeitung, Import) setzen einen unzulässigen Wert zurück (Audit `woocommerce_product_link_refused`).
+Kostenlose Ressourcen (ohne Ticketart) und Produkte, die schon eine Ticketart verkaufen, werden abgelehnt. Den Preis
+pflegt WooCommerce; Kapazität, Buchungsregeln (Buchungsschluss, Vorlauf, Höchstzahl je Person, Sperre nach
+No-Shows), Kollisionen und Stornofristen kommen aus Pass Captain. Die WooCommerce-Lagerverwaltung nicht aktivieren.
+
+| WooCommerce | Pass Captain |
+|---|---|
+| Produktseite (klassisches Formular „In den Warenkorb“, `woocommerce_before_add_to_cart_button`) | Wochenansicht der freien Zeitfenster der Ressource (`?wpcap_week=JJJJ-MM-TT`, Montag in der Zeitzone des Events, Links „Vorherige/Nächste Woche“), Auswahl per Optionsfeld, Pflichtfeld „E-Mail-Adresse für die Buchung“ (vorbelegt mit dem angemeldeten Konto). Die Menge ist die Zahl der Plätze (höchstens Kapazität der Ressource, 20 je Buchung). Ohne JavaScript, keine Inline-Handler. Shop-Listen und Produktblöcke führen mit „Termin wählen“ zur Produktseite (kein AJAX-Warenkorb). |
+| In den Warenkorb (klassisch; Store API `cart/add-item` mit `wpcap_service: {slot_id, email, form}`) | `ServiceBookings::reserve()` als Kundin: Hold für 15 Minuten (wie die Buchungsseite), Buchungsregeln, Kapazität, Kollisionen, Ratenlimit. Idempotent je Formular (`wpcap_service_form`): doppeltes Absenden → „liegt bereits in deinem Warenkorb“. Fehler lehnen das Hinzufügen ab (klassisch Hinweis, Store API `RouteException` mit dem Fehlercode der Buchung, z. B. `wpcap_slot_full` 409). Die Buchung steht als Warenkorbdaten `wpcap_service` an der Position, Anzeige „Termin: Ressource · Datum“. Rechnungssteller wie bei Tickets (Ticketart der Ressource), gemischte Warenkörbe nach der Richtlinie oben. |
+| Position entfernen (`woocommerce_remove_cart_item`) | Hold sofort frei (`ServiceBookings::release_hold()`, ohne Mail; Warteliste bekommt den Platz). |
+| Menge ändern | Klassischer Warenkorb: neu reservieren mit der neuen Platzzahl (alter Hold zuerst frei; gelingt das nicht, wird die alte Menge wieder gehalten und die Änderung abgelehnt). Store API/Warenkorb-Block: Menge fest (`quantity_editable` false, `update-item` mit anderer Menge → Fehler `wpcap_service_quantity`). |
+| Warenkorb und Kasse (`woocommerce_check_cart_items`, `woocommerce_store_api_cart_errors`) | Nicht sperrende Prüfung je Position: gültiger Hold → in Ordnung; abgelaufener Hold → in Ordnung, solange das Zeitfenster noch Platz hat und die Buchungsregeln passen (die Kasse reserviert neu); sonst „Das Zeitfenster „…“ ist nicht mehr frei …“. |
+| Bestellung angelegt (beide Checkouts, `woocommerce_checkout_create_order_line_item` + Reservierung wie bei Tickets) | Positionsmeta `_wpcap_service_booking_id`, `_wpcap_service_slot_id`, sichtbar „Termin“. `OrderAdapter::reserve()` sorgt vorher je Position für einen gültigen, nicht verknüpften Hold auf die **Rechnungs-E-Mail** (Adresswechsel mit erneuter Regelprüfung; abgelaufen oder aus einem früheren Checkout-Versuch → neu reservieren). Die Pass-Captain-Bestellung (Ticketart der Ressource, Menge = Plätze, Woo-Zeilensummen als Preis) verknüpft die Buchungen **in ihrer Transaktion** (`service_booking_ids`, `ServiceBookingFlow::link_order()`, alle oder keine); der Hold läuft dann wie die Bestellreservierung, höchstens bis Beginn. Besteht die Bestellung nur aus Zeitfenstern, gelten für die Preisposition Verkaufsfenster und Terminbeginn nicht (wie im eigenen Checkout); die Buchungsregeln gelten. Kein Platz mehr → Checkout bricht vor der Zahlung ab. Bestellnotiz „Zeitfenster reserviert: Buchung #… (…)“. |
+| `processing` / `completed` / `payment_complete` | Wie bei Tickets: Zahlung bestätigen, Tickets der Preisposition ausstellen; `wpcap_order_paid` bestätigt die Buchungen (`confirmed` bzw. `pending_confirmation`) und verknüpft je Buchung ihre Tickets. Wiederholte Statuswechsel bestätigen nicht doppelt (je Buchung eine Bestätigung, eine Mail). Späte Zahlung nach Ablauf: Platz noch frei → bestätigt; sonst wird die Buchung `capacity_lost` storniert und über WooCommerce erstattet (siehe unten). |
+| `cancelled`, `failed` (unbezahlt), Papierkorb | Pass-Captain-Bestellung storniert → Holds `expired`, Plätze frei. Kommt später doch eine Zahlung, wird neu reserviert und bestätigt (oder bei vollem Zeitfenster eine Bestellnotiz). |
+| Erstattung mit Menge (`woocommerce_order_refunded`) | Die erstattete Position nimmt zuerst die Tickets **ihrer** Buchung (auch wenn eine Bestellung mehrere Zeitfenster derselben Ressource enthält). Danach (`wpcap_refund_completed`, nur WooCommerce-Bestellungen): alle Tickets der Buchung erstattet → Buchung `cancelled` (Grund `order_ended`, keine zweite Erstattung); einzelne → Plätze, Ticketliste und Betrag der Buchung sinken (Audit `service_booking_reduced`), frei gewordene Plätze gehen an die Warteliste. Reine Betragserstattungen ändern die Buchung nicht. |
+| Vollständige Erstattung / `refunded` | Pass-Captain-Bestellung `refunded` → `ServiceBookings::release_order()` storniert die Buchungen ohne zweite Erstattung. Eingecheckte und No-Show-Buchungen bleiben. |
+
+**Stornierung in Pass Captain** (Bestellportal, Buchungsseite, Admin; Ablehnung oder Fristablauf einer Bestätigung,
+verlorener Platz, günstigere Umbuchung): Die Fristen und Rechte der Servicebuchungen gelten unverändert. Die
+Erstattung legt der Adapter als **WooCommerce-Erstattung der Buchungsposition** an (`wc_create_refund()` mit Menge
+bzw. Betrag ohne Menge, Netto/Steuer im Verhältnis der Position, `refund_payment`), die anschließend wie jede
+WooCommerce-Erstattung ins Erstattungsjournal geht (Filter `wpcap_service_refund_external`, idempotent je Vorgang
+über die Bestellmeta `_wpcap_service_refunds`). Zahlarten ohne automatische Erstattung (z. B. Überweisung) und
+Kundenerstattungen über der Freigabegrenze bekommen stattdessen eine Bestellnotiz mit dem Betrag; die Buchung zeigt
+„Erstattung wird geprüft“ (Status `pending_approval`), erstattet wird manuell in WooCommerce (Position mit Menge).
+Scheitert der Zahlungsanbieter, bleibt die Buchung storniert und der Job `service_booking_refund` wiederholt die
+Erstattung (Bestellnotiz). **No-Show-Gebühren** laufen auch für über WooCommerce verkaufte Buchungen über den
+Zahlungslink von Pass Captain (Entscheidung E-18), nicht über WooCommerce. Servicegebühren des eigenen Checkouts
+gelten für WooCommerce-Bestellungen nicht (Gebühren stellt der Shop).
+
+**Verwaltung:** Die Buchungsliste unter „Ressourcen & Zeitfenster“ zeigt bei WooCommerce-Bestellungen neben der
+Bestellnummer einen Link „WooCommerce #…“ (HPOS: `get_edit_order_url()`, sonst Bestellungseditor). Die
+WooCommerce-Bestellung zeigt „Termin“ an der Position und die Reservierungsnotiz.
+
+**Grenzen:** Die Wochenansicht ist serverseitig (Seitenwechsel je Woche, kein Nachladen per Skript). Frontends, die
+nur die Store API nutzen (eigene Block-Produktseiten ohne das klassische Formular), müssen `wpcap_service` selbst
+mitsenden; einen Zeitfenster-Wähler als Block gibt es nicht. Admin- oder REST-Bestellungen ohne gewähltes Zeitfenster
+(`_wpcap_service_slot_id`) werden beim Reservieren mit `wpcap_service_slot_missing` abgelehnt. Erfasst wird nur die
+E-Mail-Adresse der Buchung; Teilnehmerfelder der Preis-Ticketart fragt der WooCommerce-Checkout für Zeitfenster
+nicht ab (eine Ticketart mit Pflicht-Teilnehmerfeldern lässt den Checkout mit der Feldmeldung scheitern). Enthält eine Bestellung desselben
+Rechnungsstellers Zeitfenster und gewöhnliche Tickets, gelten Verkaufsfenster und Terminbeginn der Preis-Ticketart.
+
 ## Anzeige und Verwaltung
 
 - Danke-Seite und „Mein Konto → Bestellungen“ zeigen die Tickets mit Status. Die Ticket-Links mit QR-Code kommen per E-Mail, weil nur Hashes der Ticketcodes gespeichert werden. Terminzeiten stehen dort (wie in der Produktauswahl „Pass Captain Ticketkategorie“ und in der Bestell-Metabox) in der Zeitzone des Termins mit Zonenangabe, nicht in der Zeitzone der Website.
