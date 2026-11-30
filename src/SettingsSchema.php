@@ -440,7 +440,7 @@ final class SettingsSchema {
 			),
 			'payment_poll_after_minutes' => array(
 				'type' => 'int',
-				'min' => 1,
+				'min' => 5, // SET-PC-P1-06: Payments\Reconcile never polls earlier; 1–4 are reported, not silently raised.
 				'max' => 1440,
 				'label' => __( 'Zahlungsstatus nachfragen nach (Minuten)', 'pass-captain' ),
 				'help' => __( 'Nach dieser Zeit fragt Pass Captain den Zahlungsanbieter selbst nach dem Status, falls keine Benachrichtigung (Webhook) eingegangen ist.', 'pass-captain' ),

@@ -1098,7 +1098,7 @@ fehl, antwortet der Webhook mit 5xx und Mollie wiederholt ihn. Entfernen der Met
 allein würde nicht genügen: Ohne Methodenbeschränkung kann man sie auf der Mollie-Seite trotzdem wählen.
 
 **Status-Abfrage bei fehlendem Webhook:** Alle 5 Minuten (Job-Lauf) fragt `Payments\Reconcile` bis zu 20
-unbezahlte Bestellungen mit Anbieter-Referenz, die älter als `payment_poll_after_minutes` (Standard 15) und
+unbezahlte Bestellungen mit Anbieter-Referenz, die älter als `payment_poll_after_minutes` (Standard 15, 5–1440 Minuten) und
 höchstens 2 Tage alt sind, beim Anbieter ab (Stripe Checkout Session/PaymentIntent, Mollie Payment, PayPal
 Order – eine freigegebene PayPal-Bestellung wird dabei eingezogen) und spielt das Ergebnis über
 `Webhooks::process()` ein (Stripe: synthetische Ereignis-ID `poll-{referenz}-{typ}`; Mollie/PayPal: dieselbe
