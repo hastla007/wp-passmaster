@@ -139,6 +139,7 @@ final class TranslationStatus {
 		echo '<p class="description">' . esc_html( sprintf( __( 'Die Quelltexte sind Deutsch (du). Die Vorlage enthält %d übersetzbare Texte; Käufer:innen sehen fehlende Übersetzungen auf Deutsch.', 'pass-captain' ), (int) $data['template'] ) ) . '</p>';
 		if ( ! $data['languages'] ) {
 			echo '<p>' . esc_html__( 'Keine mitgelieferten Übersetzungen gefunden.', 'pass-captain' ) . '</p>';
+			self::render_override_help();
 			return;
 		}
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Sprache', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Übersetzt', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Ungeprüft (fuzzy)', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Fehlend', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Nicht mehr verwendet', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Geladene Datei', 'pass-captain' ) . '</th></tr></thead><tbody>';
@@ -157,5 +158,21 @@ final class TranslationStatus {
 		}
 		echo '</tbody></table>';
 		echo '<p class="description">' . esc_html__( 'Ein Sprachpaket von WordPress hat Vorrang vor der mitgelieferten Datei. Fehlende und ungeprüfte Texte ergänzt du in der .po-Datei der Sprache (z. B. mit Poedit) oder über ein Sprachpaket.', 'pass-captain' ) . '</p>';
+		self::render_override_help();
+	}
+
+	/**
+	 * Owner decision 30.11.2026: no own translation editor. Short help how to change texts with Loco Translate,
+	 * Poedit or language files, linking the guide (filter wpcap_translation_docs_url).
+	 */
+	public static function render_override_help() {
+		echo '<h3 id="wpcap-translations-override">' . esc_html__( 'Texte anpassen', 'pass-captain' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Pass Captain hat keinen eigenen Übersetzungs-Editor. Einzelne Texte änderst du mit dem Plugin Loco Translate (Speicherort „Benutzerdefiniert“, damit Updates nichts überschreiben) oder mit Poedit und einer eigenen Sprachdatei (Textdomain pass-captain) in wp-content/languages/plugins/. Einzelne Begriffe wie „Ticket“ lassen sich auch unter Einstellungen → Allgemein → Begriffe ersetzen.', 'pass-captain' ) . '</p>';
+		echo '<p><a href="' . esc_url( self::docs_url() ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Anleitung: Texte mit Loco Translate oder Poedit anpassen', 'pass-captain' ) . '<span class="screen-reader-text"> ' . esc_html__( '(öffnet in neuem Tab)', 'pass-captain' ) . '</span></a></p>';
+	}
+
+	/** Target of the help link (filter wpcap_translation_docs_url). */
+	public static function docs_url() {
+		return (string) apply_filters( 'wpcap_translation_docs_url', 'https://github.com/hastla007/wp-passmaster/blob/main/docs/TRANSLATIONS.md#texte-anpassen-loco-translate-poedit-sprachdateien' );
 	}
 }
