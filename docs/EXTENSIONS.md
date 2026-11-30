@@ -54,7 +54,14 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.3.0 | 1.6.0 | zusätzlich die [Lesefassade für Zustände](#lesefassade-für-zustände) (`PassCaptain\Api\ReadFacade`, `wpcap_get_*_state()`); additiv, deshalb nur die zweite Stelle |
 | 1.4.0 | 1.7.0 | zusätzlich der Gutschein-Abgleich `PassCaptain\Integrations\Vouchers\Reconciliation::orders()` (`Reconciliation::VERSION` 1, [VOUCHERS.md](VOUCHERS.md#abgleich-für-das-gutscheinsystem-reconciliation-vertrag-v1)); der [Lesedienst für Connectoren](#lesedienst-für-connectoren) (`PassCaptain\Api\TicketDetails`, `wpcap_get_ticket_details()`, `wpcap_get_order_ticket_details()`; Capability `wpcap_read_holder_email`), der [Protokolleintrag eines Connectors](#protokolleintrag-eines-connectors) (`wpcap_connector_audit()`) und die [Freigabe eines Connectors](#freigabe-eines-connectors-opt-in) (`wpcap_set_connector_enabled()`, `wpcap_is_connector_enabled()`) (PASS-E17-01); außerdem die öffentlichen Aktionsfunktionen `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` (`PassCaptain\Api\Actions`, Vertrag `actions` 1.0.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)); die Filter `wp_pass_captain_settings_schema_v1` (Einstellungsregister), `wp_pass_captain_country_presets_v1` (Länderprofile, [HOOKS.md](HOOKS.md)) und `wp_pass_captain_payment_rules_v1` (Regeln für Zahlungsarten, [HOOKS.md](HOOKS.md)) sowie `wp_pass_captain_invoice_number_v1` (Belegnummer nach dem Nummernmuster, SET-PC-03, [HOOKS.md](HOOKS.md#rechnungsdaten)). Entfernt (Suite-Entscheidung D13, PC-7): der Workflow-Providervertrag `wp_pass_captain_workflow_provider_v1` samt Workflow-Commands und Mail-Übergabe – er wurde von Workflow Captain nie genutzt (dessen Adapter arbeitet nur mit den Actions und der Lesefassade); deshalb kein Sprung der ersten Stelle |
 | 1.5.0 | 1.7.0 | zusätzlich im [Lesedienst für Connectoren](#lesedienst-für-connectoren) (C9, Wunsch des LearnBoating-Ticket-Connectors): auf Anfrage der Veranstaltungsort am Termin (`include_location` → `location`, `venue_country`) und das Kennzeichen „Inhaber gewechselt“ (`include_holder_changes` → `holder_changed`, `holder_change_count`); die Ticket-IDs je Termin, Event oder Ticketart `wpcap_get_ticket_ids()` (`TicketDetails::ticket_ids()`) und die Liste der Events mit Ticketarten, auch ohne künftige Termine, `wpcap_get_event_catalog()` (`TicketDetails::catalog()`). Additiv: ohne die neuen Argumente liefern `wpcap_get_ticket_details()` und `wpcap_get_order_ticket_details()` genau die Arrays von 1.4.0 |
-| 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`; außerdem (P6-06b, gleicher Schritt) die Aktionen `wpcap_create_order()` und `wpcap_cancel_order()` (Bestellung im Auftrag einer Käuferin über den regulären Checkout-Dienst mit Idempotenz bzw. Stornierung unbezahlter Bestellungen; auch mit geprüftem API-Key `api_request`), die Lesefunktionen `wpcap_get_order_items()` und `wpcap_get_checkout_options()` ([unten](#bestellen-für-add-ons-p6-06b)) und `wpcap_api_request_key()` (der von `wpcap_api_request_can()` geprüfte Key, nie das Geheimnis). Additiv: bestehende Funktionen und Schlüssel bleiben unverändert; außerdem für die Einstellungsseite die Aktion `wp_pass_captain_settings_saved_v1` (nach dem Speichern), das Feldmerkmal `storage` => `external` und das Merkmal `tab` von Add-on-Abschnitten in `wp_pass_captain_settings_sections_v1` |
+| 1.6.0 | 1.7.0 | zusätzlich (P6-06, damit Pass Captain Pro keine Kern-Interna mehr aufruft) die öffentlichen Aktionsfunktionen `wpcap_reissue_ticket()`, `wpcap_undo_checkin()` und `wpcap_check_in_code()` (Vertrag `actions` 1.1.0, [CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)), die Lesefunktionen `wpcap_get_payment_instructions()` und `wpcap_get_order_limits()` (`PassCaptain\Api\OrderInfo`, [unten](#zahlungshinweis-und-bestellgrenzen)) sowie in der [Lesefassade](#lesefassade-für-zustände) der Schlüssel `order_reference` (kurze Bestellnummer) in `wpcap_get_order_state()`; außerdem (P6-06b, gleicher Schritt) die Aktionen `wpcap_create_order()` und `wpcap_cancel_order()` (Bestellung im Auftrag einer Käuferin über den regulären Checkout-Dienst mit Idempotenz bzw. Stornierung unbezahlter Bestellungen; auch mit geprüftem API-Key `api_request`), die Lesefunktionen `wpcap_get_order_items()` und `wpcap_get_checkout_options()` ([unten](#bestellen-für-add-ons-p6-06b)) und `wpcap_api_request_key()` (der von `wpcap_api_request_can()` geprüfte Key, nie das Geheimnis). Additiv: bestehende Funktionen und Schlüssel bleiben unverändert |
+| 1.7.0 | 1.7.0 | zusätzlich für die Einstellungsseite die Aktion `wp_pass_captain_settings_saved_v1` (nach dem Speichern), das Feldmerkmal `storage` => `external` und das Merkmal `tab` von Add-on-Abschnitten in `wp_pass_captain_settings_sections_v1` (SET-PC-07); die [Werbe-Einwilligung beim Kauf](#werbe-einwilligung-beim-kauf) `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` und die Action `wpcap_marketing_consent_changed`; Vertrag `actions` 1.2.0 ([CONTRACTS.md](CONTRACTS.md#öffentliche-aktionsfunktionen-pc-7)): `wpcap_revoke_ticket()` mit `$args['release_capacity']` (Ergebnis `capacity_released`), `retry_after` (Sekunden oder `null`) in Scanergebnissen von `wpcap_check_in_code()` mit `retry_later` und in Fehlern mit Status 503; der Filter `wpcap_connector_audit_limit` für das Ratenlimit von `wpcap_connector_audit()` ([unten](#protokolleintrag-eines-connectors)). Additiv: ohne die neuen Argumente verhalten sich alle Funktionen wie in 1.6.0 |
+
+**Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
+oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
+MINOR-Schritt von `WPCAP_CONTRACT_VERSION`, auch wenn die Plugin-Version gleich bleibt – nichts wird mehr in eine schon
+genannte Version nachgetragen (wie bisher die Einstellungspunkte am Ende von 1.6.0). Ein Add-on wie Pass Captain Pro
+erkennt eine Funktion damit allein über `version_compare( WPCAP_CONTRACT_VERSION, 'x.y.0', '>=' )`.
 
 **Eine Bedeutung je Version (PC-8):** `1.2.0` bedeutet nur das Leistungsdatum in `Api\Invoices::get()`, `1.3.0` die
 Lesefassade `wpcap_get_*_state()`. Der Arbeitsstand `claude/plugin-todo-liste-2a83v4`, auf dem `1.2.0` schon „Lesefassade“
@@ -144,7 +151,9 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `PassCaptain\Integrations\ConnectorAudit::record()`, `wpcap_connector_audit()` | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\Integrations\ConnectorRegistry::set_enabled()`, `is_enabled()`, `is_registered()`, `wpcap_set_connector_enabled()`, `wpcap_is_connector_enabled()` | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\Api\Actions` (`resend_ticket_mail()`, `revoke_ticket()`, `cancel_event()`, `reschedule_occurrence()`, `confirm_attendance()`, `VERSION`), `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` | 1.7.0 (Vertrag 1.4.0) |
-| `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` ([Werbe-Einwilligung](#werbe-einwilligung-beim-kauf)) | 1.7.0 (Vertrag 1.6.0) |
+| `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` ([Werbe-Einwilligung](#werbe-einwilligung-beim-kauf)) | 1.7.0 (Vertrag 1.7.0) |
+| `wp_pass_captain_settings_saved_v1`, Feldmerkmal `storage` => `external`, Merkmal `tab` von Add-on-Abschnitten | 1.7.0 (Vertrag 1.7.0) |
+| `wpcap_revoke_ticket()` mit `release_capacity`, `retry_after` (Vertrag `actions` 1.2.0), Filter `wpcap_connector_audit_limit` | 1.7.0 (Vertrag 1.7.0) |
 | `PassCaptain\Api\Auth::request_can()`, `wpcap_api_request_can()` | 1.5.0 |
 | `PassCaptain\Integrations\Vouchers\Reconciliation` (`orders()`, `VERSION`, `MAX_LIMIT`) | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\BoxOffice\DeviceGatewayInterface` | 1.5.0 |
@@ -193,7 +202,7 @@ ihnen stehen im `CHANGELOG.md`.
 | Ticket oder Bestellung mit Termin, Event, Inhaber und Check-ins lesen (Connectoren) | `PassCaptain\Api\TicketDetails`, `wpcap_get_ticket_details()`, `wpcap_get_order_ticket_details()` | Lese-API (Vertrag 1.4.0) | `src/Api/TicketDetails.php`, `src/functions.php` |
 | Ticket-IDs je Termin, Event oder Ticketart; Events und Ticketarten auch ohne künftige Termine (Connectoren) | `wpcap_get_ticket_ids()`, `wpcap_get_event_catalog()` (`PassCaptain\Api\TicketDetails`) | Lese-API (Vertrag 1.5.0) | `src/Api/TicketDetails.php`, `src/functions.php` |
 | Aktionen ausführen (Ticketmail erneut senden, Ticket widerrufen, Event absagen, Termin verschieben, Teilnahme bestätigen) | `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` (`PassCaptain\Api\Actions`) | Schreib-API mit Capability, Audit, optionalem Idempotency-Key (Vertrag 1.4.0) | `src/Api/Actions.php`, `src/functions.php` |
-| Werbe-Einwilligung beim Kauf abfragen und widerrufen (Workflow Captain, Newsletter) | `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` | Funktion + Action (Vertrag 1.6.0) | `src/MarketingConsent.php`, `src/functions.php` |
+| Werbe-Einwilligung beim Kauf abfragen und widerrufen (Workflow Captain, Newsletter) | `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` | Funktion + Action (Vertrag 1.7.0) | `src/MarketingConsent.php`, `src/functions.php` |
 | API-Scopes für eigene REST-Routen | `wp_pass_captain_api_scopes_v1`, `PassCaptain\Api\Auth::request_can()` / `wpcap_api_request_can()` | Filter + Prüf-API | `src/DeveloperKeys.php`, `src/Api/Auth.php` |
 
 ## Module: Admin-Navigation, Einstellungen, Tabellen
@@ -437,7 +446,17 @@ if ( is_wp_error( $result ) ) { /* wpcap_connector_audit_source | _invalid | _ra
 Verstößt ein Teil gegen die Regeln, wird der ganze Eintrag mit `WP_Error` abgelehnt (`wpcap_connector_audit_source`
 oder `wpcap_connector_audit_invalid` mit `field`, Status 400); nichts wird stillschweigend gekürzt. Je Connector und
 Minute sind höchstens 60 Einträge möglich (`ConnectorAudit::RATE_LIMIT`), danach `wpcap_connector_audit_rate_limited`
-(Status 429). Der Eintrag trägt wie jeder Audit-Eintrag den angemeldeten Benutzer (in Hintergrundjobs 0) und läuft
+(Status 429). Seit Vertrag 1.7.0 ändert der Filter `wpcap_connector_audit_limit( int $limit, string $source )` das
+Limit eines Connectors; der Kern begrenzt es auf 1–6000 je Minute (`ConnectorAudit::MAX_RATE_LIMIT`). Ein Connector
+hebt damit nur sein eigenes Limit an – Pass Captain Pro, das jede Aktion seiner API protokolliert, setzt für seine
+Quelle `pass-captain-pro` ein höheres Limit, statt Einträge zu verlieren:
+
+```php
+add_filter( 'wpcap_connector_audit_limit', static function ( $limit, $source ) {
+	return 'pass-captain-pro' === $source ? 1200 : $limit;
+}, 10, 2 );
+```
+ Der Eintrag trägt wie jeder Audit-Eintrag den angemeldeten Benutzer (in Hintergrundjobs 0) und läuft
 durch dieselbe Schwärzung. Die Einträge erscheinen unter „Audit-Log“ mit der Aktion `connector_log_…`. Personenbezogene
 Daten gehören nicht hinein; wer eine Person meint, nennt das Ticket oder die Bestellung über `$object_type` und
 `$object_id`.
@@ -659,7 +678,7 @@ aufzurufen:
 | `Api\Auth::key_for( $request )` | `wpcap_api_request_key( $request )` (unten); für die Prüfung selbst weiter `wpcap_api_request_can()` |
 | `Admin\Queries::ticket_context( $ticket_id )` | `wpcap_get_ticket( $ticket )` (Ticket, Ticketart-Name, Termin mit Beginn/Zeitzone, Event, öffentliche Bestell-ID; [Ticket-Lesevertrag](CONTRACTS.md#ticket-lesevertrag-v1)) bzw. `wpcap_get_ticket_details()`; die Käufer-E-Mail nur über `wpcap_get_ticket_details( $id, array( 'include_email' => true ) )` mit der Capability `wpcap_read_holder_email` (auditiert) |
 | `BoxOffice\Service::confirm_device_payment()` | `wpcap_confirm_pos_payment()` (seit Vertrag 1.1.0, [Kartenterminals](#kartenterminals-an-der-kasse-box-office)) |
-| `Audit::record()` (eigene Einträge) | `wpcap_connector_audit( 'pass-captain-pro', $action, … )` ([Protokolleintrag eines Connectors](#protokolleintrag-eines-connectors)): Pro registriert sich als Connector-Quelle `pass-captain-pro`; Einträge ohne Personendaten, je Connector ratenbegrenzt. Die Aktionen selbst schreiben schon `api_action` (mit `developer_key_id` bei `api_request`) |
+| `Audit::record()` (eigene Einträge) | `wpcap_connector_audit( 'pass-captain-pro', $action, … )` ([Protokolleintrag eines Connectors](#protokolleintrag-eines-connectors)): Pro registriert sich als Connector-Quelle `pass-captain-pro`; Einträge ohne Personendaten, je Connector ratenbegrenzt (Standard 60 je Minute; Pro hebt sein eigenes Limit seit Vertrag 1.7.0 über den Filter `wpcap_connector_audit_limit` an). Die Aktionen selbst schreiben schon `api_action` (mit `developer_key_id` bei `api_request`) |
 
 | Funktion | Methode | Rückgabe |
 |---|---|---|
@@ -823,7 +842,7 @@ Nachweis (ein Einwilligungsmodell, E-17): jede Erteilung und jeder Widerruf ist 
 `workflow_unsubscribe`, `privacy_erasure`) und der Person nur als verschlüsseltem Hash der E-Mail-Adresse. Keine
 Schemaänderung. Der aktuelle Stand einer Adresse ist die letzte Zeile.
 
-Öffentliche Schnittstelle (Vertrag 1.6.0, additiv):
+Öffentliche Schnittstelle (Vertrag 1.7.0, additiv):
 
 | Andockpunkt | Rückgabe | Bedeutung |
 |---|---|---|
