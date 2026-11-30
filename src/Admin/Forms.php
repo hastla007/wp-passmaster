@@ -117,6 +117,19 @@ final class Forms {
 		return '.' === $point ? '.' : ',';
 	}
 
+	/**
+	 * SET-PC-P5-08: start of a horizontally scrollable area for a wide table (narrow screens): a named,
+	 * keyboard-focusable region, so the table can be scrolled without a mouse. Close with scroll_close().
+	 */
+	public static function scroll_open( $label ) {
+		echo '<div class="wpcap-table-scroll" role="region" tabindex="0" aria-label="' . esc_attr( (string) $label ) . '">';
+	}
+
+	/** End of scroll_open(). */
+	public static function scroll_close() {
+		echo '</div>';
+	}
+
 	/** Display string for an amount, e.g. "1.234,50 EUR". */
 	public static function money( $minor, $currency ) {
 		return \PassCaptain\Money::format( $minor, $currency );

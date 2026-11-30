@@ -187,5 +187,13 @@ check( 'P5-07: only manage_options can show hidden lines again', false === ProHi
 $GLOBALS['wpcap_test_denied_caps'] = array();
 update_user_option( get_current_user_id(), ProHints::META, array() );
 
+// P5-08: wide settings tables scroll in a named, focusable region (narrow screens).
+$p35_scroll = '<div class="wpcap-table-scroll" role="region" tabindex="0" aria-label="';
+$_GET['view'] = 'history';
+$p35_history = $p35_tab( 'tools' );
+unset( $_GET['view'] );
+check( 'P5-08: number-range, DATEV, overview, preset, history and retention tables sit in a scroll region', false !== strpos( $p35_inv, $p35_scroll . 'Nummernkreise"><table class="widefat striped wpcap-number-table">' ) && false !== strpos( $p35_inv, $p35_scroll . 'DATEV-Buchungsstapel"><table class="widefat striped wpcap-datev-table">' ) && false !== strpos( $p35_tab( 'tools' ), $p35_scroll . 'Alle Einstellungen"><table' ) && false !== strpos( $p35_render_preset( 'CH' ), $p35_scroll . 'Länderprofil"><table' ) && false !== strpos( $p35_tab( 'privacy' ), $p35_scroll . 'Was wird wann gelöscht"><table' ) && ( false !== strpos( $p35_history, $p35_scroll . 'Verlauf der Einstellungen"><table' ) || false !== strpos( $p35_history, 'Noch keine Änderungen' ) ) );
+check( 'P5-08: the admin CSS lets the region scroll horizontally and shows its focus', false !== strpos( PassCaptain\Admin\Menu::ADMIN_CSS, '.wpcap-table-scroll{max-width:100%;overflow-x:auto}' ) && false !== strpos( PassCaptain\Admin\Menu::ADMIN_CSS, '.wpcap-table-scroll:focus{outline' ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

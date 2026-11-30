@@ -79,6 +79,7 @@ final class SettingsPage {
 			if ( isset( self::$field_errors[ $key ] ) ) { $ids[] = 'wpcap-set-' . $key . '-error'; }
 			return ' aria-describedby="' . esc_attr( implode( ' ', $ids ) ) . '"' . ( isset( self::$field_errors[ $key ] ) ? ' aria-invalid="true"' : '' );
 		};
+		Forms::scroll_open( (string) ( $def['title'] ?? '' ) );
 		echo '<table class="widefat striped wpcap-number-table"><thead><tr><th scope="col">' . esc_html__( 'Belegart', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Muster', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Stellen', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Startnummer', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Jedes Jahr neu', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Nächste Nummer', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		$help = array();
 		foreach ( \PassCaptain\DocumentNumbers::labels() as $kind => $label ) {
@@ -95,6 +96,7 @@ final class SettingsPage {
 			}
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 		/* translators: Keep the placeholders {prefix}, {year}, {yy}, {number} unchanged. */
 		echo '<p class="description" id="wpcap-number-help-pattern">' . esc_html__( 'Platzhalter {prefix} (Präfix), {year} (Jahr, vierstellig), {yy} (Jahr, zweistellig), {number} (laufende Nummer, Pflicht). Standard: {prefix}-{year}-{number}.', 'pass-captain' ) . ' ' . esc_html__( 'Die Präfixe stehen bei den Rechnungsdaten, an der Kasse und bei den Partnern. Nummernkreise der Veranstalter im Vermittlermodell behalten das Standardformat.', 'pass-captain' ) . '</p>';
 		foreach ( array( 'digits' => __( 'Stellen', 'pass-captain' ), 'start' => __( 'Startnummer', 'pass-captain' ), 'yearly' => __( 'Jedes Jahr neu', 'pass-captain' ) ) as $column => $title ) {
@@ -130,6 +132,7 @@ final class SettingsPage {
 		Forms::select( 'datev_chart', $def['fields']['datev_chart']['options'], $chart, 'wpcap-set-datev_chart', $described( 'datev_chart' ) );
 		echo '</p>';
 		echo '<p class="description" id="wpcap-set-datev_chart-desc">' . esc_html( (string) ( $def['fields']['datev_chart']['description'] ?? '' ) ) . '</p>';
+		Forms::scroll_open( (string) ( $def['title'] ?? '' ) );
 		echo '<table class="widefat striped wpcap-datev-table"><thead><tr><th scope="col">' . esc_html__( 'Buchung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Steuersatz (%)', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Konto', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'BU-Schlüssel', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		$rates = array_values( array_unique( array_merge( array_keys( $base['revenue'] ), array( 0 ), array_keys( $stored['revenue'] ), array_keys( $stored['bu_keys'] ) ) ) );
 		$rows = array_merge( $rates, array( null, null ) ); // Two empty rows for further rates.
@@ -150,6 +153,7 @@ final class SettingsPage {
 			echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html( $title ) . ' <code>' . esc_html( $provider_id ) . '</code></td><td>' . $account( 'datev_accounts[contra_by_provider][' . $provider_id . ']', $stored['contra_by_provider'][ $provider_id ] ?? '', preg_match( '/^\d{4,8}$/', (string) ( $values['datev_contra_account'] ?? '' ) ) ? (string) $values['datev_contra_account'] : $base['contra'], sprintf( /* translators: %s: payment method */ __( 'Geldkonto %s', 'pass-captain' ), $title ), '', $group ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 		foreach ( array( 'datev_chart', 'datev_contra_account', 'datev_accounts' ) as $key ) {
 			if ( isset( self::$field_errors[ $key ] ) ) { echo '<p class="wpcap-field-error" id="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></p>'; }
 		}
@@ -1231,12 +1235,14 @@ final class SettingsPage {
 		$rows = \PassCaptain\Privacy\Retention::overview();
 		echo '<h2 id="wpcap-retention-overview">' . esc_html__( 'Was wird wann gelöscht', 'pass-captain' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Übersicht der gespeicherten Fristen (nur Anzeige). Gelöscht oder anonymisiert wird im täglichen Datenschutz-Lauf bzw. im stündlichen Aufräumlauf. Ein Filter kann eine Frist abweichend festlegen; die Tabelle zeigt den wirksamen Wert.', 'pass-captain' ) . '</p>';
+		Forms::scroll_open( __( 'Was wird wann gelöscht', 'pass-captain' ) ); // SET-PC-P5-08
 		echo '<table class="widefat striped wpcap-retention-overview"><thead><tr><th scope="col">' . esc_html__( 'Daten', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Gelöscht bzw. anonymisiert', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Einstellung', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$setting = '' !== $row['setting'] ? (string) ( \PassCaptain\SettingsSchema::get( $row['setting'] )['label'] ?? '' ) : '';
 			echo '<tr><td>' . esc_html( $row['data'] ) . '</td><td>' . esc_html( $row['when'] ) . '</td><td>' . ( '' !== $setting ? esc_html( $setting ) : esc_html__( 'fest (Filter wpcap_privacy_retention_days)', 'pass-captain' ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+		Forms::scroll_close();
 	}
 
 	/** admin-post action of the "Verbindung testen" button (A295). */
