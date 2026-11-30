@@ -3,13 +3,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Pass Captain 1.7.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-passmaster\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-dB\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T14:39:20+00:00\n"
+"POT-Creation-Date: 2026-11-30T20:47:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pass-captain\n"
@@ -87,16 +87,19 @@ msgstr ""
 #: src/Admin/ServiceSlotsPage.php:372
 #: src/Admin/ServicesPage.php:121
 #: src/Admin/TicketsPage.php:46
-#: src/Admin/TicketsPage.php:92
-#: src/Admin/TicketsPage.php:228
-#: src/Admin/TicketsPage.php:274
+#: src/Admin/TicketsPage.php:93
+#: src/Admin/TicketsPage.php:229
+#: src/Admin/TicketsPage.php:275
 #: src/Admission/RulesPage.php:40
 #: src/Admission/RulesPage.php:66
 #: src/Admission/RulesPage.php:82
 #: src/Admission/RulesPage.php:91
 #: src/Admission/RulesPage.php:104
+#: src/Api/Actions.php:335
+#: src/Api/Actions.php:980
 #: src/BoxOffice/Service.php:363
 #: src/BoxOffice/Service.php:448
+#: src/BuyerCancellation.php:536
 #: src/Consents.php:699
 #: src/DeveloperKeys.php:121
 #: src/Exchange/Service.php:1276
@@ -202,7 +205,7 @@ msgstr ""
 #: src/Admin/OrdersPage.php:716
 #: src/Admin/OrdersPage.php:773
 #: src/Admin/OrdersPage.php:914
-#: src/Admin/ProHints.php:81
+#: src/Admin/ProHints.php:105
 #: src/Admin/RefundsPage.php:27
 #: src/Admin/ScannerPage.php:88
 #: src/Admin/SecurityScreens.php:59
@@ -211,8 +214,8 @@ msgstr ""
 #: src/Admin/SecurityScreens.php:93
 #: src/Admin/ServiceSlotsPage.php:354
 #: src/Admin/ServicesPage.php:248
-#: src/Admin/SettingsPage.php:1026
-#: src/Admin/SettingsPage.php:1064
+#: src/Admin/SettingsPage.php:1138
+#: src/Admin/SettingsPage.php:1181
 #: src/Admin/SettingsTools.php:51
 #: src/Admin/SettingsTools.php:60
 #: src/Admin/SettingsTools.php:110
@@ -220,7 +223,7 @@ msgstr ""
 #: src/Admin/SettingsTools.php:162
 #: src/Admin/StatusPage.php:245
 #: src/Admin/TaxPage.php:78
-#: src/Admin/TicketsPage.php:908
+#: src/Admin/TicketsPage.php:909
 #: src/Admin/WaitlistsPage.php:136
 #: src/Admission/ConflictsPage.php:59
 #: src/Admission/RulesPage.php:173
@@ -291,7 +294,7 @@ msgstr ""
 #: src/Printing/Page.php:430
 #: src/Printing/Page.php:578
 #: src/Printing/Templates.php:650
-#: src/Refunds.php:396
+#: src/Refunds.php:406
 #: src/Reports/Exports.php:80
 #: src/Reports/Page.php:95
 #: src/Reports/Page.php:374
@@ -346,7 +349,7 @@ msgstr ""
 #: src/Admin/ServiceSlotsPage.php:382
 #: src/Admin/ServicesPage.php:284
 #: src/Admin/ServicesPage.php:306
-#: src/Admin/TicketsPage.php:865
+#: src/Admin/TicketsPage.php:866
 #: src/Allocations/AdminPage.php:265
 #: src/Allocations/AdminPage.php:315
 #: src/BoxOffice/Page.php:177
@@ -406,7 +409,7 @@ msgstr ""
 #: src/Admin/ServicesPage.php:274
 #: src/Admin/ServicesPage.php:284
 #: src/Admin/ServicesPage.php:304
-#: src/Admin/TicketsPage.php:933
+#: src/Admin/TicketsPage.php:934
 #: src/Admin/WaitlistsPage.php:146
 #: src/Admission/ConflictsPage.php:77
 #: src/Admission/RulesPage.php:183
@@ -563,8 +566,8 @@ msgstr ""
 #: src/Admin/StatusPage.php:452
 #: src/Admin/SuiteStatus.php:129
 #: src/Admin/TaxPage.php:104
-#: src/Admin/TicketsPage.php:710
-#: src/Admin/TicketsPage.php:939
+#: src/Admin/TicketsPage.php:711
+#: src/Admin/TicketsPage.php:940
 #: src/Admin/WaitlistsPage.php:108
 #: src/Admin/WaitlistsPage.php:170
 #: src/Admission/ConflictsPage.php:78
@@ -728,7 +731,7 @@ msgstr ""
 #: src/Admin/MembershipsPage.php:86
 #: src/Admin/SecurityScreens.php:96
 #: src/Admin/SecurityScreens.php:122
-#: src/Admin/TicketsPage.php:845
+#: src/Admin/TicketsPage.php:846
 #: src/Consents.php:576
 #: src/Consents.php:601
 #: src/Integrations/ConnectorsPage.php:238
@@ -892,7 +895,7 @@ msgstr ""
 #: src/Admin/CheckinsPage.php:49
 #: src/Admin/OrdersPage.php:1185
 #: src/Admin/ServicesPage.php:531
-#: src/Admin/TicketsPage.php:935
+#: src/Admin/TicketsPage.php:936
 #: src/Admin/WaitlistsPage.php:108
 #: src/Admin/WaitlistsPage.php:149
 #: src/BoxOffice/Page.php:116
@@ -943,7 +946,7 @@ msgstr ""
 #: src/Admin/SecurityScreens.php:114
 #: src/Admin/SecurityScreens.php:215
 #: src/Admin/StatusPage.php:407
-#: src/Admin/TicketsPage.php:711
+#: src/Admin/TicketsPage.php:712
 #: src/BulkRuns.php:720
 #: src/Consents.php:569
 #: src/Consents.php:707
@@ -1401,8 +1404,8 @@ msgstr ""
 #: src/Admin/AuditLogPage.php:316
 #: src/Admin/CheckinsPage.php:106
 #: src/Admin/OrdersPage.php:1269
-#: src/Admin/TicketsPage.php:613
-#: src/Admin/TicketsPage.php:706
+#: src/Admin/TicketsPage.php:614
+#: src/Admin/TicketsPage.php:707
 #: src/Admission/ConflictsPage.php:91
 #: src/Admission/ConflictsPage.php:99
 #: src/Consents.php:569
@@ -1802,7 +1805,7 @@ msgstr ""
 #: src/Admin/MembershipsPage.php:214
 #: src/Admin/SecurityScreens.php:96
 #: src/Admin/ServiceSlotsPage.php:169
-#: src/Admin/SettingsPage.php:1366
+#: src/Admin/SettingsPage.php:1483
 #: src/Admin/TaxPage.php:67
 #: src/Allocations/AdminPage.php:281
 #: src/BoxOffice/ShiftPage.php:522
@@ -1898,7 +1901,7 @@ msgstr ""
 #: src/Admin/MembershipsPage.php:313
 #: src/Admin/OrdersPage.php:974
 #: src/Admin/ServicesPage.php:275
-#: src/Admin/TicketsPage.php:933
+#: src/Admin/TicketsPage.php:934
 #: src/Admission/ConflictsPage.php:77
 #: src/BoxOffice/ShiftPage.php:517
 #: src/Integrations/CalendarFeeds.php:38
@@ -2133,7 +2136,7 @@ msgstr ""
 
 #: src/Admin/ChangeHistory.php:66
 #: src/Integrations/HttpJson/Endpoints.php:110
-#: src/OrderPortal.php:197
+#: src/OrderPortal.php:198
 msgid "Termin verschoben"
 msgstr ""
 
@@ -2431,7 +2434,7 @@ msgstr ""
 #: src/Admin/MembershipsPage.php:306
 #: src/Admin/OrdersPage.php:1184
 #: src/Admin/OrganizerTools.php:59
-#: src/Admin/TicketsPage.php:936
+#: src/Admin/TicketsPage.php:937
 #: src/Admin/WaitlistsPage.php:108
 #: src/Allocations/AdminPage.php:265
 #: src/Allocations/AdminPage.php:318
@@ -2730,13 +2733,13 @@ msgstr ""
 
 #: src/Admin/CheckinsPage.php:89
 #: src/Admin/ScannerPage.php:100
-#: src/Admin/TicketsPage.php:926
+#: src/Admin/TicketsPage.php:927
 msgid "Web-Scanner öffnen"
 msgstr ""
 
 #: src/Admin/CheckinsPage.php:94
 #: src/Admin/CheckinsPage.php:107
-#: src/Admin/TicketsPage.php:613
+#: src/Admin/TicketsPage.php:614
 #: src/Admission/ConflictsPage.php:100
 msgid "Ergebnis"
 msgstr ""
@@ -2825,7 +2828,7 @@ msgstr ""
 #: src/Admin/Dashboard.php:101
 #: src/Admin/Menu.php:124
 #: src/Admin/SettingsPage.php:291
-#: src/Admin/SettingsPage.php:1231
+#: src/Admin/SettingsPage.php:1348
 #: src/Admin/StatusPage.php:250
 #: src/Reports/Page.php:111
 msgid "Übersicht"
@@ -3113,7 +3116,7 @@ msgstr ""
 #: src/Admin/EventsPage.php:1575
 #: src/Admin/OrdersPage.php:849
 #: src/Admin/ServicesPage.php:525
-#: src/Admin/TicketsPage.php:747
+#: src/Admin/TicketsPage.php:748
 #: src/Admission/ConflictsPage.php:78
 #: src/BoxOffice/ShiftPage.php:386
 #: src/Series/AdminPage.php:587
@@ -3261,8 +3264,8 @@ msgid "Keine veröffentlichten Events mit Einlassberechtigung."
 msgstr ""
 
 #: src/Admin/DevicesPage.php:87
-#: src/Admin/TicketsPage.php:646
-#: src/Admin/TicketsPage.php:880
+#: src/Admin/TicketsPage.php:647
+#: src/Admin/TicketsPage.php:881
 #: src/Admission/Rest.php:130
 #: src/GuestLists/Page.php:345
 #: src/OfflineScanner/I18n.php:106
@@ -3555,7 +3558,7 @@ msgstr ""
 #: src/Allocations/AdminPage.php:114
 #: src/Allocations/BuyerLimits.php:93
 #: src/DeveloperKeys.php:120
-#: src/EventOverrides.php:62
+#: src/EventOverrides.php:63
 #: src/Exchange/Policy.php:89
 #: src/GuestLists/Service.php:178
 #: src/Integrations/CalendarFeeds.php:72
@@ -3835,7 +3838,7 @@ msgstr ""
 #: src/Admin/ServicesPage.php:474
 #: src/Admin/ServicesPage.php:531
 #: src/Admin/ServicesPage.php:571
-#: src/Admin/TicketsPage.php:866
+#: src/Admin/TicketsPage.php:867
 #: src/Admin/WaitlistsPage.php:108
 #: src/Admin/WaitlistsPage.php:170
 #: src/GuestLists/Page.php:271
@@ -4577,7 +4580,7 @@ msgid "leer = bis Terminbeginn; ein Verkaufsende nach Beginn (mehrtägige Termin
 msgstr ""
 
 #: src/Admin/EventsPage.php:2095
-#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:423
 msgid "Servicegebühr je Ticket"
 msgstr ""
 
@@ -4640,7 +4643,7 @@ msgstr ""
 
 #. translators: %s: missing attendee data
 #: src/Admin/EventsPage.php:2115
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 msgid "Teilnehmername"
 msgstr ""
 
@@ -5342,12 +5345,12 @@ msgstr ""
 #: src/Admin/Menu.php:584
 #: src/Admin/OrdersPage.php:1233
 #: src/Admin/OrdersPage.php:1483
-#: src/Admin/TicketsPage.php:925
+#: src/Admin/TicketsPage.php:926
 #: src/BoxOffice/ZReport.php:386
 #: src/GuestLists/Page.php:271
 #: src/GuestLists/Service.php:670
 #: src/Ops/Network.php:328
-#: src/OrderPortal.php:194
+#: src/OrderPortal.php:195
 #: src/Partners/Settlements.php:840
 #: src/Partners/Settlements.php:962
 #: src/Partners/Settlements.php:969
@@ -5435,7 +5438,7 @@ msgstr ""
 #. translators: %s: column
 #. translators: %s: field label
 #: src/Admin/Import.php:112
-#: src/SettingsSchema.php:239
+#: src/SettingsSchema.php:242
 #, php-format
 msgid "„%s“ muss eine ganze Zahl sein."
 msgstr ""
@@ -5556,7 +5559,7 @@ msgstr ""
 #: src/BoxOffice/ShiftPage.php:243
 #: src/BoxOffice/ShiftPage.php:427
 #: src/Frontend/ServiceBooking.php:125
-#: src/Payments/BankTransfer.php:126
+#: src/Payments/BankTransfer.php:125
 #: src/PublicEvents.php:255
 #: src/Reports/Settlement.php:301
 #: src/Waitlists.php:2053
@@ -5734,7 +5737,7 @@ msgid "Keine Berechtigung für diesen Pass."
 msgstr ""
 
 #: src/Admin/MembershipsPage.php:164
-#: src/Admin/SettingsPage.php:799
+#: src/Admin/SettingsPage.php:891
 #: src/Integrations/WooCommerce/Attendees.php:525
 #: src/MarketingConsent.php:327
 msgid "Bitte eine gültige E-Mail-Adresse angeben."
@@ -5774,7 +5777,7 @@ msgstr ""
 
 #: src/Admin/MembershipsPage.php:232
 #: src/Admin/SettingsTools.php:264
-#: src/Admin/TicketsPage.php:942
+#: src/Admin/TicketsPage.php:943
 #: src/BoxOffice/Page.php:258
 #: src/Exchange/AdminPage.php:213
 #: src/GuestLists/Page.php:325
@@ -5798,7 +5801,7 @@ msgstr ""
 
 #: src/Admin/MembershipsPage.php:257
 #: src/Admin/MembershipsPage.php:314
-#: src/Admin/TicketsPage.php:936
+#: src/Admin/TicketsPage.php:937
 #: src/Allocations/AdminPage.php:245
 #: src/Sales/AdminSections.php:180
 #: src/Sales/AdminSections.php:229
@@ -6071,7 +6074,7 @@ msgstr ""
 
 #: src/Admin/Menu.php:503
 #: src/Admin/SecurityScreens.php:95
-#: src/Admin/SettingsPage.php:647
+#: src/Admin/SettingsPage.php:739
 msgctxt "admission (check-in area of work)"
 msgid "Einlass"
 msgstr ""
@@ -6318,7 +6321,7 @@ msgid "Hinweis für mich ausblenden"
 msgstr ""
 
 #: src/Admin/Notices.php:105
-#: src/Admin/ProHints.php:100
+#: src/Admin/ProHints.php:125
 msgid "Mehr erfahren"
 msgstr ""
 
@@ -6527,8 +6530,8 @@ msgid "Gutschein"
 msgstr ""
 
 #: src/Admin/OperationsPage.php:274
-#: src/Admin/SettingsPage.php:467
-#: src/Admin/TicketsPage.php:613
+#: src/Admin/SettingsPage.php:510
+#: src/Admin/TicketsPage.php:614
 #: src/Log.php:396
 #: src/WalletPasses/AppleProvider.php:84
 msgid "Hinweis"
@@ -6547,7 +6550,7 @@ msgid "Prüfung ausführen"
 msgstr ""
 
 #: src/Admin/OperationsPage.php:301
-#: src/Admin/SettingsPage.php:468
+#: src/Admin/SettingsPage.php:511
 #: src/Admin/StatusPage.php:222
 #: src/Log.php:397
 msgid "Warnung"
@@ -6601,14 +6604,14 @@ msgstr ""
 #. translators: %s: short order number, e.g. AB12-CD34
 #: src/Admin/OperationsPage.php:389
 #: src/Admin/OrdersPage.php:1056
-#: src/Admin/TicketsPage.php:820
+#: src/Admin/TicketsPage.php:821
 #: src/BoxOffice/Service.php:812
 #: src/Mail/Types.php:438
 #: src/Mollie/MollieGateway.php:127
 #: src/Mollie/MollieGateway.php:522
-#: src/OrderPortal.php:183
-#: src/OrderPortal.php:185
-#: src/Payments/BankTransfer.php:71
+#: src/OrderPortal.php:184
+#: src/OrderPortal.php:186
+#: src/Payments/BankTransfer.php:70
 #: src/Payments/StripeGateway.php:235
 #: src/PublicEvents.php:127
 #: src/TicketPage.php:106
@@ -6626,7 +6629,7 @@ msgstr ""
 #. translators: %d: occurrence id
 #: src/Admin/OperationsPage.php:400
 #: src/blocks/events/editor.js:52
-#, php-format,js-format
+#, php-format, js-format
 msgid "Termin #%d"
 msgstr ""
 
@@ -6831,7 +6834,9 @@ msgstr ""
 #: src/Admin/OrdersPage.php:42
 #: src/Admin/OrdersPage.php:442
 #: src/Admin/OrdersPage.php:485
-#: src/Api/Actions.php:96
+#: src/Api/Actions.php:200
+#: src/Api/Actions.php:959
+#: src/Api/Actions.php:1099
 #: src/Consents.php:666
 #: src/Rest/Controller.php:1086
 #: src/Rest/Controller.php:1087
@@ -6867,7 +6872,7 @@ msgid "Nur Personen, die Erstattungen freigeben dürfen, können diese Bestellun
 msgstr ""
 
 #: src/Admin/OrdersPage.php:113
-#: src/Refunds.php:1853
+#: src/Refunds.php:1864
 msgid "Für Erstattungen ist eine aktivierte Zwei-Faktor-Anmeldung erforderlich."
 msgstr ""
 
@@ -6891,7 +6896,7 @@ msgstr ""
 #: src/Admin/OrdersPage.php:1484
 #: src/Admin/SecurityScreens.php:114
 #: src/Admin/ServiceSlotsPage.php:330
-#: src/Admin/TicketsPage.php:843
+#: src/Admin/TicketsPage.php:844
 #: src/BoxOffice/Page.php:330
 #: src/BoxOffice/ShiftPage.php:224
 #: src/BoxOffice/ShiftPage.php:236
@@ -6961,14 +6966,14 @@ msgstr ""
 #: src/Admin/OrdersPage.php:265
 #: src/Admin/OrdersPage.php:331
 #: src/Admin/OrdersPage.php:486
-#: src/Refunds.php:1850
+#: src/Refunds.php:1861
 msgid "Keine Berechtigung für Erstattungen."
 msgstr ""
 
 #: src/Admin/OrdersPage.php:267
 #: src/Orders/Refunding.php:119
-#: src/Refunds.php:71
-#: src/Refunds.php:249
+#: src/Refunds.php:76
+#: src/Refunds.php:259
 #: src/Services/Refunder.php:63
 msgid "WooCommerce-Bestellungen bitte in WooCommerce erstatten; die Tickets werden automatisch widerrufen."
 msgstr ""
@@ -7054,20 +7059,20 @@ msgstr ""
 
 #: src/Admin/OrdersPage.php:441
 #: src/Admin/OrdersPage.php:483
-#: src/Refunds.php:433
-#: src/Refunds.php:1008
+#: src/Refunds.php:443
+#: src/Refunds.php:1018
 msgid "Erstattung nicht gefunden."
 msgstr ""
 
 #: src/Admin/OrdersPage.php:444
-#: src/Refunds.php:310
-#: src/Refunds.php:340
-#: src/Refunds.php:406
+#: src/Refunds.php:320
+#: src/Refunds.php:350
+#: src/Refunds.php:416
 msgid "Diese Erstattung wartet nicht auf Freigabe."
 msgstr ""
 
 #: src/Admin/OrdersPage.php:454
-#: src/Refunds.php:313
+#: src/Refunds.php:323
 msgid "Die Freigabe muss durch eine andere berechtigte Person erfolgen."
 msgstr ""
 
@@ -7229,7 +7234,7 @@ msgstr ""
 
 #: src/Admin/OrdersPage.php:805
 #: src/Admin/OrdersPage.php:1110
-#: src/Admin/TicketsPage.php:708
+#: src/Admin/TicketsPage.php:709
 #: src/Exchange/AdminPage.php:224
 #: src/Privacy.php:323
 msgid "Käufer"
@@ -7439,7 +7444,7 @@ msgid "E-Mail-Adresse ändern"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1128
-#: src/OrderPortal.php:255
+#: src/OrderPortal.php:257
 msgid "Rechnungsdaten"
 msgstr ""
 
@@ -7456,7 +7461,7 @@ msgid "Zahlart / Referenz"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1132
-#: src/OrderPortal.php:239
+#: src/OrderPortal.php:241
 #: src/Privacy.php:185
 msgid "Bankverbindung für Erstattungen"
 msgstr ""
@@ -7577,7 +7582,7 @@ msgid "darin enthaltene Steuer"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1272
-#: src/Admin/TicketsPage.php:709
+#: src/Admin/TicketsPage.php:710
 #: src/Privacy.php:323
 msgid "Teilnehmer"
 msgstr ""
@@ -7604,7 +7609,7 @@ msgstr ""
 
 #. translators: 1: used dates, 2: all dates, 3: prorated amount
 #: src/Admin/OrdersPage.php:1286
-#: src/Admin/TicketsPage.php:824
+#: src/Admin/TicketsPage.php:825
 #: src/CodeHistory.php:121
 msgid "erstattet"
 msgstr ""
@@ -7642,8 +7647,8 @@ msgid "Höchstbetrag (optional, Kulanz)"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1309
-#: src/Admin/SettingsPage.php:385
-#: src/ServiceFee.php:431
+#: src/Admin/SettingsPage.php:411
+#: src/ServiceFee.php:496
 msgid "Servicegebühr"
 msgstr ""
 
@@ -7656,12 +7661,12 @@ msgid "automatisch (bei Absage erstatten, sonst einbehalten)"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1311
-#: src/Admin/SettingsPage.php:416
+#: src/Admin/SettingsPage.php:459
 msgid "mit erstatten"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1312
-#: src/Admin/SettingsPage.php:415
+#: src/Admin/SettingsPage.php:458
 msgid "einbehalten"
 msgstr ""
 
@@ -7715,7 +7720,7 @@ msgid "Als bezahlt markieren"
 msgstr ""
 
 #: src/Admin/OrdersPage.php:1364
-#: src/PortalSelfService.php:741
+#: src/PortalSelfService.php:746
 #: src/Sales/SelfService.php:154
 msgid "Grund (optional)"
 msgstr ""
@@ -7867,6 +7872,10 @@ msgstr ""
 msgid "Käufer:in (Stornierungsanfrage im Bestellportal)"
 msgstr ""
 
+#: src/Admin/OrdersPage.php:1505
+msgid "Käufer:in (Selbststornierung im Bestellportal)"
+msgstr ""
+
 #: src/Admin/OrdersPage.php:1512
 msgid "Den Betrag dieser gescheiterten Erstattung erneut über den Zahlungsanbieter auszahlen?"
 msgstr ""
@@ -8015,18 +8024,47 @@ msgstr ""
 msgid "Termin dupliziert."
 msgstr ""
 
-#: src/Admin/ProHints.php:97
+#: src/Admin/ProHints.php:43
+msgid "White Label"
+msgstr ""
+
+#: src/Admin/ProHints.php:44
+msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
+msgstr ""
+
+#: src/Admin/ProHints.php:50
+msgid "Warteraum"
+msgstr ""
+
+#: src/Admin/ProHints.php:51
+msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
+msgstr ""
+
+#: src/Admin/ProHints.php:57
+msgid "Einlass-Rücknahme über die Schreib-API"
+msgstr ""
+
+#: src/Admin/ProHints.php:58
+msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
+msgstr ""
+
+#: src/Admin/ProHints.php:121
 msgid "Erweiterungen"
 msgstr ""
 
+#: src/Admin/ProHints.php:124
+msgctxt "marker in front of a Pass Captain Pro hint line"
+msgid "Pro"
+msgstr ""
+
 #. translators: %s: title of the hint
-#: src/Admin/ProHints.php:106
+#: src/Admin/ProHints.php:131
 #, php-format
 msgid "Hinweis „%s“ ausblenden"
 msgstr ""
 
 #. translators: %s: title of the hint
-#: src/Admin/ProHints.php:106
+#: src/Admin/ProHints.php:131
 msgid "Ausblenden"
 msgstr ""
 
@@ -8484,7 +8522,7 @@ msgstr ""
 #: src/Admin/ServiceSlotsPage.php:322
 #: src/Admin/ServiceSlotsPage.php:326
 #: src/Admin/ServicesPage.php:501
-#: src/Admin/TicketsPage.php:847
+#: src/Admin/TicketsPage.php:848
 #: src/Exchange/AdminPage.php:229
 #: src/Frontend/ServiceBooking.php:148
 #: src/ServiceBookingFlow.php:533
@@ -9992,7 +10030,7 @@ msgid "Nach dem Anlegen des Webhooks in der App angezeigt (eine Kennung, nicht d
 msgstr ""
 
 #: src/Admin/SettingsPage.php:338
-#: src/Admin/SettingsPage.php:649
+#: src/Admin/SettingsPage.php:741
 msgid "Rechtstexte"
 msgstr ""
 
@@ -10026,7 +10064,7 @@ msgid "Zeigt die AGB/Teilnahmebedingungen im Checkout an und verlangt die Bestä
 msgstr ""
 
 #: src/Admin/SettingsPage.php:344
-#: src/Admin/SettingsPage.php:1289
+#: src/Admin/SettingsPage.php:1406
 #: src/Diagnostics.php:213
 msgid "AGB / Teilnahmebedingungen"
 msgstr ""
@@ -10036,7 +10074,7 @@ msgid "Text, den Käufer im Checkout bestätigen, wenn „AGB bestätigen lassen
 msgstr ""
 
 #: src/Admin/SettingsPage.php:345
-#: src/Admin/SettingsPage.php:1289
+#: src/Admin/SettingsPage.php:1406
 msgid "Verbraucherinformationen (z. B. Widerrufshinweis)"
 msgstr ""
 
@@ -10085,7 +10123,7 @@ msgid "Hat eine bestellte Ticketart ein Mindestalter, müssen Käufer im eigenen
 msgstr ""
 
 #: src/Admin/SettingsPage.php:358
-#: src/Admin/SettingsPage.php:1301
+#: src/Admin/SettingsPage.php:1418
 msgid "Text der Altersbestätigung"
 msgstr ""
 
@@ -10107,7 +10145,7 @@ msgid "Zeigt im eigenen Checkout und im WooCommerce-Checkout ein freiwilliges, n
 msgstr ""
 
 #: src/Admin/SettingsPage.php:367
-#: src/Admin/SettingsPage.php:1308
+#: src/Admin/SettingsPage.php:1425
 msgid "Text der Werbe-Einwilligung"
 msgstr ""
 
@@ -10182,211 +10220,319 @@ msgstr ""
 msgid "0 = aus. Käufer:innen können gültige, unbenutzte Tickets bis zu dieser Frist zur Stornierung mit Erstattung anfragen (nicht bei Freikarten und WooCommerce-Bestellungen). Jede Anfrage wartet unter „Erstattungen zur Freigabe“ auf eine Entscheidung; ausgezahlt wird erst nach der Freigabe."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:388
-msgid "0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen."
+#: src/Admin/SettingsPage.php:385
+#: src/BuyerCancellation.php:575
+msgid "Storno durch Käufer"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:387
+msgid "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:389
-#: src/ServiceFee.php:426
-msgid "Servicegebühr je Bestellung"
+msgid "Selbststornierung im Bestellportal erlauben"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:389
-msgid "0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen."
+msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:392
-msgid "Steuer der Servicegebühr"
+#: src/Admin/SettingsPage.php:390
+#: src/BuyerCancellation.php:586
+msgid "Stornofrist: Stunden vor Beginn"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:394
-msgid "wie das Ticket (Nebenleistung)"
+#: src/Admin/SettingsPage.php:390
+msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:393
+#: src/BuyerCancellation.php:587
+msgid "Art der Stornogebühr"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:395
-msgid "eigenes Steuerprofil"
+#: src/BuyerCancellation.php:588
+msgid "fester Betrag je Ticket"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:397
-msgid "„Wie das Ticket“: Steuersatz und Steuerprofil der zugehörigen Ticketposition. „Eigenes Steuerprofil“: Steuerklasse unten, Satz aus dem aktiven Steuerprofil des Leistungsorts. Gilt für neue Bestellungen; Rechnungen, Fiskalbelege und Berichte folgen der Bestellzeile."
+#: src/Admin/SettingsPage.php:396
+#: src/Admin/SettingsPage.php:419
+#: src/BuyerCancellation.php:588
+msgid "Prozent vom Ticketpreis"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:401
-msgid "Steuerklasse der Servicegebühr"
+#: src/Admin/SettingsPage.php:398
+msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:400
+#: src/BuyerCancellation.php:590
+msgid "Stornogebühr je Ticket (fester Betrag)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:400
+msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:403
-msgid "Nur bei „eigenes Steuerprofil“. Steuerprofile je Land und Steuerklasse unter Verkauf → Steuerprofile anlegen und freigeben."
+#: src/BuyerCancellation.php:591
+msgid "Stornogebühr in Prozent vom Ticketpreis"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:404
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:407
-msgid "Steuersatz der Servicegebühr ohne passendes Steuerprofil (%)"
+msgid "Hinweis vor der Stornierung"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:408
-msgid "Nur bei „eigenes Steuerprofil“, wenn für Leistungsort und Steuerklasse kein aktives Profil gilt. Leer = Satz der Ticketposition."
+#: src/Admin/SettingsPage.php:407
+msgid "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:413
-msgid "Servicegebühr bei Erstattung auf Käuferwunsch"
+#: src/Admin/SettingsPage.php:416
+msgid "Servicegebühr je Ticket berechnen als"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:418
-msgid "Für Erstattungen, die nicht durch eine Absage verursacht sind (Stornierungsanfrage im Bestellportal, Erstattung durch das Team ohne Absage). Bei Absage eines Termins oder Events durch den Veranstalter wird die Gebühr immer erstattet."
+msgid "fester Betrag"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:420
-msgid "Servicegebühr an Partner weitergeben"
+#: src/Admin/SettingsPage.php:421
+msgid "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:420
-msgid "Standard aus: Die Servicegebühr ist Umsatz des Betreibers und zählt in Partnerabrechnungen und in der Deal-Basis des Abrechnungsblatts nicht als Veranstaltererlös; beide weisen sie getrennt aus. Eingeschaltet zählt sie wie der Ticketpreis zum Veranstaltererlös."
+#: src/Admin/SettingsPage.php:423
+msgid "0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:422
-msgid "Eigene Position in Bestellung, Rechnung und Berichten. Bei Erstattungen geht die Gebühr je Ticket mit dem Ticket zurück, die Gebühr je Bestellung mit dem letzten Ticket – bei Absage immer, auf Käuferwunsch nach der Einstellung unten. Rechtliche und steuerliche Einordnung bitte mit der Steuerberatung prüfen."
+#: src/Admin/SettingsPage.php:426
+msgid "Servicegebühr je Ticket in Prozent"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:425
-msgid "Gutscheine"
+#: src/Admin/SettingsPage.php:427
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:430
-msgid "Gutscheine standardmäßig als Mehrzweckgutschein behandeln"
+msgid "Mindestbetrag der prozentualen Servicegebühr"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:430
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:431
+msgid "Höchstbetrag der prozentualen Servicegebühr"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:431
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:432
-msgid "Ja – Mehrzweckgutschein (Zahlungsmittel, USt bei Einlösung)"
+#: src/ServiceFee.php:491
+msgid "Servicegebühr je Bestellung"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:433
-msgid "Nein – Einzweckgutschein (USt bereits beim Gutscheinverkauf)"
+#: src/Admin/SettingsPage.php:432
+msgid "0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:435
-msgid "Gilt nur, wenn Voucher Captain zum Gutschein keine Art meldet. Mehrzweckgutschein: Tickets behalten den vollen Preis und die volle Umsatzsteuer, der Gutschein erscheint auf der Rechnung als Zahlung. Einzweckgutschein (Ort der Leistung und Steuersatz standen beim Verkauf fest, z. B. Gutschein für eine bestimmte Veranstaltung im Inland): die Umsatzsteuer wurde schon beim Gutscheinverkauf abgeführt, die Einlösung mindert den Preis. Im Zweifel mit der Steuerberatung klären."
+msgid "Steuer der Servicegebühr"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:437
+msgid "wie das Ticket (Nebenleistung)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:438
+msgid "eigenes Steuerprofil"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:440
-#: src/Admin/SettingsPage.php:651
+msgid "„Wie das Ticket“: Steuersatz und Steuerprofil der zugehörigen Ticketposition. „Eigenes Steuerprofil“: Steuerklasse unten, Satz aus dem aktiven Steuerprofil des Leistungsorts. Gilt für neue Bestellungen; Rechnungen, Fiskalbelege und Berichte folgen der Bestellzeile."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:444
+msgid "Steuerklasse der Servicegebühr"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:446
+msgid "Nur bei „eigenes Steuerprofil“. Steuerprofile je Land und Steuerklasse unter Verkauf → Steuerprofile anlegen und freigeben."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:450
+msgid "Steuersatz der Servicegebühr ohne passendes Steuerprofil (%)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:451
+msgid "Nur bei „eigenes Steuerprofil“, wenn für Leistungsort und Steuerklasse kein aktives Profil gilt. Leer = Satz der Ticketposition."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:456
+msgid "Servicegebühr bei Erstattung auf Käuferwunsch"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:461
+msgid "Für Erstattungen, die nicht durch eine Absage verursacht sind (Stornierungsanfrage im Bestellportal, Erstattung durch das Team ohne Absage). Bei Absage eines Termins oder Events durch den Veranstalter wird die Gebühr immer erstattet."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:463
+msgid "Servicegebühr an Partner weitergeben"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:463
+msgid "Standard aus: Die Servicegebühr ist Umsatz des Betreibers und zählt in Partnerabrechnungen und in der Deal-Basis des Abrechnungsblatts nicht als Veranstaltererlös; beide weisen sie getrennt aus. Eingeschaltet zählt sie wie der Ticketpreis zum Veranstaltererlös."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:465
+msgid "Eigene Position in Bestellung, Rechnung und Berichten. Bei Erstattungen geht die Gebühr je Ticket mit dem Ticket zurück, die Gebühr je Bestellung mit dem letzten Ticket – bei Absage immer, auf Käuferwunsch nach der Einstellung unten. Rechtliche und steuerliche Einordnung bitte mit der Steuerberatung prüfen."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:468
+msgid "Gutscheine"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473
+msgid "Gutscheine standardmäßig als Mehrzweckgutschein behandeln"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:475
+msgid "Ja – Mehrzweckgutschein (Zahlungsmittel, USt bei Einlösung)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:476
+msgid "Nein – Einzweckgutschein (USt bereits beim Gutscheinverkauf)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:478
+msgid "Gilt nur, wenn Voucher Captain zum Gutschein keine Art meldet. Mehrzweckgutschein: Tickets behalten den vollen Preis und die volle Umsatzsteuer, der Gutschein erscheint auf der Rechnung als Zahlung. Einzweckgutschein (Ort der Leistung und Steuersatz standen beim Verkauf fest, z. B. Gutschein für eine bestimmte Veranstaltung im Inland): die Umsatzsteuer wurde schon beim Gutscheinverkauf abgeführt, die Einlösung mindert den Preis. Im Zweifel mit der Steuerberatung klären."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:483
+#: src/Admin/SettingsPage.php:743
 #: src/Printing/PrintCheck.php:74
 msgid "Datenschutz"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:486
 msgid "Teilnehmerdaten nach dem Event löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:486
 msgid "0 = Feldeinstellung verwenden."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:487
 msgid "Teilnehmerdaten änderbar bis (Stunden vor Beginn)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:487
 msgid "Bis zu diesem Zeitpunkt vor Beginn dürfen Käufer Teilnehmerangaben im Bestellportal ändern."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:445
+#: src/Admin/SettingsPage.php:488
 msgid "E-Mail-Adressen nie bezahlter Bestellungen pseudonymisieren nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:445
-#: src/Admin/SettingsPage.php:454
+#: src/Admin/SettingsPage.php:488
+#: src/Admin/SettingsPage.php:497
 msgid "0 = nie."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:446
+#: src/Admin/SettingsPage.php:489
 msgid "Inhalt und Empfänger versendeter Nachrichten löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:446
+#: src/Admin/SettingsPage.php:489
 msgid "Danach werden Betreff, Text und Empfängeradresse versendeter Nachrichten gelöscht; der Versand selbst bleibt protokolliert."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:447
+#: src/Admin/SettingsPage.php:490
 msgid "Versandprotokoll der Nachrichten löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:447
+#: src/Admin/SettingsPage.php:490
 msgid "Danach werden die Einträge im Versandprotokoll vollständig gelöscht."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:448
+#: src/Admin/SettingsPage.php:491
 msgid "Personal und Gerät an Check-ins entfernen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:448
+#: src/Admin/SettingsPage.php:491
 msgid "Danach wird an Check-ins nicht mehr gespeichert, welche Person oder welches Gerät eingelassen hat."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:492
 msgid "Protokolleinträge (Audit-Log) löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:492
 msgid "Danach werden Einträge des Audit-Logs gelöscht."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:450
+#: src/Admin/SettingsPage.php:493
 msgid "Ticketcodes von Partnerverkäufen löschen (Tage nach dem Termin)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:450
+#: src/Admin/SettingsPage.php:493
 msgid "0 = direkt nach Ende des Termins."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:451
+#: src/Admin/SettingsPage.php:494
 msgid "Rechnungen und Rechnungskorrekturen löschen nach (Jahren)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:451
+#: src/Admin/SettingsPage.php:494
 msgid "0 = nie löschen. Die Frist beginnt mit Ende des Ausstellungsjahres. Gesetzliche Aufbewahrungsfristen beachten (z. B. Österreich 7 Jahre, Deutschland 8 bzw. 10 Jahre) und die Belege vorher im Buchhaltungssystem archivieren. Käuferdaten der betroffenen Bestellungen werden dabei pseudonymisiert."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:452
+#: src/Admin/SettingsPage.php:495
 msgid "Käuferdaten in Bestellungen entfernen nach (Jahren ab Ende des Bestelljahres)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:452
+#: src/Admin/SettingsPage.php:495
 msgid "Gesetzliche Aufbewahrungsfrist für Buchungsbelege: Deutschland 10 Jahre (§ 147 AO, § 257 HGB), Österreich 7 Jahre (§ 132 BAO). Danach werden Käufer-E-Mail, Rechnungsanschrift und Teilnehmerangaben der Bestellung, ihrer Tickets und Terminbuchungen entfernt. Beträge, Positionen, Erstattungen, Rechnungen, Gutschriften und Fiskalbelege bleiben unverändert; über deren Löschung nach Fristablauf entscheidest du selbst (laufende Prüfungen verlängern die Frist). 0 = nie."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:453
+#: src/Admin/SettingsPage.php:496
 msgid "Wartelisteneinträge nach dem Termin anonymisieren nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:453
+#: src/Admin/SettingsPage.php:496
 msgid "Gilt für Event- und Termin-Wartelisten. 0 = nie."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:454
+#: src/Admin/SettingsPage.php:497
 msgid "Mitgliedspässe nach Ablauf der Gültigkeit anonymisieren nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:458
+#: src/Admin/SettingsPage.php:501
 msgid "Protokolle und Druckdateien"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:461
+#: src/Admin/SettingsPage.php:504
 msgid "Support-Protokoll löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:461
+#: src/Admin/SettingsPage.php:504
 msgid "Einträge des Support-Protokolls (Betrieb → Support) werden danach gelöscht; Einträge der Stufen „debug“ und „info“ spätestens nach 7 Tagen. Standard: 30. Ein Filter (wpcap_log_retention_days) hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:507
 msgid "Support-Protokoll: niedrigste gespeicherte Stufe"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:466
+#: src/Admin/SettingsPage.php:509
 msgid "Info (Standard)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:469
+#: src/Admin/SettingsPage.php:512
 #: src/Admin/StatusPage.php:222
 #: src/Admin/StatusPage.php:341
 #: src/Log.php:398
@@ -10394,383 +10540,383 @@ msgstr ""
 msgid "Fehler"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:471
+#: src/Admin/SettingsPage.php:514
 msgid "Einträge unterhalb dieser Stufe werden nicht gespeichert. Der Debug-Modus (Erweitert → Support und Fehlersuche) speichert für 24 Stunden alles. Ein Filter (wpcap_log_min_level) hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:473
+#: src/Admin/SettingsPage.php:516
 msgid "Zustellprotokoll der Connectors löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:473
+#: src/Admin/SettingsPage.php:516
 msgid "Zugestellte und endgültig fehlgeschlagene Einträge der HTTP/JSON-Connectors werden danach gelöscht. Standard: 30. Ein Filter (wpcap_connector_log_days) hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:474
+#: src/Admin/SettingsPage.php:517
 msgid "Druckstapel und ihre PDF-Dateien löschen nach (Tagen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:474
+#: src/Admin/SettingsPage.php:517
 msgid "Gerechnet ab der letzten Änderung des Stapels. Die Dateien enthalten Ticketcodes und Namen; lade sie rechtzeitig herunter. Standard: 7. Ein Filter (wpcap_print_batch_keep_days) hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:478
+#: src/Admin/SettingsPage.php:521
 msgid "E-Mail-Versand"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:481
+#: src/Admin/SettingsPage.php:524
 msgid "Absenderadresse"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:481
+#: src/Admin/SettingsPage.php:524
 msgid "Absender (From) und Envelope-Sender (Return-Path) aller Kunden-E-Mails, z. B. tickets@deine-domain.de. Die Domain sollte die der Website sein und per SPF, DKIM und DMARC für den Versand über diesen Server bzw. deinen SMTP-Dienst freigegeben sein. Leer: WordPress-Standard (wordpress@…). Ein SMTP-Plugin, das einen eigenen Absender erzwingt, hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:482
+#: src/Admin/SettingsPage.php:525
 msgid "Absendername"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:482
+#: src/Admin/SettingsPage.php:525
 msgid "Name, den Käufer als Absender sehen. Leer = Name / Firma des Rechnungsstellers, sonst der Name der Website. Die Absenderadresse selbst kommt von WordPress bzw. dem SMTP-Plugin (passend zu SPF/DKIM der Domain)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:483
+#: src/Admin/SettingsPage.php:526
 msgid "Antwort an (E-Mail-Adresse)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:483
+#: src/Admin/SettingsPage.php:526
 msgid "Antworten der Käufer gehen an diese Adresse. Leer = die Absenderadresse; ist keine eigene Absenderadresse gesetzt, die Administrator-E-Mail der Website."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:484
+#: src/Admin/SettingsPage.php:527
 msgid "Betriebsalarme an"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:484
+#: src/Admin/SettingsPage.php:527
 msgid "Hinweise, die ein Eingreifen erfordern (Erstattung wartet auf Freigabe, Zahlung prüfen, bezahlte Bestellung ohne Tickets, Webhook deaktiviert …). Leer = die Administrator-E-Mail der Website. Die letzten Alarme stehen auch im Systemstatus."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:485
+#: src/Admin/SettingsPage.php:528
 msgid "Bounce-/Beschwerde-Webhook des Versanddienstes annehmen"
 msgstr ""
 
 #. translators: %s: webhook URL with token
-#: src/Admin/SettingsPage.php:487
+#: src/Admin/SettingsPage.php:530
 #, php-format
 msgid "Diese URL beim Versanddienst (Postmark, SendGrid, Mailgun, Amazon SES/SNS) als Webhook für Bounces und Spam-Beschwerden eintragen: %s – unzustellbare Mails werden als fehlgeschlagen markiert und bei der Bestellung angezeigt; nach einer Beschwerde gehen keine Erinnerungen mehr an die Adresse. Die URL enthält ein geheimes Token."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:488
+#: src/Admin/SettingsPage.php:531
 msgid "Nach dem Aktivieren erscheint hier die Webhook-URL (mit geheimem Token) für den Versanddienst."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:489
+#: src/Admin/SettingsPage.php:532
 msgid "Geplante Mails je Minute (höchstens)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:489
+#: src/Admin/SettingsPage.php:532
 msgid "0 = ohne Begrenzung. Begrenzt Erinnerungen und andere Mails aus der Warteschlange auf das Limit deines Mail-Anbieters; der Rest geht in den nächsten Läufen hinaus. Meldet der Anbieter ein Limit, wird die Mail später erneut versucht statt verworfen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:493
+#: src/Admin/SettingsPage.php:536
 #: src/Partners/Settlements.php:1052
 msgid "Rechnungssteller"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:496
+#: src/Admin/SettingsPage.php:539
 msgid "Name / Firma"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:496
+#: src/Admin/SettingsPage.php:539
 msgid "Erscheint als Verkäufer auf Rechnungen, Kassenbons und in E-Mails."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:497
+#: src/Admin/SettingsPage.php:540
 #: src/Partners/SalesModel.php:150
 msgid "Anschrift"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:497
+#: src/Admin/SettingsPage.php:540
 msgid "Erscheint als Anschrift des Verkäufers auf Rechnungen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498
+#: src/Admin/SettingsPage.php:541
 #: src/Partners/AdminPage.php:334
 msgid "USt-IdNr."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498
+#: src/Admin/SettingsPage.php:541
 msgid "Umsatzsteuer-Identifikationsnummer des Verkäufers für Rechnungen. Rechtlich prüfen lassen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:499
+#: src/Admin/SettingsPage.php:542
 #: src/Partners/AdminPage.php:596
 msgid "Steuernummer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:499
+#: src/Admin/SettingsPage.php:542
 msgid "Pflichtangabe auf Rechnungen, wenn keine USt-IdNr. angegeben ist."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:500
+#: src/Admin/SettingsPage.php:543
 msgid "Land (ISO-Code, z. B. DE oder AT)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:500
+#: src/Admin/SettingsPage.php:543
 msgid "Wird für die Reverse-Charge-Prüfung bei Veranstaltern im EU-Ausland verwendet und gilt als Leistungsort für Termine ohne eigenes Veranstaltungsland (Steuerprofile)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:501
+#: src/Admin/SettingsPage.php:544
 msgid "Länder der Rechnungsadresse"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:501
+#: src/Admin/SettingsPage.php:544
 msgid "Ländercodes, durch Komma getrennt, z. B. „AT, DE, CH“. Nur diese Länder stehen in der Rechnungsadresse zur Auswahl. Leer = EU-Länder und häufige Nachbarländer."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:502
+#: src/Admin/SettingsPage.php:545
 msgid "Feld „Region / Bundesland“ in der Rechnungsadresse anzeigen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:502
+#: src/Admin/SettingsPage.php:545
 msgid "Optionales Feld, z. B. für Kanton oder Provinz; erscheint auf der Rechnung unter dem Ort."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:546
 msgid "Vier-Augen-Prinzip für Steuerprofile (wer ein Profil anlegt oder bearbeitet, darf es nicht selbst aktivieren; Administratoren ausgenommen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:546
 msgid "Empfohlen, wenn mehrere Personen Steuerprofile pflegen: Ein neues oder geändertes Profil wird erst nach Freigabe durch eine zweite Person wirksam."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:504
+#: src/Admin/SettingsPage.php:547
 msgid "Kleinunternehmer (keine Umsatzsteuer auf eigenen Rechnungen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:504
+#: src/Admin/SettingsPage.php:547
 msgid "Rechnungen der Plattform tragen dann den Kleinunternehmer-Hinweis und werden verweigert, solange Ticketarten Umsatzsteuer enthalten (Ticketarten mit 0 % anlegen)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:548
 msgid "Kleinunternehmer-Hinweis (leer = Standardtext für das Land)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:548
 msgid "DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:549
 msgid "Präfix Rechnungsnummer"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:549
 msgid "Vorangestellt vor die fortlaufende Rechnungsnummer. Rechtlich prüfen lassen, bevor ein bestehendes Präfix geändert wird."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:507
+#: src/Admin/SettingsPage.php:550
 msgid "Name und Anschrift im Checkout verlangen ab Bestellbetrag (0 = nie; DE: 250 €, AT: 400 €, CH: 400 CHF)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:507
+#: src/Admin/SettingsPage.php:550
 msgid "Ab diesem Bestellbetrag fragt der Checkout Name und Anschrift für die Rechnung ab. Die Grenze hängt vom Land ab; rechtlich prüfen lassen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:508
+#: src/Admin/SettingsPage.php:551
 msgid "Präfix Rechnungskorrektur (Storno-/Korrekturbeleg)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:508
+#: src/Admin/SettingsPage.php:551
 msgid "Vorangestellt vor die Nummer von Storno- und Korrekturbelegen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:509
+#: src/Admin/SettingsPage.php:552
 msgid "Rechnung nach Zahlung automatisch erstellen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:509
+#: src/Admin/SettingsPage.php:552
 msgid "Erstellt nach jeder bezahlten Bestellung eine fortlaufend nummerierte Rechnung und hängt sie an die Bestätigungsmail. Rechtsprüfung: Ob du Rechnungen ausstellen musst, hängt von Land und Kundschaft ab."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:513
+#: src/Admin/SettingsPage.php:556
 msgid "Leistungsdatum für Positionen ohne Termin"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:515
+#: src/Admin/SettingsPage.php:558
 msgid "kein Leistungsdatum (bisheriges Verhalten)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:516
+#: src/Admin/SettingsPage.php:559
 #: src/Reports/Page.php:133
 msgid "Zahlungsdatum"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:517
+#: src/Admin/SettingsPage.php:560
 msgid "Gültigkeitsbeginn"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:518
+#: src/Admin/SettingsPage.php:561
 msgid "Gültigkeitszeitraum"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:520
+#: src/Admin/SettingsPage.php:563
 msgid "Gilt für neue Rechnungen mit Positionen ohne Veranstaltungstermin (z. B. Pässe, Gutscheine, Gebühren). Gültigkeitsbeginn und -zeitraum kommen von der Position; fehlen sie, gilt das Zahlungsdatum. Rechtlich prüfen lassen, welches Datum in deinem Land als Leistungsdatum gilt."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:569
 msgid "Nummernkreise"
 msgstr ""
 
 #. translators: Keep the placeholders {prefix}, {year}, {yy}, {number} unchanged.
-#: src/Admin/SettingsPage.php:529
+#: src/Admin/SettingsPage.php:572
 msgid "Muster mit den Platzhaltern {prefix}, {year}, {yy} und {number}. Nummern bleiben fortlaufend und lückenlos; eine Änderung gilt ab der nächsten Nummer, vergebene Nummern werden nie wiederverwendet. Die Startnummer kann nur über die zuletzt vergebene Nummer angehoben werden. Rechtlich prüfen lassen, bevor du ein Muster im laufenden Jahr änderst."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:535
+#: src/Admin/SettingsPage.php:578
 msgid "DATEV-Buchungsstapel"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:537
+#: src/Admin/SettingsPage.php:580
 msgid "Leere Felder übernehmen das Konto des Kontenrahmens. Kontonummern mit 4 bis 8 Ziffern, BU-Schlüssel mit 1 bis 4 Ziffern. Die Konten bitte mit der Steuerberatung abstimmen. Der Filter wpcap_datev_accounts hat weiterhin das letzte Wort."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:540
+#: src/Admin/SettingsPage.php:583
 msgid "Kontenrahmen für den DATEV-Buchungsstapel"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:540
+#: src/Admin/SettingsPage.php:583
 msgid "SKR03 (Erlöse 8400/8300, Geldtransit 1360)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:540
+#: src/Admin/SettingsPage.php:583
 msgid "SKR04 (Erlöse 4400/4300, Geldtransit 1460)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:540
+#: src/Admin/SettingsPage.php:583
 msgid "Bestimmt die Standardkonten; leere Felder der Tabelle übernehmen sie."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:541
+#: src/Admin/SettingsPage.php:584
 msgid "Geldkonto im Buchungsstapel (leer = Geldtransit des Kontenrahmens)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:541
+#: src/Admin/SettingsPage.php:584
 msgid "4 bis 8 Ziffern, z. B. das Verrechnungskonto des Zahlungsdienstleisters."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:542
+#: src/Admin/SettingsPage.php:585
 msgid "DATEV-Konten je Steuersatz und Zahlungsart"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:542
+#: src/Admin/SettingsPage.php:585
 msgid "Erlöskonto und BU-Schlüssel je Steuersatz, Erlöskonto für alle übrigen Sätze und Geldkonto je Zahlungsart. Leer = Konten des Kontenrahmens."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:546
+#: src/Admin/SettingsPage.php:589
 #: src/Security/Policy.php:93
 msgid "Sicherheit"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:549
+#: src/Admin/SettingsPage.php:592
 msgid "Lokalen Fiskaldienst erlauben (HTTP an Loopback-/private Adressen)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:549
+#: src/Admin/SettingsPage.php:592
 msgid "Nur für einen Fiskaldienst auf demselben Server bzw. im lokalen Netz (z. B. efsta EFR unter http://127.0.0.1:5618). Alle anderen ausgehenden Verbindungen zu konfigurierbaren Zielen müssen HTTPS zu öffentlichen Adressen verwenden."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:553
+#: src/Admin/SettingsPage.php:596
 msgid "Support und Fehlersuche"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:556
+#: src/Admin/SettingsPage.php:599
 msgid "Fehlersuche-Protokoll (Debug-Modus) für 24 Stunden einschalten"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:556
+#: src/Admin/SettingsPage.php:599
 msgid "Speichert zusätzlich ausführliche Diagnose-Einträge im Support-Protokoll (Betrieb → Support-Protokoll). Schaltet sich 24 Stunden nach dem Einschalten von selbst ab; zum erneuten Einschalten aus- und wieder einschalten. Fehler und Warnungen werden immer protokolliert. Geheimnisse, Ticketcodes und E-Mail-Adressen werden nie gespeichert. Die Konstante WPCAP_DEBUG in wp-config.php hat Vorrang."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:560
+#: src/Admin/SettingsPage.php:603
 msgid "Deinstallation"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:563
+#: src/Admin/SettingsPage.php:606
 msgid "Beim Löschen des Plugins alle Daten entfernen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:563
+#: src/Admin/SettingsPage.php:606
 msgid "Achtung: Events, Bestellungen, Tickets, Rechnungen, Rechnungskorrekturen, Kassen- und Fiskalbelege werden beim Löschen des Plugins unwiderruflich gelöscht. Rechnungen und Buchungsbelege unterliegen gesetzlichen Aufbewahrungspflichten (DE 10 Jahre, AT 7 Jahre): vorher Rechnungen und das Fiskal-Archiv exportieren und sicher aufbewahren."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:631
+#: src/Admin/SettingsPage.php:723
 msgid "Weitere Einstellungen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:646
+#: src/Admin/SettingsPage.php:738
 #: src/WalletPasses/AdminPage.php:226
 msgid "Allgemein"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:648
+#: src/Admin/SettingsPage.php:740
 msgid "Zahlungsarten"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:650
+#: src/Admin/SettingsPage.php:742
 #: src/DocumentNumbers.php:396
 msgid "Rechnungen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:652
+#: src/Admin/SettingsPage.php:744
 msgid "Erweitert"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:653
+#: src/Admin/SettingsPage.php:745
 #: src/Seating/AdminPage.php:187
 msgid "Werkzeuge"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:754
+#: src/Admin/SettingsPage.php:846
 msgid "Neuen Wert eingeben, um ihn zu ersetzen – leer lassen, um beizubehalten"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:754
+#: src/Admin/SettingsPage.php:846
 #: src/Secrets.php:483
 msgid "Nicht gesetzt"
 msgstr ""
 
 #. translators: %s: masked value, e.g. ••••1234
-#: src/Admin/SettingsPage.php:760
+#: src/Admin/SettingsPage.php:852
 #, php-format
 msgid "gespeichert %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:762
+#: src/Admin/SettingsPage.php:854
 msgid "Gespeicherter Wert kann nicht entschlüsselt werden – bitte neu eingeben"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:764
+#: src/Admin/SettingsPage.php:856
 #: src/Secrets.php:461
 msgid "Kein Wert gespeichert"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:767
+#: src/Admin/SettingsPage.php:859
 msgid "Gespeicherten Wert entfernen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:789
+#: src/Admin/SettingsPage.php:881
 msgid "Bitte ein gültiges PHP-Datums- oder Zeitformat angeben, z. B. „d.m.Y“ oder „H:i“ (höchstens 40 Zeichen)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:890
+#: src/Admin/SettingsPage.php:993
 msgid "„Beim Löschen des Plugins alle Daten entfernen“ wurde nicht aktiviert: Bitte zur Bestätigung LÖSCHEN eintragen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:941
+#: src/Admin/SettingsPage.php:1053
 msgid "Die Zustimmung im Checkout ist aktiv, aber für die Standardsprache ist kein AGB-Text hinterlegt. Käufer müssten Bedingungen bestätigen, die sie nicht sehen – bitte AGB/Teilnahmebedingungen eintragen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1002
+#: src/Admin/SettingsPage.php:1114
 #: src/Admission/RulesPage.php:125
 #: src/Allocations/AdminPage.php:191
 #: src/BoxOffice/Page.php:627
@@ -10785,46 +10931,46 @@ msgstr ""
 msgid "Einstellungen gespeichert."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1038
+#: src/Admin/SettingsPage.php:1155
 msgid "Pass Captain Einstellungen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1045
+#: src/Admin/SettingsPage.php:1162
 msgid "Einstellungsbereiche"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1080
+#: src/Admin/SettingsPage.php:1197
 msgid "Bitte prüfe diese Felder:"
 msgstr ""
 
 #. translators: %s: locale code
-#: src/Admin/SettingsPage.php:1099
+#: src/Admin/SettingsPage.php:1216
 #, php-format
 msgid "Die folgenden Texte gelten für die Standardsprache (%s) und für jede Sprache ohne eigene Fassung."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1115
+#: src/Admin/SettingsPage.php:1232
 #: src/Partners/AdminPage.php:292
 msgid "Einstellungen speichern"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1136
+#: src/Admin/SettingsPage.php:1253
 msgid "Was wird wann gelöscht"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1137
+#: src/Admin/SettingsPage.php:1254
 msgid "Übersicht der gespeicherten Fristen (nur Anzeige). Gelöscht oder anonymisiert wird im täglichen Datenschutz-Lauf bzw. im stündlichen Aufräumlauf. Ein Filter kann eine Frist abweichend festlegen; die Tabelle zeigt den wirksamen Wert."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1138
+#: src/Admin/SettingsPage.php:1255
 msgid "Daten"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1138
+#: src/Admin/SettingsPage.php:1255
 msgid "Gelöscht bzw. anonymisiert"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1138
+#: src/Admin/SettingsPage.php:1255
 #: src/Admin/SettingsTools.php:267
 #: src/Admin/SettingsTools.php:303
 #: src/Admin/SettingsTools.php:326
@@ -10832,109 +10978,109 @@ msgstr ""
 msgid "Einstellung"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1141
+#: src/Admin/SettingsPage.php:1258
 msgid "fest (Filter wpcap_privacy_retention_days)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1173
+#: src/Admin/SettingsPage.php:1290
 msgid "Webhook-URL:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1175
+#: src/Admin/SettingsPage.php:1292
 msgid "In der PayPal-App unter „Webhooks“ einen Webhook mit dieser URL und diesen Ereignissen anlegen; die angezeigte Webhook-ID unten eintragen:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1175
+#: src/Admin/SettingsPage.php:1292
 msgid "Im Stripe-Dashboard unter Entwickler → Webhooks einen Endpunkt mit dieser URL und diesen Ereignissen anlegen; das angezeigte Signaturgeheimnis unten eintragen:"
 msgstr ""
 
 #. translators: %s: field names
-#: src/Admin/SettingsPage.php:1183
+#: src/Admin/SettingsPage.php:1300
 #, php-format
 msgid "Noch nicht vollständig eingerichtet. Es fehlen: %s."
 msgstr ""
 
 #. translators: %s: payment method
-#: src/Admin/SettingsPage.php:1184
+#: src/Admin/SettingsPage.php:1301
 #, php-format
 msgid "%s wird im Checkout erst danach angeboten."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1191
-#: src/Admin/SettingsPage.php:1195
+#: src/Admin/SettingsPage.php:1308
+#: src/Admin/SettingsPage.php:1312
 msgid "Verbindung testen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1192
+#: src/Admin/SettingsPage.php:1309
 msgid "Prüft mit den gespeicherten Zugangsdaten die Anmeldung beim Anbieter und ob der Webhook mit dieser URL und allen nötigen Ereignissen eingerichtet ist. Es wird nichts verändert; vorher speichern."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1209
+#: src/Admin/SettingsPage.php:1326
 msgid "Für diese Zahlungsart gibt es keinen Verbindungstest."
 msgstr ""
 
 #. translators: %s: payment method
-#: src/Admin/SettingsPage.php:1259
+#: src/Admin/SettingsPage.php:1376
 #, php-format
 msgid "%s im Checkout anbieten"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1261
-#: src/Admin/SettingsPage.php:1382
+#: src/Admin/SettingsPage.php:1378
+#: src/Admin/SettingsPage.php:1499
 msgid "(nicht vollständig konfiguriert)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1270
+#: src/Admin/SettingsPage.php:1387
 msgid "Testmodus aktiv: Es werden keine echten Zahlungen eingezogen. Käufer sehen im Checkout den Hinweis „Testmodus“. Für den Verkauf auf „Live“ umstellen und Live-Zugangsdaten hinterlegen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1273
+#: src/Admin/SettingsPage.php:1390
 msgid "Überweisung wird im Checkout erst angeboten, wenn Empfänger (oder Rechnungssteller) und IBAN oder ein Zahlungshinweis hinterlegt sind."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1282
-#: src/SettingsSchema.php:420
+#: src/Admin/SettingsPage.php:1399
+#: src/SettingsSchema.php:427
 msgid "Rechtstexte je Sprache"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1283
+#: src/Admin/SettingsPage.php:1400
 msgid "Käufer sehen die Texte ihrer Sprache (Sprache der Seite bzw. von WPML/Polylang). Leere Felder übernehmen den Text der Standardsprache. Jede Sprache hat eine eigene Version, die mit der Bestellung gespeichert wird."
 msgstr ""
 
 #. translators: %s: locale code
-#: src/Admin/SettingsPage.php:1295
+#: src/Admin/SettingsPage.php:1412
 #, php-format
 msgid "Leer: es gilt der Text von %s."
 msgstr ""
 
 #. translators: Keep the placeholder {min_age} unchanged.
-#: src/Admin/SettingsPage.php:1304
+#: src/Admin/SettingsPage.php:1421
 msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text. Platzhalter {min_age} = Mindestalter."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1310
+#: src/Admin/SettingsPage.php:1427
 msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text."
 msgstr ""
 
 #. translators: 1: locale code, 2: version hash
-#: src/Admin/SettingsPage.php:1315
+#: src/Admin/SettingsPage.php:1432
 #, php-format
 msgid "Aktuelle Version für %1$s: %2$s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1321
+#: src/Admin/SettingsPage.php:1438
 msgid "Archivierte Fassungen"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1321
+#: src/Admin/SettingsPage.php:1438
 msgid "Jede Fassung, die in Kraft war, bleibt unverändert gespeichert. In der Bestellübersicht steht, welche Fassung für die Bestellung galt, und ihr Text lässt sich dort anzeigen."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1322
+#: src/Admin/SettingsPage.php:1439
 msgid "Fassung"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1322
+#: src/Admin/SettingsPage.php:1439
 #: src/Admin/TranslationStatus.php:144
 #: src/Consents.php:707
 #: src/Mail/Admin.php:237
@@ -10942,33 +11088,33 @@ msgstr ""
 msgid "Sprache"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1322
+#: src/Admin/SettingsPage.php:1439
 msgid "Archiviert am"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1330
+#: src/Admin/SettingsPage.php:1447
 msgid "Weitere Sprache hinzufügen (Locale, z. B. en_US):"
 msgstr ""
 
 #. translators: %s: payment method
-#: src/Admin/SettingsPage.php:1388
+#: src/Admin/SettingsPage.php:1505
 #, php-format
 msgid "%s einrichten"
 msgstr ""
 
 #. translators: %s: version hash
-#: src/Admin/SettingsPage.php:1412
+#: src/Admin/SettingsPage.php:1529
 #, php-format
 msgid "Aktuelle Version: %s (wird mit jeder Bestellung gespeichert)"
 msgstr ""
 
 #. translators: %s: constant name
-#: src/Admin/SettingsPage.php:1438
+#: src/Admin/SettingsPage.php:1557
 #, php-format
 msgid "Wird durch %s (wp-config.php oder Umgebungsvariable) überschrieben; der hier gespeicherte Wert wird nicht verwendet."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:1444
+#: src/Admin/SettingsPage.php:1563
 msgid "Zum Aktivieren LÖSCHEN eintragen:"
 msgstr ""
 
@@ -11224,9 +11370,9 @@ msgid "Import bestätigen"
 msgstr ""
 
 #: src/Admin/SettingsTools.php:345
-#: src/Admin/TicketsPage.php:623
+#: src/Admin/TicketsPage.php:624
 #: src/OfflineScanner/I18n.php:250
-#: src/OrderPortal.php:149
+#: src/OrderPortal.php:150
 #: src/Printing/Page.php:407
 msgid "Abbrechen"
 msgstr ""
@@ -11913,21 +12059,22 @@ msgid "Entwurf anlegen"
 msgstr ""
 
 #: src/Admin/TicketsListTable.php:127
-#: src/Admin/TicketsPage.php:983
+#: src/Admin/TicketsPage.php:984
 msgid "Keine Tickets gefunden."
 msgstr ""
 
 #: src/Admin/TicketsPage.php:45
-#: src/Admin/TicketsPage.php:91
-#: src/Admin/TicketsPage.php:112
-#: src/Admin/TicketsPage.php:144
-#: src/Admin/TicketsPage.php:227
-#: src/Admin/TicketsPage.php:273
+#: src/Admin/TicketsPage.php:92
+#: src/Admin/TicketsPage.php:113
+#: src/Admin/TicketsPage.php:145
+#: src/Admin/TicketsPage.php:228
+#: src/Admin/TicketsPage.php:274
+#: src/BuyerCancellation.php:307
 #: src/Checkin.php:174
 #: src/Checkin.php:191
-#: src/Checkin.php:312
-#: src/Checkin.php:535
-#: src/Checkin.php:868
+#: src/Checkin.php:316
+#: src/Checkin.php:539
+#: src/Checkin.php:872
 #: src/Exchange/Portal.php:62
 #: src/Exchange/Service.php:187
 #: src/Exchange/Service.php:1274
@@ -11936,7 +12083,7 @@ msgstr ""
 #: src/Orders/Resend.php:384
 #: src/PortalSelfService.php:221
 #: src/PortalSelfService.php:562
-#: src/PortalSelfService.php:779
+#: src/PortalSelfService.php:784
 #: src/ScannerAdapters.php:91
 #: src/ScannerDesk.php:79
 #: src/TicketAssignments.php:355
@@ -11963,107 +12110,110 @@ msgstr ""
 msgid "Nur gültige (nicht eingecheckte) Tickets können widerrufen werden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:113
-#: src/Admin/TicketsPage.php:145
-#: src/Api/Actions.php:372
-#: src/Checkin.php:897
+#: src/Admin/TicketsPage.php:114
+#: src/Admin/TicketsPage.php:146
+#: src/Api/Actions.php:701
+#: src/Api/Actions.php:722
+#: src/Api/Actions.php:768
+#: src/Api/Actions.php:784
+#: src/Checkin.php:901
 #: src/Mobile/Api.php:201
 #: src/ScannerDesk.php:110
-#: src/ScannerDesk.php:180
+#: src/ScannerDesk.php:196
 msgid "Für dieses Event ist kein Einlasszugriff zugewiesen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:147
+#: src/Admin/TicketsPage.php:148
 #: src/Admission/Engine.php:277
 #: src/ScannerDesk.php:100
 msgid "Bitte einen Grund für die Rücknahme angeben."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:161
+#: src/Admin/TicketsPage.php:162
 msgid "Die Änderung konnte gerade nicht gespeichert werden. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:175
+#: src/Admin/TicketsPage.php:176
 #: src/Admission/Engine.php:303
-#: src/Checkin.php:938
-#: src/ScannerDesk.php:142
+#: src/Checkin.php:942
+#: src/ScannerDesk.php:158
 msgid "Das Ticket ist nicht eingecheckt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:181
+#: src/Admin/TicketsPage.php:182
 msgid "Der Check-in eines erstatteten oder stornierten Tickets kann nicht zurückgenommen werden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:230
+#: src/Admin/TicketsPage.php:231
 msgid "Nur gültige oder eingecheckte Tickets können korrigiert werden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:235
+#: src/Admin/TicketsPage.php:236
 msgid "Bitte einen Grund für die Korrektur angeben."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:236
+#: src/Admin/TicketsPage.php:237
 #: src/BoxOffice/Service.php:512
 #: src/GuestLists/Service.php:243
 #: src/GuestLists/Service.php:461
 msgid "Die E-Mail-Adresse ist ungültig."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:250
+#: src/Admin/TicketsPage.php:251
 msgid "Die Teilnehmerdaten konnten nicht gespeichert werden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:276
+#: src/Admin/TicketsPage.php:277
 msgid "Die personenbezogenen Daten dieser Bestellung sind für dich maskiert; der Inhaber kann deshalb nicht geändert werden."
 msgstr ""
 
 #. translators: %s: ticket type name
-#: src/Admin/TicketsPage.php:362
+#: src/Admin/TicketsPage.php:363
 #, php-format
 msgid "%s (alle Termine)"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:422
+#: src/Admin/TicketsPage.php:423
 msgid "Ticket widerrufen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:430
+#: src/Admin/TicketsPage.php:431
 msgid "Ticket neu ausgestellt. Die E-Mail an den Inhaber konnte nicht zugestellt werden; bitte erneut versuchen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:431
+#: src/Admin/TicketsPage.php:432
 msgid "Ticket neu ausgestellt und an den Inhaber gesendet. Der bisherige Code ist ungültig."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:439
+#: src/Admin/TicketsPage.php:440
 msgid "Keine Änderung – die Teilnehmerdaten waren bereits so gespeichert."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:439
+#: src/Admin/TicketsPage.php:440
 msgid "Teilnehmerdaten korrigiert. Der Ticketcode bleibt gültig."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:449
+#: src/Admin/TicketsPage.php:450
 msgid "Inhaber geändert. Der bisherige Code ist ungültig; die neue Person wurde nicht benachrichtigt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:452
+#: src/Admin/TicketsPage.php:453
 msgid "Inhaber geändert. Die E-Mail an die neue Person konnte nicht zugestellt werden; bitte „Neu ausstellen“ verwenden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:453
+#: src/Admin/TicketsPage.php:454
 msgid "Inhaber geändert und das Ticket an die neue Person gesendet. Der bisherige Code ist ungültig."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:463
+#: src/Admin/TicketsPage.php:464
 msgid "Ticket eingecheckt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:463
+#: src/Admin/TicketsPage.php:464
 msgid "Das Ticket war bereits mit diesem Formular eingecheckt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:474
+#: src/Admin/TicketsPage.php:475
 #: src/Admission/Rest.php:79
 #: src/Mobile/Api.php:258
 #: src/Mobile/Api.php:285
@@ -12071,55 +12221,55 @@ msgstr ""
 msgid "idempotency_key ist erforderlich."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:477
+#: src/Admin/TicketsPage.php:478
 msgid "Letzter Einlass zurückgenommen; der frühere Einlass bleibt gezählt, das Ticket bleibt eingecheckt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:478
+#: src/Admin/TicketsPage.php:479
 msgid "Check-in zurückgenommen; das Ticket ist wieder gültig."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:510
+#: src/Admin/TicketsPage.php:511
 msgid "Bitte mindestens ein Ticket auswählen."
 msgstr ""
 
 #. translators: %d: maximum number of tickets
-#: src/Admin/TicketsPage.php:513
-#: src/Admin/TicketsPage.php:648
+#: src/Admin/TicketsPage.php:514
+#: src/Admin/TicketsPage.php:649
 #, php-format
 msgid "Höchstens %d Ticket je Sammelaktion."
 msgid_plural "Höchstens %d Tickets je Sammelaktion."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/TicketsPage.php:519
+#: src/Admin/TicketsPage.php:520
 msgid "Für mindestens ein gewähltes Ticket ist kein Einlasszugriff zugewiesen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:549
+#: src/Admin/TicketsPage.php:550
 msgid "Diese Sammelaktion ist abgelaufen oder wurde schon beendet. Bitte die Tickets erneut auswählen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:552
+#: src/Admin/TicketsPage.php:553
 msgid "Es gibt nichts zu wiederholen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:581
+#: src/Admin/TicketsPage.php:582
 msgid "Sammelaktion geschlossen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:585
+#: src/Admin/TicketsPage.php:586
 msgid "Bitte die Sammelaktion bestätigen."
 msgstr ""
 
 #. translators: 1: tickets done, 2: already in that state, 3: refused, 4: to retry
-#: src/Admin/TicketsPage.php:590
+#: src/Admin/TicketsPage.php:591
 #, php-format
 msgid "Sammelaktion ausgeführt: %1$d erledigt, %2$d bereits im Zielzustand, %3$d abgelehnt, %4$d erneut zu versuchen."
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/Admin/TicketsPage.php:603
+#: src/Admin/TicketsPage.php:604
 #, php-format
 msgid "%d Ticket auschecken?"
 msgid_plural "%d Tickets auschecken?"
@@ -12127,188 +12277,188 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of tickets
-#: src/Admin/TicketsPage.php:603
+#: src/Admin/TicketsPage.php:604
 #, php-format
 msgid "%d Ticket einchecken?"
 msgid_plural "%d Tickets einchecken?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/TicketsPage.php:605
+#: src/Admin/TicketsPage.php:606
 msgid "Jedes Ticket wird wie ein Scan am Einlass geprüft (Termin, Bereich, Einlassregel). Bereits verbuchte Tickets werden bei einer Wiederholung nicht doppelt gezählt."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:607
+#: src/Admin/TicketsPage.php:608
 msgid "Ja, auschecken"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:607
+#: src/Admin/TicketsPage.php:608
 msgid "Ja, einchecken"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:610
+#: src/Admin/TicketsPage.php:611
 msgid "Ergebnis der Sammelaktion"
 msgstr ""
 
 #. translators: 1: tickets done, 2: already in that state, 3: refused, 4: to retry
-#: src/Admin/TicketsPage.php:612
+#: src/Admin/TicketsPage.php:613
 #, php-format
 msgid "%1$d erledigt, %2$d bereits im Zielzustand, %3$d abgelehnt, %4$d erneut zu versuchen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:615
+#: src/Admin/TicketsPage.php:616
 msgid "erledigt (bereits in diesem Lauf)"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:615
+#: src/Admin/TicketsPage.php:616
 #: src/Integrations/WorkflowCaptain/Status.php:50
 msgid "erledigt"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:615
+#: src/Admin/TicketsPage.php:616
 msgid "nicht verbucht – erneut versuchen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:620
+#: src/Admin/TicketsPage.php:621
 msgid "Nicht verbuchte Tickets erneut versuchen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:623
+#: src/Admin/TicketsPage.php:624
 msgid "Bericht schließen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:642
+#: src/Admin/TicketsPage.php:643
 msgid "Ausgewählte Tickets"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:643
+#: src/Admin/TicketsPage.php:644
 msgid "einchecken"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:643
+#: src/Admin/TicketsPage.php:644
 msgid "auschecken"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:646
-#: src/Admin/TicketsPage.php:880
+#: src/Admin/TicketsPage.php:647
+#: src/Admin/TicketsPage.php:881
 msgid "– Einlassbereich –"
 msgstr ""
 
 #. translators: %d: maximum number of tickets
-#: src/Admin/TicketsPage.php:648
+#: src/Admin/TicketsPage.php:649
 msgid "Weiter zur Bestätigung"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:707
+#: src/Admin/TicketsPage.php:708
 #: src/Exchange/AdminPage.php:224
 msgid "Event / Termin"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:717
+#: src/Admin/TicketsPage.php:718
 msgid "Gefundene Tickets mit Event, Käufer, Teilnehmer, Status und Aktionen"
 msgstr ""
 
 #. translators: %s: ticket id
-#: src/Admin/TicketsPage.php:798
+#: src/Admin/TicketsPage.php:799
 #, php-format
 msgid "Ticket %s auswählen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:844
+#: src/Admin/TicketsPage.php:845
 msgid "Platz freigeben"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:845
+#: src/Admin/TicketsPage.php:846
 msgid "Ticket widerrufen? Es kann danach nicht mehr eingelöst werden. Eine Erstattung erfolgt nicht automatisch."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:849
+#: src/Admin/TicketsPage.php:850
 msgid "Ticket neu ausstellen? Der bisherige Code wird ungültig und der Inhaber erhält einen neuen Ticketlink."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:849
+#: src/Admin/TicketsPage.php:850
 msgid "Neu ausstellen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:852
-#: src/Admin/TicketsPage.php:858
+#: src/Admin/TicketsPage.php:853
+#: src/Admin/TicketsPage.php:859
 msgid "Inhaber ändern"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:854
+#: src/Admin/TicketsPage.php:855
 msgid "Name der neuen Person"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:855
+#: src/Admin/TicketsPage.php:856
 msgid "E-Mail der neuen Person"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:856
+#: src/Admin/TicketsPage.php:857
 msgid "Ticket an die neue Person senden (die Käufer:in erhält einen Hinweis)"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:857
+#: src/Admin/TicketsPage.php:858
 msgid "Grund des Inhaberwechsels"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:858
+#: src/Admin/TicketsPage.php:859
 msgid "Inhaber wirklich ändern? Der bisherige Code und Ticketlink werden sofort ungültig; über die Bestellung lässt sich das Ticket danach nicht mehr übertragen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:863
+#: src/Admin/TicketsPage.php:864
 msgid "Teilnehmerdaten korrigieren"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:867
+#: src/Admin/TicketsPage.php:868
 msgid "Grund der Korrektur"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:868
+#: src/Admin/TicketsPage.php:869
 msgid "Korrektur speichern"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:869
+#: src/Admin/TicketsPage.php:870
 msgid "Nur für Tippfehler derselben Person; der Ticketcode bleibt gültig. Für eine andere Person „Inhaber ändern“ verwenden."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:883
+#: src/Admin/TicketsPage.php:884
 msgid "Ticket jetzt einchecken? Das gilt wie ein Scan am Einlass."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:883
+#: src/Admin/TicketsPage.php:884
 #: src/OfflineScanner/I18n.php:234
 #: src/PublicEvents.php:123
 msgid "Einchecken"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:888
+#: src/Admin/TicketsPage.php:889
 #: src/OfflineScanner/I18n.php:248
 #: src/PublicEvents.php:110
 msgid "Grund der Rücknahme"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:888
+#: src/Admin/TicketsPage.php:889
 msgid "Grund (Pflicht)"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:889
+#: src/Admin/TicketsPage.php:890
 msgid "Check-in zurücknehmen"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:902
+#: src/Admin/TicketsPage.php:903
 msgid "Tickets pro Seite"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:921
+#: src/Admin/TicketsPage.php:922
 msgid "Alle Status"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:932
+#: src/Admin/TicketsPage.php:933
 #: src/Exchange/AdminPage.php:211
 msgid "Ticket-ID, Bestellnummer, Hilfscode, E-Mail oder Name"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:935
+#: src/Admin/TicketsPage.php:936
 #: src/Admin/WaitlistsPage.php:150
 #: src/Allocations/AdminPage.php:253
 #: src/GuestLists/Page.php:211
@@ -12320,28 +12470,28 @@ msgstr ""
 msgid "Alle Termine"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:937
+#: src/Admin/TicketsPage.php:938
 msgid "Ticketart über alle Termine"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:940
+#: src/Admin/TicketsPage.php:941
 #: src/Printing/Page.php:131
 msgid "Sortierung"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:944
+#: src/Admin/TicketsPage.php:945
 msgid "Teilnehmerliste als CSV"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:947
+#: src/Admin/TicketsPage.php:948
 msgid "Teilnehmerliste als CSV (alle Termine des Events)"
 msgstr ""
 
-#: src/Admin/TicketsPage.php:953
+#: src/Admin/TicketsPage.php:954
 msgid "Bitte nach Ticket, Käufer oder Teilnehmer suchen oder ein Event wählen."
 msgstr ""
 
-#: src/Admin/TicketsPage.php:979
+#: src/Admin/TicketsPage.php:980
 msgid "Auswahl für Sammelaktion"
 msgstr ""
 
@@ -12715,7 +12865,7 @@ msgid "Klären"
 msgstr ""
 
 #: src/Admission/Engine.php:282
-#: src/ScannerDesk.php:139
+#: src/ScannerDesk.php:155
 msgid "Der Einlass konnte gerade nicht zurückgenommen werden. Bitte erneut versuchen."
 msgstr ""
 
@@ -13377,72 +13527,118 @@ msgstr ""
 msgid "Die Sitzplätze konnten nicht freigegeben werden."
 msgstr ""
 
-#: src/Api/Actions.php:171
+#: src/Api/Actions.php:281
 msgid "Beginn und Ende brauchen ISO 8601 mit Zeitzone (z. B. 2027-05-01T19:30:00Z)."
 msgstr ""
 
-#: src/Api/Actions.php:194
+#: src/Api/Actions.php:304
 msgid "Unbekannte Art der Teilnahmebestätigung."
 msgstr ""
 
-#: src/Api/Actions.php:210
+#: src/Api/Actions.php:490
 msgid "Ein Argument der Aktion ist ungültig."
 msgstr ""
 
-#: src/Api/Actions.php:214
+#: src/Api/Actions.php:494
 msgid "Das Objekt der Aktion wurde nicht gefunden."
 msgstr ""
 
-#: src/Api/Actions.php:235
+#: src/Api/Actions.php:536
 msgid "Der Idempotency-Key muss 8–64 Zeichen aus A–Z, a–z, 0–9, Punkt, Unterstrich, Doppelpunkt oder Bindestrich haben."
 msgstr ""
 
-#: src/Api/Actions.php:286
+#: src/Api/Actions.php:552
+#: src/Api/Actions.php:603
+#: src/Api/Actions.php:609
 msgid "Keine Berechtigung für diese Aktion."
 msgstr ""
 
-#: src/Api/Actions.php:553
-msgid "Das Ticket gehört zu einem anderen Event oder Termin."
-msgstr ""
-
-#: src/Api/Actions.php:819
-msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
-msgstr ""
-
-#: src/Api/Actions.php:893
-msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
-msgstr ""
-
-#: src/Api/Actions.php:291
-#: src/Api/Actions.php:299
+#: src/Api/Actions.php:615
+#: src/Api/Actions.php:623
+#: src/Api/Actions.php:821
+#: src/Api/Actions.php:1050
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Api/Actions.php:302
+#: src/Api/Actions.php:626
 msgid "Dieser Idempotency-Key wurde bereits für eine andere Aktion verwendet."
 msgstr ""
 
-#: src/Api/Actions.php:305
+#: src/Api/Actions.php:629
 msgid "Diese Aktion wird gerade ausgeführt."
 msgstr ""
 
-#: src/Api/Actions.php:319
+#: src/Api/Actions.php:644
 msgid "Die Aktion ist fehlgeschlagen."
 msgstr ""
 
-#: src/Api/Actions.php:375
+#: src/Api/Actions.php:704
 msgid "Für dieses Ticket kann keine Teilnahme bestätigt werden."
 msgstr ""
 
-#: src/Api/Actions.php:378
+#: src/Api/Actions.php:707
 msgid "Eine Teilnahme kann erst ab Beginn des Termins bestätigt werden."
 msgstr ""
 
-#: src/Api/Auth.php:41
+#: src/Api/Actions.php:745
+msgid "Das Ticket gehört zu einem anderen Event oder Termin."
+msgstr ""
+
+#: src/Api/Actions.php:777
+#: src/GuestLists/Page.php:335
+#: src/GuestLists/Service.php:670
+#: src/Printing/AttendeeList.php:114
+#: src/Reports/Data.php:808
+#: src/Reports/Data.php:849
+#: src/Reports/Page.php:356
+#: src/Reports/Settlement.php:289
+#: src/Reports/Settlement.php:366
+#: src/Services/Portal.php:270
+msgid "Eingecheckt"
+msgstr ""
+
+#: src/Api/Actions.php:964
+#: src/Api/Actions.php:1025
+msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+msgstr ""
+
+#: src/Api/Actions.php:997
+#: src/Api/Actions.php:1003
+#: src/Api/Actions.php:1033
+#: src/Orders.php:518
+#: src/Rest/Controller.php:574
+#: src/Rest/Controller.php:629
+#: src/ServiceBookings.php:753
+#: src/ServiceBookings.php:767
+#: src/ServiceBookings.php:866
+#: src/Services/NoShowFees.php:275
+#: src/Waitlists.php:994
+msgid "Diese Zahlungsart ist nicht verfügbar."
+msgstr ""
+
+#: src/Api/Actions.php:1007
+#: src/Mollie/MollieGateway.php:244
+#: src/Rest/Controller.php:637
+#: src/Waitlists.php:1000
+msgid "Eine Zahlung per Überweisung ist so kurz vor Beginn nicht mehr möglich. Bitte wähle eine andere Zahlungsart."
+msgstr ""
+
+#. translators: %d: minimum age in years
+#: src/Api/Actions.php:1015
+#: src/Orders.php:268
+#, php-format
+msgid "Bitte bestätige, dass alle Ticketinhaber mindestens %d Jahre alt sind."
+msgstr ""
+
+#: src/Api/Actions.php:1104
+msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+msgstr ""
+
+#: src/Api/Auth.php:42
 msgid "Unbekannter Scope."
 msgstr ""
 
-#: src/Api/Auth.php:45
+#: src/Api/Auth.php:46
 msgid "Für API-Keys ist ein Event erforderlich."
 msgstr ""
 
@@ -13678,7 +13874,7 @@ msgstr ""
 #: src/Frontend/ServiceBooking.php:548
 #: src/Frontend/ServiceBooking.php:556
 #: src/Integrations/WooCommerce/Attendees.php:520
-#: src/OrderPortal.php:269
+#: src/OrderPortal.php:271
 #: templates/event-card.php:140
 #: templates/event-card.php:173
 #: templates/event-card.php:186
@@ -13687,12 +13883,12 @@ msgid "(optional)"
 msgstr ""
 
 #: src/Billing.php:347
-#: src/OrderPortal.php:259
+#: src/OrderPortal.php:261
 msgid "Die Rechnung wurde bereits ausgestellt. Für eine Korrektur wende dich bitte an den Veranstalter."
 msgstr ""
 
 #: src/Billing.php:353
-#: src/OrderPortal.php:168
+#: src/OrderPortal.php:169
 msgid "Die Rechnungsdaten konnten nicht gespeichert werden."
 msgstr ""
 
@@ -15643,6 +15839,201 @@ msgstr ""
 msgid "Läuft sonst automatisch im Hintergrund weiter."
 msgstr ""
 
+#: src/BuyerCancellation.php:81
+msgid "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr ""
+
+#. translators: %s: percentage
+#: src/BuyerCancellation.php:119
+#, php-format
+msgid "%s %% vom Ticketpreis"
+msgstr ""
+
+#. translators: %s: fee amount
+#: src/BuyerCancellation.php:123
+#, php-format
+msgid "%s je Ticket"
+msgstr ""
+
+#: src/BuyerCancellation.php:125
+#: src/Operations/SiteHealth.php:768
+msgid "keine"
+msgstr ""
+
+#. translators: %d: hours
+#: src/BuyerCancellation.php:178
+#, php-format
+msgid "Selbst stornieren kannst du nur bis %d Stunde vor Beginn."
+msgid_plural "Selbst stornieren kannst du nur bis %d Stunden vor Beginn."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/BuyerCancellation.php:179
+msgid "Selbst stornieren kannst du nur bis zum Beginn."
+msgstr ""
+
+#: src/BuyerCancellation.php:181
+msgid "Dieses Ticket kann nicht selbst storniert werden; bitte frage die Stornierung an."
+msgstr ""
+
+#: src/BuyerCancellation.php:183
+msgid "Für dieses Ticket läuft bereits eine Stornierung."
+msgstr ""
+
+#: src/BuyerCancellation.php:288
+#: src/BuyerCancellation.php:342
+#: src/Exchange/Portal.php:57
+#: src/Orders.php:1914
+#: src/PortalSelfService.php:73
+msgid "Der Bestellzugriff ist ungültig."
+msgstr ""
+
+#: src/BuyerCancellation.php:291
+msgid "Die Selbststornierung ist nicht verfügbar."
+msgstr ""
+
+#: src/BuyerCancellation.php:295
+#: src/PortalSelfService.php:549
+#: src/PortalSelfService.php:766
+msgid "Bitte wähle mindestens ein Ticket aus."
+msgstr ""
+
+#: src/BuyerCancellation.php:298
+#: src/PortalSelfService.php:552
+msgid "Zu viele Tickets ausgewählt."
+msgstr ""
+
+#: src/BuyerCancellation.php:326
+#: src/BuyerCancellation.php:352
+#: src/PortalSelfService.php:77
+msgid "Zu viele Anfragen. Bitte warte kurz und versuche es erneut."
+msgstr ""
+
+#: src/BuyerCancellation.php:345
+#: src/BuyerCancellation.php:448
+#: src/PortalSelfService.php:314
+#: src/PortalSelfService.php:382
+#: src/PortalSelfService.php:532
+#: src/PortalSelfService.php:612
+msgid "Das Formular ist abgelaufen. Bitte lade die Bestellseite neu."
+msgstr ""
+
+#: src/BuyerCancellation.php:355
+msgid "Bitte bestätige den angezeigten Erstattungsbetrag."
+msgstr ""
+
+#. translators: %s: cancellation fee
+#: src/BuyerCancellation.php:370
+#, php-format
+msgid "Selbststornierung im Bestellportal (Stornogebühr %s)"
+msgstr ""
+
+#: src/BuyerCancellation.php:371
+msgid "Selbststornierung im Bestellportal"
+msgstr ""
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:408
+#, php-format
+msgid "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätige erneut."
+msgstr ""
+
+#: src/BuyerCancellation.php:419
+msgid "Deine Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben deine Tickets gültig."
+msgstr ""
+
+#. translators: %s: refund amount
+#: src/BuyerCancellation.php:421
+#, php-format
+msgid "Deine Tickets sind storniert. Wir erstatten %s."
+msgstr ""
+
+#: src/BuyerCancellation.php:469
+msgid "Tickets stornieren"
+msgstr ""
+
+#. translators: 1: deadline (date and time), 2: cancellation fee (e.g. "5,00 € je Ticket")
+#: src/BuyerCancellation.php:484
+#, php-format
+msgid "stornierbar bis %1$s · Stornogebühr: %2$s"
+msgstr ""
+
+#: src/BuyerCancellation.php:497
+#: src/PortalSelfService.php:745
+msgid "Welche Tickets möchtest du stornieren?"
+msgstr ""
+
+#: src/BuyerCancellation.php:499
+msgid "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+msgstr ""
+
+#: src/BuyerCancellation.php:502
+#: src/PortalSelfService.php:752
+msgid "Die Servicegebühr wird bei einer Stornierung auf deinen Wunsch nicht erstattet."
+msgstr ""
+
+#: src/BuyerCancellation.php:507
+msgid "Ausgewählte Tickets stornieren"
+msgstr ""
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:515
+#, php-format
+msgid "Stornogebühr: %1$s · Erstattung: %2$s"
+msgstr ""
+
+#: src/BuyerCancellation.php:516
+msgid "Die Erstattung wird nach einer Prüfung ausgezahlt."
+msgstr ""
+
+#. translators: 1: number of tickets, 2: cancellation fee, 3: refund amount
+#: src/BuyerCancellation.php:518
+#, php-format
+msgid "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+msgstr ""
+
+#: src/BuyerCancellation.php:519
+msgid "Ja, verbindlich stornieren"
+msgstr ""
+
+#: src/BuyerCancellation.php:520
+msgid "Die Stornierung konnte nicht ausgeführt werden."
+msgstr ""
+
+#: src/BuyerCancellation.php:541
+msgid "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+msgstr ""
+
+#: src/BuyerCancellation.php:548
+msgid "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+msgstr ""
+
+#: src/BuyerCancellation.php:552
+msgid "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+msgstr ""
+
+#: src/BuyerCancellation.php:555
+msgid "Die Art der Stornogebühr ist ungültig."
+msgstr ""
+
+#: src/BuyerCancellation.php:565
+msgid "Stornoregeln gespeichert."
+msgstr ""
+
+#. translators: 1: hours, 2: fee description
+#: src/BuyerCancellation.php:578
+#, php-format
+msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+msgstr ""
+
+#: src/BuyerCancellation.php:588
+msgid "wie Einstellung"
+msgstr ""
+
+#: src/BuyerCancellation.php:592
+msgid "Stornoregeln speichern"
+msgstr ""
+
 #: src/Campaigns.php:61
 msgid "Pro Bestellung kann nur ein Rabattcode verwendet werden."
 msgstr ""
@@ -15804,30 +16195,30 @@ msgstr ""
 msgid "Dieser QR-Code wurde ersetzt; das Ticket wurde neu ausgestellt."
 msgstr ""
 
-#: src/Checkin.php:219
+#: src/Checkin.php:223
 msgid "Dieser Termin wurde abgesagt; das Ticket berechtigt nicht zum Einlass."
 msgstr ""
 
-#: src/Checkin.php:226
+#: src/Checkin.php:230
 msgid "Das Ticket liegt außerhalb des Einlasszeitraums."
 msgstr ""
 
-#: src/Checkin.php:227
+#: src/Checkin.php:231
 msgid "Der QR-Code liegt außerhalb seines Gültigkeitszeitraums."
 msgstr ""
 
 #. translators: 1: what happened to the ticket (e.g. "an eine andere Person übertragen"), 2: date and time
-#: src/Checkin.php:245
+#: src/Checkin.php:249
 #, php-format
 msgid "Code ersetzt: Das Ticket wurde %1$s (%2$s). Dieser Code gilt nicht mehr – bitte den aktuellen Code aus der neuesten Ticketmail zeigen lassen."
 msgstr ""
 
-#: src/Checkin.php:625
+#: src/Checkin.php:629
 msgid "Check-out ist für deine Rolle nicht freigegeben."
 msgstr ""
 
 #. translators: %d: minutes
-#: src/Checkin.php:654
+#: src/Checkin.php:658
 #, php-format
 msgid "Nur eigene Scans der letzten %d Minute können zurückgenommen werden. Bitte die Einlassleitung fragen."
 msgid_plural "Nur eigene Scans der letzten %d Minuten können zurückgenommen werden. Bitte die Einlassleitung fragen."
@@ -15835,91 +16226,91 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: minutes
-#: src/Checkin.php:655
+#: src/Checkin.php:659
 msgid "Check-ins können nur von der Einlassleitung zurückgenommen werden."
 msgstr ""
 
-#: src/Checkin.php:667
+#: src/Checkin.php:671
 #: src/OfflineScanner/I18n.php:266
 msgid "Du darfst keine Check-ins zurücknehmen. Bitte die Einlassleitung fragen."
 msgstr ""
 
-#: src/Checkin.php:762
+#: src/Checkin.php:766
 #: src/Mobile/Api.php:348
 msgid "Der Scan konnte gerade nicht gespeichert werden. Bitte erneut scannen."
 msgstr ""
 
-#: src/Checkin.php:870
+#: src/Checkin.php:874
 msgid "Das Ticket ist erstattet bzw. die Bestellung storniert. Der Einlass kann nicht zurückgenommen werden, sonst wäre das Ticket wieder gültig."
 msgstr ""
 
-#: src/Checkin.php:879
+#: src/Checkin.php:883
 msgid "Dieser Einlass erfolgte in einem anderen Einlassbereich; zurücknehmen kann ihn nur das dort eingeteilte Personal bzw. Gerät."
 msgstr ""
 
-#: src/Checkin.php:902
+#: src/Checkin.php:906
 #: src/ScannerDesk.php:107
 msgid "Dieses Gerät ist für ein anderes Event freigegeben."
 msgstr ""
 
-#: src/Checkin.php:913
+#: src/Checkin.php:917
 msgid "Das Ticket gilt für einen anderen Termin."
 msgstr ""
 
-#: src/Checkin.php:916
+#: src/Checkin.php:920
 msgid "Das Ticket gilt nicht für diesen Einlassbereich (oder du bist hier nicht eingeteilt)."
 msgstr ""
 
 #. translators: 1: refusal reason, 2: date and time of the ticket's occurrence
-#: src/Checkin.php:925
+#: src/Checkin.php:929
 #, php-format
 msgid "%1$s Das Ticket gilt für %2$s."
 msgstr ""
 
-#: src/Checkin.php:931
+#: src/Checkin.php:935
 msgid "Ticket wurde bereits verwendet."
 msgstr ""
 
-#: src/Checkin.php:932
+#: src/Checkin.php:936
 msgid "Ticket ist widerrufen."
 msgstr ""
 
-#: src/Checkin.php:933
+#: src/Checkin.php:937
 msgid "Ticket ist heute nicht gültig."
 msgstr ""
 
-#: src/Checkin.php:934
+#: src/Checkin.php:938
 msgid "Das Tageskontingent für dieses Ticket ist erreicht."
 msgstr ""
 
-#: src/Checkin.php:935
+#: src/Checkin.php:939
 msgid "Die maximale Anzahl an Einlässen für dieses Ticket ist erreicht."
 msgstr ""
 
-#: src/Checkin.php:936
+#: src/Checkin.php:940
 msgid "Einlass mit diesem Ticket ist zu dieser Uhrzeit nicht möglich."
 msgstr ""
 
-#: src/Checkin.php:937
+#: src/Checkin.php:941
 msgid "Ticket ist bereits eingecheckt; für einen Wiedereinlass zuerst auschecken."
 msgstr ""
 
-#: src/Checkin.php:939
+#: src/Checkin.php:943
 msgid "Der Einlassbereich ist voll. Einlass erst, wenn Personen den Bereich verlassen haben (Auslass scannen)."
 msgstr ""
 
-#: src/Checkin.php:950
+#: src/Checkin.php:954
 msgid "Ticket wurde bereits verwendet oder ist widerrufen."
 msgstr ""
 
 #. translators: 1: reason of the revocation (e.g. "umgetauscht – es gibt ein neues Ticket"), 2: date and time
-#: src/Checkin.php:955
+#: src/Checkin.php:959
 #, php-format
 msgid "Ticket ist widerrufen: %1$s (%2$s)."
 msgstr ""
 
 #. translators: %d: device number
-#: src/Checkin.php:1032
+#: src/Checkin.php:1036
 #, php-format
 msgid "Gerät %d"
 msgstr ""
@@ -16334,35 +16725,35 @@ msgstr ""
 msgid "Ratenlimit des API-Keys erreicht. Bitte warte bis zur nächsten Minute."
 msgstr ""
 
-#: src/DeveloperKeys.php:211
+#: src/DeveloperKeys.php:212
 msgid "API-Key fehlt (Header X-WPCAP-Key)."
 msgstr ""
 
-#: src/DeveloperKeys.php:213
+#: src/DeveloperKeys.php:214
 msgid "API-Key ist ungültig, widerrufen oder abgelaufen."
 msgstr ""
 
-#: src/DeveloperKeys.php:218
-#: src/DeveloperKeys.php:223
-#: src/DeveloperKeys.php:227
+#: src/DeveloperKeys.php:219
+#: src/DeveloperKeys.php:224
+#: src/DeveloperKeys.php:228
 msgid "Dieser API-Key gilt nicht für dieses Event."
 msgstr ""
 
-#: src/DeveloperKeys.php:230
+#: src/DeveloperKeys.php:231
 msgid "Dem API-Key fehlt die nötige Berechtigung (Scope)."
 msgstr ""
 
-#: src/DeveloperKeys.php:235
+#: src/DeveloperKeys.php:237
 msgid "Ratenlimit des API-Keys erreicht. Bitte später erneut versuchen."
 msgstr ""
 
-#: src/DeveloperKeys.php:350
-#: src/DeveloperKeys.php:411
-#: src/DeveloperKeys.php:429
+#: src/DeveloperKeys.php:370
+#: src/DeveloperKeys.php:431
+#: src/DeveloperKeys.php:449
 msgid "API-Key nicht gefunden oder keine Berechtigung."
 msgstr ""
 
-#: src/DeveloperKeys.php:430
+#: src/DeveloperKeys.php:450
 msgid "Ein widerrufener API-Key kann nicht mehr geändert werden. Lege einen neuen an."
 msgstr ""
 
@@ -16543,7 +16934,7 @@ msgstr ""
 msgid "Gerade ist sehr viel los. Bitte versuche es in einem Moment erneut."
 msgstr ""
 
-#: src/EventOverrides.php:59
+#: src/EventOverrides.php:60
 msgid "Dieser Bereich kann nicht je Event übersteuert werden."
 msgstr ""
 
@@ -16836,12 +17227,6 @@ msgstr ""
 
 #: src/Exchange/AdminPage.php:317
 msgid "Event-Regeln speichern"
-msgstr ""
-
-#: src/Exchange/Portal.php:57
-#: src/Orders.php:1914
-#: src/PortalSelfService.php:73
-msgid "Der Bestellzugriff ist ungültig."
 msgstr ""
 
 #: src/Exchange/Portal.php:59
@@ -17594,7 +17979,7 @@ msgstr ""
 
 #. translators: %s: formatted amount
 #: src/Frontend/ServiceBooking.php:118
-#: src/OrderPortal.php:191
+#: src/OrderPortal.php:192
 #, php-format
 msgid "Gesamtbetrag: %s"
 msgstr ""
@@ -17624,7 +18009,7 @@ msgid "Nach Zahlungseingang ist dein Termin bestätigt; du erhältst eine E-Mail
 msgstr ""
 
 #: src/Frontend/ServiceBooking.php:126
-#: src/Payments/BankTransfer.php:127
+#: src/Payments/BankTransfer.php:126
 #: src/Privacy/PolicyText.php:182
 #: src/PublicEvents.php:256
 #: src/Waitlists.php:2053
@@ -17632,20 +18017,20 @@ msgid "Empfänger"
 msgstr ""
 
 #: src/Frontend/ServiceBooking.php:127
-#: src/OrderPortal.php:246
-#: src/Payments/BankTransfer.php:128
+#: src/OrderPortal.php:248
+#: src/Payments/BankTransfer.php:127
 #: src/PublicEvents.php:257
 msgid "IBAN"
 msgstr ""
 
 #: src/Frontend/ServiceBooking.php:128
-#: src/Payments/BankTransfer.php:129
+#: src/Payments/BankTransfer.php:128
 #: src/PublicEvents.php:258
 msgid "BIC"
 msgstr ""
 
 #: src/Frontend/ServiceBooking.php:129
-#: src/Payments/BankTransfer.php:130
+#: src/Payments/BankTransfer.php:129
 #: src/PublicEvents.php:259
 #: src/Waitlists.php:2053
 msgid "Verwendungszweck"
@@ -17653,7 +18038,7 @@ msgstr ""
 
 #: src/Frontend/ServiceBooking.php:130
 #: src/Mail/Types.php:290
-#: src/Payments/BankTransfer.php:131
+#: src/Payments/BankTransfer.php:130
 #: src/PublicEvents.php:260
 #: src/Waitlists.php:2053
 msgid "Zahlbar bis"
@@ -18184,18 +18569,6 @@ msgstr ""
 msgid "Codes"
 msgstr ""
 
-#: src/GuestLists/Page.php:335
-#: src/GuestLists/Service.php:670
-#: src/Printing/AttendeeList.php:114
-#: src/Reports/Data.php:808
-#: src/Reports/Data.php:849
-#: src/Reports/Page.php:356
-#: src/Reports/Settlement.php:289
-#: src/Reports/Settlement.php:366
-#: src/Services/Portal.php:270
-msgid "Eingecheckt"
-msgstr ""
-
 #: src/GuestLists/Page.php:348
 msgid "Anzahl Personen"
 msgstr ""
@@ -18478,39 +18851,39 @@ msgstr ""
 msgid "Kalender-Abo nicht gefunden oder widerrufen."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:56
+#: src/Integrations/ConnectorAudit.php:61
 msgid "Unbekannter Connector: Nur ein registrierter Connector darf einen Protokolleintrag schreiben."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:59
+#: src/Integrations/ConnectorAudit.php:64
 msgid "Die Aktion muss ein Code aus Kleinbuchstaben, Ziffern und Unterstrichen sein."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:63
+#: src/Integrations/ConnectorAudit.php:68
 msgid "Unbekannter Objekttyp für den Protokolleintrag."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:66
+#: src/Integrations/ConnectorAudit.php:71
 msgid "Die Objekt-ID muss eine nicht negative ganze Zahl sein."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:69
+#: src/Integrations/ConnectorAudit.php:74
 msgid "Zu viele oder ungültige Angaben im Protokolleintrag."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:74
+#: src/Integrations/ConnectorAudit.php:79
 msgid "Ein Schlüssel der Angaben ist kein Code oder bezeichnet personenbezogene Daten."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:77
+#: src/Integrations/ConnectorAudit.php:82
 msgid "Ein Wert der Angaben ist kein Code und keine Zahl (kein Freitext, keine E-Mail-Adresse)."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:82
+#: src/Integrations/ConnectorAudit.php:87
 msgid "Zu viele Protokolleinträge dieses Connectors. Bitte später erneut versuchen."
 msgstr ""
 
-#: src/Integrations/ConnectorAudit.php:86
+#: src/Integrations/ConnectorAudit.php:91
 msgid "Der Protokolleintrag konnte nicht geschrieben werden."
 msgstr ""
 
@@ -20424,7 +20797,7 @@ msgid "Noch fehlende Angaben: %s – bitte über „Ticket öffnen“ ergänzen.
 msgstr ""
 
 #: src/Mail/Blocks.php:82
-#: src/OrderPortal.php:193
+#: src/OrderPortal.php:194
 msgid "Zahlungsinformationen"
 msgstr ""
 
@@ -23898,12 +24271,6 @@ msgstr ""
 msgid "Unerwartete Antwort von Mollie."
 msgstr ""
 
-#: src/Mollie/MollieGateway.php:244
-#: src/Rest/Controller.php:637
-#: src/Waitlists.php:1000
-msgid "Eine Zahlung per Überweisung ist so kurz vor Beginn nicht mehr möglich. Bitte wähle eine andere Zahlungsart."
-msgstr ""
-
 #: src/Mollie/MollieGateway.php:323
 msgid "Die Zahlungsmethoden von Mollie werden gerade geladen."
 msgstr ""
@@ -25610,10 +25977,6 @@ msgstr ""
 msgid "Letzte Fehler (Support-Protokoll)"
 msgstr ""
 
-#: src/Operations/SiteHealth.php:768
-msgid "keine"
-msgstr ""
-
 #: src/Ops/Heartbeat.php:28
 #: src/Ops/Status.php:47
 msgid "Job-Queue"
@@ -25927,137 +26290,137 @@ msgstr ""
 msgid "Link nicht mehr gültig"
 msgstr ""
 
-#: src/OrderPortal.php:150
+#: src/OrderPortal.php:151
 msgid "Übertragung fehlgeschlagen."
 msgstr ""
 
-#: src/OrderPortal.php:151
+#: src/OrderPortal.php:152
 msgid "Ticket wurde übertragen. Der neue Code wurde per E-Mail versendet."
 msgstr ""
 
 #. translators: %s: recipient e-mail address
-#: src/OrderPortal.php:153
+#: src/OrderPortal.php:154
 #, php-format
 msgid "Ticket wirklich an %s übertragen? Das ist endgültig und nur einmal möglich: Der bisherige Ticketcode wird sofort ungültig und die neue Person erhält einen neuen Code per E-Mail."
 msgstr ""
 
-#: src/OrderPortal.php:154
+#: src/OrderPortal.php:155
 msgid "Ja, endgültig übertragen"
 msgstr ""
 
-#: src/OrderPortal.php:155
+#: src/OrderPortal.php:156
 msgid "Zuweisung fehlgeschlagen."
 msgstr ""
 
-#: src/OrderPortal.php:156
+#: src/OrderPortal.php:157
 msgid "Teilnehmer wurde zugewiesen. Ein neuer Ticketcode wurde an die Teilnehmer-E-Mail gesendet; der bisherige Code ist ungültig."
 msgstr ""
 
-#: src/OrderPortal.php:157
+#: src/OrderPortal.php:158
 #: src/TicketPage.php:135
 msgid "Teilnehmerdaten gespeichert. Der Ticketcode bleibt unverändert."
 msgstr ""
 
-#: src/OrderPortal.php:158
+#: src/OrderPortal.php:159
 msgid "Tickets jetzt erneut senden? Dabei werden neue Ticketcodes erstellt; die bisher gesendeten Codes und Ausdrucke werden ungültig."
 msgstr ""
 
-#: src/OrderPortal.php:159
+#: src/OrderPortal.php:160
 msgid "Ja, erneut senden"
 msgstr ""
 
 #. translators: %d: number of tickets passed on to other people
-#: src/OrderPortal.php:161
+#: src/OrderPortal.php:162
 #, php-format
 msgid "Achtung: Auch die an andere Personen weitergegebenen Tickets (Anzahl: %d) bekommen neue Codes. Deren bisherige Tickets und Ausdrucke werden sofort ungültig; die neuen Codes gehen an die Teilnehmer-E-Mail. Trotzdem alle Tickets erneut senden?"
 msgstr ""
 
 #. translators: %d: number of tickets passed on to other people
-#: src/OrderPortal.php:162
+#: src/OrderPortal.php:163
 msgid "Erneuter Versand fehlgeschlagen."
 msgstr ""
 
 #. translators: %s: masked e-mail address
-#: src/OrderPortal.php:164
+#: src/OrderPortal.php:165
 #, php-format
 msgid "Die Tickets wurden erneut an %s gesendet. Bitte verwende nur noch die neuen Codes."
 msgstr ""
 
-#: src/OrderPortal.php:165
+#: src/OrderPortal.php:166
 msgid "Wird gesendet …"
 msgstr ""
 
-#: src/OrderPortal.php:166
+#: src/OrderPortal.php:167
 msgid "Rechnungsdaten gespeichert. Sie werden auf der Rechnung verwendet."
 msgstr ""
 
-#: src/OrderPortal.php:167
+#: src/OrderPortal.php:168
 msgid "Rechnungsdaten entfernt."
 msgstr ""
 
 #. translators: %s: masked IBAN
-#: src/OrderPortal.php:170
+#: src/OrderPortal.php:171
 #, php-format
 msgid "Bankverbindung gespeichert (%s). Erstattungen überweisen wir auf dieses Konto."
 msgstr ""
 
-#: src/OrderPortal.php:171
+#: src/OrderPortal.php:172
 msgid "Bankverbindung entfernt."
 msgstr ""
 
-#: src/OrderPortal.php:172
+#: src/OrderPortal.php:173
 #: src/PayoutAccount.php:84
 msgid "Die Bankverbindung konnte nicht gespeichert werden."
 msgstr ""
 
-#: src/OrderPortal.php:174
+#: src/OrderPortal.php:175
 msgid "Erstattung für die Tickets der verschobenen Termine beantragen? Der Veranstalter prüft den Antrag; erst nach der Freigabe werden die Tickets ungültig und der Betrag erstattet."
 msgstr ""
 
-#: src/OrderPortal.php:175
+#: src/OrderPortal.php:176
 msgid "Ja, Erstattung beantragen"
 msgstr ""
 
-#: src/OrderPortal.php:176
+#: src/OrderPortal.php:177
 msgid "Dein Erstattungsantrag ist eingegangen und wird geprüft."
 msgstr ""
 
-#: src/OrderPortal.php:177
+#: src/OrderPortal.php:178
 msgid "Der Erstattungsantrag konnte nicht gestellt werden."
 msgstr ""
 
 #. translators: %s: order date
-#: src/OrderPortal.php:186
+#: src/OrderPortal.php:187
 #, php-format
 msgid "Bestellt am %s"
 msgstr ""
 
-#: src/OrderPortal.php:190
+#: src/OrderPortal.php:191
 msgid "Bestellte Tickets"
 msgstr ""
 
 #. translators: 1: voucher amount, 2: amount to pay
-#: src/OrderPortal.php:191
+#: src/OrderPortal.php:192
 #, php-format
 msgid "davon mit Gutschein bezahlt: %1$s · Zahlbetrag: %2$s"
 msgstr ""
 
-#: src/OrderPortal.php:193
+#: src/OrderPortal.php:194
 #: src/PublicEvents.php:253
 msgid "GiroCode: mit der Banking-App scannen, um die Überweisung vorauszufüllen"
 msgstr ""
 
-#: src/OrderPortal.php:193
+#: src/OrderPortal.php:194
 #: src/PublicEvents.php:252
 msgid "Mit der Banking-App scannen (GiroCode)"
 msgstr ""
 
-#: src/OrderPortal.php:194
+#: src/OrderPortal.php:195
 msgid "Die Ticketlinks und QR-Codes findest du in der Ticket-E-Mail (aus Sicherheitsgründen werden Ticketcodes nicht gespeichert und hier nicht angezeigt)."
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/OrderPortal.php:195
+#: src/OrderPortal.php:196
 #, php-format
 msgid "Achtung: %d Ticket hast du an eine andere Person weitergegeben."
 msgid_plural "Achtung: %d Tickets hast du an andere Personen weitergegeben."
@@ -26065,28 +26428,28 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of tickets
-#: src/OrderPortal.php:195
+#: src/OrderPortal.php:196
 msgid "Ein erneuter Versand aller Tickets macht deren Tickets und Ausdrucke ungültig. Sende nur deine eigenen Tickets neu, wenn du nur deine E-Mail verloren hast."
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/OrderPortal.php:195
+#: src/OrderPortal.php:196
 msgid "Nur meine eigenen, nicht weitergegebenen Tickets erneut senden"
 msgstr ""
 
 #. translators: %s: masked e-mail address
-#: src/OrderPortal.php:195
+#: src/OrderPortal.php:196
 #, php-format
 msgid "Tickets erneut an %s senden"
 msgstr ""
 
 #. translators: %s: masked e-mail address
-#: src/OrderPortal.php:195
+#: src/OrderPortal.php:196
 msgid "Dabei werden neue Ticketcodes erstellt; bisher gesendete Codes werden ungültig. Tickets mit eigener Teilnehmer-E-Mail gehen an diese Adresse. Höchstens dreimal pro Stunde."
 msgstr ""
 
 #. translators: 1: number of tickets, 2: deadline
-#: src/OrderPortal.php:197
+#: src/OrderPortal.php:198
 #, php-format
 msgid "Für %1$d Ticket wurde der Termin verschoben. Kannst du den neuen Termin nicht wahrnehmen, kannst du bis %2$s eine Erstattung beantragen."
 msgid_plural "Für %1$d Tickets wurde der Termin verschoben. Kannst du den neuen Termin nicht wahrnehmen, kannst du bis %2$s eine Erstattung beantragen."
@@ -26094,44 +26457,44 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of tickets, 2: deadline
-#: src/OrderPortal.php:197
+#: src/OrderPortal.php:198
 msgid "Ein Erstattungsantrag wird bereits geprüft."
 msgstr ""
 
 #. translators: 1: number of tickets, 2: deadline
-#: src/OrderPortal.php:197
+#: src/OrderPortal.php:198
 msgid "Erstattung beantragen"
 msgstr ""
 
 #. translators: %s: missing attendee data
-#: src/OrderPortal.php:200
+#: src/OrderPortal.php:201
 #, php-format
 msgid "Für dieses Ticket fehlen noch: %s"
 msgstr ""
 
 #. translators: %s: missing attendee data
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 msgid "Dieses Ticket wurde übertragen. Name und Angaben pflegt die neue Inhaberin bzw. der neue Inhaber über den eigenen Ticketlink."
 msgstr ""
 
 #. translators: %s: missing attendee data
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 msgid "Teilnehmer-E-Mail (optional)"
 msgstr ""
 
 #. translators: %s: missing attendee data
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 #: src/TicketPage.php:163
 msgid "(nicht mehr änderbar)"
 msgstr ""
 
 #. translators: %s: missing attendee data
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 msgid "Wenn du eine andere E-Mail-Adresse einträgst, erhält diese Person einen neuen Ticketcode und der bisherige Code wird ungültig. Namens- und Angabenkorrekturen behalten den Code."
 msgstr ""
 
 #. translators: %d: hours
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 #: src/TicketPage.php:178
 #, php-format
 msgid "Änderungen sind bis %d Stunde vor Beginn möglich."
@@ -26140,61 +26503,61 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: hours
-#: src/OrderPortal.php:201
+#: src/OrderPortal.php:202
 msgid "Teilnehmer zuweisen"
 msgstr ""
 
 #. translators: %d: hours
-#: src/OrderPortal.php:202
+#: src/OrderPortal.php:203
 msgid "An E-Mail übertragen"
 msgstr ""
 
 #. translators: %d: hours
-#: src/OrderPortal.php:202
+#: src/OrderPortal.php:203
 msgid "Ticket einmalig übertragen"
 msgstr ""
 
-#: src/OrderPortal.php:210
+#: src/OrderPortal.php:211
 msgid "Rechnung anzeigen"
 msgstr ""
 
-#: src/OrderPortal.php:211
+#: src/OrderPortal.php:212
 msgid "Diesen persönlichen Link sicher aufbewahren und nicht teilen."
 msgstr ""
 
 #. translators: %s: full order id
-#: src/OrderPortal.php:212
+#: src/OrderPortal.php:213
 #, php-format
 msgid "Vollständige Bestell-ID: %s"
 msgstr ""
 
-#: src/OrderPortal.php:240
+#: src/OrderPortal.php:242
 msgid "Du hast per Überweisung bezahlt. Falls wir dir etwas erstatten (z. B. bei einer Absage), überweisen wir den Betrag auf dieses Konto."
 msgstr ""
 
 #. translators: 1: masked IBAN, 2: account holder
-#: src/OrderPortal.php:243
+#: src/OrderPortal.php:245
 #, php-format
 msgid "Gespeichert: %1$s (%2$s)"
 msgstr ""
 
-#: src/OrderPortal.php:245
+#: src/OrderPortal.php:247
 msgid "Kontoinhaber:in"
 msgstr ""
 
-#: src/OrderPortal.php:247
+#: src/OrderPortal.php:249
 msgid "IBAN leer lassen und speichern, um die Bankverbindung zu entfernen."
 msgstr ""
 
-#: src/OrderPortal.php:248
+#: src/OrderPortal.php:250
 msgid "Bankverbindung speichern"
 msgstr ""
 
-#: src/OrderPortal.php:262
+#: src/OrderPortal.php:264
 msgid "Bis zur Ausstellung der Rechnung kannst du hier Firma, Name, Anschrift und UID-Nummer für die Rechnung angeben oder korrigieren."
 msgstr ""
 
-#: src/OrderPortal.php:280
+#: src/OrderPortal.php:282
 msgid "Rechnungsdaten speichern"
 msgstr ""
 
@@ -26215,23 +26578,6 @@ msgstr ""
 #: src/Orders.php:241
 #: src/Orders.php:245
 msgid "Eine Ticketposition ist ungültig."
-msgstr ""
-
-#. translators: %d: minimum age in years
-#: src/Orders.php:268
-#, php-format
-msgid "Bitte bestätige, dass alle Ticketinhaber mindestens %d Jahre alt sind."
-msgstr ""
-
-#: src/Orders.php:518
-#: src/Rest/Controller.php:574
-#: src/Rest/Controller.php:629
-#: src/ServiceBookings.php:753
-#: src/ServiceBookings.php:767
-#: src/ServiceBookings.php:866
-#: src/Services/NoShowFees.php:275
-#: src/Waitlists.php:994
-msgid "Diese Zahlungsart ist nicht verfügbar."
 msgstr ""
 
 #. translators: %d: maximum number of characters
@@ -26428,7 +26774,7 @@ msgstr ""
 #. translators: %s: field label
 #: src/Orders/Attendees.php:207
 #: src/ParticipantFields.php:173
-#: src/SettingsSchema.php:275
+#: src/SettingsSchema.php:280
 #, php-format
 msgid "„%s“ ist keine gültige E-Mail-Adresse."
 msgstr ""
@@ -28590,11 +28936,6 @@ msgstr ""
 msgid "„%s“ kaufen"
 msgstr ""
 
-#: src/Payments/BankTransfer.php:81
-#: src/Payments/ManualGateway.php:36
-msgid "Die Zahlung wird vom Veranstalter bestätigt. Danach erhältst du deine Tickets per E-Mail."
-msgstr ""
-
 #: src/Payments/Cases.php:82
 msgid "Fall nicht gefunden."
 msgstr ""
@@ -28603,11 +28944,15 @@ msgstr ""
 msgid "Für diesen Fall ist keine automatische Erstattung möglich."
 msgstr ""
 
-#: src/Payments/ManualGateway.php:41
+#: src/Payments/ManualGateway.php:36
+msgid "Die Zahlung wird vom Veranstalter bestätigt. Danach erhältst du deine Tickets per E-Mail."
+msgstr ""
+
+#: src/Payments/ManualGateway.php:49
 msgid "Die manuelle Zahlart verarbeitet keine Webhooks."
 msgstr ""
 
-#: src/Payments/ManualGateway.php:47
+#: src/Payments/ManualGateway.php:55
 msgid "Manuelle Zahlungen werden außerhalb des Plugins zurücküberwiesen."
 msgstr ""
 
@@ -29079,10 +29424,6 @@ msgstr ""
 msgid "Für deine Bestellung %2$s haben wir %1$s erstattet."
 msgstr ""
 
-#: src/PortalSelfService.php:77
-msgid "Zu viele Anfragen. Bitte warte kurz und versuche es erneut."
-msgstr ""
-
 #: src/PortalSelfService.php:142
 msgid "Dieses Ticket ist storniert bzw. erstattet und nicht mehr gültig."
 msgstr ""
@@ -29097,13 +29438,6 @@ msgstr ""
 
 #: src/PortalSelfService.php:220
 msgid "Für diese Bestellung gibt es keine Tickets, die du herunterladen kannst."
-msgstr ""
-
-#: src/PortalSelfService.php:314
-#: src/PortalSelfService.php:382
-#: src/PortalSelfService.php:532
-#: src/PortalSelfService.php:612
-msgid "Das Formular ist abgelaufen. Bitte lade die Bestellseite neu."
 msgstr ""
 
 #: src/PortalSelfService.php:367
@@ -29174,15 +29508,6 @@ msgstr ""
 msgid "Angenommen – Erstattung in Bearbeitung"
 msgstr ""
 
-#: src/PortalSelfService.php:549
-#: src/PortalSelfService.php:761
-msgid "Bitte wähle mindestens ein Ticket aus."
-msgstr ""
-
-#: src/PortalSelfService.php:552
-msgid "Zu viele Tickets ausgewählt."
-msgstr ""
-
 #: src/PortalSelfService.php:601
 msgid "Deine Stornierungsanfrage ist eingegangen. Wir prüfen sie und melden uns per E-Mail. Bis dahin bleiben deine Tickets gültig."
 msgstr ""
@@ -29217,82 +29542,74 @@ msgstr ""
 msgid "Stornierte, erstattete, bereits verwendete und an andere Personen übertragene Tickets sind nicht enthalten."
 msgstr ""
 
-#: src/PortalSelfService.php:676
+#: src/PortalSelfService.php:677
 msgid "Dieses Ticket als PDF"
 msgstr ""
 
-#: src/PortalSelfService.php:690
+#: src/PortalSelfService.php:691
 msgid "Beim Herunterladen erhalten die Tickets neue Codes: Bisher gesendete Ticketlinks, QR-Codes und Ausdrucke dieser Tickets werden ungültig. Verwende danach nur noch das PDF."
 msgstr ""
 
-#: src/PortalSelfService.php:699
+#: src/PortalSelfService.php:700
 msgid "Stornierungen und Erstattungen"
 msgstr ""
 
 #. translators: 1: date, 2: number of tickets, 3: amount, 4: status
-#: src/PortalSelfService.php:704
+#: src/PortalSelfService.php:705
 #, php-format
 msgid "%1$s: %2$d Ticket, %3$s – %4$s"
 msgid_plural "%1$s: %2$d Tickets, %3$s – %4$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/PortalSelfService.php:719
-#: src/PortalSelfService.php:750
+#: src/PortalSelfService.php:720
+#: src/PortalSelfService.php:755
 #: src/Sales/SelfService.php:140
 #: src/Sales/SelfService.php:154
 msgid "Stornierung anfragen"
 msgstr ""
 
-#: src/PortalSelfService.php:737
+#: src/PortalSelfService.php:742
 msgid "Derzeit kann für keines deiner Tickets eine Stornierung angefragt werden."
 msgstr ""
 
-#: src/PortalSelfService.php:740
-msgid "Welche Tickets möchtest du stornieren?"
-msgstr ""
-
 #. translators: %d: hours
-#: src/PortalSelfService.php:743
+#: src/PortalSelfService.php:748
 #, php-format
 msgid "Anfragen sind bis %d Stunde vor Beginn möglich."
 msgid_plural "Anfragen sind bis %d Stunden vor Beginn möglich."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/PortalSelfService.php:744
+#: src/PortalSelfService.php:749
 msgid "Die Anfrage wird vom Veranstalter geprüft; erst nach der Freigabe werden die Tickets ungültig und der Betrag erstattet."
 msgstr ""
 
-#: src/PortalSelfService.php:747
-msgid "Die Servicegebühr wird bei einer Stornierung auf deinen Wunsch nicht erstattet."
-msgstr ""
-
-#: src/PortalSelfService.php:757
+#: src/PortalSelfService.php:762
 msgid "Beim Herunterladen erhalten die Tickets neue Codes. Bisher gesendete Ticketlinks, QR-Codes und Ausdrucke werden ungültig. Fortfahren?"
 msgstr ""
 
-#: src/PortalSelfService.php:758
+#: src/PortalSelfService.php:763
 msgid "Ja, PDF erstellen"
 msgstr ""
 
-#: src/PortalSelfService.php:759
+#: src/PortalSelfService.php:764
 msgid "Stornierung der ausgewählten Tickets jetzt anfragen?"
 msgstr ""
 
-#: src/PortalSelfService.php:760
+#: src/PortalSelfService.php:765
 msgid "Ja, Stornierung anfragen"
 msgstr ""
 
-#: src/PortalSelfService.php:762
+#: src/PortalSelfService.php:767
 msgid "Die Anfrage konnte nicht gesendet werden."
 msgstr ""
 
-#: src/PortalSelfService.php:783
+#: src/PortalSelfService.php:788
 msgid "Für dieses Ticket kann kein Bestelllink gesendet werden."
 msgstr ""
 
-#: src/PortalSelfService.php:790
+#: src/PortalSelfService.php:795
 msgid "Die E-Mail konnte nicht gesendet werden. Bitte versuche es später erneut."
 msgstr ""
 
@@ -31011,7 +31328,7 @@ msgstr ""
 #. translators: %s: formatted per-ticket service fees included in the sum (A425)
 #. translators: %s: service fee per ticket included in the shown price
 #: src/PublicEvents.php:208
-#: src/ServiceFee.php:113
+#: src/ServiceFee.php:178
 #, php-format
 msgid "inkl. %s Servicegebühr"
 msgstr ""
@@ -31300,31 +31617,35 @@ msgid "Ticket prüfen und einchecken"
 msgstr ""
 
 #. translators: %s: error reference for support
-#: src/Redact.php:277
+#: src/Redact.php:280
 #, php-format
 msgid "Ein interner Fehler ist aufgetreten. Bitte versuche es später erneut (Referenz %s)."
 msgstr ""
 
-#: src/Refunds.php:68
-#: src/Refunds.php:80
-#: src/Refunds.php:245
-#: src/Refunds.php:1355
-#: src/Refunds.php:1697
+#: src/Refunds.php:73
+#: src/Refunds.php:85
+#: src/Refunds.php:255
+#: src/Refunds.php:1365
+#: src/Refunds.php:1708
 #: src/Services/Refunder.php:59
 msgid "Nur bezahlte Bestellungen können erstattet werden."
 msgstr ""
 
-#: src/Refunds.php:90
+#: src/Refunds.php:95
 msgid "Für mindestens eines der gewählten Tickets läuft bereits eine Erstattung oder sie wartet auf Freigabe."
 msgstr ""
 
-#: src/Refunds.php:121
-#: src/Refunds.php:322
+#: src/Refunds.php:109
+msgid "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut."
+msgstr ""
+
+#: src/Refunds.php:131
+#: src/Refunds.php:332
 msgid "Bereits eingecheckte Tickets können nach den Erstattungsregeln nicht erstattet werden."
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/Refunds.php:132
+#: src/Refunds.php:142
 #, php-format
 msgid "%d gewähltes Ticket wurde bereits zum Einlass genutzt. Für eine Erstattung bitte eine Ausnahme mit Begründung angeben."
 msgid_plural "%d gewählte Tickets wurden bereits zum Einlass genutzt. Für eine Erstattung bitte eine Ausnahme mit Begründung angeben."
@@ -31332,7 +31653,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of tickets
-#: src/Refunds.php:134
+#: src/Refunds.php:144
 #, php-format
 msgid "%d gewähltes Ticket wurde bereits zum Einlass genutzt und kann nur mit Freigabeberechtigung erstattet werden."
 msgid_plural "%d gewählte Tickets wurden bereits zum Einlass genutzt und können nur mit Freigabeberechtigung erstattet werden."
@@ -31340,95 +31661,95 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: reason for the exception
-#: src/Refunds.php:140
-#: src/Refunds.php:333
+#: src/Refunds.php:150
+#: src/Refunds.php:343
 #, php-format
 msgid "[eingelassen, Ausnahme: %s]"
 msgstr ""
 
-#: src/Refunds.php:198
+#: src/Refunds.php:208
 msgid "Pass Captain: Stornierungsanfrage wartet auf Freigabe"
 msgstr ""
 
 #. translators: 1: order id, 2: amount
-#: src/Refunds.php:198
+#: src/Refunds.php:208
 #, php-format
 msgid "Für Bestellung %1$s hat die Käuferin bzw. der Käufer im Bestellportal eine Stornierung mit Erstattung über %2$s angefragt. Bitte unter „Erstattungen zur Freigabe“ freigeben oder ablehnen."
 msgstr ""
 
-#: src/Refunds.php:202
-#: src/Refunds.php:290
+#: src/Refunds.php:212
+#: src/Refunds.php:300
 #: src/Services/Refunder.php:112
 msgid "Pass Captain: Erstattung wartet auf Freigabe"
 msgstr ""
 
 #. translators: 1: order id, 2: amount
-#: src/Refunds.php:202
-#: src/Refunds.php:290
+#: src/Refunds.php:212
+#: src/Refunds.php:300
 #: src/Services/Refunder.php:112
 #, php-format
 msgid "Für Bestellung %1$s wurde eine Erstattung über %2$s angefordert, die eine zweite Freigabe benötigt."
 msgstr ""
 
-#: src/Refunds.php:237
+#: src/Refunds.php:247
 msgid "Der Erstattungsbetrag muss größer als 0 sein."
 msgstr ""
 
-#: src/Refunds.php:257
+#: src/Refunds.php:267
 msgid "Der Erstattungsbetrag übersteigt den noch offenen Bestellbetrag."
 msgstr ""
 
-#: src/Refunds.php:281
-#: src/Refunds.php:286
+#: src/Refunds.php:291
+#: src/Refunds.php:296
 msgid "Die Erstattung konnte nicht gespeichert werden."
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/Refunds.php:328
+#: src/Refunds.php:338
 #, php-format
 msgid "%d Ticket dieser Erstattung wurde inzwischen zum Einlass genutzt. Für die Freigabe bitte eine Begründung angeben."
 msgid_plural "%d Tickets dieser Erstattung wurden inzwischen zum Einlass genutzt. Für die Freigabe bitte eine Begründung angeben."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Refunds.php:459
-#: src/Refunds.php:468
+#: src/Refunds.php:469
+#: src/Refunds.php:478
 msgid "Die Erstattung konnte gerade nicht gestartet werden. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Refunds.php:476
+#: src/Refunds.php:486
 msgid "Der Zahlungsanbieter dieser Bestellung ist nicht verfügbar; die Erstattung wurde nicht ausgeführt."
 msgstr ""
 
-#: src/Refunds.php:562
+#: src/Refunds.php:572
 msgid "Die Erstattung wurde ausgezahlt, konnte aber noch nicht verbucht werden; sie wird automatisch nachgebucht."
 msgstr ""
 
-#: src/Refunds.php:826
+#: src/Refunds.php:836
 msgid "Die Erstattung konnte wegen eines Datenbankfehlers nicht gestartet werden. Es wurde nichts ausgezahlt; bitte erneut versuchen."
 msgstr ""
 
-#: src/Refunds.php:952
+#: src/Refunds.php:962
 msgid "Der Zahlungsanbieter hat nicht eindeutig geantwortet; die Erstattung ist eventuell schon ausgezahlt. Sie wird automatisch beim Anbieter abgeglichen und nicht erneut ausgezahlt. Bitte nicht noch einmal auslösen."
 msgstr ""
 
 #. translators: 1: refund id, 2: provider refund reference
-#: src/Refunds.php:974
+#: src/Refunds.php:984
 msgid "Pass Captain: Erstattung beim Zahlungsanbieter noch ausstehend"
 msgstr ""
 
 #. translators: 1: refund id, 2: provider refund reference
-#: src/Refunds.php:974
+#: src/Refunds.php:984
 #, php-format
 msgid "Die Erstattung #%1$d (Referenz %2$s) ist beim Zahlungsanbieter seit zwei Tagen ausstehend. Bitte im Konto des Anbieters prüfen. Meldet der Anbieter sie später als gescheitert, wird die Buchung automatisch storniert."
 msgstr ""
 
-#: src/Refunds.php:983
+#: src/Refunds.php:993
 msgid "Pass Captain: Erstattung mit unklarem Ausgang"
 msgstr ""
 
 #. translators: 1: refund id, 2: order reference, 3: amount, 4: payment provider
-#: src/Refunds.php:985
+#: src/Refunds.php:995
 #, php-format
 msgid ""
 "Die Erstattung #%1$d zu Bestellung %2$s über %3$s (%4$s) konnte nicht automatisch mit dem Zahlungsanbieter abgeglichen werden. Sie wird nicht erneut ausgezahlt.\n"
@@ -31436,28 +31757,28 @@ msgid ""
 "Bitte im Konto des Zahlungsanbieters prüfen und unter Pass Captain → Betrieb → „Erstattungen mit unklarem Ausgang“ oder in der Bestellung klären (erneut beim Anbieter prüfen oder manuell bestätigen)."
 msgstr ""
 
-#: src/Refunds.php:1018
+#: src/Refunds.php:1028
 msgid "Dieser Zahlungsanbieter unterstützt keinen automatischen Abgleich. Bitte im Konto des Anbieters prüfen und die Erstattung manuell bestätigen."
 msgstr ""
 
-#: src/Refunds.php:1084
+#: src/Refunds.php:1094
 msgid "Abgleich: Der Zahlungsanbieter hat die Erstattung abgelehnt; es wurde nichts ausgezahlt."
 msgstr ""
 
-#: src/Refunds.php:1085
+#: src/Refunds.php:1095
 msgid "Abgleich: Beim Zahlungsanbieter gibt es diese Erstattung nicht; es wurde nichts ausgezahlt."
 msgstr ""
 
-#: src/Refunds.php:1101
+#: src/Refunds.php:1111
 msgid "Der Zahlungsanbieter hat die Erstattung nachträglich abgelehnt; es wurde nichts ausgezahlt."
 msgstr ""
 
-#: src/Refunds.php:1169
+#: src/Refunds.php:1179
 msgid "Pass Captain: Erstattung beim Zahlungsanbieter gescheitert"
 msgstr ""
 
 #. translators: 1: refund id, 2: order reference, 3: amount, 4: credit note reversal number or "–"
-#: src/Refunds.php:1171
+#: src/Refunds.php:1181
 #, php-format
 msgid ""
 "Der Zahlungsanbieter meldet die Erstattung #%1$d zu Bestellung %2$s über %3$s als gescheitert; das Geld wurde nicht an die Käuferin bzw. den Käufer ausgezahlt.\n"
@@ -31467,90 +31788,90 @@ msgid ""
 "Bitte in der Bestellung „Erneut auszahlen“ wählen oder den Betrag auf anderem Weg erstatten."
 msgstr ""
 
-#: src/Refunds.php:1194
+#: src/Refunds.php:1204
 msgid "Diese Erstattung wurde nicht storniert."
 msgstr ""
 
 #. translators: %d: id of the reversed refund
-#: src/Refunds.php:1197
+#: src/Refunds.php:1207
 #, php-format
 msgid "Neue Auszahlung der beim Anbieter gescheiterten Erstattung #%d"
 msgstr ""
 
-#: src/Refunds.php:1229
+#: src/Refunds.php:1239
 msgid "Pass Captain: Erstattung doch ausgezahlt"
 msgstr ""
 
 #. translators: 1: refund id, 2: order reference, 3: provider reference
-#: src/Refunds.php:1232
+#: src/Refunds.php:1242
 #, php-format
 msgid "Die Erstattung #%1$d zu Bestellung %2$s galt als fehlgeschlagen, wurde vom Zahlungsanbieter aber ausgezahlt (Referenz %3$s). Sie wird jetzt nachträglich verbucht."
 msgstr ""
 
 #. translators: 1: refund id, 2: order reference, 3: provider reference
-#: src/Refunds.php:1234
+#: src/Refunds.php:1244
 #, php-format
 msgid "Die Erstattung #%1$d zu Bestellung %2$s galt als fehlgeschlagen, wurde vom Zahlungsanbieter aber ausgezahlt (Referenz %3$s). Die Tickets bzw. der Betrag wurden inzwischen anders erstattet: Es wurde vermutlich doppelt ausgezahlt. Bitte beim Zahlungsanbieter prüfen und den Betrag zurückfordern."
 msgstr ""
 
-#: src/Refunds.php:1257
+#: src/Refunds.php:1267
 msgid "Nur Personen mit Freigabeberechtigung dürfen den Ausgang einer Erstattung bestätigen."
 msgstr ""
 
-#: src/Refunds.php:1263
+#: src/Refunds.php:1273
 msgid "Bitte angeben, wie der Ausgang geprüft wurde (z. B. „im Stripe-Dashboard gesehen“)."
 msgstr ""
 
-#: src/Refunds.php:1267
-#: src/Refunds.php:1276
-#: src/Refunds.php:1290
+#: src/Refunds.php:1277
+#: src/Refunds.php:1286
+#: src/Refunds.php:1300
 msgid "Der Ausgang dieser Erstattung ist nicht offen."
 msgstr ""
 
-#: src/Refunds.php:1283
+#: src/Refunds.php:1293
 #: src/ServiceBookings.php:449
 msgid "Unbekannte Entscheidung."
 msgstr ""
 
 #. translators: %s: note of the person who checked the outcome
-#: src/Refunds.php:1286
+#: src/Refunds.php:1296
 #, php-format
 msgid "Manuell geklärt: nicht ausgezahlt (%s)"
 msgstr ""
 
-#: src/Refunds.php:1379
+#: src/Refunds.php:1389
 msgid "Es ist kein Betrag mehr offen, der als Erstattung verbucht werden könnte."
 msgstr ""
 
-#: src/Refunds.php:1452
+#: src/Refunds.php:1462
 msgid "Die außerhalb von Pass Captain ausgeführte Erstattung konnte wegen eines Datenbankfehlers nicht übernommen werden. Sie wird automatisch erneut versucht."
 msgstr ""
 
-#: src/Refunds.php:1489
+#: src/Refunds.php:1499
 msgid "Die Erstattung konnte gerade nicht gespeichert werden. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Refunds.php:1512
+#: src/Refunds.php:1522
 msgid "Die Bestellung kann nicht mehr erstattet werden."
 msgstr ""
 
-#: src/Refunds.php:1521
+#: src/Refunds.php:1531
 msgid "Mindestens eines der Tickets wurde bereits erstattet; die Erstattung wurde nicht ausgeführt."
 msgstr ""
 
-#: src/Refunds.php:1530
+#: src/Refunds.php:1540
 msgid "Mindestens eines der Tickets wurde inzwischen umgetauscht oder widerrufen; die Erstattung wurde nicht ausgeführt."
 msgstr ""
 
-#: src/Refunds.php:1538
+#: src/Refunds.php:1548
 msgid "Mindestens eines der Tickets wurde inzwischen an eine andere Person übertragen; die Stornierungsanfrage der Käuferin bzw. des Käufers wurde nicht ausgeführt."
 msgstr ""
 
-#: src/Refunds.php:1546
+#: src/Refunds.php:1556
 msgid "Der Erstattungsbetrag übersteigt den noch offenen Bestellbetrag; die Erstattung wurde nicht ausgeführt."
 msgstr ""
 
-#: src/Refunds.php:1734
+#: src/Refunds.php:1745
 msgid "Die gewählten Tickets gehören nicht zur Bestellung oder wurden bereits erstattet."
 msgstr ""
 
@@ -32781,23 +33102,23 @@ msgstr ""
 msgid "Der Code konnte nicht geprüft werden. Bitte erneut scannen."
 msgstr ""
 
-#: src/ScannerDesk.php:144
+#: src/ScannerDesk.php:160
 msgid "Rückgängig ist nur kurz nach dem eigenen Scan möglich. Ältere oder fremde Einlässe nimmt die Einlassleitung unter „Tickets“ zurück."
 msgstr ""
 
-#: src/ScannerDesk.php:184
+#: src/ScannerDesk.php:200
 msgid "Der Zähler konnte gerade nicht gelesen werden."
 msgstr ""
 
-#: src/ScannerDesk.php:230
+#: src/ScannerDesk.php:246
 msgid "Bitte mindestens 3 Zeichen eingeben (Bestellnummer mindestens 4)."
 msgstr ""
 
-#: src/ScannerDesk.php:234
+#: src/ScannerDesk.php:250
 msgid "Zu viele Suchanfragen. Bitte kurz warten."
 msgstr ""
 
-#: src/ScannerDesk.php:256
+#: src/ScannerDesk.php:272
 msgid "Die Suche ist gerade nicht möglich. Bitte erneut versuchen."
 msgstr ""
 
@@ -34962,14 +35283,30 @@ msgstr ""
 msgid "Nicht erschienen kann erst ab Beginn des Zeitfensters markiert werden."
 msgstr ""
 
+#. translators: %s: minimum fee
+#: src/ServiceFee.php:114
+#, php-format
+msgid "mind. %s"
+msgstr ""
+
+#. translators: %s: maximum fee
+#: src/ServiceFee.php:116
+#, php-format
+msgid "höchstens %s"
+msgstr ""
+
+#: src/ServiceFee.php:126
+msgid "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr ""
+
 #. translators: %s: processing fee charged once per order
-#: src/ServiceFee.php:121
+#: src/ServiceFee.php:186
 #, php-format
 msgid "zzgl. %s Bearbeitungsgebühr je Bestellung"
 msgstr ""
 
 #. translators: %s: ticket type name
-#: src/ServiceFee.php:430
+#: src/ServiceFee.php:495
 #, php-format
 msgid "Servicegebühr (%s)"
 msgstr ""
@@ -35351,21 +35688,25 @@ msgstr ""
 msgid "Der Bestätigungslink ist ungültig, abgelaufen oder wurde bereits verwendet."
 msgstr ""
 
-#: src/Settings.php:94
+#: src/Settings.php:125
 msgid "Hinweis: Bei Tickets für Veranstaltungen mit festem Termin besteht in der Regel kein Widerrufsrecht (§ 312g Abs. 2 Nr. 9 BGB / § 18 Abs. 1 Z 10 FAGG). Deine Bestellung ist nach dem Absenden verbindlich."
 msgstr ""
 
-#: src/Settings.php:95
+#: src/Settings.php:126
 msgid "Für Produkte ohne festen Veranstaltungstermin (z. B. Mitgliedspässe oder Gutscheine) besteht ein gesetzliches Widerrufsrecht. Einzelheiten findest du in der Widerrufsbelehrung in den Verbraucherinformationen."
 msgstr ""
 
 #. translators: Keep the placeholder {refund_deadline} unchanged.
-#: src/Settings.php:116
+#: src/Settings.php:154
 msgid "Kannst du den neuen Termin nicht wahrnehmen? Dann kannst du bis {refund_deadline} über den persönlichen Link zu deiner Bestellung eine Erstattung beantragen; der Veranstalter prüft den Antrag."
 msgstr ""
 
+#: src/Settings.php:173
+msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+msgstr ""
+
 #. translators: keep the placeholder {min_age} (minimum age in years)
-#: src/Settings.php:670
+#: src/Settings.php:720
 msgid "Ich bestätige, dass alle Personen, für die ich Tickets kaufe, mindestens {min_age} Jahre alt sind."
 msgstr ""
 
@@ -35403,110 +35744,110 @@ msgstr ""
 msgid "Programmcode"
 msgstr ""
 
-#: src/SettingsManager.php:281
+#: src/SettingsManager.php:290
 msgid "Die Datei ist kein Export der Pass-Captain-Einstellungen."
 msgstr ""
 
-#: src/SettingsManager.php:284
+#: src/SettingsManager.php:293
 msgid "Die Datei stammt aus einer neueren Version von Pass Captain. Bitte aktualisiere das Plugin vor dem Import."
 msgstr ""
 
 #. translators: %s: setting key
-#: src/SettingsSchema.php:160
+#: src/SettingsSchema.php:163
 #, php-format
 msgid "Unbekannte Einstellung „%s“."
 msgstr ""
 
 #. translators: 1: field label, 2: smallest allowed value, 3: largest allowed value
-#: src/SettingsSchema.php:244
+#: src/SettingsSchema.php:247
 #, php-format
 msgid "„%1$s“ muss zwischen %2$d und %3$d liegen."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:253
+#: src/SettingsSchema.php:256
 #, php-format
 msgid "„%s“: Dieser Wert steht nicht zur Auswahl."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:261
-#: src/SettingsSchema.php:268
+#: src/SettingsSchema.php:264
+#: src/SettingsSchema.php:273
 #, php-format
 msgid "„%s“ ist kein gültiger Betrag."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:285
+#: src/SettingsSchema.php:290
 #, php-format
 msgid "„%s“ ist keine gültige IBAN (Prüfziffer stimmt nicht)."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:292
+#: src/SettingsSchema.php:297
 #, php-format
 msgid "„%s“ ist kein gültiger BIC (8 oder 11 Zeichen, z. B. GIBAATWWXXX)."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:300
+#: src/SettingsSchema.php:305
 #, php-format
 msgid "„%s“ muss eine vollständige Adresse mit http:// oder https:// sein."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:307
+#: src/SettingsSchema.php:312
 #, php-format
 msgid "„%s“ muss ein Ländercode aus zwei Buchstaben sein (z. B. DE)."
 msgstr ""
 
 #. translators: 1: field label, 2: invalid code
-#: src/SettingsSchema.php:315
+#: src/SettingsSchema.php:320
 #, php-format
 msgid "„%1$s“: „%2$s“ ist kein Ländercode aus zwei Buchstaben."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:323
+#: src/SettingsSchema.php:328
 #, php-format
 msgid "„%s“ muss ein Währungscode aus drei Buchstaben sein (z. B. EUR)."
 msgstr ""
 
 #. translators: 1: field label, 2: invalid code
-#: src/SettingsSchema.php:331
+#: src/SettingsSchema.php:336
 #, php-format
 msgid "„%1$s“: „%2$s“ ist kein Währungscode aus drei Buchstaben."
 msgstr ""
 
 #. translators: %s: field label
-#: src/SettingsSchema.php:351
+#: src/SettingsSchema.php:356
 #, php-format
 msgid "„%s“ erwartet eine Liste von Werten."
 msgstr ""
 
 #. translators: 1: field label, 2: largest number of values
-#: src/SettingsSchema.php:356
+#: src/SettingsSchema.php:361
 #, php-format
 msgid "„%1$s“: höchstens %2$d Werte."
 msgstr ""
 
-#: src/SettingsSchema.php:421
+#: src/SettingsSchema.php:428
 msgid "Übersetzungen von AGB und Verbraucherinformationen je Sprache; bearbeitet im Reiter „Rechtliches“."
 msgstr ""
 
-#: src/SettingsSchema.php:430
+#: src/SettingsSchema.php:437
 msgid "Zahlungsstatus nachfragen nach (Minuten)"
 msgstr ""
 
-#: src/SettingsSchema.php:431
+#: src/SettingsSchema.php:438
 msgid "Nach dieser Zeit fragt Pass Captain den Zahlungsanbieter selbst nach dem Status, falls keine Benachrichtigung (Webhook) eingegangen ist."
 msgstr ""
 
-#: src/SettingsSchema.php:435
+#: src/SettingsSchema.php:442
 msgid "Header der Client-Adresse (intern)"
 msgstr ""
 
-#: src/SettingsSchema.php:436
+#: src/SettingsSchema.php:443
 msgid "Wird aus „Header mit der Client-Adresse“ abgeleitet und nicht direkt bearbeitet."
 msgstr ""
 
@@ -37129,33 +37470,4 @@ msgstr ""
 #: src/blocks/service-booking/block.json
 msgctxt "block keyword"
 msgid "Service"
-msgstr ""
-
-#: src/Admin/ProHints.php:43
-msgid "White Label"
-msgstr ""
-
-#: src/Admin/ProHints.php:44
-msgid "Eigener Name statt „Pass Captain“ in Portal, Mails und Vorlagen"
-msgstr ""
-
-#: src/Admin/ProHints.php:50
-msgid "Warteraum"
-msgstr ""
-
-#: src/Admin/ProHints.php:51
-msgid "Warteraum bei großem Andrang vor dem Verkaufsstart"
-msgstr ""
-
-#: src/Admin/ProHints.php:57
-msgid "Einlass-Rücknahme über die Schreib-API"
-msgstr ""
-
-#: src/Admin/ProHints.php:58
-msgid "Wie viele Tage nach dem Einlass ein Check-in über die Schreib-API zurückgenommen werden darf"
-msgstr ""
-
-#: src/Admin/ProHints.php:124
-msgctxt "marker in front of a Pass Captain Pro hint line"
-msgid "Pro"
 msgstr ""
