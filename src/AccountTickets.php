@@ -165,7 +165,7 @@ final class AccountTickets {
 		if ( ! class_exists( '\\WooCommerce' ) || ! function_exists( 'wc_get_orders' ) ) { return array(); }
 		$orders = wc_get_orders( array( 'customer_id' => $user_id, 'limit' => self::MAX_ORDERS, 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order' ) );
 		return array_values( array_filter( is_array( $orders ) ? $orders : array(), static function ( $order ) use ( $user_id ) {
-			return $order instanceof \WC_Order && method_exists( $order, 'get_customer_id' ) && (int) $order->get_customer_id() === (int) $user_id;
+			return $order instanceof \WC_Order && (int) $order->get_customer_id() === (int) $user_id;
 		} ) );
 	}
 
