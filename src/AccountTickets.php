@@ -92,12 +92,8 @@ final class AccountTickets {
 		return __( 'Tickets', 'pass-captain' );
 	}
 
-	/**
-	 * Filter woocommerce_endpoint_{slug}_title.
-	 *
-	 * @param mixed $title Title from WooCommerce.
-	 */
-	public static function endpoint_title( $title = '' ) {
+	/** Filter woocommerce_endpoint_{slug}_title (WooCommerce's title is replaced). */
+	public static function endpoint_title() {
 		return self::title();
 	}
 
@@ -114,12 +110,8 @@ final class AccountTickets {
 		echo self::html( get_current_user_id(), false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html().
 	}
 
-	/**
-	 * Shortcode [wpcap_my_tickets].
-	 *
-	 * @param mixed $atts Shortcode attributes (none).
-	 */
-	public static function render_shortcode( $atts = array() ) {
+	/** Shortcode [wpcap_my_tickets] (no attributes). */
+	public static function render_shortcode() {
 		$user_id = function_exists( 'is_user_logged_in' ) && ! is_user_logged_in() ? 0 : (int) get_current_user_id();
 		if ( $user_id ) { PageCache::no_store( 'account_tickets' ); }
 		return self::html( $user_id, true );
@@ -138,7 +130,7 @@ final class AccountTickets {
 		if ( ! $user_id ) { return array(); }
 		$p = $wpdb->prefix;
 		$view_urls = array();
-		$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT order_id FROM {$p}wpcap_orders WHERE customer_user_id=%d ORDER BY order_id DESC LIMIT %d", $user_id, self::MAX_ORDERS ) ) );
+		$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT order_id FROM %i WHERE customer_user_id=%d ORDER BY order_id DESC LIMIT %d', $p . 'wpcap_orders', $user_id, self::MAX_ORDERS ) ) );
 		foreach ( self::woo_orders( $user_id ) as $wc_order ) {
 			foreach ( Integrations\WooCommerce\OrderAdapter::core_order_ids( $wc_order ) as $core_id ) {
 				$ids[] = (int) $core_id;
