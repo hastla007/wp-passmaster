@@ -471,3 +471,37 @@ if ( ! function_exists( 'wpcap_api_request_key' ) ) {
 		return PassCaptain\Api\Auth::key_for( $request );
 	}
 }
+
+/*
+ * Marketing opt-in at purchase (contract 1.6.0, owner decision 30.11.2026), see PassCaptain\MarketingConsent.
+ * Pass Captain records the optional opt-in of its checkouts; other plugins (Workflow Captain) ask for the state
+ * and report unsubscriptions. The e-mail address itself is never stored or logged in clear.
+ */
+
+if ( ! function_exists( 'wpcap_has_marketing_consent' ) ) {
+	/**
+	 * Whether the e-mail address currently consents to marketing e-mails: the latest record of that address
+	 * is a grant (given at checkout and not withdrawn since).
+	 *
+	 * @param string $email E-mail address.
+	 * @return bool
+	 */
+	function wpcap_has_marketing_consent( $email ) {
+		return PassCaptain\MarketingConsent::has_consent( $email );
+	}
+}
+
+if ( ! function_exists( 'wpcap_withdraw_marketing_consent' ) ) {
+	/**
+	 * Records the withdrawal of the marketing consent of an e-mail address. Idempotent: true also when there
+	 * is no consent to withdraw. Audit entry and action wpcap_marketing_consent_changed name only the keyed
+	 * hash of the address.
+	 *
+	 * @param string $email E-mail address.
+	 * @param array  $args  source (default "api"; e.g. "workflow_unsubscribe"), note (max. 190 characters).
+	 * @return true|WP_Error WP_Error wpcap_marketing_invalid_email for an invalid address.
+	 */
+	function wpcap_withdraw_marketing_consent( $email, $args = array() ) {
+		return PassCaptain\MarketingConsent::withdraw( $email, (array) $args );
+	}
+}

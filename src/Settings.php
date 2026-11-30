@@ -217,6 +217,11 @@ final class Settings {
 			'default_min_age'           => 0,
 			'min_age_checkbox'          => 0,
 			'min_age_notice_text'       => '',
+			// Marketing opt-in at purchase (owner decision 30.11.2026, suite F-13/S11): optional, never pre-ticked
+			// checkbox in the own and the WooCommerce checkout; label text ('' = built-in text) with translations
+			// per language in legal_texts. Without opt-in, Pass contacts stay transactional (MarketingConsent).
+			'marketing_optin'           => 0,
+			'marketing_optin_text'      => '',
 			// Voucher Captain redemptions without purpose data: 'multi' (payment, VAT at redemption) or 'single'.
 			'voucher_default_purpose'   => 'multi',
 			'delete_data_on_uninstall'  => 0,
@@ -581,9 +586,10 @@ final class Settings {
 
 	/**
 	 * Texts with translations per language in legal_texts: the legal texts (versioned with each order,
-	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18).
+	 * LEGAL_KEYS) plus short checkout texts that are not part of the contract version (SET-PC-18, the
+	 * marketing opt-in label: versioned in its own consent record, MarketingConsent).
 	 */
-	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text' );
+	const TEXT_KEYS = array( 'terms_text', 'consumer_info_text', 'min_age_notice_text', 'marketing_optin_text' );
 
 	/**
 	 * Locale of the default-language legal texts (the plain terms_text / consumer_info_text keys):

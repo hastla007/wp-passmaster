@@ -47,6 +47,8 @@ final class SettingsSchema {
 		'receipt_number_pattern', 'receipt_number_digits', 'receipt_number_start', 'receipt_number_yearly',
 		'settlement_number_pattern', 'settlement_number_digits', 'settlement_number_start', 'settlement_number_yearly',
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
+		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
+		'marketing_optin', 'marketing_optin_text',
 	);
 
 	/** Settings a country preset (DE, AT, CH, EU, OTHER; SET-PC-02) proposes a value for. */

@@ -86,6 +86,8 @@ final class Controller {
 				'items' => self::arg( 'items', array( 'required' => true ) ),
 				'accept_terms' => self::arg( 'bool' ),
 				'confirm_age' => self::arg( 'bool' ), // SET-PC-18
+				'marketing_optin' => self::arg( 'bool' ), // Optional marketing opt-in (MarketingConsent).
+				'marketing_optin_version' => self::arg( 'text' ),
 			),
 		) );
 	}
@@ -561,7 +563,7 @@ final class Controller {
 		}
 		$params = self::checkout_single_code( $params );
 		// Only customer fields; trusted adapter options must never come from a public request.
-		$payload = array_intersect_key( $params, array_flip( apply_filters( 'wpcap_checkout_payload_keys', array( 'email', 'items', 'idempotency_key', 'campaign_codes', 'attendees', 'accept_terms', 'confirm_age', 'terms_version', 'locale', 'voucher_code', 'billing', 'expected_prices', 'attribution', 'buyer_name' ) ) ) );
+		$payload = array_intersect_key( $params, array_flip( apply_filters( 'wpcap_checkout_payload_keys', array( 'email', 'items', 'idempotency_key', 'campaign_codes', 'attendees', 'accept_terms', 'confirm_age', 'marketing_optin', 'marketing_optin_version', 'terms_version', 'locale', 'voucher_code', 'billing', 'expected_prices', 'attribution', 'buyer_name' ) ) ) );
 		$provider_id = sanitize_key( \PassCaptain\Http::str( $params['provider'] ?? 'manual' ) );
 		$gateway = \PassCaptain\Payments\Registry::get( $provider_id );
 		$enabled = (array) \PassCaptain\Settings::get( 'enabled_providers' );

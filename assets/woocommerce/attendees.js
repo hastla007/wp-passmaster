@@ -135,6 +135,12 @@
 			const cart = select(CART).getCartData();
 			return (cart && cart.extensions && cart.extensions.wpcap && cart.extensions.wpcap.attendee_types) || [];
 		}, []);
+		// Optional marketing opt-in (PassCaptain\MarketingConsent): { label, version } or null; never pre-ticked.
+		const marketing = useSelect(function (select) {
+			const cart = select(CART).getCartData();
+			return (cart && cart.extensions && cart.extensions.wpcap && cart.extensions.wpcap.marketing_optin) || null;
+		}, []);
+		const [optin, setOptin] = useState(false);
 		const [values, setValues] = useState({});
 		const ids = slots(types).reduce(function (all, slot) {
 			const base = 'wpcap-att-' + slot.type.ticket_type_id + '-' + slot.index;
@@ -151,7 +157,11 @@
 		}, [ids.join('|')]);
 
 		useEffect(function () {
-			wp.data.dispatch(CHECKOUT).setExtensionData('wpcap', { attendees: JSON.stringify(values) });
+			wp.data.dispatch(CHECKOUT).setExtensionData('wpcap', {
+				attendees: JSON.stringify(values),
+				marketing_optin: !!(marketing && optin),
+				marketing_optin_version: marketing ? String(marketing.version || '') : '',
+			});
 			const errors = errorsFor(types, values);
 			const store = wp.data.dispatch(VALIDATION);
 			const current = wp.data.select(VALIDATION);
@@ -167,13 +177,21 @@
 			});
 			if (Object.keys(set).length) store.setValidationErrors(set);
 			if (clear.length) store.clearValidationErrors(clear);
-		}, [values, JSON.stringify(types)]);
+		}, [values, JSON.stringify(types), optin, marketing ? marketing.version : '']);
 
 		useEffect(function () {
 			return function () { wp.data.dispatch(VALIDATION).clearValidationErrors(ids); };
 		}, [ids.join('|')]);
 
-		if (!types.length) return null;
+		const marketingField = marketing ? h('div', { className: 'wpcap-woo-field wpcap-woo-field--checkbox wpcap-woo-marketing' },
+			h('label', { htmlFor: 'wpcap-woo-marketing-optin' }, h('input', {
+				id: 'wpcap-woo-marketing-optin',
+				type: 'checkbox',
+				checked: optin,
+				onChange: function (event) { setOptin(!!event.target.checked); },
+			}), h('span', null, String(marketing.label || '')))) : null;
+
+		if (!types.length) return marketingField;
 
 		function update(typeId, index, key, value) {
 			setValues(function (previous) {
@@ -216,7 +234,8 @@
 						});
 					})
 				);
-			})
+			}),
+			marketingField
 		);
 	}
 
