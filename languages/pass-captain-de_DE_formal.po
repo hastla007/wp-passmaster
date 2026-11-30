@@ -2366,7 +2366,7 @@ msgstr "%d verkauft"
 
 #: src/Admin/DeveloperKeysPage.php:81
 msgid "API-Key angelegt. Kopiere ihn jetzt – er wird nur dieses eine Mal angezeigt."
-msgstr "API-Key angelegt. Kopiere ihn jetzt – er wird nur dieses eine Mal angezeigt."
+msgstr "API-Key angelegt. Kopieren Sie ihn jetzt – er wird nur dieses eine Mal angezeigt."
 
 #: src/Admin/DeveloperKeysPage.php:87
 msgid "API-Key widerrufen. Anfragen damit werden ab sofort abgelehnt."
@@ -2390,7 +2390,7 @@ msgstr "Neuer API-Key"
 
 #: src/Admin/DeveloperKeysPage.php:130
 msgid "Gespeichert wird nur ein Hash. Geht der Schlüssel verloren, widerrufe ihn und lege einen neuen an."
-msgstr "Gespeichert wird nur ein Hash. Geht der Schlüssel verloren, widerrufe ihn und lege einen neuen an."
+msgstr "Gespeichert wird nur ein Hash. Geht der Schlüssel verloren, widerrufen Sie ihn und legen Sie einen neuen an."
 
 #: src/Admin/DeveloperKeysPage.php:133
 msgid "Neuen API-Key anlegen"
@@ -2897,7 +2897,7 @@ msgstr "Der Verkaufszeitraum von %s wurde nicht mitverschoben: Er wäre danach s
 
 #: src/Admin/EventsPage.php:447
 msgid "Ein abgesagter Termin kann nicht wieder auf „Geplant“ gesetzt werden: Seine Tickets wurden widerrufen (bzw. erstattet) und die Inhaber über die Absage informiert. Lege bitte einen neuen Termin an und verkaufe dafür neue Tickets."
-msgstr "Ein abgesagter Termin kann nicht wieder auf „Geplant“ gesetzt werden: Seine Tickets wurden widerrufen (bzw. erstattet) und die Inhaber über die Absage informiert. Lege bitte einen neuen Termin an und verkaufe dafür neue Tickets."
+msgstr "Ein abgesagter Termin kann nicht wieder auf „Geplant“ gesetzt werden: Seine Tickets wurden widerrufen (bzw. erstattet) und die Inhaber über die Absage informiert. Legen Sie bitte einen neuen Termin an und verkaufen Sie dafür neue Tickets."
 
 #: src/Admin/EventsPage.php:497 src/Admin/EventsPage.php:1218
 msgid "Bitte einen Grund für die Absage angeben."
@@ -3017,7 +3017,7 @@ msgstr "Eine Einwilligung muss den Typ Checkbox haben."
 
 #: src/Admin/EventsPage.php:962
 msgid "Bitte gib für die Einwilligung den Zweck an. Er wird beim Ankreuzen angezeigt und mit protokolliert."
-msgstr "Bitte gib für die Einwilligung den Zweck an. Er wird beim Ankreuzen angezeigt und mit protokolliert."
+msgstr "Bitte geben Sie für die Einwilligung den Zweck an. Er wird beim Ankreuzen angezeigt und mit protokolliert."
 
 #: src/Admin/EventsPage.php:985
 msgid "Eine Einwilligung gilt je Ticketperson und kann nicht für die ganze Bestellung abgefragt werden."
@@ -7079,7 +7079,7 @@ msgstr "Shortcode für dieses Event"
 
 #: src/Admin/ServiceSlotsPage.php:344
 msgid "Füge den Shortcode oder den Block „Pass Captain Terminbuchung“ in eine Seite ein. Mit resource=\"ID\" zeigt die Seite nur eine Ressource. Kostenpflichtige Ressourcen (mit Ticketart als Preis) laufen über den normalen Checkout, kostenlose werden sofort bestätigt."
-msgstr "Füge den Shortcode oder den Block „Pass Captain Terminbuchung“ in eine Seite ein. Mit resource=\"ID\" zeigt die Seite nur eine Ressource. Kostenpflichtige Ressourcen (mit Ticketart als Preis) laufen über den normalen Checkout, kostenlose werden sofort bestätigt."
+msgstr "Fügen Sie den Shortcode oder den Block „Pass Captain Terminbuchung“ in eine Seite ein. Mit resource=\"ID\" zeigt die Seite nur eine Ressource. Kostenpflichtige Ressourcen (mit Ticketart als Preis) laufen über den normalen Checkout, kostenlose werden sofort bestätigt."
 
 #: src/Admin/ServiceSlotsPage.php:346
 msgid "Auf der Website ansehen"
@@ -7160,7 +7160,7 @@ msgstr "Zeitfenster hinzufügen"
 
 #: src/Admin/ServiceSlotsPage.php:460
 msgid "Lege zuerst eine aktive Ressource an."
-msgstr "Lege zuerst eine aktive Ressource an."
+msgstr "Legen Sie zuerst eine aktive Ressource an."
 
 #: src/Admin/ServiceSlotsPage.php:469 src/Admin/ServicesPage.php:395
 msgid "Zeitfenster anlegen"
@@ -10499,14 +10499,6 @@ msgstr "Keine Berechtigung für diese Aktion."
 msgid "Das Ticket gehört zu einem anderen Event oder Termin."
 msgstr "Das Ticket gehört zu einem anderen Event oder Termin."
 
-#: src/Api/Actions.php:819
-msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
-msgstr "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
-
-#: src/Api/Actions.php:893
-msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
-msgstr "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
-
 #: src/Api/Actions.php:291 src/Api/Actions.php:299
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."
 msgstr "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."
@@ -13066,7 +13058,7 @@ msgstr "API-Key nicht gefunden oder keine Berechtigung."
 
 #: src/DeveloperKeys.php:430
 msgid "Ein widerrufener API-Key kann nicht mehr geändert werden. Lege einen neuen an."
-msgstr "Ein widerrufener API-Key kann nicht mehr geändert werden. Lege einen neuen an."
+msgstr "Ein widerrufener API-Key kann nicht mehr geändert werden. Legen Sie einen neuen an."
 
 #: src/Diagnostics.php:43
 msgid "Abgelaufene, aber offene Reservierungen"
@@ -14016,7 +14008,7 @@ msgstr "Die Zeitfenster konnten nicht geladen werden. Bitte versuchen Sie es ern
 
 #: src/Frontend/ServiceBooking.php:79 src/Frontend/ServiceBooking.php:485
 msgid "In dieser Woche sind keine Zeitfenster frei. Wähle eine andere Woche."
-msgstr "In dieser Woche sind keine Zeitfenster frei. Wähle eine andere Woche."
+msgstr "In dieser Woche sind keine Zeitfenster frei. Wählen Sie eine andere Woche."
 
 #: src/Frontend/ServiceBooking.php:80
 msgid "Für dieses Angebot sind derzeit keine Zeitfenster frei."
@@ -14068,7 +14060,7 @@ msgstr "Bitte wählen Sie zwischen 1 und %d Plätzen."
 
 #: src/Frontend/ServiceBooking.php:95
 msgid "Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
-msgstr "Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
+msgstr "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@example.com."
 
 #: src/Frontend/ServiceBooking.php:98
 msgid "Bitte bestätige die Bedingungen, um zu buchen."
@@ -14314,7 +14306,7 @@ msgstr "Derzeit sind keine Termine buchbar."
 
 #: src/Frontend/ServiceBooking.php:387
 msgid "Alle Termine sind derzeit ausgebucht. Schau später noch einmal vorbei."
-msgstr "Alle Termine sind derzeit ausgebucht. Schau später noch einmal vorbei."
+msgstr "Alle Termine sind derzeit ausgebucht. Schauen Sie später noch einmal vorbei."
 
 #: src/Frontend/ServiceBooking.php:416
 msgid "1. Termin wählen"
@@ -15245,7 +15237,7 @@ msgstr "Form Captain ist nicht aktiv oder hat eine nicht unterstützte Vertragsv
 
 #: src/Integrations/FormCaptain/EventForms.php:182
 msgid "Bitte gib die Formular-ID oder die öffentliche ID eines Form-Captain-Formulars an."
-msgstr "Bitte gib die Formular-ID oder die öffentliche ID eines Form-Captain-Formulars an."
+msgstr "Bitte geben Sie die Formular-ID oder die öffentliche ID eines Form-Captain-Formulars an."
 
 #: src/Integrations/FormCaptain/EventForms.php:186
 msgid "Dieses Formular wurde nicht gefunden."
@@ -16033,7 +16025,7 @@ msgstr[1] "Pass Captain: %d erstattete Tickets waren bereits eingecheckt und wur
 #: src/Integrations/WooCommerce/OrderAdapter.php:1836
 #, php-format
 msgid "Pass Captain: Für „%1$s“ können nur %2$d nicht eingecheckte Tickets erstattet werden. Eingecheckte Tickets werden laut Einstellung nicht erstattet. Erstatte nur einen Betrag ohne Menge oder erlaube die Erstattung eingecheckter Tickets unter WooCommerce → Einstellungen → Produkte → Pass Captain."
-msgstr "Pass Captain: Für „%1$s“ können nur %2$d nicht eingecheckte Tickets erstattet werden. Eingecheckte Tickets werden laut Einstellung nicht erstattet. Erstatte nur einen Betrag ohne Menge oder erlaube die Erstattung eingecheckter Tickets unter WooCommerce → Einstellungen → Produkte → Pass Captain."
+msgstr "Pass Captain: Für „%1$s“ können nur %2$d nicht eingecheckte Tickets erstattet werden. Eingecheckte Tickets werden laut Einstellung nicht erstattet. Erstatten Sie nur einen Betrag ohne Menge oder erlauben Sie die Erstattung eingecheckter Tickets unter WooCommerce → Einstellungen → Produkte → Pass Captain."
 
 #. translators: %d: ticket count
 #: src/Integrations/WooCommerce/OrderAdapter.php:2175
@@ -17207,7 +17199,7 @@ msgstr "Bitte ergänzen Sie sie über Ihren persönlichen Link zur Bestellung:"
 #. translators: %s: order number placeholder
 #: src/Mail/Types.php:376
 msgid "Der bisherige Link zur Bestellung gilt damit nicht mehr. Bewahre diesen Link sicher auf und teile ihn nicht."
-msgstr "Der bisherige Link zur Bestellung gilt damit nicht mehr. Bewahre diesen Link sicher auf und teile ihn nicht."
+msgstr "Der bisherige Link zur Bestellung gilt damit nicht mehr. Bewahren Sie diesen Link sicher auf und teilen Sie ihn nicht."
 
 #: src/Mail/Types.php:412
 msgid "Bestellzugang"
@@ -17248,7 +17240,7 @@ msgstr "Über diesen persönlichen Link können Sie den Status Ihrer Bestellung 
 #. translators: %s: site name
 #: src/Mail/Types.php:428
 msgid "Bewahre diesen Link sicher auf und teile ihn nicht."
-msgstr "Bewahre diesen Link sicher auf und teile ihn nicht."
+msgstr "Bewahren Sie diesen Link sicher auf und teilen Sie ihn nicht."
 
 #: src/Mail/Types.php:443
 msgid "Ticketübertragung: Empfänger:in"
@@ -18560,7 +18552,7 @@ msgstr "Verkäufer je Ticketart"
 
 #: src/Modules/Fiscalization.php:1419
 msgid "Lege zuerst mindestens einen Rechtsträger an."
-msgstr "Lege zuerst mindestens einen Rechtsträger an."
+msgstr "Legen Sie zuerst mindestens einen Rechtsträger an."
 
 #: src/Modules/Fiscalization.php:1423
 msgid "Fiskalischer Verkäufer"
@@ -18756,7 +18748,7 @@ msgstr "Webhook-URL (wird pro Zahlung automatisch übergeben):"
 
 #: src/Modules/Mollie.php:212
 msgid "Aktiviere „Mollie“ zusätzlich unter Einstellungen → Zahlungsarten."
-msgstr "Aktiviere „Mollie“ zusätzlich unter Einstellungen → Zahlungsarten."
+msgstr "Aktivieren Sie „Mollie“ zusätzlich unter Einstellungen → Zahlungsarten."
 
 #: src/Modules/Mollie.php:212
 msgid "Zu den Zahlungsarten"
@@ -18956,7 +18948,7 @@ msgstr "Für diese Mobilnummer wurden SMS mit STOP abbestellt. Antworte START au
 
 #: src/Modules/Sms.php:258 src/Sms/Verification.php:89
 msgid "Bitte gib eine gültige Mobilnummer an (z. B. +49 151 23456789) oder deaktiviere die SMS-Benachrichtigung."
-msgstr "Bitte gib eine gültige Mobilnummer an (z. B. +49 151 23456789) oder deaktiviere die SMS-Benachrichtigung."
+msgstr "Bitte geben Sie eine gültige Mobilnummer an (z. B. +49 151 23456789) oder deaktivieren Sie die SMS-Benachrichtigung."
 
 #: src/Modules/Sms.php:273
 msgid "SMS-Benachrichtigung (optional)"
@@ -18984,7 +18976,7 @@ msgstr "Code bestätigen"
 
 #: src/Modules/Sms.php:290
 msgid "Bitte gib für SMS-Benachrichtigungen eine Mobilnummer an."
-msgstr "Bitte gib für SMS-Benachrichtigungen eine Mobilnummer an."
+msgstr "Bitte geben Sie für SMS-Benachrichtigungen eine Mobilnummer an."
 
 #: src/Modules/Sms.php:295
 msgid "Code wird gesendet …"
@@ -18994,7 +18986,7 @@ msgstr "Code wird gesendet …"
 #: src/Modules/Sms.php:297
 #, php-format
 msgid "Code an %s gesendet. Bitte gib ihn ein."
-msgstr "Code an %s gesendet. Bitte gib ihn ein."
+msgstr "Code an %s gesendet. Bitte geben Sie ihn ein."
 
 #: src/Modules/Sms.php:298
 msgid "Code wird geprüft …"
@@ -19006,7 +18998,7 @@ msgstr "Mobilnummer bestätigt."
 
 #: src/Modules/Sms.php:300
 msgid "Bitte gib den 6-stelligen Code ein."
-msgstr "Bitte gib den 6-stelligen Code ein."
+msgstr "Bitte geben Sie den 6-stelligen Code ein."
 
 #: src/Modules/Sms.php:302
 msgid "Das hat nicht geklappt. Bitte versuche es erneut."
@@ -19338,7 +19330,7 @@ msgstr "Zurückgehaltene SMS freigeben"
 
 #: src/Modules/Sms.php:662
 msgid "Erhöhe vorher das Budget oder deaktiviere die harte Grenze, sonst werden sie erneut zurückgehalten."
-msgstr "Erhöhe vorher das Budget oder deaktiviere die harte Grenze, sonst werden sie erneut zurückgehalten."
+msgstr "Erhöhen Sie vorher das Budget oder deaktivieren Sie die harte Grenze, sonst werden sie erneut zurückgehalten."
 
 #. translators: 1: number of days, 2: date and time
 #: src/Modules/Sms.php:666
@@ -19861,7 +19853,7 @@ msgstr "Bitte erneut scannen"
 
 #: src/OfflineScanner/I18n.php:139
 msgid "Prüfe …"
-msgstr "Prüfe …"
+msgstr "Wird geprüft …"
 
 #. translators: %d: seconds since this device admitted the ticket
 #: src/OfflineScanner/I18n.php:141
@@ -20717,7 +20709,7 @@ msgstr "Pass Captain: Rückstände oder fehlgeschlagene Einträge in den Wartesc
 
 #: src/Operations/SiteHealth.php:327
 msgid "Prüfe die Einträge und versuche sie erneut oder verwirf sie."
-msgstr "Prüfe die Einträge und versuche sie erneut oder verwirf sie."
+msgstr "Prüfen Sie die Einträge und versuchen Sie sie erneut oder verwerfen Sie sie."
 
 #. translators: %s: period, e.g. "24 Stunden"
 #: src/Operations/SiteHealth.php:339
@@ -20749,7 +20741,7 @@ msgstr "Pass Captain: E-Mails werden nicht zugestellt"
 
 #: src/Operations/SiteHealth.php:348
 msgid "Prüfe die SMTP-Einstellungen bzw. das Mail-Plugin der Website."
-msgstr "Prüfe die SMTP-Einstellungen bzw. das Mail-Plugin der Website."
+msgstr "Prüfen Sie die SMTP-Einstellungen bzw. das Mail-Plugin der Website."
 
 #. translators: %s: period, e.g. "24 Stunden"
 #: src/Operations/SiteHealth.php:367
@@ -20775,7 +20767,7 @@ msgstr "Pass Captain: SMS-Versand fehlerhaft"
 
 #: src/Operations/SiteHealth.php:373
 msgid "Prüfe Zugangsdaten und Guthaben beim SMS-Anbieter."
-msgstr "Prüfe Zugangsdaten und Guthaben beim SMS-Anbieter."
+msgstr "Prüfen Sie Zugangsdaten und Guthaben beim SMS-Anbieter."
 
 #: src/Operations/SiteHealth.php:373
 msgid "SMS-Einstellungen"
@@ -20799,7 +20791,7 @@ msgstr "Pass Captain: keine aktuellen Zahlungs-Webhooks"
 
 #: src/Operations/SiteHealth.php:416
 msgid "Zahlungen werden über Webhooks des Zahlungsanbieters bestätigt. Prüfe die Webhook-URL und das Signatur-Secret im Dashboard des Anbieters."
-msgstr "Zahlungen werden über Webhooks des Zahlungsanbieters bestätigt. Prüfe die Webhook-URL und das Signatur-Secret im Dashboard des Anbieters."
+msgstr "Zahlungen werden über Webhooks des Zahlungsanbieters bestätigt. Prüfen Sie die Webhook-URL und das Signatur-Secret im Dashboard des Anbieters."
 
 #: src/Operations/SiteHealth.php:418
 msgid "Pass Captain: Zahlungs-Webhooks kommen an"
@@ -24451,7 +24443,7 @@ msgstr "Dieses Ticket als PDF"
 
 #: src/PortalSelfService.php:690
 msgid "Beim Herunterladen erhalten die Tickets neue Codes: Bisher gesendete Ticketlinks, QR-Codes und Ausdrucke dieser Tickets werden ungültig. Verwende danach nur noch das PDF."
-msgstr "Beim Herunterladen erhalten die Tickets neue Codes: Bisher gesendete Ticketlinks, QR-Codes und Ausdrucke dieser Tickets werden ungültig. Verwende danach nur noch das PDF."
+msgstr "Beim Herunterladen erhalten die Tickets neue Codes: Bisher gesendete Ticketlinks, QR-Codes und Ausdrucke dieser Tickets werden ungültig. Verwenden Sie danach nur noch das PDF."
 
 #: src/PortalSelfService.php:699
 msgid "Stornierungen und Erstattungen"
@@ -24636,8 +24628,8 @@ msgstr "Neue Ticketcodes für den Stapeldruck dürfen nur Personen mit Eventverw
 #, php-format
 msgid "Bitte bestätigen: %d Kundenticket wird ungültig. Der Inhaber erhält den neuen Link per E-Mail. Gib die Zahl zur Bestätigung ein."
 msgid_plural "Bitte bestätigen: %d Kundentickets werden ungültig. Die Inhaber erhalten die neuen Links per E-Mail. Gib die Zahl zur Bestätigung ein."
-msgstr[0] "Bitte bestätigen: %d Kundenticket wird ungültig. Der Inhaber erhält den neuen Link per E-Mail. Gib die Zahl zur Bestätigung ein."
-msgstr[1] "Bitte bestätigen: %d Kundentickets werden ungültig. Die Inhaber erhalten die neuen Links per E-Mail. Gib die Zahl zur Bestätigung ein."
+msgstr[0] "Bitte bestätigen: %d Kundenticket wird ungültig. Der Inhaber erhält den neuen Link per E-Mail. Geben Sie die Zahl zur Bestätigung ein."
+msgstr[1] "Bitte bestätigen: %d Kundentickets werden ungültig. Die Inhaber erhalten die neuen Links per E-Mail. Geben Sie die Zahl zur Bestätigung ein."
 
 #: src/Printing/Page.php:102
 msgid "Temporäre Datei konnte nicht angelegt werden."
@@ -25572,7 +25564,7 @@ msgstr "Ticket nicht gültig."
 
 #: src/PublicEvents.php:58
 msgid "Kamera-QR-Scan wird von diesem Browser nicht unterstützt. Nutze die manuelle Eingabe."
-msgstr "Kamera-QR-Scan wird von diesem Browser nicht unterstützt. Nutze die manuelle Eingabe."
+msgstr "Kamera-QR-Scan wird von diesem Browser nicht unterstützt. Nutzen Sie die manuelle Eingabe."
 
 #: src/PublicEvents.php:59
 msgid "Kamerazugriff nicht möglich:"
@@ -25729,7 +25721,7 @@ msgstr "Die Suche funktioniert nur online. Offline bitte die Offline-Scanner-App
 
 #: src/PublicEvents.php:162
 msgid "Die Bedingungen wurden inzwischen geändert. Bitte lies die aktuelle Fassung oben und bestätige sie erneut."
-msgstr "Die Bedingungen wurden inzwischen geändert. Bitte lies die aktuelle Fassung oben und bestätige sie erneut."
+msgstr "Die Bedingungen wurden inzwischen geändert. Bitte lesen Sie die aktuelle Fassung oben und bestätigen Sie sie erneut."
 
 #. translators: 1: subtotal, 2: discount, 3: total
 #: src/PublicEvents.php:164
@@ -25752,7 +25744,7 @@ msgstr "Eintragen fehlgeschlagen."
 #: src/OrderLinkRequest.php:73 src/PublicEvents.php:169
 #: src/TicketRecovery.php:71
 msgid "Bitte gib eine gültige E-Mail-Adresse ein."
-msgstr "Bitte gib eine gültige E-Mail-Adresse ein."
+msgstr "Bitte geben Sie eine gültige E-Mail-Adresse ein."
 
 #: src/PublicEvents.php:170
 msgid "Für eine Ticketart wurde die Höchstmenge überschritten."
@@ -25867,13 +25859,13 @@ msgstr "inkl. %s Bearbeitungsgebühr je Bestellung"
 #: src/PublicEvents.php:215
 #, php-format
 msgid "Es gibt %d Probleme. Wähle einen Eintrag, um zum Feld zu springen."
-msgstr "Es gibt %d Probleme. Wähle einen Eintrag, um zum Feld zu springen."
+msgstr "Es gibt %d Probleme. Wählen Sie einen Eintrag, um zum Feld zu springen."
 
 #. translators: %s: field label
 #: src/PublicEvents.php:219
 #, php-format
 msgid "„%s“: Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
-msgstr "„%s“: Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
+msgstr "„%s“: Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@example.com."
 
 #: src/PublicEvents.php:224
 msgid "Bitte bestätige die Bedingungen, um zu bestellen."
@@ -25929,7 +25921,7 @@ msgstr "Adresse falsch? Dann kommen Bestätigung und Tickets nicht an. Wenden Si
 
 #: src/PublicEvents.php:243
 msgid "Keine E-Mail erhalten? Sieh bitte auch im Spam-Ordner nach."
-msgstr "Keine E-Mail erhalten? Sieh bitte auch im Spam-Ordner nach."
+msgstr "Keine E-Mail erhalten? Sehen Sie bitte auch im Spam-Ordner nach."
 
 #. translators: %s: date and time
 #: src/PublicEvents.php:246
@@ -26114,7 +26106,7 @@ msgstr "Pass Captain Check-in"
 
 #: src/PublicEvents.php:1589
 msgid "Scanne den Ticketcode oder gib ihn manuell ein."
-msgstr "Scanne den Ticketcode oder gib ihn manuell ein."
+msgstr "Scannen Sie den Ticketcode oder geben Sie ihn manuell ein."
 
 #: src/PublicEvents.php:1589
 msgid "Licht"
@@ -27607,7 +27599,7 @@ msgstr "Verkaufte oder reservierte Plätze können nicht gelöscht oder verschob
 
 #: src/Seating/AdminPage.php:176
 msgid "Nichts ausgewählt. Klicke einen Platz oder eine Gruppe an (Umschalt+Klick für Mehrfachauswahl)."
-msgstr "Nichts ausgewählt. Klicke einen Platz oder eine Gruppe an (Umschalt+Klick für Mehrfachauswahl)."
+msgstr "Nichts ausgewählt. Klicken Sie einen Platz oder eine Gruppe an (Umschalt+Klick für Mehrfachauswahl)."
 
 #: src/Seating/AdminPage.php:177
 msgid "Ausgewählt"
@@ -28383,21 +28375,9 @@ msgstr "Gilt für manuelle Erstattungen und automatische Erstattungen bei Termin
 msgid "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 msgstr "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 
-#: src/Security/Policy.php:123
-msgid "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-msgstr "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-
-#: src/Security/Policy.php:123
-msgid "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-msgstr "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-
 #: src/Security/Policy.php:124
 msgid "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
 msgstr "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
-
-#: src/Security/Policy.php:124
-msgid "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
-msgstr "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
 
 #: src/Security/SignedQr.php:369
 msgid "Der QR-Code ist ungültig oder nicht von diesem System signiert."
@@ -28984,7 +28964,7 @@ msgstr "Termine außerhalb der Serienregel"
 
 #: src/Series/AdminPage.php:697
 msgid "Diese Termine passen nach einer Änderung nicht mehr zur Regel. Sie wurden nicht gelöscht, weil es Verkäufe oder verknüpfte Daten gibt. Prüfe sie und sage sie bei Bedarf über „Termin absagen“ ab (mit Erstattung und Benachrichtigung)."
-msgstr "Diese Termine passen nach einer Änderung nicht mehr zur Regel. Sie wurden nicht gelöscht, weil es Verkäufe oder verknüpfte Daten gibt. Prüfe sie und sage sie bei Bedarf über „Termin absagen“ ab (mit Erstattung und Benachrichtigung)."
+msgstr "Diese Termine passen nach einer Änderung nicht mehr zur Regel. Sie wurden nicht gelöscht, weil es Verkäufe oder verknüpfte Daten gibt. Prüfen Sie sie und sagen Sie sie bei Bedarf über „Termin absagen“ ab (mit Erstattung und Benachrichtigung)."
 
 #. translators: 1: date, 2: sold tickets
 #: src/Series/AdminPage.php:701
@@ -29564,7 +29544,7 @@ msgstr "Ressource konnte nicht gespeichert werden."
 
 #: src/ServiceBookings.php:1709
 msgid "Die Ressource hat Buchungen und kann nicht gelöscht werden. Deaktiviere sie stattdessen."
-msgstr "Die Ressource hat Buchungen und kann nicht gelöscht werden. Deaktiviere sie stattdessen."
+msgstr "Die Ressource hat Buchungen und kann nicht gelöscht werden. Deaktivieren Sie sie stattdessen."
 
 #: src/ServiceBookings.php:1746 src/ServiceResources.php:298
 msgid "Zeitfenster konnte nicht gespeichert werden."
@@ -29583,11 +29563,11 @@ msgstr "Die Kapazität darf nicht unter die bereits gebuchten Plätze (%d) sinke
 
 #: src/ServiceBookings.php:1854
 msgid "Das Zeitfenster hat Buchungen; die Uhrzeit kann nicht mehr geändert werden. Schließe es und lege ein neues an."
-msgstr "Das Zeitfenster hat Buchungen; die Uhrzeit kann nicht mehr geändert werden. Schließe es und lege ein neues an."
+msgstr "Das Zeitfenster hat Buchungen; die Uhrzeit kann nicht mehr geändert werden. Schließen Sie es und legen Sie ein neues an."
 
 #: src/ServiceBookings.php:1876
 msgid "Das Zeitfenster hat Buchungen und kann nicht gelöscht werden. Schließe es stattdessen."
-msgstr "Das Zeitfenster hat Buchungen und kann nicht gelöscht werden. Schließe es stattdessen."
+msgstr "Das Zeitfenster hat Buchungen und kann nicht gelöscht werden. Schließen Sie es stattdessen."
 
 #: src/ServiceBookings.php:1964
 msgid "Unbekannter Buchungsstatus."
@@ -30034,11 +30014,11 @@ msgstr "Satz der Ticketart (vor Einführung der Steuerprofile erfasst)"
 
 #: src/Tax/Profiles.php:240
 msgid "Bitte gib einen gültigen Ländercode an (z. B. DE oder AT)."
-msgstr "Bitte gib einen gültigen Ländercode an (z. B. DE oder AT)."
+msgstr "Bitte geben Sie einen gültigen Ländercode an (z. B. DE oder AT)."
 
 #: src/Tax/Profiles.php:241
 msgid "Bitte gib eine Steuerklasse an (Kleinbuchstaben, Ziffern, - und _)."
-msgstr "Bitte gib eine Steuerklasse an (Kleinbuchstaben, Ziffern, - und _)."
+msgstr "Bitte geben Sie eine Steuerklasse an (Kleinbuchstaben, Ziffern, - und _)."
 
 #: src/Tax/Profiles.php:243
 msgid "Die Version darf 1–32 Zeichen aus Buchstaben, Ziffern, Punkt, - und _ enthalten."
@@ -30054,7 +30034,7 @@ msgstr "Für Steuerprofile brauchen Sie Finanzrechte."
 
 #: src/Tax/Profiles.php:268
 msgid "Nur Entwürfe können bearbeitet werden. Lege für eine Änderung eine neue Version an und setze die alte außer Kraft."
-msgstr "Nur Entwürfe können bearbeitet werden. Lege für eine Änderung eine neue Version an und setze die alte außer Kraft."
+msgstr "Nur Entwürfe können bearbeitet werden. Legen Sie für eine Änderung eine neue Version an und setzen Sie die alte außer Kraft."
 
 #: src/Tax/Profiles.php:307
 msgid "Steuerprofile darf nur die Finanzbuchhaltung freigeben."
@@ -30072,7 +30052,7 @@ msgstr "Vier-Augen-Prinzip: Ein Steuerprofil kann nicht von der Person aktiviert
 #: src/Tax/Profiles.php:330
 #, php-format
 msgid "Für dieses Land und diese Steuerklasse ist im Zeitraum schon ein Profil aktiv: %s. Setze es zuerst außer Kraft oder begrenze die Gültigkeit."
-msgstr "Für dieses Land und diese Steuerklasse ist im Zeitraum schon ein Profil aktiv: %s. Setze es zuerst außer Kraft oder begrenze die Gültigkeit."
+msgstr "Für dieses Land und diese Steuerklasse ist im Zeitraum schon ein Profil aktiv: %s. Setzen Sie es zuerst außer Kraft oder begrenzen Sie die Gültigkeit."
 
 #: src/Tax/Profiles.php:350
 msgid "Steuerprofile darf nur die Finanzbuchhaltung außer Kraft setzen."
@@ -30265,7 +30245,7 @@ msgstr "Sie haben neue Links zu Ihren Tickets angefordert."
 
 #: src/TicketRecovery.php:85
 msgid "Öffne diesen Link und bestätige, um neue Ticketlinks zu erhalten (gültig für eine Stunde). Die bisherigen QR-Codes werden dabei ungültig:"
-msgstr "Öffne diesen Link und bestätige, um neue Ticketlinks zu erhalten (gültig für eine Stunde). Die bisherigen QR-Codes werden dabei ungültig:"
+msgstr "Öffnen Sie diesen Link und bestätigen Sie, um neue Ticketlinks zu erhalten (gültig für eine Stunde). Die bisherigen QR-Codes werden dabei ungültig:"
 
 #: src/TicketRecovery.php:86
 msgid "Wenn du das nicht angefordert hast, ignoriere diese E-Mail; deine Tickets bleiben unverändert."
@@ -30695,10 +30675,6 @@ msgstr "Frei werdende Tickets automatisch der Warteliste anbieten (Reservierung,
 msgid "Gültigkeit eines Angebots (Stunden)"
 msgstr "Gültigkeit eines Angebots (Stunden)"
 
-#: src/Waitlists/AdminPage.php:202
-msgid "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-msgstr "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-
 #: src/Modules/Waitlist.php:40 src/Waitlists/AdminPage.php:204
 msgid "Höchstens Angebote pro Durchlauf"
 msgstr "Höchstens Angebote pro Durchlauf"
@@ -30734,10 +30710,6 @@ msgstr "Wartende und Personen mit offenem Angebot per E-Mail informieren, wenn B
 #: src/Waitlists/AdminPage.php:208
 msgid "E-Mail-Bestätigung (Double-Opt-in)"
 msgstr "E-Mail-Bestätigung (Double-Opt-in)"
-
-#: src/Waitlists/AdminPage.php:208
-msgid "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
-msgstr "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
 
 #: src/Waitlists/AdminPage.php:208
 msgid "Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind."
@@ -31005,7 +30977,7 @@ msgstr "Der private Schlüssel des Google-Servicekontos ist ungültig."
 
 #: src/WalletPasses/Health.php:46
 msgid "Der Schlüssel für die gespeicherten Wallet-Ticketcodes hat sich geändert (neue WordPress-Salts oder geänderte WPCAP_WALLET_ENCRYPTION_KEY). Bestehende Wallet-Pässe können nicht mehr aktualisiert werden; sie behalten ihren letzten Stand, die Tickets bleiben gültig. Stelle den bisherigen Schlüssel wieder her (als WPCAP_WALLET_ENCRYPTION_KEY in wp-config.php) oder sende betroffene Tickets erneut."
-msgstr "Der Schlüssel für die gespeicherten Wallet-Ticketcodes hat sich geändert (neue WordPress-Salts oder geänderte WPCAP_WALLET_ENCRYPTION_KEY). Bestehende Wallet-Pässe können nicht mehr aktualisiert werden; sie behalten ihren letzten Stand, die Tickets bleiben gültig. Stelle den bisherigen Schlüssel wieder her (als WPCAP_WALLET_ENCRYPTION_KEY in wp-config.php) oder sende betroffene Tickets erneut."
+msgstr "Der Schlüssel für die gespeicherten Wallet-Ticketcodes hat sich geändert (neue WordPress-Salts oder geänderte WPCAP_WALLET_ENCRYPTION_KEY). Bestehende Wallet-Pässe können nicht mehr aktualisiert werden; sie behalten ihren letzten Stand, die Tickets bleiben gültig. Stellen Sie den bisherigen Schlüssel wieder her (als WPCAP_WALLET_ENCRYPTION_KEY in wp-config.php) oder senden Sie betroffene Tickets erneut."
 
 #: src/WalletPasses/Health.php:51
 msgid "Apple-WWDR-Zwischenzertifikat"
@@ -31027,7 +30999,7 @@ msgstr[1] "%1$s läuft am %2$s ab (in %3$d Tagen). Bitte rechtzeitig im Apple-De
 
 #: src/WalletPasses/Health.php:67
 msgid "Die Wallet-Ticketcodes werden mit einem aus den WordPress-Salts abgeleiteten Schlüssel verschlüsselt. Werden die Salts erneuert (z. B. nach einem Sicherheitsvorfall), lassen sich bestehende Wallet-Pässe nicht mehr aktualisieren. Lege in wp-config.php eine eigene, dauerhafte Konstante WPCAP_WALLET_ENCRYPTION_KEY an (vor dem ersten Wallet-Pass oder mit dem bisherigen Salt-Wert)."
-msgstr "Die Wallet-Ticketcodes werden mit einem aus den WordPress-Salts abgeleiteten Schlüssel verschlüsselt. Werden die Salts erneuert (z. B. nach einem Sicherheitsvorfall), lassen sich bestehende Wallet-Pässe nicht mehr aktualisieren. Lege in wp-config.php eine eigene, dauerhafte Konstante WPCAP_WALLET_ENCRYPTION_KEY an (vor dem ersten Wallet-Pass oder mit dem bisherigen Salt-Wert)."
+msgstr "Die Wallet-Ticketcodes werden mit einem aus den WordPress-Salts abgeleiteten Schlüssel verschlüsselt. Werden die Salts erneuert (z. B. nach einem Sicherheitsvorfall), lassen sich bestehende Wallet-Pässe nicht mehr aktualisieren. Legen Sie in wp-config.php eine eigene, dauerhafte Konstante WPCAP_WALLET_ENCRYPTION_KEY an (vor dem ersten Wallet-Pass oder mit dem bisherigen Salt-Wert)."
 
 #: src/WalletPasses/Health.php:82
 msgid "Pass Captain Wallet"
@@ -31377,7 +31349,7 @@ msgstr "Pass Captain Terminbuchung"
 
 #: src/blocks/service-booking/editor.js:53
 msgid "Wähle in der Seitenleiste das Event mit den Service-Zeitfenstern."
-msgstr "Wähle in der Seitenleiste das Event mit den Service-Zeitfenstern."
+msgstr "Wählen Sie in der Seitenleiste das Event mit den Service-Zeitfenstern."
 
 #: src/blocks/calendar/block.json
 msgctxt "block title"
@@ -31584,10 +31556,6 @@ msgstr "Text unter jedem Kassenbon, z. B. Steuer- oder Rückgabehinweise."
 msgid "Kassenterminals"
 msgstr "Kassenterminals"
 
-#: src/Modules/BoxOffice.php:431
-msgid "Kartenterminals der Kasse, eines je Zeile."
-msgstr "Kartenterminals der Kasse, eines je Zeile."
-
 #: src/Modules/BoxOffice.php:432
 msgid "Kassierer auf dem Bon"
 msgstr "Kassierer auf dem Bon"
@@ -31747,10 +31715,6 @@ msgstr "Öffentliche Adresse des Logos für Google-Wallet-Pässe."
 #: src/Modules/Wallet.php:91
 msgid "Apple Push-Server"
 msgstr "Apple Push-Server"
-
-#: src/Modules/Wallet.php:91
-msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
-msgstr "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
 
 #: src/Modules/Wallet.php:92
 msgid "Apple Pass-Zertifikat"
@@ -31916,11 +31880,11 @@ msgstr "Gilt für Ticketarten ohne eigene Regel: Einlass ab „Einlass öffnet�
 
 #: src/Admin/SettingsPage.php:320
 msgid "„Test“ nutzt die Testschlüssel von Stripe, es fließt kein Geld. Stelle erst auf „Live“, wenn die Live-Schlüssel eingetragen sind."
-msgstr "„Test“ nutzt die Testschlüssel von Stripe, es fließt kein Geld. Stelle erst auf „Live“, wenn die Live-Schlüssel eingetragen sind."
+msgstr "„Test“ nutzt die Testschlüssel von Stripe, es fließt kein Geld. Stellen Sie erst auf „Live“, wenn die Live-Schlüssel eingetragen sind."
 
 #: src/Admin/SettingsPage.php:331
 msgid "„Sandbox“ nutzt die Testumgebung von PayPal, es fließt kein Geld. Stelle erst auf „Live“, wenn die Live-Zugangsdaten eingetragen sind."
-msgstr "„Sandbox“ nutzt die Testumgebung von PayPal, es fließt kein Geld. Stelle erst auf „Live“, wenn die Live-Zugangsdaten eingetragen sind."
+msgstr "„Sandbox“ nutzt die Testumgebung von PayPal, es fließt kein Geld. Stellen Sie erst auf „Live“, wenn die Live-Zugangsdaten eingetragen sind."
 
 #: src/Admin/SettingsPage.php:367
 msgid "Wer eine Erstattung auslöst, muss sich zusätzlich mit einem zweiten Faktor anmelden. Schützt vor Missbrauch eines gestohlenen Passworts."
@@ -32551,10 +32515,6 @@ msgstr "nur wenn die Ticketart Teilnehmerfelder hat (Standard)"
 #: src/Admin/SettingsPage.php:264
 msgid "immer (Name und E-Mail je Ticket)"
 msgstr "immer (Name und E-Mail je Ticket)"
-
-#: src/Admin/SettingsPage.php:264
-msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
-msgstr "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
 
 #: src/Admin/SettingsPage.php:295
 msgid "Regeln für Zahlungsarten"
@@ -35030,6 +34990,184 @@ msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
 
+#: src/Admin/ProHints.php:196
+msgid "Ausgeblendete Hinweise wieder anzeigen"
+msgstr "Ausgeblendete Hinweise wieder anzeigen"
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:105
+#, php-format
+msgid "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+msgstr "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+
+#: src/Privacy/FinancialRetention.php:110
+msgid "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+msgstr "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+
+#. translators: %d: number of invoices and corrections
+#: src/Privacy/FinancialRetention.php:116
+#, php-format
+msgid "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgid_plural "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+msgstr[0] "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte geben Sie zur Bestätigung LÖSCHEN ein. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgstr[1] "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte geben Sie zur Bestätigung LÖSCHEN ein. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:136
+#, php-format
+msgid "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+msgstr "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+
+#: src/Privacy/FinancialRetention.php:137
+msgid "Zum Verkürzen der Frist LÖSCHEN eintragen:"
+msgstr "Zum Verkürzen der Frist LÖSCHEN eingeben:"
+
+#: src/SettingsSchema.php:276
+msgid "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+msgstr "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+
+#. translators: 1: field label, 2: length of the text, 3: largest allowed length
+#: src/SettingsSchema.php:304
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+msgstr "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+
+#. translators: field label
+#: src/SettingsSchema.php:382
+#, php-format
+msgid "„%s“ muss ein einzelner Text sein."
+msgstr "„%s“ muss ein einzelner Text sein."
+
+#. translators: field label
+#: src/SettingsSchema.php:388
+#, php-format
+msgid "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben."
+msgstr "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte geben Sie den Wert ohne diese Zeichen erneut ein."
+
+#. translators: 1: field label, 2: length of the value, 3: largest allowed length
+#: src/SettingsSchema.php:393
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
+msgstr "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
+
+#: src/Api/Actions.php:819
+msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+msgstr "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+
+#: src/Api/Actions.php:893
+msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+msgstr "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+
+#: src/Admin/SettingsPage.php:264
+msgid "nie (nur Pflichtangaben)"
+msgstr "nie (nur Pflichtangaben)"
+
+#: src/Admin/SettingsPage.php:264
+msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+msgstr "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+
+#: src/Admin/SettingsTools.php:275
+msgid "gespeichert von der Erweiterung"
+msgstr "gespeichert von der Erweiterung"
+
+#: src/Modules/BoxOffice.php:432
+msgid "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+msgstr "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+
+#: src/Modules/Sms.php:540
+msgid "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+msgstr "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+
+#: src/Modules/Wallet.php:95
+msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+
+#. translators: %s: setting key
+#: src/Ops/SettingsCli.php:123
+#, php-format
+msgid "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+msgstr "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+
+#. translators: 1: setting key, 2: value the add-on reports
+#: src/Ops/SettingsCli.php:136
+#, php-format
+msgid "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+msgstr "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+
+#. translators: %s: invalid event entry
+#: src/Payments/Rules.php:63
+#, php-format
+msgid "„%s“ ist keine Event-ID (nur Zahlen)."
+msgstr "„%s“ ist keine Event-ID (nur Zahlen)."
+
+#. translators: %s: invalid country code
+#: src/Payments/Rules.php:77
+#, php-format
+msgid "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+msgstr "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+
+#: src/Payments/Rules.php:87
+msgid "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+msgstr "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+
+#. translators: 1: line number, 2: what is wrong
+#: src/Payments/Rules.php:101
+#, php-format
+msgid "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+msgstr "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+
+#. translators: 1: unknown payment method ids, 2: known payment method ids
+#: src/Payments/Rules.php:118
+#, php-format
+msgid "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+msgstr "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+
+#. translators: 1: validity of the event waitlist confirmation link in hours (waitlist page), 2: validity for slot waitlists in hours
+#: src/Security/Policy.php:126
+#, php-format
+msgid "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgid_plural "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[0] "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[1] "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+
+#. translators: 1: field label, 2: largest number of characters
+#: src/SettingsSchema.php:380
+#, php-format
+msgid "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+msgstr "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+
+#: src/Waitlists/AdminPage.php:202
+msgid "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+msgstr "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+
+#. translators: %d: offer window in hours set by the filter
+#: src/Waitlists/AdminPage.php:205
+#, php-format
+msgid "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgid_plural "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+msgstr[0] "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgstr[1] "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+msgstr "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+msgstr "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Schalter unter Einstellungen → Allgemein"
+msgstr "Schalter unter Einstellungen → Allgemein"
+
+#: src/WalletPasses/AdminPage.php:70
+msgid "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+
+#: src/WalletPasses/AdminPage.php:78
+msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
+msgstr "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
+
 #: src/Admin/SettingsPage.php:363
 msgid "Werbe-Einwilligung beim Kauf"
 msgstr "Werbe-Einwilligung beim Kauf"
@@ -35108,6 +35246,31 @@ msgstr "Sie erhalten keine Werbe-E-Mails von uns, nur E-Mails zu Ihren Bestellun
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Pass Captain Werbe-Einwilligung"
+
+#. translators: 1: correction number, 2: correction date, 3: invoice number
+#: src/Invoices.php src/Printing/InvoicePdf.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s"
+msgstr "Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt."
+msgstr "Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt."
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Stornobetrag"
+msgstr "Stornobetrag"
+
+#. translators: %s: correction (credit note) number
+#: src/Api/Invoices.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %s"
+msgstr "Storno der Rechnungskorrektur %s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgctxt "reversal of an invoice correction"
+msgid "Stornobeleg"
+msgstr "Stornobeleg"
 
 # PASS-FE-04: name/e-mail self-service rules, tickets in the account
 msgid "Links zu deinen Bestellungen per E-Mail anfordern"

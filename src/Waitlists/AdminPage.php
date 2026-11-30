@@ -94,7 +94,6 @@ final class AdminPage {
 			'strict_fifo' => Forms::flag( $in, 'strict_fifo' ) ? 1 : 0,
 			'close_mail' => Forms::flag( $in, 'close_mail' ) ? 1 : 0,
 			'change_mail' => Forms::flag( $in, 'change_mail' ) ? 1 : 0,
-			'double_opt_in' => Forms::flag( $in, 'double_opt_in' ) ? 1 : 0,
 			'confirm_hours' => $in['confirm_hours'] ?? 48,
 			'offer_cutoff_minutes' => $in['offer_cutoff_minutes'] ?? 15,
 		);
@@ -194,18 +193,26 @@ final class AdminPage {
 	}
 
 	private static function render_settings() {
-		$c = Waitlists::config();
+		$c = Waitlists::config( false ); // Stored values; the offer window filter is shown as a note.
+		$effective_hours = Waitlists::offer_hours();
 		echo '<h2>' . esc_html__( 'Einstellungen', 'pass-captain' ) . '</h2>';
 		Forms::open_form( self::ACTION_SETTINGS );
 		echo '<table class="form-table"><tbody>';
 		echo '<tr><th scope="row">' . esc_html__( 'Automatische Angebote', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="auto_offers" value="1"' . checked( ! empty( $c['auto_offers'] ), true, false ) . '> ' . esc_html__( 'Frei werdende Tickets automatisch der Warteliste anbieten (Reservierung, Storno, Erstattung, abgelaufene Angebote)', 'pass-captain' ) . '</label></td></tr>';
-		echo '<tr><th scope="row"><label for="wpcap-wl-hours">' . esc_html__( 'Gültigkeit eines Angebots (Stunden)', 'pass-captain' ) . '</label></th><td><input type="number" id="wpcap-wl-hours" name="offer_hours" min="1" max="336" value="' . esc_attr( (string) $c['offer_hours'] ) . '"><p class="description">' . esc_html__( 'So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins).', 'pass-captain' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="wpcap-wl-hours">' . esc_html__( 'Gültigkeit eines Angebots (Stunden)', 'pass-captain' ) . '</label></th><td><input type="number" id="wpcap-wl-hours" name="offer_hours" min="1" max="' . esc_attr( (string) Waitlists::OFFER_HOURS_MAX ) . '" value="' . esc_attr( (string) $c['offer_hours'] ) . '"><p class="description">' . esc_html__( 'So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote.', 'pass-captain' ) . '</p>';
+		if ( $effective_hours !== (int) $c['offer_hours'] ) {
+			/* translators: %d: offer window in hours set by the filter */
+			echo '<p class="description">' . esc_html( sprintf( _n( 'Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde.', 'Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden.', $effective_hours, 'pass-captain' ), $effective_hours ) ) . '</p>';
+		}
+		echo '</td></tr>';
 		echo '<tr><th scope="row"><label for="wpcap-wl-cutoff">' . esc_html__( 'Sperrfrist vor Verkaufsende (Minuten)', 'pass-captain' ) . '</label></th><td><input type="number" id="wpcap-wl-cutoff" name="offer_cutoff_minutes" min="5" max="1440" value="' . esc_attr( (string) $c['offer_cutoff_minutes'] ) . '"><p class="description">' . esc_html__( 'Bleibt bis zum Ende des Online-Verkaufs weniger Zeit, macht die Warteliste kein neues Angebot mehr. Standard: 15.', 'pass-captain' ) . '</p></td></tr>';
 		echo '<tr><th scope="row"><label for="wpcap-wl-max">' . esc_html__( 'Höchstens Angebote pro Durchlauf', 'pass-captain' ) . '</label></th><td><input type="number" id="wpcap-wl-max" name="max_offers_per_run" min="1" max="100" value="' . esc_attr( (string) $c['max_offers_per_run'] ) . '"></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Strikte Reihenfolge', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="strict_fifo" value="1"' . checked( ! empty( $c['strict_fifo'] ), true, false ) . '> ' . esc_html__( 'Nicht vorziehen: Passt die gewünschte Anzahl des nächsten Eintrags nicht, wird gewartet statt kleinere Einträge dahinter zu bedienen.', 'pass-captain' ) . '</label></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Bei Absage oder Terminende', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="close_mail" value="1"' . checked( ! empty( $c['close_mail'] ), true, false ) . '> ' . esc_html__( 'Wartende per E-Mail informieren, dass ihr Wartelistenplatz endet', 'pass-captain' ) . '</label><p class="description">' . esc_html__( 'Einträge abgesagter, begonnener oder nicht mehr verkaufter Termine werden immer geschlossen.', 'pass-captain' ) . '</p></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Bei Terminänderung', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="change_mail" value="1"' . checked( ! empty( $c['change_mail'] ), true, false ) . '> ' . esc_html__( 'Wartende und Personen mit offenem Angebot per E-Mail informieren, wenn Beginn oder Ort des Termins geändert werden', 'pass-captain' ) . '</label></td></tr>';
-		echo '<tr><th scope="row">' . esc_html__( 'E-Mail-Bestätigung (Double-Opt-in)', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="double_opt_in" value="1"' . checked( ! empty( $c['double_opt_in'] ), true, false ) . '> ' . esc_html__( 'Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen', 'pass-captain' ) . '</label><p class="description">' . esc_html__( 'Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind.', 'pass-captain' ) . '</p>';
+		// SET-PC-P1-07: one switch for all waitlists (settings, tab "Allgemein"); shown here with a link.
+		$doi_link = Forms::page_url( \PassCaptain\Admin\SettingsPage::SLUG, array( 'tab' => 'general' ) );
+		echo '<tr><th scope="row">' . esc_html__( 'E-Mail-Bestätigung (Double-Opt-in)', 'pass-captain' ) . '</th><td><p>' . ( ! empty( $c['double_opt_in'] ) ? esc_html__( 'Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste.', 'pass-captain' ) : esc_html__( 'Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste.', 'pass-captain' ) ) . ' <a href="' . esc_url( $doi_link ) . '">' . esc_html__( 'Schalter unter Einstellungen → Allgemein', 'pass-captain' ) . '</a></p><p class="description">' . esc_html__( 'Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind.', 'pass-captain' ) . '</p>';
 		echo '<p><label for="wpcap-wl-confirm">' . esc_html__( 'Gültigkeit des Bestätigungslinks (Stunden)', 'pass-captain' ) . '</label> <input type="number" id="wpcap-wl-confirm" name="confirm_hours" min="1" max="168" value="' . esc_attr( (string) $c['confirm_hours'] ) . '"></p></td></tr>';
 		echo '</tbody></table>';
 		submit_button( __( 'Speichern', 'pass-captain' ) );

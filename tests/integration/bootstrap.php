@@ -329,7 +329,7 @@ function current_user_can( $cap ) { return ! in_array( $cap, $GLOBALS['wpcap_tes
 function get_current_user_id() { return $GLOBALS['wpcap_test_user_id'] ?? 1; }
 // tests/upgrade sets $GLOBALS['wpcap_test_option_store'] (options in the database, shared between processes).
 function get_option( $k, $d = false ) { if ( isset( $GLOBALS['wpcap_test_option_store'] ) ) { return $GLOBALS['wpcap_test_option_store']->get( $k, $d ); } return $GLOBALS['wpcap_test_options'][ $k ] ?? $d; }
-function update_option( $k, $v, $autoload = null ) { if ( isset( $GLOBALS['wpcap_test_option_store'] ) ) { return $GLOBALS['wpcap_test_option_store']->update( $k, $v ); } $GLOBALS['wpcap_test_options'][ $k ] = $v; return true; }
+function update_option( $k, $v, $autoload = null ) { $GLOBALS['wpcap_test_option_autoload'][ $k ] = $autoload; if ( isset( $GLOBALS['wpcap_test_option_store'] ) ) { return $GLOBALS['wpcap_test_option_store']->update( $k, $v ); } $GLOBALS['wpcap_test_options'][ $k ] = $v; return true; }
 if ( ! function_exists( 'delete_option' ) ) { function delete_option( $k ) { if ( isset( $GLOBALS['wpcap_test_option_store'] ) && method_exists( $GLOBALS['wpcap_test_option_store'], 'delete' ) ) { return $GLOBALS['wpcap_test_option_store']->delete( $k ); } unset( $GLOBALS['wpcap_test_options'][ $k ] ); return true; } }
 function get_transient( $k ) { return $GLOBALS['wpcap_test_transients'][ $k ] ?? false; }
 function set_transient( $k, $v, $e = 0 ) { $GLOBALS['wpcap_test_transients'][ $k ] = $v; $GLOBALS['wpcap_test_transient_ttl'][ $k ] = (int) $e; return true; }

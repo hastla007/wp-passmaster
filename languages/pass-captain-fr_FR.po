@@ -10498,14 +10498,6 @@ msgstr "Vous n’avez pas l’autorisation pour cette action."
 msgid "Das Ticket gehört zu einem anderen Event oder Termin."
 msgstr "Le billet appartient à un autre événement ou à une autre date."
 
-#: src/Api/Actions.php:819
-msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
-msgstr "Cette Idempotency-Key a déjà été utilisée pour une autre commande."
-
-#: src/Api/Actions.php:893
-msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
-msgstr "Seules les commandes non payées peuvent être annulées ; une commande payée est annulée par un remboursement."
-
 #: src/Api/Actions.php:291 src/Api/Actions.php:299
 msgid "Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen."
 msgstr "L’action n’a pas pu être exécutée pour le moment. Veuillez réessayer."
@@ -28382,21 +28374,9 @@ msgstr "S’applique aux remboursements manuels et aux remboursements automatiqu
 msgid "Sprachauswahl im Checkout und im Bestellportal anzeigen"
 msgstr "Afficher le choix de la langue au paiement et dans le portail de commande"
 
-#: src/Security/Policy.php:123
-msgid "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-msgstr "Liste d'attente de l'événement : délai d'acceptation d'une offre (heures)"
-
-#: src/Security/Policy.php:123
-msgid "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-msgstr "Durée pendant laquelle un billet libéré est réservé à la personne de la liste d'attente avant d'être proposé à la suivante (1–720 heures)."
-
 #: src/Security/Policy.php:124
 msgid "Wartelisten: Eintragung per E-Mail bestätigen lassen (Double-Opt-in)"
 msgstr "Listes d’attente : faire confirmer l’inscription par e-mail (double opt-in)"
-
-#: src/Security/Policy.php:124
-msgid "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
-msgstr "Les nouvelles inscriptions sur les listes d’attente d’événements et de créneaux ne comptent qu’après un clic sur le lien de confirmation (valable 48 heures). Les inscriptions non confirmées n’obtiennent ni position ni proposition et sont supprimées à expiration."
 
 #: src/Security/SignedQr.php:369
 msgid "Der QR-Code ist ungültig oder nicht von diesem System signiert."
@@ -30694,10 +30674,6 @@ msgstr "Proposer automatiquement à la liste d’attente les tickets qui se lib�
 msgid "Gültigkeit eines Angebots (Stunden)"
 msgstr "Validité d’une proposition (heures)"
 
-#: src/Waitlists/AdminPage.php:202
-msgid "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-msgstr "Durée pendant laquelle les tickets restent réservés pour la personne (au plus tard jusqu’au début de la date)."
-
 #: src/Modules/Waitlist.php:40 src/Waitlists/AdminPage.php:204
 msgid "Höchstens Angebote pro Durchlauf"
 msgstr "Nombre maximal de propositions par passage"
@@ -30733,10 +30709,6 @@ msgstr "Informer par e-mail les personnes en attente et les personnes ayant une 
 #: src/Waitlists/AdminPage.php:208
 msgid "E-Mail-Bestätigung (Double-Opt-in)"
 msgstr "Confirmation par e-mail (double opt-in)"
-
-#: src/Waitlists/AdminPage.php:208
-msgid "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
-msgstr "N’inscrire sur la liste d’attente qu’après confirmation via le lien figurant dans l’e-mail"
 
 #: src/Waitlists/AdminPage.php:208
 msgid "Unbestätigte Eintragungen bekommen keine Angebote und halten kein Kontingent; sie werden nach Ablauf der Frist gelöscht. Ausschalten nur, wenn die Adressen auf anderem Weg geprüft sind."
@@ -31583,10 +31555,6 @@ msgstr "Texte sous chaque ticket de caisse, p. ex. mentions fiscales ou de retou
 msgid "Kassenterminals"
 msgstr "Terminaux de caisse"
 
-#: src/Modules/BoxOffice.php:431
-msgid "Kartenterminals der Kasse, eines je Zeile."
-msgstr "Terminaux de paiement par carte de la caisse, un par ligne."
-
 #: src/Modules/BoxOffice.php:432
 msgid "Kassierer auf dem Bon"
 msgstr "Caissier sur le ticket"
@@ -31746,10 +31714,6 @@ msgstr "Adresse publique du logo pour les pass Google Wallet."
 #: src/Modules/Wallet.php:91
 msgid "Apple Push-Server"
 msgstr "Serveur push Apple"
-
-#: src/Modules/Wallet.php:91
-msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
-msgstr "Serveur pour la mise à jour des pass Apple déjà enregistrés."
 
 #: src/Modules/Wallet.php:92
 msgid "Apple Pass-Zertifikat"
@@ -32550,10 +32514,6 @@ msgstr "seulement si le type de billet a des champs participant (par défaut)"
 #: src/Admin/SettingsPage.php:264
 msgid "immer (Name und E-Mail je Ticket)"
 msgstr "toujours (nom et e-mail par billet)"
-
-#: src/Admin/SettingsPage.php:264
-msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
-msgstr "Si le checkout WooCommerce demande nom, e-mail et champs participant par billet."
 
 #: src/Admin/SettingsPage.php:295
 msgid "Regeln für Zahlungsarten"
@@ -35029,6 +34989,184 @@ msgctxt "marker in front of a Pass Captain Pro hint line"
 msgid "Pro"
 msgstr "Pro"
 
+#: src/Admin/ProHints.php:196
+msgid "Ausgeblendete Hinweise wieder anzeigen"
+msgstr "Afficher à nouveau les indications masquées"
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:105
+#, php-format
+msgid "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+msgstr "Les factures et factures rectificatives doivent être conservées au moins %1$d ans (pays du vendeur %2$s ; vérification juridique en attente). 0 = ne jamais supprimer."
+
+#: src/Privacy/FinancialRetention.php:110
+msgid "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+msgstr "La durée de conservation des factures et factures rectificatives ne peut être raccourcie que sur la page des réglages avec confirmation, pas par import, WP-CLI ou profil de pays."
+
+#. translators: %d: number of invoices and corrections
+#: src/Privacy/FinancialRetention.php:116
+#, php-format
+msgid "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgid_plural "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+msgstr[0] "La durée de conservation des factures n’a pas été raccourcie : saisissez LÖSCHEN ou DELETE pour confirmer. Avec la nouvelle durée, la prochaine exécution supprimerait définitivement %d document."
+msgstr[1] "La durée de conservation des factures n’a pas été raccourcie : saisissez LÖSCHEN ou DELETE pour confirmer. Avec la nouvelle durée, la prochaine exécution supprimerait définitivement %d documents."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:136
+#, php-format
+msgid "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+msgstr "Au moins %1$d ans pour le pays du vendeur %2$s (vérification juridique en attente). L’import, WP-CLI et les profils de pays ne peuvent que prolonger la durée."
+
+#: src/Privacy/FinancialRetention.php:137
+msgid "Zum Verkürzen der Frist LÖSCHEN eintragen:"
+msgstr "Saisissez LÖSCHEN ou DELETE pour raccourcir la durée :"
+
+#: src/SettingsSchema.php:276
+msgid "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+msgstr "Dans un réseau, seul un administrateur du réseau peut activer « Autoriser un service fiscal local » (ou la constante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE dans wp-config.php)."
+
+#. translators: 1: field label, 2: length of the text, 3: largest allowed length
+#: src/SettingsSchema.php:304
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+msgstr "« %1$s » est trop long (%2$s caractères, au maximum %3$s). Publiez les textes plus longs sur une page dédiée et mettez un lien ici."
+
+#. translators: field label
+#: src/SettingsSchema.php:382
+#, php-format
+msgid "„%s“ muss ein einzelner Text sein."
+msgstr "« %s » doit être un texte unique."
+
+#. translators: field label
+#: src/SettingsSchema.php:388
+#, php-format
+msgid "„%s“ enthält einen Zeilenumbruch oder ein anderes Steuerzeichen und wurde nicht gespeichert. Bitte den Wert ohne diese Zeichen erneut eingeben."
+msgstr "« %s » contient un saut de ligne ou un autre caractère de contrôle et n’a pas été enregistré. Saisissez à nouveau la valeur sans ces caractères."
+
+#. translators: 1: field label, 2: length of the value, 3: largest allowed length
+#: src/SettingsSchema.php:393
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s) und wurde nicht gespeichert."
+msgstr "« %1$s » est trop long (%2$s caractères, au maximum %3$s) et n’a pas été enregistré."
+
+#: src/Api/Actions.php:819
+msgid "Dieser Idempotency-Key wurde bereits für eine andere Bestellung verwendet."
+msgstr "Cette Idempotency-Key a déjà été utilisée pour une autre commande."
+
+#: src/Api/Actions.php:893
+msgid "Nur unbezahlte Bestellungen können storniert werden; eine bezahlte Bestellung wird über eine Erstattung storniert."
+msgstr "Seules les commandes non payées peuvent être annulées ; une commande payée est annulée par un remboursement."
+
+#: src/Admin/SettingsPage.php:264
+msgid "nie (nur Pflichtangaben)"
+msgstr "jamais (données obligatoires uniquement)"
+
+#: src/Admin/SettingsPage.php:264
+msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt. „nie“ gilt nur für freiwillige Angaben: Verlangt eine Ticketart den Namen oder hat sie Pflichtfelder, fragt der Checkout diese immer ab."
+msgstr "Indique si le checkout WooCommerce demande le nom, l’e-mail et les champs participant pour chaque billet. « jamais » ne concerne que les données facultatives : si un type de billet exige le nom ou comporte des champs obligatoires, le checkout les demande toujours."
+
+#: src/Admin/SettingsTools.php:275
+msgid "gespeichert von der Erweiterung"
+msgstr "enregistré par l’extension"
+
+#: src/Modules/BoxOffice.php:432
+msgid "Kassenliste, eine Kasse je Zeile im Format Standort-ID|Kassen-ID|Anzeigename. Leer = jede Kasse ist erlaubt."
+msgstr "Liste des caisses, une caisse par ligne au format ID du site|ID de la caisse|nom affiché. Vide = toutes les caisses sont autorisées."
+
+#: src/Modules/Sms.php:540
+msgid "Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen."
+msgstr "L’Account SID Twilio commence par AC suivi de 32 caractères hexadécimaux."
+
+#: src/Modules/Wallet.php:95
+msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe: https://api.push.apple.com (Produktion) oder https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "Serveur pour les mises à jour des passes Apple déjà enregistrés : https://api.push.apple.com (production) ou https://api.sandbox.push.apple.com (sandbox)."
+
+#. translators: %s: setting key
+#: src/Ops/SettingsCli.php:123
+#, php-format
+msgid "„%s“ speichert eine Erweiterung selbst, sie stellt dafür aber keinen Speicherweg bereit (Rückgabe des Werts und Aktion wp_pass_captain_settings_saved_v1). Der Wert wurde nicht geändert."
+msgstr "« %s » est enregistré par une extension elle-même, mais celle-ci ne fournit aucun moyen de l’enregistrer (retour de la valeur et action wp_pass_captain_settings_saved_v1). La valeur n’a pas été modifiée."
+
+#. translators: 1: setting key, 2: value the add-on reports
+#: src/Ops/SettingsCli.php:136
+#, php-format
+msgid "Die Erweiterung hat „%1$s“ nicht übernommen; ihr aktueller Wert ist %2$s."
+msgstr "L’extension n’a pas appliqué « %1$s » ; sa valeur actuelle est %2$s."
+
+#. translators: %s: invalid event entry
+#: src/Payments/Rules.php:63
+#, php-format
+msgid "„%s“ ist keine Event-ID (nur Zahlen)."
+msgstr "« %s » n’est pas un ID d’événement (chiffres uniquement)."
+
+#. translators: %s: invalid country code
+#: src/Payments/Rules.php:77
+#, php-format
+msgid "„%s“ ist kein Ländercode nach ISO 3166 (zwei Buchstaben, z. B. DE)."
+msgstr "« %s » n’est pas un code pays ISO 3166 (deux lettres, p. ex. DE)."
+
+#: src/Payments/Rules.php:87
+msgid "Der Mindestbetrag (min) ist größer als der Höchstbetrag (max); die Zahlungsart wäre nie verfügbar."
+msgstr "Le montant minimum (min) est supérieur au montant maximum (max) ; le moyen de paiement ne serait jamais disponible."
+
+#. translators: 1: line number, 2: what is wrong
+#: src/Payments/Rules.php:101
+#, php-format
+msgid "Zahlungsart-Regeln, Zeile %1$d: %2$s"
+msgstr "Règles des moyens de paiement, ligne %1$d : %2$s"
+
+#. translators: 1: unknown payment method ids, 2: known payment method ids
+#: src/Payments/Rules.php:118
+#, php-format
+msgid "Zahlungsart-Regeln: Unbekannte Zahlungsart „%1$s“. Bekannt sind: %2$s."
+msgstr "Règles des moyens de paiement : moyen de paiement inconnu « %1$s ». Connus : %2$s."
+
+#. translators: 1: validity of the event waitlist confirmation link in hours (waitlist page), 2: validity for slot waitlists in hours
+#: src/Security/Policy.php:126
+#, php-format
+msgid "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunde gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgid_plural "Einziger Schalter für Event- und Zeitfenster-Wartelisten: Neue Einträge gelten erst nach einem Klick auf den Bestätigungslink (Event-Warteliste: %1$d Stunden gültig, einstellbar auf der Seite „Warteliste“; Zeitfenster: %2$d Stunden). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
+msgstr[0] "Interrupteur unique pour les listes d’attente d’événements et de créneaux : les nouvelles inscriptions ne comptent qu’après un clic sur le lien de confirmation (liste d’attente d’événement : valable %1$d heure, réglable sur la page « Liste d’attente » ; créneaux : %2$d heures). Les inscriptions non confirmées n’obtiennent ni position ni offre et sont supprimées à expiration."
+msgstr[1] "Interrupteur unique pour les listes d’attente d’événements et de créneaux : les nouvelles inscriptions ne comptent qu’après un clic sur le lien de confirmation (liste d’attente d’événement : valable %1$d heures, réglable sur la page « Liste d’attente » ; créneaux : %2$d heures). Les inscriptions non confirmées n’obtiennent ni position ni offre et sont supprimées à expiration."
+
+#. translators: 1: field label, 2: largest number of characters
+#: src/SettingsSchema.php:380
+#, php-format
+msgid "„%1$s“ darf höchstens %2$d Zeichen lang sein."
+msgstr "« %1$s » ne peut pas dépasser %2$d caractères."
+
+#: src/Waitlists/AdminPage.php:202
+msgid "So lange sind die Tickets für die Person reserviert (1–336 Stunden, höchstens bis zum Beginn des Termins). Gilt für automatische und manuelle Angebote."
+msgstr "Durée pendant laquelle les billets sont réservés pour la personne (1–336 heures, au plus jusqu’au début de la date). S’applique aux offres automatiques et manuelles."
+
+#. translators: %d: offer window in hours set by the filter
+#: src/Waitlists/AdminPage.php:205
+#, php-format
+msgid "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunde."
+msgid_plural "Ein Filter (wpcap_waitlist_offer_hours) setzt die Gültigkeit derzeit auf %d Stunden."
+msgstr[0] "Un filtre (wpcap_waitlist_offer_hours) fixe actuellement la validité à %d heure."
+msgstr[1] "Un filtre (wpcap_waitlist_offer_hours) fixe actuellement la validité à %d heures."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Eingeschaltet: Eintragungen kommen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste."
+msgstr "Activé : les inscriptions n’entrent sur la liste d’attente qu’après confirmation via le lien de l’e-mail."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Ausgeschaltet: Eintragungen kommen sofort auf die Warteliste."
+msgstr "Désactivé : les inscriptions entrent immédiatement sur la liste d’attente."
+
+#: src/Waitlists/AdminPage.php:215
+msgid "Schalter unter Einstellungen → Allgemein"
+msgstr "Interrupteur dans Réglages → Général"
+
+#: src/WalletPasses/AdminPage.php:70
+msgid "„Apple Push-Server“: Erlaubt sind nur https://api.push.apple.com (Produktion) und https://api.sandbox.push.apple.com (Sandbox)."
+msgstr "« Serveur push Apple » : seuls https://api.push.apple.com (production) et https://api.sandbox.push.apple.com (sandbox) sont autorisés."
+
+#: src/WalletPasses/AdminPage.php:78
+msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
+msgstr "Indiquez les couleurs des passes sous forme de valeur hexadécimale à six chiffres, p. ex. #1e3a8a."
+
 #: src/Admin/SettingsPage.php:363
 msgid "Werbe-Einwilligung beim Kauf"
 msgstr "Consentement publicitaire lors de l’achat"
@@ -35107,6 +35245,31 @@ msgstr "Tu ne reçois pas d’e-mails publicitaires de notre part, uniquement de
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consentement publicitaire Pass Captain"
+
+#. translators: 1: correction number, 2: correction date, 3: invoice number
+#: src/Invoices.php src/Printing/InvoicePdf.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s"
+msgstr "Annulation de la facture rectificative %1$s du %2$s relative à la facture %3$s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt."
+msgstr "Motif : le remboursement a échoué auprès du prestataire de paiement ; le montant n'a pas été remboursé."
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgid "Stornobetrag"
+msgstr "Montant annulé"
+
+#. translators: %s: correction (credit note) number
+#: src/Api/Invoices.php
+#, php-format
+msgid "Storno der Rechnungskorrektur %s"
+msgstr "Annulation de la facture rectificative %s"
+
+#: src/Invoices.php src/Printing/InvoicePdf.php
+msgctxt "reversal of an invoice correction"
+msgid "Stornobeleg"
+msgstr "Pièce d'annulation"
 
 # PASS-FE-04: name/e-mail self-service rules, tickets in the account
 msgid "Links zu deinen Bestellungen per E-Mail anfordern"

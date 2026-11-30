@@ -195,11 +195,13 @@ final class Vault {
 		$stored = get_option( Settings::OPTION, array() );
 		if ( is_array( $stored ) ) {
 			$changed = false;
+			$encrypted = array();
 			foreach ( Settings::secret_keys() as $key ) {
 				$value = $stored[ $key ] ?? '';
 				if ( ! is_string( $value ) || '' === $value ) { continue; }
 				$plain = self::plain_for_reencrypt( $value, $key );
 				if ( null === $plain ) { continue; }
+				if ( ! self::is_encrypted( $value ) ) { $encrypted[] = $key; }
 				$stored[ $key ] = self::encrypt( $plain, $key );
 				$changed = true;
 				++$done['settings'];
@@ -207,6 +209,11 @@ final class Vault {
 			if ( $changed ) {
 				update_option( Settings::OPTION, $stored, true );
 				Settings::flush();
+			}
+			// SET-PC-P4-01: plaintext secrets (e.g. an add-on field of type secret saved before it counted as
+			// secret) are logged by name only, never with a value.
+			if ( $encrypted ) {
+				\PassCaptain\Audit::record( 'settings_secrets_encrypted', 'settings', 0, array( 'keys' => $encrypted ) );
 			}
 		}
 		$done['webhooks'] = self::migrate_webhook_secrets();

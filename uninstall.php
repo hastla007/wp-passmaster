@@ -13,6 +13,15 @@
  * Network options wpcap_* and the plugin's Action Scheduler actions are always removed. While the pre-rename
  * copy (folder wp-pass-captain) is still installed, every site keeps its tables (it uses the same ones).
  *
+ * Private print files (SET-PC-P4-03): batch PDFs and their code files (names and ticket codes) live in
+ * uploads[/sites/N]/pass-captain-private (Printing\BatchJob::dir()). With "remove data" that directory is
+ * deleted recursively (only that directory, resolved with realpath(); symbolic links are removed, never
+ * followed). When the data is kept, the hourly cleanup no longer runs (its cron hook is removed), so the
+ * files of batches already past print_batch_keep_days (and files without a batch older than that) are
+ * deleted here, as the cleanup would have done; the remaining, still downloadable ones are removed by the
+ * cleanup after a reinstall (the batch table is kept). A directory moved with the filter
+ * `wpcap_print_batch_dir` cannot be found here (the plugin is not loaded) and is left to the operator.
+ *
  * Large networks: the loop asks PHP for more time and keeps running when the browser disconnects. If the
  * request is still cut off (hard max_execution_time of the web server), WordPress keeps the plugin files and
  * reports the failure; deleting the plugin again repeats the uninstall. Every step is idempotent: sites
@@ -51,8 +60,10 @@ function wpcap_uninstall_site() {
 		return true;
 	}
 	if ( ! wpcap_uninstall_opted_in() ) {
+		wpcap_uninstall_expired_print_files();
 		return false;
 	}
+	wpcap_uninstall_remove_private_dir(); // Before the batch table goes (SET-PC-P4-03).
 	$like = $wpdb->esc_like( $wpdb->prefix . 'wpcap_' ) . '%';
 	foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $like ) ) as $table ) {
 		$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $table ) . '`' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table names come from SHOW TABLES for our own prefix.
@@ -84,6 +95,97 @@ function wpcap_uninstall_site() {
 	// Per-site user options (update_user_option) carry the site prefix, so this only hits this site.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $wpdb->usermeta, $wpdb->esc_like( $wpdb->get_blog_prefix() . 'wpcap_' ) . '%' ) );
 	return true;
+}
+
+/** Default private print directory of the current site (Printing\BatchJob::dir() without its filter); '' if unknown. */
+function wpcap_uninstall_private_dir() {
+	if ( ! function_exists( 'wp_upload_dir' ) ) {
+		return '';
+	}
+	$uploads = wp_upload_dir( null, false );
+	$base = is_array( $uploads ) ? (string) ( $uploads['basedir'] ?? '' ) : '';
+	return '' === $base ? '' : rtrim( $base, '/\\' ) . '/pass-captain-private';
+}
+
+/**
+ * Removes the private print directory of the current site with everything in it. Only the directory
+ * itself (realpath must be <uploads>/pass-captain-private; a symbolic link in its place is left alone),
+ * and links inside it are deleted as links, never followed.
+ */
+function wpcap_uninstall_remove_private_dir() {
+	$dir = wpcap_uninstall_private_dir();
+	if ( '' === $dir || is_link( $dir ) || ! is_dir( $dir ) ) {
+		return false;
+	}
+	$base = realpath( dirname( $dir ) );
+	$real = realpath( $dir );
+	if ( false === $base || false === $real || $real !== $base . DIRECTORY_SEPARATOR . 'pass-captain-private' ) {
+		return false;
+	}
+	return wpcap_uninstall_remove_tree( $real );
+}
+
+/** Deletes a directory tree without following symbolic links. */
+function wpcap_uninstall_remove_tree( $dir ) {
+	$entries = scandir( $dir );
+	if ( false === $entries ) {
+		return false;
+	}
+	foreach ( $entries as $name ) {
+		if ( '.' === $name || '..' === $name ) {
+			continue;
+		}
+		$path = $dir . DIRECTORY_SEPARATOR . $name;
+		if ( is_link( $path ) || ! is_dir( $path ) ) {
+			unlink( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- uninstall: the plugin's own private files; a link is removed, not its target.
+			continue;
+		}
+		wpcap_uninstall_remove_tree( $path );
+	}
+	return rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- uninstall: the plugin's own private directory.
+}
+
+/**
+ * Data kept: deletes the print batches past print_batch_keep_days (files and row, as
+ * Printing\BatchJob::cleanup() would) and batch files without a batch that are older than that period.
+ * Batches still rendering are left alone. Returns the number of deleted files.
+ */
+function wpcap_uninstall_expired_print_files() {
+	global $wpdb;
+	$dir = wpcap_uninstall_private_dir();
+	if ( '' === $dir || is_link( $dir ) || ! is_dir( $dir ) ) {
+		return 0;
+	}
+	$settings = get_option( 'wpcap_settings', array() );
+	$days = max( 1, min( 90, (int) ( is_array( $settings ) && isset( $settings['print_batch_keep_days'] ) ? $settings['print_batch_keep_days'] : 7 ) ) );
+	$cutoff = time() - $days * 86400;
+	$table = $wpdb->prefix . 'wpcap_print_batches';
+	$expired = array();
+	$live = array();
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT batch_id, token, status, updated_at FROM %i', $table ) ) as $batch ) {
+			$token = preg_replace( '/[^a-f0-9]/', '', (string) $batch->token );
+			$changed = strtotime( (string) $batch->updated_at . ' UTC' );
+			if ( 'rendering' !== $batch->status && false !== $changed && $changed < $cutoff ) {
+				$expired[ $token ] = true;
+				$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE batch_id=%d', $table, (int) $batch->batch_id ) );
+			} else {
+				$live[ $token ] = true;
+			}
+		}
+	}
+	$deleted = 0;
+	foreach ( (array) glob( $dir . '/batch-*' ) as $file ) {
+		if ( ! is_string( $file ) || is_link( $file ) || ! is_file( $file ) || ! preg_match( '/^batch-([a-f0-9]+)\./', basename( $file ), $m ) ) {
+			continue;
+		}
+		$orphan_expired = ! isset( $live[ $m[1] ] ) && (int) filemtime( $file ) < $cutoff;
+		if ( isset( $expired[ $m[1] ] ) || $orphan_expired ) {
+			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- uninstall: expired private print file of the plugin.
+			++$deleted;
+		}
+	}
+	return $deleted;
 }
 
 /** Whether the current site has plugin data (schema version, settings or tables). */

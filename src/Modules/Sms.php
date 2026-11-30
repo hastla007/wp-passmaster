@@ -167,8 +167,8 @@ final class Sms {
 	/** Settings register entries of this module (SET-PC-01, SettingsSchema). */
 	public static function settings_schema() {
 		return array(
-			'sms' => array( 'type' => 'group', 'label' => __( 'SMS', 'pass-captain' ), 'help' => __( 'SMS-Anbieter, Einwilligungstext, erlaubte Vorwahlen, Nachrichtentexte und Kostenbudget.', 'pass-captain' ), 'page' => 'wpcap-sms', 'fields' => array( 'http_endpoint' => array( 'type' => 'url', 'label' => __( 'Endpunkt (HTTPS)', 'pass-captain' ) ), 'budget_warn_percent' => array( 'type' => 'int', 'min' => 1, 'max' => 100, 'label' => __( 'Warnung ab (Prozent)', 'pass-captain' ) ), 'http_content_type' => array( 'type' => 'choice', 'options' => array( 'json' => 'JSON', 'form' => 'Form' ), 'label' => __( 'SMS', 'pass-captain' ) ) ) ),
-			'twilio_account_sid' => array( 'type' => 'text', 'label' => __( 'Twilio Account SID', 'pass-captain' ), 'help' => __( 'Kennung des Twilio-Kontos (kein Geheimnis; der Auth Token wird verschlüsselt gespeichert).', 'pass-captain' ), 'page' => 'wpcap-sms' ),
+			'sms' => array( 'type' => 'group', 'label' => __( 'SMS', 'pass-captain' ), 'help' => __( 'SMS-Anbieter, Einwilligungstext, erlaubte Vorwahlen, Nachrichtentexte und Kostenbudget.', 'pass-captain' ), 'page' => 'wpcap-sms', 'sanitize' => array( __CLASS__, 'sanitize_settings' ), 'fields' => array( 'http_endpoint' => array( 'type' => 'url', 'label' => __( 'Endpunkt (HTTPS)', 'pass-captain' ) ), 'default_country_code' => array( 'type' => 'text', 'label' => __( 'Standard-Ländervorwahl', 'pass-captain' ) ), 'budget_warn_percent' => array( 'type' => 'int', 'min' => 1, 'max' => 100, 'label' => __( 'Warnung ab (Prozent)', 'pass-captain' ) ), 'http_content_type' => array( 'type' => 'choice', 'options' => array( 'json' => 'JSON', 'form' => 'Form' ), 'label' => __( 'SMS', 'pass-captain' ) ) ) ),
+			'twilio_account_sid' => array( 'type' => 'text', 'sanitize' => array( __CLASS__, 'sanitize_account_sid' ), 'label' => __( 'Twilio Account SID', 'pass-captain' ), 'help' => __( 'Kennung des Twilio-Kontos (kein Geheimnis; der Auth Token wird verschlüsselt gespeichert).', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'twilio_auth_token' => array( 'type' => 'secret', 'label' => __( 'Twilio Auth Token', 'pass-captain' ), 'help' => __( 'Zugangsschlüssel des Twilio-Kontos; wird verschlüsselt gespeichert.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'sms_http_secret' => array( 'type' => 'secret', 'label' => __( 'Zugangsdaten des SMS-Gateways', 'pass-captain' ), 'help' => __( 'Zugangsdaten für den HTTP-SMS-Anbieter; werden verschlüsselt gespeichert.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
 			'sms_http_webhook_secret' => array( 'type' => 'secret', 'label' => __( 'Signaturschlüssel der Zustellberichte', 'pass-captain' ), 'help' => __( 'Prüft die Signatur eingehender Zustellberichte des HTTP-SMS-Anbieters.', 'pass-captain' ), 'page' => 'wpcap-sms' ),
@@ -517,11 +517,97 @@ final class Sms {
 		if ( is_wp_error( $values ) ) { return $values; }
 		$update = array( 'sms' => $values );
 		foreach ( array( 'twilio_auth_token', 'sms_http_secret', 'sms_http_webhook_secret' ) as $secret ) {
-			if ( Forms::flag( $in, $secret . '__clear' ) ) { $update[ $secret ] = ''; } elseif ( '' !== trim( (string) ( $in[ $secret ] ?? '' ) ) ) { $update[ $secret ] = trim( sanitize_text_field( (string) $in[ $secret ] ) ); }
+			if ( Forms::flag( $in, $secret . '__clear' ) ) {
+				$update[ $secret ] = '';
+			} elseif ( is_scalar( $in[ $secret ] ?? null ) && '' !== trim( (string) $in[ $secret ] ) ) {
+				// SET-PC-P4-06: kept byte for byte; control characters or excess length are an error, nothing is saved.
+				$checked = \PassCaptain\SettingsSchema::check_secret( $secret, $in[ $secret ] );
+				if ( is_wp_error( $checked ) ) { return $checked; }
+				$update[ $secret ] = $checked;
+			}
 		}
-		if ( isset( $in['twilio_account_sid'] ) ) { $update['twilio_account_sid'] = preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['twilio_account_sid'] ); }
+		if ( isset( $in['twilio_account_sid'] ) ) {
+			$sid = self::sanitize_account_sid( $in['twilio_account_sid'] ); // SET-PC-P1-03: same check as import and WP-CLI.
+			if ( is_wp_error( $sid ) ) { return $sid; }
+			$update['twilio_account_sid'] = $sid;
+		}
 		Settings::update( $update );
 		return array( 'saved' => array_keys( $update ) );
+	}
+
+	/**
+	 * Normalises the sub-values of the setting "sms" exactly as the form does (SET-PC-P4-05): the form, the
+	 * import, WP-CLI and country presets all pass SettingsSchema::check_group(), which calls this. Only the
+	 * submitted keys are touched; a non-public or non-HTTPS endpoint is an error.
+	 *
+	 * @param mixed $values  Sub-values (after the register's field checks).
+	 * @param mixed $current Stored value (unused).
+	 * @return array|\WP_Error
+	 */
+	public static function sanitize_settings( $values, $current = null ) {
+		unset( $current );
+		if ( ! is_array( $values ) ) { return array(); }
+		$out = $values;
+		$has = static function ( $key ) use ( $values ) { return array_key_exists( $key, $values ); };
+		$prefix = static function ( $value ) { return 1 === preg_match( '/^\+[1-9]\d{0,3}$/', (string) $value ); };
+		$header = static function ( $key, $fallback = '' ) use ( $values ) {
+			$name = preg_replace( '/[^A-Za-z0-9\-]/', '', Forms::text( $values, $key, 64 ) ); // Also drops CR/LF (header injection).
+			return '' !== $name ? $name : $fallback;
+		};
+		if ( $has( 'provider' ) ) { $out['provider'] = Forms::choice( $values, 'provider', array_merge( array( '' ), array_keys( Service::providers() ) ), '' ); }
+		foreach ( array( 'verify_phone', 'http_require_timestamp', 'budget_hard_stop' ) as $flag ) {
+			if ( $has( $flag ) ) { $out[ $flag ] = Forms::flag( $values, $flag ) ? 1 : 0; }
+		}
+		if ( $has( 'consent_text' ) ) { $out['consent_text'] = Forms::textarea( $values, 'consent_text', 1000 ); }
+		if ( $has( 'default_country_code' ) ) {
+			$code = is_scalar( $values['default_country_code'] ) ? trim( (string) $values['default_country_code'] ) : '';
+			$out['default_country_code'] = $prefix( $code ) ? $code : '';
+		}
+		if ( $has( 'allowed_prefixes' ) ) {
+			$out['allowed_prefixes'] = implode( ',', array_filter( preg_split( '/[\s,;]+/', is_scalar( $values['allowed_prefixes'] ) ? (string) $values['allowed_prefixes'] : '' ), $prefix ) );
+		}
+		if ( $has( 'twilio_from' ) ) { $out['twilio_from'] = preg_replace( '/[^A-Za-z0-9+ ]/', '', Forms::text( $values, 'twilio_from', 34 ) ); }
+		if ( $has( 'http_endpoint' ) ) {
+			$endpoint = is_scalar( $values['http_endpoint'] ) ? trim( (string) $values['http_endpoint'] ) : '';
+			if ( '' !== $endpoint && 0 !== stripos( $endpoint, 'https://' ) ) {
+				return new \WP_Error( 'wpcap_sms_endpoint', __( 'Der SMS-Endpunkt muss HTTPS verwenden.', 'pass-captain' ) );
+			}
+			if ( '' !== $endpoint ) {
+				$valid = \PassCaptain\Security\OutboundHttp::validate_url( $endpoint );
+				if ( is_wp_error( $valid ) ) { return new \WP_Error( 'wpcap_sms_endpoint', $valid->get_error_message() ); }
+			}
+			$out['http_endpoint'] = esc_url_raw( $endpoint );
+		}
+		if ( $has( 'http_auth_header' ) ) { $out['http_auth_header'] = $header( 'http_auth_header' ); }
+		if ( $has( 'http_signature_header' ) ) { $out['http_signature_header'] = $header( 'http_signature_header', 'X-Signature' ); }
+		if ( $has( 'http_timestamp_header' ) ) { $out['http_timestamp_header'] = $header( 'http_timestamp_header', 'X-Timestamp' ); }
+		if ( $has( 'http_body_template' ) ) { $out['http_body_template'] = mb_substr( is_scalar( $values['http_body_template'] ) ? trim( (string) $values['http_body_template'] ) : '', 0, 2000 ); }
+		foreach ( array( 'cancel_body', 'reschedule_body' ) as $body ) {
+			if ( $has( $body ) ) { $out[ $body ] = Forms::textarea( $values, $body, 640 ); }
+		}
+		if ( $has( 'currency' ) ) {
+			$currency = is_scalar( $values['currency'] ) ? trim( (string) $values['currency'] ) : '';
+			$out['currency'] = preg_match( '/^[A-Za-z]{3}$/', $currency ) ? strtoupper( $currency ) : \PassCaptain\Localization::default_currency();
+		}
+		if ( $has( 'prices' ) ) { $out['prices'] = Costs::sanitize_prices( is_scalar( $values['prices'] ) ? (string) $values['prices'] : '' ); }
+		foreach ( array( 'price_default', 'budget_monthly' ) as $amount ) {
+			if ( $has( $amount ) ) { $out[ $amount ] = self::amount_input( $values, $amount ); }
+		}
+		return $out;
+	}
+
+	/**
+	 * Twilio Account SID: "AC" and 32 hex digits, or empty. Sanitizer of the SMS page and of the register
+	 * (import, WP-CLI, SET-PC-P1-03).
+	 *
+	 * @return string|\WP_Error
+	 */
+	public static function sanitize_account_sid( $value ) {
+		$sid = preg_replace( '/\s+/', '', is_scalar( $value ) ? (string) $value : '' );
+		if ( '' !== $sid && ! preg_match( '/^AC[0-9a-fA-F]{32}$/', $sid ) ) {
+			return Forms::error( 'wpcap_sms_twilio_sid', __( 'Die Twilio Account SID beginnt mit AC und hat danach 32 Hexadezimalzeichen.', 'pass-captain' ) );
+		}
+		return $sid;
 	}
 
 	/** Non-negative decimal amount from a form field ('' when empty or invalid). */
