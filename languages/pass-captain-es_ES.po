@@ -35107,3 +35107,74 @@ msgstr "No recibes correos publicitarios de nuestra parte, solo correos sobre tu
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consentimiento publicitario de Pass Captain"
+
+# PASS-FE-04: name/e-mail self-service rules, tickets in the account
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr "Solicitar por correo electrónico los enlaces a tus pedidos"
+
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr "Inicia sesión para ver las entradas de tu cuenta."
+
+msgid "Anmelden"
+msgstr "Iniciar sesión"
+
+msgid "Ohne Konto bestellt?"
+msgstr "¿Has comprado sin cuenta?"
+
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr "Todavía no hay entradas en tu cuenta. Puedes acceder a las entradas de pedidos realizados sin iniciar sesión mediante el enlace de tu confirmación de pedido."
+
+msgid "An eine andere Person übertragen"
+msgstr "Transferida a otra persona"
+
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr "Las entradas se emiten y se envían por correo electrónico una vez confirmado el pago."
+
+msgid "Bestelldetails ansehen"
+msgstr "Ver detalles del pedido"
+
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr "Pedidos con la dirección %s"
+
+msgid "Teilnehmername selbst ändern"
+msgstr "Modificar el nombre del asistente uno mismo"
+
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr "Modificable hasta el plazo general (predeterminado)"
+
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr "Modificable hasta un plazo propio"
+
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr "Bloqueado tras la compra (solo el equipo)"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr "Se aplica en el portal de pedidos (asignar asistente) y en la página de la entrada. Bloqueado: un nombre guardado se mantiene; solo un nombre aún vacío puede introducirse una vez. El plazo general siempre cierra el formulario; el equipo puede seguir corrigiéndolo en la administración."
+
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr "Plazo propio para el nombre del asistente (horas antes del inicio)"
+
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr "Solo con «Modificable hasta un plazo propio». 0 = sin plazo propio. Un plazo propio solo surte efecto si termina antes que el plazo general."
+
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr "Modificar el correo electrónico del asistente uno mismo"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr "Se aplica en el portal de pedidos (asignar asistente). Otra dirección significa otra persona con un nuevo código de entrada. Si está bloqueado, solo el equipo puede cambiar la dirección; la transferencia de entradas sigue sus propias reglas. El plazo general siempre cierra el formulario."
+
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr "Plazo propio para el correo electrónico del asistente (horas antes del inicio)"
+
+msgid "Teilnehmer-E-Mail"
+msgstr "Correo electrónico del asistente"
+
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr "Ya no puedes modificarlo tras la compra. Si hay algún error, ponte en contacto con el organizador."
+
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] "Podías modificarlo hasta %d hora antes del inicio. Si hay algún error, ponte en contacto con el organizador."
+msgstr[1] "Podías modificarlo hasta %d horas antes del inicio. Si hay algún error, ponte en contacto con el organizador."

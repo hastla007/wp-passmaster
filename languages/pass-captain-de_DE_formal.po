@@ -35108,3 +35108,74 @@ msgstr "Sie erhalten keine Werbe-E-Mails von uns, nur E-Mails zu Ihren Bestellun
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Pass Captain Werbe-Einwilligung"
+
+# PASS-FE-04: name/e-mail self-service rules, tickets in the account
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr "Links zu Ihren Bestellungen per E-Mail anfordern"
+
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr "Melden Sie sich an, um die Tickets aus Ihrem Konto zu sehen."
+
+msgid "Anmelden"
+msgstr "Anmelden"
+
+msgid "Ohne Konto bestellt?"
+msgstr "Ohne Konto bestellt?"
+
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr "In Ihrem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichen Sie über den Link in Ihrer Bestellbestätigung."
+
+msgid "An eine andere Person übertragen"
+msgstr "An eine andere Person übertragen"
+
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+
+msgid "Bestelldetails ansehen"
+msgstr "Bestelldetails ansehen"
+
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr "Bestellungen mit der Adresse %s"
+
+msgid "Teilnehmername selbst ändern"
+msgstr "Teilnehmername selbst ändern"
+
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr "Bis zur allgemeinen Frist änderbar (Standard)"
+
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr "Bis zu einer eigenen Frist änderbar"
+
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr "Nach dem Kauf gesperrt (nur durch das Team)"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr "Teilnehmer-E-Mail selbst ändern"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+
+msgid "Teilnehmer-E-Mail"
+msgstr "Teilnehmer-E-Mail"
+
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wenden Sie sich bei Fehlern an den Veranstalter."
+
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wenden Sie sich bei Fehlern an den Veranstalter."
+msgstr[1] "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wenden Sie sich bei Fehlern an den Veranstalter."

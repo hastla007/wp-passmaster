@@ -35107,3 +35107,74 @@ msgstr "Non ricevi e-mail pubblicitarie da parte nostra, solo e-mail sui tuoi or
 #: src/MarketingConsent.php:444
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr "Consenso pubblicitario Pass Captain"
+
+# PASS-FE-04: name/e-mail self-service rules, tickets in the account
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr "Richiedi via e-mail i link ai tuoi ordini"
+
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr "Accedi per vedere i biglietti del tuo account."
+
+msgid "Anmelden"
+msgstr "Accedi"
+
+msgid "Ohne Konto bestellt?"
+msgstr "Hai ordinato senza account?"
+
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr "Nel tuo account non ci sono ancora biglietti. I biglietti degli ordini effettuati senza accesso sono raggiungibili tramite il link nella conferma d'ordine."
+
+msgid "An eine andere Person übertragen"
+msgstr "Trasferito a un'altra persona"
+
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr "I biglietti vengono emessi e inviati via e-mail dopo la conferma del pagamento."
+
+msgid "Bestelldetails ansehen"
+msgstr "Vedi i dettagli dell'ordine"
+
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr "Ordini con l'indirizzo %s"
+
+msgid "Teilnehmername selbst ändern"
+msgstr "Modifica autonoma del nome del partecipante"
+
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr "Modificabile fino alla scadenza generale (predefinito)"
+
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr "Modificabile fino a una scadenza propria"
+
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr "Bloccato dopo l'acquisto (solo dal team)"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr "Vale nel portale ordini (assegna partecipante) e nella pagina del biglietto. Bloccato: un nome salvato resta; solo un nome ancora vuoto può essere inserito una volta. La scadenza generale chiude sempre il modulo; le correzioni del team nell'amministrazione restano possibili."
+
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr "Scadenza propria per il nome del partecipante (ore prima dell'inizio)"
+
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr "Solo con «Modificabile fino a una scadenza propria». 0 = nessuna scadenza propria. Una scadenza propria ha effetto solo se termina prima della scadenza generale."
+
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr "Modifica autonoma dell'e-mail del partecipante"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr "Vale nel portale ordini (assegna partecipante). Un altro indirizzo significa un'altra persona con un nuovo codice biglietto. Se bloccato, solo il team può modificare l'indirizzo; il trasferimento dei biglietti segue le proprie regole. La scadenza generale chiude sempre il modulo."
+
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr "Scadenza propria per l'e-mail del partecipante (ore prima dell'inizio)"
+
+msgid "Teilnehmer-E-Mail"
+msgstr "E-mail del partecipante"
+
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr "Dopo l'acquisto non può più essere modificato da te. In caso di errori rivolgiti all'organizzatore."
+
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] "Era modificabile da te fino a %d ora prima dell'inizio. In caso di errori rivolgiti all'organizzatore."
+msgstr[1] "Era modificabile da te fino a %d ore prima dell'inizio. In caso di errori rivolgiti all'organizzatore."
