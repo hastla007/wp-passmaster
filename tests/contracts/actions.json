@@ -1,7 +1,7 @@
 {
     "contract": "actions",
     "version": "1.1.0",
-    "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
+    "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06 und P6-06b; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
     "endpoints": {
         "resend_ticket_mail": {
             "direction": "inbound",
@@ -162,6 +162,109 @@
                 "retry_later": "bool",
                 "reentry": "bool",
                 "message": "string"
+            }
+        },
+        "create_order": {
+            "direction": "inbound",
+            "request": {
+                "order": {
+                    "email": "string",
+                    "items": [
+                        {
+                            "ticket_type_id": "int",
+                            "quantity": "int"
+                        }
+                    ],
+                    "?payment_provider": "string",
+                    "?attendees": "array",
+                    "?billing": "object",
+                    "?accept_terms": "bool",
+                    "?terms_version": "string",
+                    "?confirm_age": "bool",
+                    "?campaign_codes": [
+                        "string"
+                    ],
+                    "?locale": "string",
+                    "?buyer_locale": "string",
+                    "?buyer_name": "string"
+                },
+                "args": {
+                    "idempotency_key": "string",
+                    "?user_id": "int",
+                    "?api_request": "object",
+                    "?legacy_idempotency": {
+                        "namespace": "string",
+                        "key": "string"
+                    }
+                }
+            },
+            "response": {
+                "action": "string",
+                "replayed": "bool",
+                "order_id": "string",
+                "order_reference": "string",
+                "status": "string",
+                "payment_status": "string",
+                "currency": "string",
+                "subtotal_minor": "int",
+                "discount_minor": "int",
+                "service_fee_minor": "int",
+                "total_minor": "int",
+                "ticket_count": "int",
+                "hold_expires_at": "string|null",
+                "payment_instructions": "string|null"
+            },
+            "reasons": {
+                "ticket_type_unavailable": "rejected",
+                "occurrence_unavailable": "rejected",
+                "sales_closed": "rejected",
+                "sold_out": "rejected",
+                "occurrence_sold_out": "rejected",
+                "quantity_limit": "rejected",
+                "buyer_limit": "rejected",
+                "mixed_currency": "rejected",
+                "campaign_invalid": "rejected",
+                "campaign_redeem_failed": "rejected",
+                "addon_requires_ticket": "rejected",
+                "addon_limit": "rejected",
+                "small_business_vat": "rejected",
+                "manual_hold_limit": "rejected",
+                "manual_event_hold_limit": "rejected",
+                "not_allowed": "rejected",
+                "invalid_checkout": "invalid",
+                "invalid_item": "invalid",
+                "email_too_long": "invalid",
+                "invalid_data": "invalid",
+                "terms_required": "invalid",
+                "terms_outdated": "invalid",
+                "age_required": "invalid",
+                "billing_required": "invalid",
+                "billing_invalid": "invalid",
+                "attendees_invalid": "invalid",
+                "attendee_field_required": "invalid",
+                "attendee_field_invalid": "invalid",
+                "provider_unavailable": "invalid",
+                "invalid": "invalid"
+            }
+        },
+        "cancel_order": {
+            "direction": "inbound",
+            "request": {
+                "order": "int|string",
+                "args": {
+                    "reason": "string",
+                    "?user_id": "int",
+                    "?api_request": "object",
+                    "?idempotency_key": "string"
+                }
+            },
+            "response": {
+                "action": "string",
+                "replayed": "bool",
+                "order_id": "string",
+                "status": "string",
+                "payment_status": "string",
+                "previous_payment_status": "string"
             }
         }
     }
