@@ -33,3 +33,8 @@ if ( ! function_exists( 'wpac_contract_version' ) ) {
 	function wpac_current_touch() { return $GLOBALS['wpac_test_touch']; }
 }
 if ( ! function_exists( 'wp_salt' ) ) { function wp_salt( $scheme = 'auth' ) { return 'salt-' . $scheme; } }
+// The adapter's hooks, registered once (modules such as zz_phase1_privacy rely on them, too).
+if ( empty( $GLOBALS['wpac_test_adapter_registered'] ) ) {
+	$GLOBALS['wpac_test_adapter_registered'] = true;
+	PassCaptain\Integrations\AffiliateCaptain\Adapter::register();
+}

@@ -9,7 +9,6 @@ $GLOBALS['wpac_test_version'] = '1.1.0';
 $GLOBALS['wpac_test_sales']   = array();
 $GLOBALS['wpac_test_refunds'] = array();
 $GLOBALS['wpac_test_touch']   = null;
-AffiliateAdapter::register();
 // No consent API in this test: the operator opts in to reading the referral cookie (default: no consent).
 $GLOBALS['wpcap_test_filters']['wpcap_affiliate_tracking_allowed'] = true;
 $aff_last_sale = static fn() => end( $GLOBALS['wpac_test_sales'] );
