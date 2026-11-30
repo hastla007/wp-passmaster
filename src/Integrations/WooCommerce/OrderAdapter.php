@@ -126,6 +126,8 @@ final class OrderAdapter {
 
 		// Optional: Pass Captain prices (e.g. series price tiers) in the cart.
 		CartPricing::register();
+		// Time slots of service resources sold as products (PASS-FE-17).
+		ServiceSlots::register();
 
 		// Inventory hold before payment.
 		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'reserve_classic' ), 10, 3 );
@@ -655,6 +657,12 @@ final class OrderAdapter {
 		if ( ! is_email( $email ) ) {
 			return new \WP_Error( 'wpcap_missing_email', __( 'Für Tickets wird eine gültige E-Mail-Adresse benötigt.', 'pass-captain' ) );
 		}
+		// Time-slot lines (PASS-FE-17): a valid, unlinked hold per line for the billing address; the order
+		// created below links them inside its transaction (ServiceBookingFlow::link_order()).
+		$service = ServiceSlots::prepare_bookings( $wc_order, $email, $after_payment );
+		if ( is_wp_error( $service ) ) {
+			return $service;
+		}
 		$split = count( $allocation['sellers'] ) > 1;
 		if ( $split && SellerSplit::SPLIT !== SellerSplit::policy() ) {
 			$types = array();
@@ -708,7 +716,7 @@ final class OrderAdapter {
 					'fiscal_payment_method' => '' !== $payment_method ? $payment_method : 'unknown',
 					'attendees_deferred'    => (bool) $after_payment,
 					'marketing_optin'       => $created ? null : $marketing,
-				)
+				) + ServiceSlots::core_internal( $service, $types )
 			);
 			if ( is_wp_error( $result ) ) {
 				// All or nothing: release the holds of the seller orders created for this attempt.
@@ -741,6 +749,7 @@ final class OrderAdapter {
 			// A445: the WooCommerce order id on the core order, so core → WooCommerce needs no meta_value search.
 			Orders::set_provider_reference( $core_id, self::REFERENCE_PREFIX . $wc_order->get_id() );
 		}
+		ServiceSlots::note_bookings( $wc_order, $service );
 		if ( $split ) {
 			$names = array();
 			foreach ( $created as $key => $core_id ) {
@@ -1131,13 +1140,22 @@ final class OrderAdapter {
 		return $quantities;
 	}
 
+	/**
+	 * Ticket type an order line sells: the linked ticket type, or the price position (ticket type) of a
+	 * linked service resource (time-slot product, ServiceSlots).
+	 */
+	public static function line_type_id( $product ) {
+		$type_id = self::product_ticket_type_id( $product );
+		return $type_id ? $type_id : ServiceSlots::product_ticket_type_id( $product );
+	}
+
 	/** Ticket type of an order line; stored on the line so later product changes do not matter. */
 	private static function item_ticket_type_id( $item ) {
 		$type_id = absint( $item->get_meta( self::ITEM_META, true ) );
 		if ( $type_id ) {
 			return $type_id;
 		}
-		$type_id = self::product_ticket_type_id( $item->get_product() );
+		$type_id = self::line_type_id( $item->get_product() );
 		if ( $type_id ) {
 			$item->update_meta_data( self::ITEM_META, $type_id );
 			$item->save();
@@ -1987,14 +2005,23 @@ final class OrderAdapter {
 			$share   = $wc_total > 0 ? (int) round( $refunded * min( 1, $cores_total / $wc_total ) ) : 0;
 			$amounts = SellerSplit::distribute_refund( $share, $remaining );
 		}
+		// Refunded lines of time-slot bookings take their own booking's tickets first (ServiceSlots).
+		$preferred = array_flip( ServiceSlots::refund_preferred_tickets( $refund ) );
 		foreach ( self::refund_type_quantities( $refund ) as $type_id => $qty ) {
 			$core_id = $owners[ $type_id ] ?? 0;
 			if ( ! $core_id ) {
 				continue;
 			}
 			$plans[ $core_id ]['quantities'][ $type_id ] = $qty;
-			$picked = 0;
-			foreach ( self::refundable_tickets( $core_id, $type_id ) as $ticket ) {
+			$picked     = 0;
+			$candidates = self::refundable_tickets( $core_id, $type_id );
+			if ( $preferred ) {
+				// Stable: preferred tickets first, the usual order otherwise.
+				$first      = array_values( array_filter( $candidates, static function ( $t ) use ( $preferred ) { return isset( $preferred[ $t['ticket_id'] ] ); } ) );
+				$rest       = array_values( array_filter( $candidates, static function ( $t ) use ( $preferred ) { return ! isset( $preferred[ $t['ticket_id'] ] ); } ) );
+				$candidates = array_merge( $first, $rest );
+			}
+			foreach ( $candidates as $ticket ) {
 				if ( $picked >= $qty ) {
 					break;
 				}
@@ -2149,7 +2176,7 @@ final class OrderAdapter {
 		}
 		$original_id = absint( $refund_item->get_meta( '_refunded_item_id', true ) );
 		$original    = $original_id ? \WC_Order_Factory::get_order_item( $original_id ) : null;
-		return $original ? self::item_ticket_type_id( $original ) : self::product_ticket_type_id( $refund_item->get_product() );
+		return $original ? self::item_ticket_type_id( $original ) : self::line_type_id( $refund_item->get_product() );
 	}
 
 	/** True if $refund is the latest refund and leaves nothing of the WooCommerce order to refund. */
