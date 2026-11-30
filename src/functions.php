@@ -12,8 +12,8 @@ if ( ! function_exists( 'wpcap_get_invoice' ) ) {
 	/**
 	 * Invoice document as a stable array (contract version 1), see PassCaptain\Api\Invoices::get().
 	 *
-	 * @param int    $id   Document id (invoice_id, credit_note_id or settlement_id).
-	 * @param string $type invoice|correction|settlement.
+	 * @param int    $id   Document id (invoice_id, credit_note_id or settlement_id; correction_reversal: credit_note_id).
+	 * @param string $type invoice|correction|settlement|correction_reversal.
 	 * @return array<string,mixed>|null
 	 */
 	function wpcap_get_invoice( $id, $type = 'invoice' ) {

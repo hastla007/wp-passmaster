@@ -79,6 +79,53 @@ final class InvoicePdf {
 	}
 
 	/**
+	 * Page of the reversal document of a credit note (P2-05, "Stornobeleg"; same content as
+	 * Invoices::reversal_html(): own number and date, references, positive amounts per VAT rate).
+	 * Wording: legal review pending (TODO P2-05).
+	 */
+	private static function reversal_page( PdfWriter $pdf, $credit, $invoice, array $seller, array $snapshot, callable $footer ) {
+		$cur = (string) $credit->currency;
+		$pdf->add_page( 595.28, 841.89 );
+		$y = self::header( $pdf, $seller );
+		$pdf->text( 50, $y, 18, _x( 'Stornobeleg', 'reversal of an invoice correction', 'pass-captain' ) . ' ' . $credit->reversal_number, true );
+		$y -= 22;
+		/* translators: 1: correction number, 2: correction date, 3: invoice number */
+		$pdf->text( 50, $y, 10, sprintf( __( 'Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s', 'pass-captain' ), $credit->credit_note_number, self::date( (string) $credit->issued_at ), $invoice->invoice_number ) );
+		$y -= 14;
+		$pdf->text( 50, $y, 10, __( 'Datum:', 'pass-captain' ) . ' ' . self::date( (string) $credit->reversed_at ) . ' · ' . __( 'Empfänger:', 'pass-captain' ) . ' ' . ( $snapshot['email'] ?? '' ) );
+		if ( Billing::address_lines( $snapshot ) ) { $y = self::recipient( $pdf, $y - 20, $snapshot, false ); }
+		$y -= 18;
+		$pdf->text( 50, $y, 10, __( 'Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt.', 'pass-captain' ) );
+		$y -= 36;
+		$rates = Invoices::credit_rates( $credit );
+		$pdf->line( 50, $y + 6, 545, $y + 6 );
+		$y -= 10;
+		$pdf->text( 50, $y, 9, __( 'Aufstellung nach Steuersätzen', 'pass-captain' ), true );
+		$pdf->text( 330, $y, 9, __( 'Netto', 'pass-captain' ), true, 'right' );
+		$pdf->text( 440, $y, 9, __( 'USt.', 'pass-captain' ), true, 'right' );
+		$pdf->text( 545, $y, 9, __( 'Brutto', 'pass-captain' ), true, 'right' );
+		foreach ( $rates as $r ) {
+			$y -= 13;
+			$pdf->text( 50, $y, 9, __( 'USt-Satz', 'pass-captain' ) . ' ' . Invoices::rate_label( $r['rate_bp'] ) );
+			$pdf->text( 330, $y, 9, self::money( $r['net'], $cur ), false, 'right' );
+			$pdf->text( 440, $y, 9, self::money( $r['tax'], $cur ), false, 'right' );
+			$pdf->text( 545, $y, 9, self::money( $r['gross'], $cur ), false, 'right' );
+		}
+		$y -= 30;
+		$rows = array( array( __( 'Nettobetrag', 'pass-captain' ), self::money( $credit->net_minor, $cur ), false ) );
+		foreach ( $rates as $r ) {
+			$rows[] = array( sprintf( /* translators: %s: VAT rate */ __( 'Umsatzsteuer %s %%', 'pass-captain' ), number_format_i18n( $r['rate_bp'] / 100, 2 ) ), self::money( $r['tax'], $cur ), false );
+		}
+		$rows[] = array( __( 'Stornobetrag', 'pass-captain' ), self::money( $credit->total_minor, $cur ), true );
+		foreach ( $rows as $row ) {
+			$pdf->text( 300, $y, 10, $row[0], $row[2] );
+			$pdf->text( 545, $y, 10, $row[1], $row[2], 'right' );
+			$y -= 16;
+		}
+		$footer( $pdf, $credit->reversal_number );
+	}
+
+	/**
 	 * PDF for an invoice incl. its credit notes (each on its own page), or a single credit note.
 	 *
 	 * @return string PDF bytes or '' when not found.
@@ -196,6 +243,10 @@ final class InvoicePdf {
 				$y -= 18;
 				$pdf->text( 50, $y, 10, sprintf( /* translators: %s: date */ __( 'Storniert am %s: Die Erstattung ist beim Zahlungsanbieter fehlgeschlagen; der Betrag wurde nicht zurückgezahlt.', 'pass-captain' ), self::date( (string) $credit->voided_at ) ), true );
 			}
+			if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) {
+				$y -= 18;
+				$pdf->text( 50, $y, 10, sprintf( /* translators: 1: reversal document number, 2: date */ __( 'Storniert durch Beleg %1$s vom %2$s (Erstattung beim Zahlungsanbieter gescheitert)', 'pass-captain' ), $credit->reversal_number, self::date( (string) $credit->reversed_at ) ), true );
+			}
 			$y -= 36;
 			// VAT breakdown per rate (net/tax/gross), like the invoice.
 			$credit_rates = Invoices::credit_rates( $credit );
@@ -224,6 +275,9 @@ final class InvoicePdf {
 				$y -= 16;
 			}
 			$footer( $pdf, $credit->credit_note_number );
+			if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) {
+				self::reversal_page( $pdf, $credit, $invoice, $seller, $snapshot, $footer );
+			}
 		}
 		return $pdf->output( $credit_note_id ? $credits[0]->credit_note_number : $invoice->invoice_number );
 	}

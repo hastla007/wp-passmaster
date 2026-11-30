@@ -7,6 +7,9 @@
  *  - correction  invoice correction / credit note for a refund (wpcap_credit_notes; id = credit_note_id),
  *  - settlement  finalized organizer settlement: platform fee invoice, for own-name organizers with the
  *                self-billing part (wpcap_partner_settlements; id = settlement_id; drafts are no documents).
+ *  - correction_reversal  reversal document ("Stornobeleg", P2-05) of a correction whose refund failed at the
+ *                provider after booking (wpcap_credit_notes.reversal_number; id = credit_note_id of the
+ *                reversed correction; null while the correction is not reversed). Amounts positive.
  *
  * Hooks (docs/HOOKS.md, docs/EXTENSIONS.md "Pass Captain Pro / Add-on-Schnittstellen"):
  *  - action `wp_pass_captain_invoice_created_v1( int $id, string $type, array $context )` after a document
@@ -38,7 +41,11 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Invoices {
 	const VERSION = 1;
-	const TYPES = array( 'invoice', 'correction', 'settlement' );
+	const TYPES = array( 'invoice', 'correction', 'settlement', 'correction_reversal' );
+	/** Type of the reversal document of a correction (P2-05). */
+	const TYPE_CORRECTION_REVERSAL = 'correction_reversal';
+	/** Status of a correction that was reversed (also for corrections voided before the reversal document existed). */
+	const STATUS_REVERSED = 'reversed';
 	const CREATED_ACTION = 'wp_pass_captain_invoice_created_v1';
 	const MAIL_ATTACHMENTS_FILTER = 'wp_pass_captain_invoice_mail_attachments_v1';
 	const LINKS_FILTER = 'wp_pass_captain_invoice_links_v1';
@@ -47,7 +54,7 @@ final class Invoices {
 	 * Document as a stable array, or null when it does not exist (or is a settlement draft).
 	 *
 	 * @param int    $id   Document id of the type (invoice_id, credit_note_id, settlement_id).
-	 * @param string $type invoice|correction|settlement.
+	 * @param string $type invoice|correction|settlement|correction_reversal.
 	 * @return array<string,mixed>|null
 	 */
 	public static function get( $id, $type = 'invoice' ) {
@@ -60,6 +67,8 @@ final class Invoices {
 				return self::correction( $id );
 			case 'settlement':
 				return self::settlement( $id );
+			case self::TYPE_CORRECTION_REVERSAL:
+				return self::correction_reversal( $id );
 		}
 		return null;
 	}
@@ -95,7 +104,7 @@ final class Invoices {
 		if ( 'settlement' === $type ) {
 			return Settlements::can_view( Settlements::get( $id ) );
 		}
-		$order_id = 'correction' === $type
+		$order_id = in_array( $type, array( 'correction', self::TYPE_CORRECTION_REVERSAL ), true )
 			? (int) $wpdb->get_var( $wpdb->prepare( 'SELECT i.order_id FROM %i c INNER JOIN %i i ON i.invoice_id=c.invoice_id WHERE c.credit_note_id=%d', $wpdb->prefix . 'wpcap_credit_notes', $wpdb->prefix . 'wpcap_invoices', $id ) )
 			: (int) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM %i WHERE invoice_id=%d', $wpdb->prefix . 'wpcap_invoices', $id ) );
 		return $order_id && \PassCaptain\Printing\InvoicePdf::can_view_order_finance( $order_id );
@@ -251,7 +260,28 @@ final class Invoices {
 			'references' => array( 'order_id' => (int) $invoice->order_id, 'order_public_id' => (string) $invoice->order_public_id, 'buyer_reference' => (string) ( $snapshot['po_number'] ?? '' ), 'terms_version' => (string) ( $snapshot['terms_version'] ?? '' ) ),
 			'notes' => array_values( array_map( 'strval', \PassCaptain\Invoices::seller_notes( $snapshot ) ) ),
 			'corrections' => array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT credit_note_id FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $wpdb->prefix . 'wpcap_credit_notes', $id ) ) ),
+			// P2-05: ids (= credit_note_id) of the reversal documents of its corrections.
+			'correction_reversals' => \PassCaptain\Invoices::credit_reversal_ready()
+				? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT credit_note_id FROM %i WHERE invoice_id=%d AND reversal_number<>'' ORDER BY credit_note_id", $wpdb->prefix . 'wpcap_credit_notes', $id ) ) )
+				: array(),
 		);
+	}
+
+	/**
+	 * Reversal state of a credit note row: reversal document (reversal_number, schema 3.10.11) or the
+	 * former marking (status voided, voided_at). Rows of a deferred upgrade have neither column.
+	 *
+	 * @return array{reversed:bool,number:string,at:string}
+	 */
+	private static function reversal_state( $credit ) {
+		$number = (string) ( $credit->reversal_number ?? '' );
+		if ( '' !== $number ) {
+			return array( 'reversed' => true, 'number' => $number, 'at' => self::iso( (string) ( $credit->reversed_at ?? '' ) ) );
+		}
+		if ( 'voided' === (string) ( $credit->status ?? '' ) ) {
+			return array( 'reversed' => true, 'number' => '', 'at' => self::iso( (string) ( $credit->voided_at ?? '' ) ) );
+		}
+		return array( 'reversed' => false, 'number' => '', 'at' => '' );
 	}
 
 	private static function correction( $id ) {
@@ -260,6 +290,7 @@ final class Invoices {
 		if ( ! $credit ) { return null; }
 		$invoice = self::invoice( (int) $credit->invoice_id );
 		if ( ! $invoice ) { return null; }
+		$reversal = self::reversal_state( $credit );
 		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT refund_id,reason FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_refunds', (int) $credit->refund_id ) );
 		$gross = (int) $credit->total_minor;
 		$vat = (int) $credit->tax_minor;
@@ -312,7 +343,10 @@ final class Invoices {
 			'issued_at' => self::iso( $credit->issued_at ),
 			'service_date' => $invoice['service_date'],
 			'service_period' => $invoice['service_period'],
-			'status' => 'issued',
+			// P2-05: "reversed" once the correction has a reversal document (or was voided before 3.10.11).
+			'status' => $reversal['reversed'] ? self::STATUS_REVERSED : 'issued',
+			'reversal_number' => $reversal['number'],
+			'reversed_at' => $reversal['at'],
 			'currency' => (string) $credit->currency,
 			'currency_decimals' => Localization::currency_decimals( (string) $credit->currency ),
 			'sales_model' => $invoice['sales_model'],
@@ -325,6 +359,67 @@ final class Invoices {
 			'references' => array( 'order_id' => $invoice['references']['order_id'], 'order_public_id' => $invoice['references']['order_public_id'], 'buyer_reference' => $invoice['references']['buyer_reference'], 'invoice_id' => $invoice['id'], 'invoice_number' => $invoice['number'], 'invoice_date' => $invoice['date'], 'refund_id' => (int) $credit->refund_id, 'reason' => $refund ? (string) $refund->reason : '' ),
 			'notes' => $invoice['notes'],
 			'lines_allocated' => count( $lines ) > 1,
+		);
+	}
+
+	/**
+	 * Reversal document of a correction (P2-05, "Stornobeleg"): own number (correction number range) and
+	 * date, the lines of the correction with the opposite sign (positive), references to the correction and
+	 * the invoice. null while the correction has no reversal document. Wording: legal review pending.
+	 */
+	private static function correction_reversal( $id ) {
+		global $wpdb;
+		if ( ! \PassCaptain\Invoices::credit_reversal_ready() ) { return null; }
+		$credit = $wpdb->get_row( $wpdb->prepare( 'SELECT credit_note_id,reversal_number,reversed_at FROM %i WHERE credit_note_id=%d', $wpdb->prefix . 'wpcap_credit_notes', $id ) );
+		if ( ! $credit || '' === (string) $credit->reversal_number ) { return null; }
+		$correction = self::correction( $id );
+		if ( ! $correction ) { return null; }
+		$lines = array();
+		foreach ( $correction['lines'] as $line ) {
+			$lines[] = array_merge(
+				$line,
+				array(
+					/* translators: %s: correction (credit note) number */
+					'description' => sprintf( __( 'Storno der Rechnungskorrektur %s', 'pass-captain' ), $correction['number'] ),
+					'unit_gross_minor' => -$line['unit_gross_minor'],
+					'net_minor' => -$line['net_minor'],
+					'vat_minor' => -$line['vat_minor'],
+					'gross_minor' => -$line['gross_minor'],
+				)
+			);
+		}
+		$totals = $correction['totals'];
+		foreach ( array( 'net_minor', 'vat_minor', 'gross_minor' ) as $key ) { $totals[ $key ] = -$totals[ $key ]; }
+		return array(
+			'version' => self::VERSION,
+			'id' => (int) $credit->credit_note_id,
+			'type' => self::TYPE_CORRECTION_REVERSAL,
+			'number' => (string) $credit->reversal_number,
+			'date' => self::local_date( $credit->reversed_at ),
+			'issued_at' => self::iso( $credit->reversed_at ),
+			'service_date' => $correction['service_date'],
+			'service_period' => $correction['service_period'],
+			'status' => 'issued',
+			'currency' => $correction['currency'],
+			'currency_decimals' => $correction['currency_decimals'],
+			'sales_model' => $correction['sales_model'],
+			'seller' => $correction['seller'],
+			'buyer' => $correction['buyer'],
+			'agent' => $correction['agent'],
+			'lines' => $lines,
+			'vat_breakdown' => self::breakdown( $lines ),
+			'totals' => $totals,
+			'references' => array_merge(
+				$correction['references'],
+				array(
+					'correction_id' => (int) $correction['id'],
+					'correction_number' => $correction['number'],
+					'correction_date' => $correction['date'],
+					'reversal_reason' => 'provider_refund_failed',
+				)
+			),
+			'notes' => $correction['notes'],
+			'lines_allocated' => $correction['lines_allocated'],
 		);
 	}
 
