@@ -227,21 +227,30 @@ final class SettingsManager {
 		if ( ! $keys ) { return new \WP_Error( 'wpcap_settings_reset_empty', __( 'Keine Einstellung zum Zurücksetzen ausgewählt.', 'pass-captain' ) ); }
 		$current = Settings::all();
 		$defaults = Settings::defaults();
+		$external = array_intersect_key( Admin\SettingsPage::external_fields(), array_flip( $keys ) );
+		foreach ( $external as $key => $def ) { $current[ $key ] = Admin\SettingsPage::external_value( $key, $def ); }
 		$changed = array();
 		foreach ( $keys as $key ) {
 			if ( ! self::same( $current[ $key ] ?? null, $defaults[ $key ] ?? null ) ) { $changed[] = $key; }
 		}
-		self::with_source( 'reset', static function () use ( $keys, $defaults ) {
-			Settings::forget( $keys, array_intersect_key( $defaults, array_flip( $keys ) ) );
+		self::with_source( 'reset', static function () use ( $keys, $defaults, $external ) {
+			Settings::forget( array_diff( $keys, array_keys( $external ) ), array_intersect_key( $defaults, array_flip( $keys ) ) );
+			// External fields are stored by the add-on: it receives their defaults like a save of their tab.
+			$by_tab = array();
+			foreach ( $external as $key => $def ) { $by_tab[ (string) $def['tab'] ][ $key ] = $defaults[ $key ] ?? null; }
+			foreach ( $by_tab as $tab => $values ) {
+				/** This action is documented in src/Admin/SettingsPage.php (save()). */
+				do_action( 'wp_pass_captain_settings_saved_v1', $tab, $values );
+			}
 		} );
 		return $changed;
 	}
 
 	/* ------------------------------------------------------------------ Export / import (SET-PC-10) */
 
-	/** Keys that go into an export. */
+	/** Keys that go into an export (not fields an add-on stores itself, 'storage' => 'external'). */
 	public static function exportable_keys() {
-		return self::resettable_keys();
+		return array_values( array_diff( self::resettable_keys(), array_keys( Admin\SettingsPage::external_fields() ) ) );
 	}
 
 	/**

@@ -117,6 +117,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_scanner_adapters_v1` | 1.5.0 |
 | `wp_pass_captain_settings_defaults_v1` | 1.5.0 |
 | `wp_pass_captain_settings_sections_v1` | 1.5.0 |
+| `wp_pass_captain_settings_saved_v1` | 1.7.0 |
 | `wp_pass_captain_settings_schema_v1` | 1.7.0 |
 | `wp_pass_captain_country_presets_v1` | 1.7.0 |
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
@@ -156,7 +157,7 @@ ihnen stehen im `CHANGELOG.md`.
 |---|---|---|---|
 | Admin-Navigation | `wpcap_modules` → Methode `admin_pages()` oder `wp_pass_captain_admin_menu_v1` | Filter + Modulvertrag / versionierter Filter | `src/Modules.php`, `src/Admin/Menu.php` |
 | Admin-Formulare | `wpcap_modules` → Methode `admin_handlers()` | Modulvertrag (`admin-post`-Aktionen) | `src/Admin/Menu.php` |
-| Einstellungen | `wpcap_modules` → `settings_defaults()` oder `wp_pass_captain_settings_defaults_v1`; Felder auf der Kern-Einstellungsseite über `wp_pass_captain_settings_sections_v1`; Beschreibung im Einstellungs-Register (`PassCaptain\SettingsSchema`, Modulmethode `settings_schema()` oder `wp_pass_captain_settings_schema_v1`); lesen über `PassCaptain\Settings::get()` | Modulvertrag / versionierte Filter | `src/Settings.php`, `src/Admin/SettingsPage.php` |
+| Einstellungen | `wpcap_modules` → `settings_defaults()` oder `wp_pass_captain_settings_defaults_v1`; Felder auf der Kern-Einstellungsseite über `wp_pass_captain_settings_sections_v1` (Reiter `tab`, externe Felder `storage`), nach dem Speichern `wp_pass_captain_settings_saved_v1`; Beschreibung im Einstellungs-Register (`PassCaptain\SettingsSchema`, Modulmethode `settings_schema()` oder `wp_pass_captain_settings_schema_v1`); lesen über `PassCaptain\Settings::get()` | Modulvertrag / versionierte Filter | `src/Settings.php`, `src/Admin/SettingsPage.php` |
 | Eigene Tabellen | `wpcap_modules` → Methode `schema( $prefix, $charset )` | Modulvertrag (dbDelta) | `src/Modules.php`, `src/Installer.php` |
 | Hooks registrieren | `wpcap_modules` → Methode `register()` | Modulvertrag | `src/Modules.php` |
 | Zahlungsadapter | `wpcap_payment_gateways` + `PassCaptain\Payments\GatewayInterface` | Filter + Interface | `src/Payments/Registry.php` |
@@ -243,6 +244,44 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 
 Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
+
+**Reiter, Speichern, externe Felder, späte Standardwerte (SET-PC-07, 30.11.2026):**
+
+- `tab` legt den Reiter eines neuen Abschnitts fest: `general` (Standard), `admission`, `legal`, `invoices`,
+  `privacy` oder `advanced`. Unbekannte Reiter, `payments` (dort stehen nur die Abschnitte der Zahlungsarten) und
+  `tools` fallen auf `general` zurück. Eigene Reiter mit eigenem Formular gibt es weiter über `wpcap_settings_tabs`.
+- Nach dem Speichern eines Reiters feuert die Aktion `wp_pass_captain_settings_saved_v1( string $tab, array $values )`
+  mit den geprüften, jetzt übernommenen Werten (Geheimnisse fehlen immer).
+- Ein Feld mit `'storage' => 'external'` prüft und bereinigt der Kern wie jedes andere Feld (Typ, Grenzen,
+  `sanitize`), schreibt es aber **nicht** in die Option `wpcap_settings`: Das Add-on speichert den Wert aus der
+  Aktion selbst und gibt den aktuellen Wert für das Formular über `'value' => callable( string $key )` zurück
+  (ohne `value` zeigt das Formular den Standardwert). „Auf Standard zurücksetzen“ (Werkzeuge) feuert die Aktion
+  für externe Felder mit ihren Standardwerten. Externe Felder fehlen im Export/Import der Einstellungen; Felder
+  vom Typ `secret` können nicht extern sein (Geheimnisse über `wpcap_secret_settings`).
+- Standardwerte (`wp_pass_captain_settings_defaults_v1`) werden spät aufgelöst: Was vor oder während `init`
+  abgefragt wurde, gilt nur vorläufig und wird danach neu gebaut. Übersetzte Standardwerte eines Add-ons, das
+  seine Textdomain auf `init` lädt, kommen damit an; `Settings::get()` funktioniert auch vorher (dann ohne diese
+  Übersetzungen).
+
+```php
+add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sections ) {
+	$sections['myaddon_api'] = array(
+		'title'  => __( 'Mein Add-on: Schnittstelle', 'myaddon' ),
+		'tab'    => 'advanced',
+		'fields' => array(
+			'myaddon_undo_days' => array(
+				'type' => 'int', 'label' => __( 'Rücknahme bis (Tage)', 'myaddon' ), 'min' => 0, 'max' => 30,
+				'storage' => 'external',
+				'value'   => static fn( $key ) => (int) get_option( 'myaddon_undo_days', 7 ),
+			),
+		),
+	);
+	return $sections;
+} );
+add_action( 'wp_pass_captain_settings_saved_v1', static function ( $tab, array $values ) {
+	if ( array_key_exists( 'myaddon_undo_days', $values ) ) { update_option( 'myaddon_undo_days', (int) $values['myaddon_undo_days'] ); }
+}, 10, 2 );
+```
 
 Der Menü-Slug des Kerns ist `wp-pass-captain` (`PassCaptain\Admin\Menu::SLUG`). Seiten-Slugs des Add-ons
 sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stilkorrekturen des Kerns mit.
