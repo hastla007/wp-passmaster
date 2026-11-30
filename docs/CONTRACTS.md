@@ -21,7 +21,7 @@ Jede Schnittstelle hat eine Vertragsversion `MAJOR.MINOR`:
 | Ticketdienst und Check-in-Dienst für Voucher Captain (`wp_pass_captain_ticket_service_v1`, `wp_pass_captain_checkin_service_v1`) | `ticket_service`, `checkin_service` | 1.0 | [VOUCHERS.md](VOUCHERS.md) |
 | Affiliate Captain (`wpac_record_sale()`, `wpac_record_refund()`) | `affiliate` | 1.0.0 | [EXTENSIONS.md](EXTENSIONS.md) |
 | Ausgehende Webhooks (signierte POSTs, [WEBHOOKS.md](WEBHOOKS.md)) | `webhooks` | `api_version` 2026-11-01, `schema_version` je Ereignistyp (1.0; `order.refunded` 1.1) | [WEBHOOKS.md](WEBHOOKS.md) |
-| Öffentliche Aktionsfunktionen (`wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()`) | `actions` | 1.0.0 (`PassCaptain\Api\Actions::VERSION`; `WPCAP_CONTRACT_VERSION` 1.4.0) | [unten](#öffentliche-aktionsfunktionen-pc-7) |
+| Öffentliche Aktionsfunktionen (`wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()`; seit 1.1.0 `wpcap_reissue_ticket()`, `wpcap_undo_checkin()`, `wpcap_check_in_code()`) | `actions` | 1.1.0 (`PassCaptain\Api\Actions::VERSION`; 1.0.0 = `WPCAP_CONTRACT_VERSION` 1.4.0, 1.1.0 = 1.6.0: drei neue Aktionen, nur Ergänzung, daher Minor) | [unten](#öffentliche-aktionsfunktionen-pc-7) |
 | Review-Provider (`wp_pass_captain_review_provider_v1`, Teilnahmevertrag `experience_completed`) | `review` | 1.0.0 (`PassCaptain\Review\Contract::VERSION`) | [unten](#review-teilnahmevertrag-v1) |
 | Öffentliche Add-on-API (Hooks für `pass-captain-pro` und andere Plugins, `wpcap_loaded`) | `addon` | 1.1.0 (`PassCaptain\PublicApi::VERSION`; 1.1.0: Filter `wpcap_woocommerce_hold_fulfilment` öffentlich) | [HOOKS.md](HOOKS.md#öffentliche-add-on-api) |
 | Lesefunktion Ticket → Bestellung, Event, Termin (`wpcap_get_ticket()`) | `ticket_read` | 1.0.0 (`PassCaptain\Api\Tickets::VERSION`) | [unten](#ticket-lesevertrag-v1) |
@@ -79,11 +79,15 @@ enthält, und prüft, dass `Mailer::deliver()` eine Mail auch dann selbst versen
 
 ## Öffentliche Aktionsfunktionen (PC-7)
 
-Fünf schlanke PHP-Funktionen (`src/functions.php`, Klasse `PassCaptain\Api\Actions`, Vertrag `actions` 1.0.0, Teil von
-`WPCAP_CONTRACT_VERSION` 1.4.0) lassen ein Plugin auf derselben Website – z. B. Workflow Captain aus seinen eigenen
-Abläufen – ausgewählte Aktionen ausführen. Sie rufen die regulären Dienste des Kerns direkt auf (mit deren Prüfungen,
-Benachrichtigungen, Hooks und Audit-Einträgen); es gibt **keine Warteschlange und keinen Umschlag**. Zahlung,
-Erstattung, Ticketausgabe und Ticketcodes haben keine Aktion. Sie ersetzen die Workflow-Commands (A676, bis 1.6.0).
+Schlanke PHP-Funktionen (`src/functions.php`, Klasse `PassCaptain\Api\Actions`, Vertrag `actions`) lassen ein Plugin
+auf derselben Website – z. B. Workflow Captain aus seinen eigenen Abläufen – ausgewählte Aktionen ausführen. Sie rufen
+die regulären Dienste des Kerns direkt auf (mit deren Prüfungen, Benachrichtigungen, Hooks und Audit-Einträgen); es
+gibt **keine Warteschlange und keinen Umschlag**. Zahlung, Erstattung und Ticketausgabe haben keine Aktion; Ticketcodes
+gibt keine Aktion heraus (Neuausstellung und Einlass per Code nennen den Code nie). Die ersten fünf (Vertrag `actions`
+1.0.0, `WPCAP_CONTRACT_VERSION` 1.4.0) ersetzen die Workflow-Commands (A676, bis 1.6.0); `wpcap_reissue_ticket()`,
+`wpcap_undo_checkin()` und `wpcap_check_in_code()` kamen mit `actions` 1.1.0 (`WPCAP_CONTRACT_VERSION` 1.6.0, P6-06)
+dazu, damit Pass Captain Pro nicht mehr `Admin\TicketsPage`, `Admission\Engine`, `Admission\Policies` und
+`Checkin::lookup()` direkt aufruft.
 
 | Funktion | Capability | Dienst | Ergebnis (zusätzlich `action`, `replayed`) |
 |---|---|---|---|
@@ -92,12 +96,17 @@ Erstattung, Ticketausgabe und Ticketcodes haben keine Aktion. Sie ersetzen die W
 | `wpcap_cancel_event( int $event_id, string $reason, array $args = array() )` | `wpcap_manage_events` (+ Event-Recht) | reguläre Eventabsage (inkl. der eingestellten automatischen Erstattung `auto_refund_cancelled`); ein schon abgesagtes Event setzt seinen Absagelauf fort | `event_id`, `status` `cancelled`, `run_status`, `complete` (Absagelauf fertig) |
 | `wpcap_reschedule_occurrence( int $occurrence_id, string $starts_at, ?string $ends_at = null, array $args = array() )` | `wpcap_manage_events` (+ Event-Recht) | Terminformular (Revision, Benachrichtigung, Verkaufsfenster); ISO 8601 mit Zeitzone; ohne `$ends_at` verschieben sich Ende und Einlass mit | `occurrence_id`, `status` `rescheduled`, `starts_at` (UTC, ISO 8601) |
 | `wpcap_confirm_attendance( int\|string $ticket, string $method = 'manual', array $args = array() )` | `wpcap_checkin` (+ Einlassrecht für das Event) | zulässige Teilnahmebestätigung ohne Scan (`method`: `manual`, `list`, `session`, `online`): nur bezahlte, nicht erstattete, gültige Tickets eines nicht abgesagten Termins ab Terminbeginn; Audit `attendance_confirmed`, Action `wpcap_attendance_confirmed` (`source` `api`), im Review-Vertrag `experience_completed` mit `method` `confirmed` (einmal je Ticket), Webhook `attendance.confirmed` und Connector-Ereignis `attendance_confirmed` (je einmal je Ticket) | `ticket_id`, `status` `confirmed`, `method` |
+| `wpcap_reissue_ticket( int\|string $ticket, array $args = array() )` (seit 1.1.0) | `wpcap_manage_orders` (+ Event-Recht) | „Neu ausstellen“ im Admin (`Orders::reissue_ticket()`): nur gültige, nicht eingecheckte Tickets bezahlter Bestellungen; neuer Code, der alte Code und seine QR-Codes gelten nicht mehr. Wie im Admin geht die Mail mit dem neuen Ticket standardmäßig an den Inhaber (Teilnehmer-E-Mail, sonst Käufer); `$args['send_mail'] = false` verschickt nichts (das Personal übergibt das Ticket). `$args['reason']` optional (Audit `ticket_reissued`) | `ticket_id`, `status` `reissued`, `mailed` (bool) – nie Code oder Empfänger |
+| `wpcap_undo_checkin( int\|string $ticket, array $args = array() )` (seit 1.1.0) | `wpcap_checkin` (+ Einlassrecht für den Termin; die Rücknahme-Regeln gelten zusätzlich: Capability `wpcap_undo_checkin`, Zeitfenster und Rollen `undo_window_minutes`/`undo_roles`, Bereichsbindung; fehlt die Capability oder greift die Regel: eigener Fehler `wpcap_action_undo_forbidden` (403, `data.reason` `capability`\|`undo_rules`), unterscheidbar vom fehlenden Einlassrecht `wpcap_action_forbidden`) | „Rückgängig“ der Scanner: die Einlassregel der Ticketart entscheidet – Einzeleinlass (keine Regel oder `single`) setzt das Ticket auf gültig zurück, eine wiederholbare Regel nimmt den letzten Einlass zurück (`Admission\Engine::undo_last()`). `$args['reason']` Pflicht; optional `occurrence_id` (erwarteter Termin, sonst `wpcap_action_wrong_event`) und `area_id` (Einlassbereich des Aufrufers). Erstattete Tickets und geschlossene Bestellungen: abgelehnt. Audit `checkin_undone`, Action `wpcap_checkin_undone` (`source` `api`) | `ticket_id`, `status` `undone`, `ticket_status` (gespeicherter Ticketstatus danach: `valid` oder `checked_in`; wiederholbare Regeln behalten immer `valid`), `remaining_entries` (verbleibende Einlässe), `admitted` (bool: gilt weiter als eingelassen – Einzeleinlass `checked_in` bzw. wiederholbar mit verbleibenden Einlässen) |
+| `wpcap_check_in_code( string $code, array $args )` (seit 1.1.0) | `wpcap_checkin` (+ Einlassrecht für den Termin) | Einlass per gescanntem Code für Scanner anderer Anbieter: `Checkin::perform()` mit `source` `api` und allen Regeln eines Scans (Termin, Bereich, Einlassregel, Bereichskapazität, Ratenlimit der Hilfscodes – ein Aufruf zählt einmal; ein Hilfscode wird nach der Auflösung über das aufgelöste Ticket eingelassen, Audit `source` `api`, `via` `help_code`). `$args['event_id']` Pflicht; optional `occurrence_id`, `area_id`. Ein Code eines anderen Events oder Termins: `wpcap_action_wrong_event` (409); unbekannter Code: `wpcap_action_not_found` (404, ohne Details); fehlendes Einlassrecht: `wpcap_action_forbidden` (403); zu viele Hilfscode-Eingaben: `wpcap_action_rate_limited` (429); Sperre/Überlast der Datenbank: `wpcap_action_unavailable` (503, `retryable`). Der Code steht nie im Ergebnis, im Audit oder im Idempotenz-Datensatz (dort nur sein Hash) | `ticket_id` (öffentliche ID), `ticket_type_id`, `event_id`, `occurrence_id`, `event` (Eventname), `ticket` (Name der Ticketart), `starts_at` (Terminbeginn, UTC, ISO 8601), `status` `checked_in`\|`already`\|`refused`, `result` (`checked_in` oder ein Code der [festen Liste](#ergebniscodes-von-wpcap_check_in_code)), `retry_later` (bool), `reentry` (bool, Wiedereinlass nach Auslass), `message` (übersetzter Text für die Scanneranzeige, ohne Personendaten). Nie: Code, Name des Inhabers (auch wenn die Scanner-Einstellung ihn zeigt) |
 
 - **IDs:** Bestellung und Ticket als interne ID (int oder Ziffernfolge) oder öffentliche ID (32 Hex-Zeichen); Event und
   Termin als interne ID. Unbekannt: `wpcap_action_not_found` (404).
 - **Optionen `$args`:** `user_id` (die Aktion läuft als dieser Benutzer: dessen Capability wird geprüft, der aktuelle
   Benutzer wird danach wiederhergestellt; ohne `user_id` gilt der aktuelle Benutzer), `idempotency_key`, bei
-  `wpcap_resend_ticket_mail()` zusätzlich `new_codes`. Unbekannte Optionen und ungültige Argumente werden abgelehnt,
+  `wpcap_resend_ticket_mail()` zusätzlich `new_codes`, bei `wpcap_reissue_ticket()` `send_mail` und `reason`, bei
+  `wpcap_undo_checkin()` `reason`, `occurrence_id`, `area_id`, bei `wpcap_check_in_code()` `event_id`, `occurrence_id`,
+  `area_id`. Unbekannte Optionen und ungültige Argumente werden abgelehnt,
   nie ignoriert (`wpcap_action_invalid`, 400, `arg`).
 - **Capability:** fehlt sie, passiert nichts (`wpcap_action_forbidden`, 403); zusätzlich gelten die Event-Rechte des
   jeweiligen Dienstes (deren Fehlercodes werden mit HTTP-Status in `data.status` durchgereicht).
@@ -110,8 +119,37 @@ Erstattung, Ticketausgabe und Ticketcodes haben keine Aktion. Sie ersetzen die W
   verbrauchen den Key nicht. Gespeichert in `{prefix}wpcap_workflow_commands` (Tabellenname historisch, Schema 3.10.27).
 - **Audit:** jeder Aufruf nach der Argumentprüfung als `api_action` (Aktion, Objekt-ID, Benutzer, Hash des Keys,
   Ergebnis) – ohne Personendaten. Ergebnisse enthalten nie Ticketcodes, Hilfscodes oder Personendaten.
+- **Abgelehnter Scan ist eine Antwort:** `wpcap_check_in_code()` liefert einen abgelehnten Scan als Ergebnis mit
+  `status` `already`/`refused`, einem Code der festen Liste unten in `result` und einer übersetzten `message`; ein
+  `WP_Error` heißt: kein Scanergebnis (Argument, Capability, kein Einlassrecht für den Termin, fremdes Event oder
+  fremder Termin, unbekannter Code, Ratenlimit, Sperre oder Überlast der Datenbank). Wie bei den Scannern prüft der
+  Kern vor jeder Auskunft über das Ticket, ob es zum angegebenen Event gehört. Ticketcodes haben 256 Bit und sind nicht
+  zu erraten; kurze Hilfscodes laufen durch das bestehende Ratenlimit (`wpcap_help_code_rate_limits`).
 
-Fixture: `tests/contracts/actions.json`; Test `tests/integration/modules/zz_pc7_actions.php`.
+### Ergebniscodes von wpcap_check_in_code()
+
+Feste Liste (`PassCaptain\Api\Actions::SCAN_RESULTS`); neue Codes kommen nur mit einer neuen Minor-Version von
+`actions`. `retry_later` = true heißt: derselbe Scan kann später gelingen; false: dauerhaft abgewiesen.
+
+| `result` | `status` | `retry_later` | Bedeutung |
+|---|---|---|---|
+| `checked_in` | `checked_in` | false | eingelassen (`reentry` = true: Wiedereinlass nach Auslass) |
+| `already_checked_in` | `already` | false | Ticket wurde bereits verwendet |
+| `entry_limit_reached` | `refused` | false | höchste Zahl an Einlässen erreicht |
+| `revoked` | `refused` | false | widerrufen, erstattet oder Bestellung storniert |
+| `replaced` | `refused` | false | Code ersetzt (Neuausstellung, Übertragung …) bzw. QR-Code überholt; nur das neueste Ticket gilt |
+| `cancelled_event` | `refused` | false | Termin oder Event abgesagt |
+| `out_of_window` | `refused` | false | Ticket liegt außerhalb des Einlasszeitraums |
+| `wrong_area` | `refused` | false | Ticket gilt nicht für diesen Einlassbereich |
+| `not_valid` | `refused` | false | sonst nicht gültig (jede andere Ablehnung des Scan-Dienstes) |
+| `outside_entry_window` | `refused` | true | Einlass zu dieser Uhrzeit nicht möglich (Einlassfenster) |
+| `not_valid_today` | `refused` | true | heute nicht gültig (an einem anderen Tag) |
+| `daily_limit_reached` | `refused` | true | Tageskontingent erreicht |
+| `already_inside` | `refused` | true | bereits drinnen; Wiedereinlass erst nach dem Auslass |
+| `area_full` | `refused` | true | Einlassbereich voll |
+
+Fixture: `tests/contracts/actions.json`; Tests `tests/integration/modules/zz_pc7_actions.php` und
+`tests/integration/modules/zz_p606_actions.php` (die Aktionen von 1.1.0).
 
 ## Review-Teilnahmevertrag v1
 

@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
+- Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
+- Add-on-Abschnitte (`wp_pass_captain_settings_sections_v1`) erscheinen auf dem angegebenen Reiter (`tab`) statt immer unter „Allgemein“; unbekannte Reiter fallen auf „Allgemein“ zurück.
+- Neue Aktion `wp_pass_captain_settings_saved_v1( $tab, $values )` nach dem Speichern eines Reiters (ohne Geheimnisse). Felder mit `'storage' => 'external'` prüft der Kern, speichert sie aber nicht in `wpcap_settings`; das Add-on erhält sie über die Aktion, auch beim Zurücksetzen auf den Standard.
+- Standardwerte von Add-ons (`wp_pass_captain_settings_defaults_v1`) werden nach `init` neu aufgelöst, damit übersetzte Standardwerte ankommen.
+
 ### Abhängigkeiten und Prüfungen
 - ESLint 10.15 (mit `@eslint/js` 10.0.1, `globals` 17.14), axe-core 4.14.1, WooCommerce-Stubs 11.3.1, PHPStan 2.3.7; die neue ESLint-Regel `no-useless-assignment` fand zwölf überflüssige Startwerte in den Skripten (ohne Verhaltensänderung).
 - Barrierefreiheit: Der Link „Buchungen“ in der Zeitfenster-Liste der Services steht in einem eigenen Absatz (Mindestabstand von Bedienelementen, WCAG 2.5.8).
@@ -22,6 +28,9 @@
 ### Beleg-Schnittstelle
 - Abrechnungen nennen die E-Mail des Veranstalters (`email` der Veranstalter-Partei, BT-49), damit Add-ons auch für Abrechnungen E-Rechnungen erzeugen können (P2-13).
 - Korrektur der USt je Satz in der Beleg-Schnittstelle (Rechnungskorrektur) aus dem Hauptbuch: `Api\Invoices::get( $id, 'correction' )` liefert Netto, USt und Brutto je Steuersatz wie Druckansicht, PDF und Buchhaltungsexport (`wpcap_credit_note_lines`); bisher wurde die USt nach Bruttoanteil verteilt, sodass etwa eine 0-%-Zeile USt erhalten konnte (P2-02).
+
+### Add-on-Schnittstelle (Vertrag 1.6.0)
+- Neue öffentliche Funktionen, damit Pass Captain Pro keine Kern-Interna mehr aufruft (P6-06): `wpcap_reissue_ticket()` (Ticket neu ausstellen, Mail wie im Admin standardmäßig, mit `send_mail` = false ohne Mail), `wpcap_undo_checkin()` (Einlass zurücknehmen; Einzeleinlass und wiederholbare Einlassregeln, Grund Pflicht, fehlendes Rücknahmerecht als eigener Fehler `wpcap_action_undo_forbidden`) und `wpcap_check_in_code()` (Einlass per gescanntem Code für fremde Scanner, nur für das angegebene Event bzw. den Termin; abgewiesene Scans als Ergebnis mit Code aus einer festen Liste, „später erneut versuchen“-Kennzeichen und übersetzter Meldung; ein Hilfscode zählt je Aufruf einmal gegen das Ratenlimit; Code nie im Ergebnis oder Protokoll) als Aktionen (Vertrag `actions` 1.1.0, mit Capability, Idempotenz-Key und Audit), dazu `wpcap_get_payment_instructions()` (Zahlungshinweis einer Überweisung, ohne Nebenwirkung) und `wpcap_get_order_limits()` (auf Wunsch mit `max_per_order` je Ticketart); `wpcap_get_order_state()` liefert zusätzlich `order_reference` (kurze Bestellnummer). `WPCAP_CONTRACT_VERSION` 1.6.0, additiv.
 
 ### Sicherheit und Datenschutz (Prüfung SET-PC-P4/P6 vom 30.11.2026)
 - **Aufbewahrung von Rechnungen:** „Rechnungen und Rechnungskorrekturen löschen nach (Jahren)“ hat eine Untergrenze je Verkäuferland (DE 10, AT 7, CH 10, sonst 10 Jahre; Rechtsprüfung ausstehend, Filter `wpcap_financial_retention_minimum`). Verkürzen – auch von 0 (nie) auf eine Jahreszahl – geht nur auf der Einstellungsseite mit getippter Bestätigung LÖSCHEN; die Meldung nennt, wie viele Belege der nächste Lauf löschen würde. Import, WP-CLI und Länderprofile können die Frist nur verlängern. Beim Update wird ein kleinerer gespeicherter Wert auf die Untergrenze angehoben (Eintrag im Audit-Log), und der Löschlauf unterschreitet sie nie.

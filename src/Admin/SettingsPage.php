@@ -564,7 +564,11 @@ final class SettingsPage {
 	 * settings_defaults() or wp_pass_captain_settings_defaults_v1). Field types: int (min, max), bool,
 	 * choice (options), text, textarea, html, money, secret; optional description and sanitize (callable
 	 * receiving the raw value and the current value, returning the value to store or a WP_Error).
-	 * Core fields cannot be removed or retyped.
+	 * Core fields cannot be removed or retyped. A new section may name its tab ('tab', see
+	 * addon_section_tab(); default "general"). A field with 'storage' => 'external' is checked by the core
+	 * but not written to wpcap_settings: the add-on stores it from wp_pass_captain_settings_saved_v1 and
+	 * may pass 'value' (callable( string $key ) returning the current value for the form). Secret fields
+	 * cannot be external.
 	 */
 	public static function all_sections() {
 		$core = self::sections();
@@ -582,16 +586,61 @@ final class SettingsPage {
 				if ( 'int' === $def['type'] ) { $def += array( 'min' => 0, 'max' => PHP_INT_MAX ); }
 				if ( 'choice' === $def['type'] && ! is_array( $def['options'] ?? null ) ) { continue; }
 				$def['label'] = (string) ( $def['label'] ?? $key );
+				if ( 'external' === ( $def['storage'] ?? '' ) && 'secret' !== $def['type'] && ! Settings::is_secret( $key ) ) {
+					$def['storage'] = 'external';
+				} else {
+					unset( $def['storage'], $def['value'] );
+				}
 				$fields[ $key ] = $def;
 			}
 			if ( isset( $core[ $id ] ) ) {
 				// Existing core section: only new fields are appended.
 				$out[ $id ]['fields'] += array_diff_key( $fields, $core[ $id ]['fields'] );
 			} elseif ( $fields ) {
-				$out[ $id ] = array( 'title' => (string) ( $section['title'] ?? $id ), 'fields' => $fields, 'addon' => true );
+				$out[ $id ] = array( 'title' => (string) ( $section['title'] ?? $id ), 'tab' => self::addon_section_tab( $section['tab'] ?? '' ), 'fields' => $fields, 'addon' => true );
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Tab of an add-on section: a core tab with the core settings form (not the payments tab, whose
+	 * sections belong to payment providers, and not the tools tab); anything else falls back to "general".
+	 *
+	 * @param mixed $tab Requested tab id.
+	 */
+	public static function addon_section_tab( $tab ) {
+		$tab = sanitize_key( is_scalar( $tab ) ? (string) $tab : '' );
+		$allowed = array_diff( array_keys( self::core_tabs() ), array( 'payments', SettingsTools::TAB ) );
+		return in_array( $tab, $allowed, true ) ? $tab : 'general';
+	}
+
+	/**
+	 * Fields with 'storage' => 'external' (add-on stores them itself): key => field definition plus 'tab'.
+	 *
+	 * @return array<string, array>
+	 */
+	public static function external_fields() {
+		$out = array();
+		foreach ( self::all_sections() as $section ) {
+			foreach ( (array) ( $section['fields'] ?? array() ) as $key => $def ) {
+				if ( is_array( $def ) && 'external' === ( $def['storage'] ?? '' ) && ! isset( $out[ $key ] ) ) {
+					$out[ (string) $key ] = $def + array( 'tab' => (string) ( $section['tab'] ?? 'general' ) );
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Current value of an external field: from its 'value' callback, else its default.
+	 *
+	 * @param string $key Settings key.
+	 * @param array  $def Field definition.
+	 */
+	public static function external_value( $key, array $def ) {
+		if ( isset( $def['value'] ) && is_callable( $def['value'] ) ) { return call_user_func( $def['value'], (string) $key ); }
+		return Settings::defaults()[ $key ] ?? null;
 	}
 
 	/** Definitions for every key in Settings::defaults(), including generic ones for unknown keys. */
@@ -798,7 +847,18 @@ final class SettingsPage {
 		$field_errors = array();
 		// Only the submitted tab (and provider section) is processed: checkboxes of other tabs are
 		// not in the form, and treating them as unticked would reset them.
-		$sections = self::scoped_sections( array_key_exists( 'wpcap_tab', $in ) ? (string) ( is_scalar( $in['wpcap_tab'] ) ? $in['wpcap_tab'] : '' ) : null, $in['wpcap_section'] ?? '' );
+		$tab = array_key_exists( 'wpcap_tab', $in ) ? (string) ( is_scalar( $in['wpcap_tab'] ) ? $in['wpcap_tab'] : '' ) : null;
+		$sections = self::scoped_sections( $tab, $in['wpcap_section'] ?? '' );
+		// External fields (storage 'external'): the add-on's value is the current one.
+		$external = array();
+		foreach ( $sections as $section ) {
+			foreach ( $section['fields'] as $key => $def ) {
+				if ( 'external' === ( $def['storage'] ?? '' ) ) {
+					$external[ $key ] = true;
+					$current[ $key ] = self::external_value( $key, $def );
+				}
+			}
+		}
 		foreach ( $sections as $section_id => $section ) {
 			if ( ! empty( $section['provider'] ) && isset( $in['wpcap_provider_toggle'] ) ) {
 				$values['enabled_providers'] = self::toggle_provider( (array) $current['enabled_providers'], (string) $section['provider'], Forms::flag( $in, 'wpcap_provider_enabled' ) );
@@ -919,7 +979,8 @@ final class SettingsPage {
 			$before = \PassCaptain\Secrets::is_secret( $key ) ? \PassCaptain\Secrets::stored( $key ) : ( $current[ $key ] ?? null );
 			if ( $before != $value ) { $changed[] = $key; } // phpcs:ignore Universal.Operators.StrictComparisons -- stored types may differ.
 		}
-		Settings::update( $values );
+		// External fields are checked here but stored by the add-on (wp_pass_captain_settings_saved_v1).
+		Settings::update( array_diff_key( $values, $external ) );
 		$warnings = array();
 		if ( isset( $sections['legal'] ) && '' !== self::terms_warning() ) { $warnings[] = self::terms_warning(); }
 		if ( $changed ) {
@@ -929,6 +990,14 @@ final class SettingsPage {
 		// The result never carries secret values back (only which secrets were written).
 		$secrets = array_intersect_key( $values, array_flip( Settings::secret_keys() ) );
 		$saved = array_diff_key( $values, $secrets );
+		/**
+		 * After the settings form of a tab was saved (also when some fields were rejected).
+		 *
+		 * @param string $tab    Tab id ('' = full form without tab marker).
+		 * @param array  $values key => checked value of every field taken over now, including fields with
+		 *                       'storage' => 'external' (the add-on stores these); secrets are left out.
+		 */
+		do_action( 'wp_pass_captain_settings_saved_v1', null === $tab ? '' : self::tab( $tab ), $saved );
 		$saved['secrets_updated'] = array_keys( $secrets );
 		return array( 'saved' => $saved, 'errors' => $errors, 'warnings' => $warnings, 'field_errors' => $field_errors );
 	}
@@ -1035,6 +1104,11 @@ final class SettingsPage {
 		$sections = self::scoped_sections( $tab, $section );
 		$section = (string) array_key_first( $sections );
 		$values = Settings::all();
+		foreach ( $sections as $def ) {
+			foreach ( $def['fields'] as $key => $field ) {
+				if ( 'external' === ( $field['storage'] ?? '' ) ) { $values[ $key ] = self::external_value( $key, $field ); }
+			}
+		}
 		?>
 		<div class="wrap wpcap-admin">
 		<h1><?php esc_html_e( 'Pass Captain Einstellungen', 'pass-captain' ); ?></h1>
@@ -1117,7 +1191,7 @@ final class SettingsPage {
 		<?php submit_button( __( 'Einstellungen speichern', 'pass-captain' ) ); ?>
 		</form>
 		<?php if ( 'privacy' === $tab ) { self::render_retention_overview(); } ?>
-		<?php ProHints::render( $tab ); // SET-PC-06: grey hint lines at the end of the tab (empty until a Pro function is sold). ?>
+		<?php ProHints::render( $tab ); // SET-PC-06: grey hint lines at the end of the tab (Pro functions approved for sale). ?>
 		<?php
 		foreach ( $sections as $def ) {
 			if ( ! empty( $def['webhook'] ) && Registry::get( (string) $def['provider'] ) && method_exists( Registry::get( (string) $def['provider'] ), 'test_connection' ) ) {

@@ -70,7 +70,7 @@ $pc4_opub = (string) $wpdb->get_var( "SELECT public_id FROM {$p}wpcap_orders WHE
 
 // The contract: the key lists are spelled out here, so a change of the class constants alone fails the test.
 $pc4_expected = array(
-	'order' => array( 'version', 'order_id', 'public_id', 'status', 'payment_status', 'payment_provider', 'currency', 'total_minor', 'subtotal_minor', 'discount_minor', 'tax_minor', 'refunded_minor', 'ticket_count', 'checked_in_count', 'customer_user_id', 'created_at', 'updated_at' ),
+	'order' => array( 'version', 'order_id', 'public_id', 'status', 'payment_status', 'payment_provider', 'currency', 'total_minor', 'subtotal_minor', 'discount_minor', 'tax_minor', 'refunded_minor', 'ticket_count', 'checked_in_count', 'customer_user_id', 'created_at', 'updated_at', 'order_reference' ),
 	'ticket' => array( 'version', 'ticket_id', 'public_id', 'order_id', 'order_public_id', 'ticket_type_id', 'occurrence_id', 'event_id', 'status', 'checked_in', 'refunded', 'issued_at' ),
 	'refund' => array( 'version', 'refund_id', 'order_id', 'order_public_id', 'status', 'currency', 'amount_minor', 'tax_minor', 'deducted_minor', 'ticket_count', 'requested_by_user_id', 'approved_by_user_id', 'created_at', 'updated_at' ),
 	'occurrence' => array( 'version', 'occurrence_id', 'event_id', 'status', 'starts_at', 'ends_at', 'timezone', 'capacity', 'issued_ticket_count', 'rescheduled_at' ),

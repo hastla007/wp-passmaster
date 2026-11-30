@@ -366,7 +366,8 @@ function trailingslashit( $p ) { return rtrim( $p, '/' ) . '/'; }
 function get_bloginfo( $k = '' ) { return 'Testsite'; }
 function wp_delete_file( $f ) { if ( is_file( $f ) ) { unlink( $f ); } }
 function do_action( $hook, ...$args ) { $GLOBALS['wpcap_test_actions'][] = $hook; wpcap_test_run_hooks( $hook, $args, false ); }
-function did_action( $hook ) { return in_array( $hook, $GLOBALS['wpcap_test_actions'] ?? array(), true ) || 'init' === $hook ? 1 : 0; }
+// init counts as done unless a test simulates the time before it ($GLOBALS['wpcap_test_before_init'], SET-PC-07).
+function did_action( $hook ) { return in_array( $hook, $GLOBALS['wpcap_test_actions'] ?? array(), true ) || ( 'init' === $hook && empty( $GLOBALS['wpcap_test_before_init'] ) ) ? 1 : 0; }
 function wp_specialchars_decode( $s, $q = ENT_NOQUOTES ) { return htmlspecialchars_decode( (string) $s, $q ); }
 function apply_filters( $hook, $value, ...$args ) { if ( array_key_exists( $hook, $GLOBALS['wpcap_test_filters'] ?? array() ) ) { return $GLOBALS['wpcap_test_filters'][ $hook ]; } return wpcap_test_run_hooks( $hook, array_merge( array( $value ), $args ), true ); }
 /**
