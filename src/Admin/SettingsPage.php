@@ -72,22 +72,34 @@ final class SettingsPage {
 	 * @param array $values Current settings.
 	 */
 	public static function render_number_table( array $def, array $values ) {
+		// SET-PC-P5-05: every input is described by the help text of its column (below the table) and, after a
+		// failed save, by its error (aria-invalid); error rows carry the id the error list links next to.
+		$a11y = static function ( $key, $column ) {
+			$ids = array( 'wpcap-number-help-' . $column );
+			if ( isset( self::$field_errors[ $key ] ) ) { $ids[] = 'wpcap-set-' . $key . '-error'; }
+			return ' aria-describedby="' . esc_attr( implode( ' ', $ids ) ) . '"' . ( isset( self::$field_errors[ $key ] ) ? ' aria-invalid="true"' : '' );
+		};
 		echo '<table class="widefat striped wpcap-number-table"><thead><tr><th scope="col">' . esc_html__( 'Belegart', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Muster', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Stellen', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Startnummer', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Jedes Jahr neu', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Nächste Nummer', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		$help = array();
 		foreach ( \PassCaptain\DocumentNumbers::labels() as $kind => $label ) {
 			$keys = array( 'pattern' => $kind . '_number_pattern', 'digits' => $kind . '_number_digits', 'start' => $kind . '_number_start', 'yearly' => $kind . '_number_yearly' );
+			foreach ( $keys as $column => $key ) { $help += array( $column => (string) ( $def['fields'][ $key ]['description'] ?? '' ) ); }
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th>';
-			echo '<td><input type="text" id="' . esc_attr( 'wpcap-set-' . $keys['pattern'] ) . '" name="' . esc_attr( $keys['pattern'] ) . '" size="24" maxlength="60" value="' . esc_attr( (string) ( $values[ $keys['pattern'] ] ?? '' ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['pattern'] ]['label'] ) . '"></td>';
-			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['digits'] ) . '" name="' . esc_attr( $keys['digits'] ) . '" min="1" max="' . esc_attr( (string) \PassCaptain\DocumentNumbers::MAX_DIGITS ) . '" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['digits'] ] ?? 6 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['digits'] ]['label'] ) . '"></td>';
-			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['start'] ) . '" name="' . esc_attr( $keys['start'] ) . '" min="0" max="999999999" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['start'] ] ?? 0 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['start'] ]['label'] ) . '"></td>';
-			echo '<td><input type="checkbox" id="' . esc_attr( 'wpcap-set-' . $keys['yearly'] ) . '" name="' . esc_attr( $keys['yearly'] ) . '" value="1"' . checked( ! empty( $values[ $keys['yearly'] ] ), true, false ) . ' aria-label="' . esc_attr( (string) $def['fields'][ $keys['yearly'] ]['label'] ) . '"></td>';
+			echo '<td><input type="text" id="' . esc_attr( 'wpcap-set-' . $keys['pattern'] ) . '" name="' . esc_attr( $keys['pattern'] ) . '" size="24" maxlength="60" value="' . esc_attr( (string) ( $values[ $keys['pattern'] ] ?? '' ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['pattern'] ]['label'] ) . '"' . $a11y( $keys['pattern'], 'pattern' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['digits'] ) . '" name="' . esc_attr( $keys['digits'] ) . '" min="1" max="' . esc_attr( (string) \PassCaptain\DocumentNumbers::MAX_DIGITS ) . '" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['digits'] ] ?? 6 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['digits'] ]['label'] ) . '"' . $a11y( $keys['digits'], 'digits' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="number" id="' . esc_attr( 'wpcap-set-' . $keys['start'] ) . '" name="' . esc_attr( $keys['start'] ) . '" min="0" max="999999999" class="small-text" value="' . esc_attr( (string) (int) ( $values[ $keys['start'] ] ?? 0 ) ) . '" aria-label="' . esc_attr( (string) $def['fields'][ $keys['start'] ]['label'] ) . '"' . $a11y( $keys['start'], 'start' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
+			echo '<td><input type="checkbox" id="' . esc_attr( 'wpcap-set-' . $keys['yearly'] ) . '" name="' . esc_attr( $keys['yearly'] ) . '" value="1"' . checked( ! empty( $values[ $keys['yearly'] ] ), true, false ) . ' aria-label="' . esc_attr( (string) $def['fields'][ $keys['yearly'] ]['label'] ) . '"' . $a11y( $keys['yearly'], 'yearly' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $a11y escapes.
 			echo '<td><code>' . esc_html( \PassCaptain\DocumentNumbers::preview( $kind ) ) . '</code></td></tr>';
 			foreach ( $keys as $key ) {
-				if ( isset( self::$field_errors[ $key ] ) ) { echo '<tr><td></td><td colspan="5" class="wpcap-field-error"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></td></tr>'; }
+				if ( isset( self::$field_errors[ $key ] ) ) { echo '<tr><td></td><td colspan="5" class="wpcap-field-error" id="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></td></tr>'; }
 			}
 		}
 		echo '</tbody></table>';
 		/* translators: Keep the placeholders {prefix}, {year}, {yy}, {number} unchanged. */
-		echo '<p class="description">' . esc_html__( 'Platzhalter {prefix} (Präfix), {year} (Jahr, vierstellig), {yy} (Jahr, zweistellig), {number} (laufende Nummer, Pflicht). Standard: {prefix}-{year}-{number}.', 'pass-captain' ) . ' ' . esc_html__( 'Die Präfixe stehen bei den Rechnungsdaten, an der Kasse und bei den Partnern. Nummernkreise der Veranstalter im Vermittlermodell behalten das Standardformat.', 'pass-captain' ) . '</p>';
+		echo '<p class="description" id="wpcap-number-help-pattern">' . esc_html__( 'Platzhalter {prefix} (Präfix), {year} (Jahr, vierstellig), {yy} (Jahr, zweistellig), {number} (laufende Nummer, Pflicht). Standard: {prefix}-{year}-{number}.', 'pass-captain' ) . ' ' . esc_html__( 'Die Präfixe stehen bei den Rechnungsdaten, an der Kasse und bei den Partnern. Nummernkreise der Veranstalter im Vermittlermodell behalten das Standardformat.', 'pass-captain' ) . '</p>';
+		foreach ( array( 'digits' => __( 'Stellen', 'pass-captain' ), 'start' => __( 'Startnummer', 'pass-captain' ), 'yearly' => __( 'Jedes Jahr neu', 'pass-captain' ) ) as $column => $title ) {
+			if ( '' !== ( $help[ $column ] ?? '' ) ) { echo '<p class="description" id="' . esc_attr( 'wpcap-number-help-' . $column ) . '"><strong>' . esc_html( $title ) . ':</strong> ' . esc_html( $help[ $column ] ) . '</p>'; }
+		}
 	}
 
 	/**
@@ -102,35 +114,47 @@ final class SettingsPage {
 		$chart = (string) ( $values['datev_chart'] ?? 'skr03' );
 		$base = \PassCaptain\DatevAccounts::chart_defaults( $chart );
 		$stored = \PassCaptain\DatevAccounts::normalize( is_array( $values['datev_accounts'] ?? null ) ? $values['datev_accounts'] : array() );
-		$account = static function ( $name, $value, $placeholder, $label, $id = '' ) {
-			return '<input type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" size="9"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( (string) $placeholder ) . '" aria-label="' . esc_attr( $label ) . '">';
+		// SET-PC-P5-05: inputs are described by the help text of their field and, after a failed save, by the error;
+		// aria-invalid marks single fields (the table of datev_accounts is one value: its error describes every cell).
+		$described = static function ( $key ) {
+			$ids = array( 'wpcap-set-' . $key . '-desc' );
+			$error = isset( self::$field_errors[ $key ] );
+			if ( $error ) { $ids[] = 'wpcap-set-' . $key . '-error'; }
+			return 'aria-describedby="' . esc_attr( implode( ' ', $ids ) ) . '"' . ( $error && 'datev_accounts' !== $key ? ' aria-invalid="true"' : '' );
+		};
+		$group = $described( 'datev_accounts' );
+		$account = static function ( $name, $value, $placeholder, $label, $id = '', $attrs = '' ) {
+			return '<input type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" size="9"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( (string) $placeholder ) . '" aria-label="' . esc_attr( $label ) . '" ' . $attrs . '>';
 		};
 		echo '<p><label for="wpcap-set-datev_chart">' . esc_html( (string) $def['fields']['datev_chart']['label'] ) . '</label> ';
-		Forms::select( 'datev_chart', $def['fields']['datev_chart']['options'], $chart, 'wpcap-set-datev_chart' );
+		Forms::select( 'datev_chart', $def['fields']['datev_chart']['options'], $chart, 'wpcap-set-datev_chart', $described( 'datev_chart' ) );
 		echo '</p>';
+		echo '<p class="description" id="wpcap-set-datev_chart-desc">' . esc_html( (string) ( $def['fields']['datev_chart']['description'] ?? '' ) ) . '</p>';
 		echo '<table class="widefat striped wpcap-datev-table"><thead><tr><th scope="col">' . esc_html__( 'Buchung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Steuersatz (%)', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Konto', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'BU-Schlüssel', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		$rates = array_values( array_unique( array_merge( array_keys( $base['revenue'] ), array( 0 ), array_keys( $stored['revenue'] ), array_keys( $stored['bu_keys'] ) ) ) );
 		$rows = array_merge( $rates, array( null, null ) ); // Two empty rows for further rates.
 		foreach ( $rows as $i => $rate_bp ) {
 			$rate_label = null === $rate_bp ? __( 'weiterer Steuersatz', 'pass-captain' ) : Forms::percent_input( (int) $rate_bp ) . ' %';
 			echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>';
-			echo '<input type="text" inputmode="decimal" size="6" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][rate]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : Forms::percent_input( (int) $rate_bp ) ) . '" aria-label="' . esc_attr__( 'Steuersatz (%)', 'pass-captain' ) . '">';
-			echo '</td><td>' . $account( 'datev_accounts[rates][' . $i . '][account]', null === $rate_bp ? '' : ( $stored['revenue'][ $rate_bp ] ?? '' ), null === $rate_bp ? $base['revenue_default'] : ( $base['revenue'][ $rate_bp ] ?? $base['revenue_default'] ), sprintf( /* translators: %s: VAT rate */ __( 'Erlöskonto %s', 'pass-captain' ), $rate_label ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
-			echo '<td><input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" size="5" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][bu]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : ( $stored['bu_keys'][ $rate_bp ] ?? '' ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: VAT rate */ __( 'BU-Schlüssel %s', 'pass-captain' ), $rate_label ) ) . '"></td></tr>';
+			// The first cell is the target of the error list's jump link to datev_accounts.
+			echo '<input type="text" inputmode="decimal" size="6"' . ( 0 === $i ? ' id="wpcap-set-datev_accounts"' : '' ) . ' name="' . esc_attr( 'datev_accounts[rates][' . $i . '][rate]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : Forms::percent_input( (int) $rate_bp ) ) . '" aria-label="' . esc_attr__( 'Steuersatz (%)', 'pass-captain' ) . '" ' . $group . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $group is escaped.
+			echo '</td><td>' . $account( 'datev_accounts[rates][' . $i . '][account]', null === $rate_bp ? '' : ( $stored['revenue'][ $rate_bp ] ?? '' ), null === $rate_bp ? $base['revenue_default'] : ( $base['revenue'][ $rate_bp ] ?? $base['revenue_default'] ), sprintf( /* translators: %s: VAT rate */ __( 'Erlöskonto %s', 'pass-captain' ), $rate_label ), '', $group ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+			echo '<td><input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" size="5" name="' . esc_attr( 'datev_accounts[rates][' . $i . '][bu]' ) . '" value="' . esc_attr( null === $rate_bp ? '' : ( $stored['bu_keys'][ $rate_bp ] ?? '' ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: VAT rate */ __( 'BU-Schlüssel %s', 'pass-captain' ), $rate_label ) ) . '" ' . $group . '></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $group is escaped.
 		}
-		echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle übrigen Sätze', 'pass-captain' ) . '</td><td>' . $account( 'datev_accounts[revenue_default]', $stored['revenue_default'], $base['revenue_default'], __( 'Erlöskonto für alle übrigen Sätze', 'pass-captain' ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
-		echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle Zahlungsarten', 'pass-captain' ) . '</td><td>' . $account( 'datev_contra_account', (string) ( $values['datev_contra_account'] ?? '' ), $base['contra'], (string) $def['fields']['datev_contra_account']['label'], 'wpcap-set-datev_contra_account' ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '<tr><th scope="row">' . esc_html__( 'Erlöse', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle übrigen Sätze', 'pass-captain' ) . '</td><td>' . $account( 'datev_accounts[revenue_default]', $stored['revenue_default'], $base['revenue_default'], __( 'Erlöskonto für alle übrigen Sätze', 'pass-captain' ), '', $group ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html__( 'alle Zahlungsarten', 'pass-captain' ) . '</td><td>' . $account( 'datev_contra_account', (string) ( $values['datev_contra_account'] ?? '' ), $base['contra'], (string) $def['fields']['datev_contra_account']['label'], 'wpcap-set-datev_contra_account', $described( 'datev_contra_account' ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		$providers = array();
 		foreach ( Registry::all() as $provider_id => $gateway ) { $providers[ (string) $provider_id ] = $gateway->title(); }
 		foreach ( array_keys( $stored['contra_by_provider'] ) as $provider_id ) { $providers += array( (string) $provider_id => (string) $provider_id ); }
 		foreach ( $providers as $provider_id => $title ) {
-			echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html( $title ) . ' <code>' . esc_html( $provider_id ) . '</code></td><td>' . $account( 'datev_accounts[contra_by_provider][' . $provider_id . ']', $stored['contra_by_provider'][ $provider_id ] ?? '', preg_match( '/^\d{4,8}$/', (string) ( $values['datev_contra_account'] ?? '' ) ) ? (string) $values['datev_contra_account'] : $base['contra'], sprintf( /* translators: %s: payment method */ __( 'Geldkonto %s', 'pass-captain' ), $title ) ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+			echo '<tr><th scope="row">' . esc_html__( 'Geldkonto', 'pass-captain' ) . '</th><td>' . esc_html( $title ) . ' <code>' . esc_html( $provider_id ) . '</code></td><td>' . $account( 'datev_accounts[contra_by_provider][' . $provider_id . ']', $stored['contra_by_provider'][ $provider_id ] ?? '', preg_match( '/^\d{4,8}$/', (string) ( $values['datev_contra_account'] ?? '' ) ) ? (string) $values['datev_contra_account'] : $base['contra'], sprintf( /* translators: %s: payment method */ __( 'Geldkonto %s', 'pass-captain' ), $title ), '', $group ) . '</td><td></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		}
 		echo '</tbody></table>';
 		foreach ( array( 'datev_chart', 'datev_contra_account', 'datev_accounts' ) as $key ) {
 			if ( isset( self::$field_errors[ $key ] ) ) { echo '<p class="wpcap-field-error" id="' . esc_attr( 'wpcap-set-' . $key . '-error' ) . '"><strong>' . esc_html( self::$field_errors[ $key ] ) . '</strong></p>'; }
 		}
-		echo '<p class="description" id="wpcap-set-datev_accounts">' . esc_html( (string) $def['fields']['datev_accounts']['description'] ) . '</p>';
+		echo '<p class="description" id="wpcap-set-datev_contra_account-desc">' . esc_html( (string) ( $def['fields']['datev_contra_account']['description'] ?? '' ) ) . '</p>';
+		echo '<p class="description" id="wpcap-set-datev_accounts-desc">' . esc_html( (string) $def['fields']['datev_accounts']['description'] ) . '</p>';
 	}
 
 	/** Service fee tax rate fallback: '' or a percent ("19", "7,7"); invalid input is refused. */

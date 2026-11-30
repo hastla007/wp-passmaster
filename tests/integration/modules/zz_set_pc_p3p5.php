@@ -146,5 +146,19 @@ check( 'P5-04: editor child process ran' . ( '' !== $p35_ed ? '' : ' – ' . sub
 check( 'P5-04: the editor textarea of a legal text carries aria-describedby (help text, error) and aria-invalid', 1 === preg_match( '#<textarea class="wp-editor-area" id="wpcap_set_terms_text" aria-describedby="wpcap-set-terms_text-desc wpcap-set-terms_text-error" aria-invalid="true" name="terms_text">#', $p35_ed ) && false !== strpos( $p35_ed, 'id="wpcap-set-terms_text-desc"' ) );
 check( 'P5-04: the error list links to the editor textarea and its label points to it', false !== strpos( $p35_ed, '<a href="#wpcap_set_terms_text">' ) && false !== strpos( $p35_ed, '<label for="wpcap_set_terms_text">' ) );
 
+// P5-05: number-range and DATEV tables: help text per field, errors linked with aria-describedby/aria-invalid.
+$p35_ok_inv = $p35_tab( 'invoices' );
+set_transient( PassCaptain\Admin\SettingsPage::FIELD_ERRORS . get_current_user_id(), array( 'invoice_number_digits' => 'Stellen-Fehler.', 'datev_contra_account' => 'Geldkonto-Fehler.', 'datev_accounts' => 'Konten-Fehler.', 'datev_chart' => 'Kontenrahmen-Fehler.' ), 300 );
+$p35_inv = $p35_tab( 'invoices' );
+check( 'P5-05: every number-range input is described by the help text of its column', 1 === preg_match( '#id="wpcap-set-credit_number_start"[^>]*aria-describedby="wpcap-number-help-start"#', $p35_ok_inv ) && false !== strpos( $p35_ok_inv, 'id="wpcap-number-help-start"><strong>Startnummer:</strong> Erste Nummer' ) && false !== strpos( $p35_ok_inv, 'id="wpcap-number-help-yearly"' ) && false !== strpos( $p35_ok_inv, 'id="wpcap-number-help-digits"' ) && false !== strpos( $p35_ok_inv, 'id="wpcap-number-help-pattern"' ) );
+check( 'P5-05: a number-range error is linked to its input (aria-describedby, aria-invalid, error id)', 1 === preg_match( '#id="wpcap-set-invoice_number_digits"[^>]*aria-describedby="wpcap-number-help-digits wpcap-set-invoice_number_digits-error" aria-invalid="true"#', $p35_inv ) && false !== strpos( $p35_inv, 'class="wpcap-field-error" id="wpcap-set-invoice_number_digits-error"' ) );
+check( 'P5-05: DATEV chart and money account carry help text and error, the jump link of datev_accounts ends on an input', 1 === preg_match( '#<select name="datev_chart" id="wpcap-set-datev_chart" aria-describedby="wpcap-set-datev_chart-desc wpcap-set-datev_chart-error" aria-invalid="true">#', $p35_inv ) && 1 === preg_match( '#id="wpcap-set-datev_contra_account"[^>]*aria-describedby="wpcap-set-datev_contra_account-desc wpcap-set-datev_contra_account-error" aria-invalid="true"#', $p35_inv ) && 1 === preg_match( '#<input[^>]*id="wpcap-set-datev_accounts"[^>]*aria-describedby="wpcap-set-datev_accounts-desc wpcap-set-datev_accounts-error"#', $p35_inv ) && false !== strpos( $p35_inv, '<a href="#wpcap-set-datev_accounts">' ) );
+$p35_unknown = array();
+foreach ( array( $p35_inv, $p35_ok_inv ) as $p35_page ) {
+	preg_match_all( '/aria-describedby="([^"]+)"/', $p35_page, $p35_db );
+	foreach ( $p35_db[1] as $p35_list ) { foreach ( explode( ' ', $p35_list ) as $p35_id ) { if ( false === strpos( $p35_page, 'id="' . $p35_id . '"' ) ) { $p35_unknown[] = $p35_id; } } }
+}
+check( 'P5-05: every aria-describedby on the invoices tab points to an existing element', array() === array_values( array_unique( $p35_unknown ) ) );
+
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();
