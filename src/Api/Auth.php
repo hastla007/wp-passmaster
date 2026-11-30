@@ -5,7 +5,8 @@
  *
  * request_can() runs exactly the checks of the core routes (DeveloperKeys::check()): key format and
  * secret, revocation, expiry, event binding, the key owner's access to the event, the scope and the
- * per-key rate limit (one counter per key and minute for core and add-on routes). Scopes of add-ons are
+ * per-key rate limit (one counter per key and minute for core and add-on routes; a request counts once even
+ * when WordPress runs its permission callback twice). Scopes of add-ons are
  * registered with the filter `wp_pass_captain_api_scopes_v1` and then appear on the admin page.
  *
  * Add-on routes still declare their own `permission_callback` (WordPress requires it) and call
