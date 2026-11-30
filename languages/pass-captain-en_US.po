@@ -37152,3 +37152,41 @@ msgstr[1] "%d tickets of this refund have since been used for admission. Please 
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "At least one ticket of this booking has already been used for admission. Cancel without a refund, or create the refund with a reason in the order."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:105
+#, php-format
+msgid "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+msgstr "Invoices and invoice corrections must be kept for at least %1$d years (seller country %2$s; legal review pending). 0 = never delete."
+
+#: src/Privacy/FinancialRetention.php:110
+msgid "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+msgstr "The retention period for invoices and invoice corrections can only be shortened on the settings screen with a confirmation, not by import, WP-CLI or country preset."
+
+#. translators: %d: number of invoices and corrections
+#: src/Privacy/FinancialRetention.php:116
+#, php-format
+msgid "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgid_plural "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+msgstr[0] "The retention period for invoices was not shortened: type LÖSCHEN or DELETE to confirm. With the new period the next run would irrevocably delete %d document."
+msgstr[1] "The retention period for invoices was not shortened: type LÖSCHEN or DELETE to confirm. With the new period the next run would irrevocably delete %d documents."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:136
+#, php-format
+msgid "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+msgstr "At least %1$d years for the seller country %2$s (legal review pending). Import, WP-CLI and country presets can only extend the period."
+
+#: src/Privacy/FinancialRetention.php:137
+msgid "Zum Verkürzen der Frist LÖSCHEN eintragen:"
+msgstr "Type LÖSCHEN or DELETE to shorten the period:"
+
+#: src/SettingsSchema.php:276
+msgid "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+msgstr "On a network, only a network admin can switch on “Allow local fiscal service” (or the constant WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in wp-config.php)."
+
+#. translators: 1: field label, 2: length of the text, 3: largest allowed length
+#: src/SettingsSchema.php:304
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+msgstr "“%1$s” is too long (%2$s characters, at most %3$s). Please publish longer texts on a page of their own and link to it here."

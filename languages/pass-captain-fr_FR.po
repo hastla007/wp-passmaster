@@ -37151,3 +37151,41 @@ msgstr[1] "%d billets de ce remboursement ont entre-temps servi à l’entrée. 
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "Au moins un billet de cette réservation a déjà servi à l’entrée. Annulez sans remboursement ou créez le remboursement avec un motif dans la commande."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:105
+#, php-format
+msgid "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+msgstr "Les factures et factures rectificatives doivent être conservées au moins %1$d ans (pays du vendeur %2$s ; vérification juridique en attente). 0 = ne jamais supprimer."
+
+#: src/Privacy/FinancialRetention.php:110
+msgid "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+msgstr "La durée de conservation des factures et factures rectificatives ne peut être raccourcie que sur la page des réglages avec confirmation, pas par import, WP-CLI ou profil de pays."
+
+#. translators: %d: number of invoices and corrections
+#: src/Privacy/FinancialRetention.php:116
+#, php-format
+msgid "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgid_plural "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+msgstr[0] "La durée de conservation des factures n’a pas été raccourcie : saisissez LÖSCHEN ou DELETE pour confirmer. Avec la nouvelle durée, la prochaine exécution supprimerait définitivement %d document."
+msgstr[1] "La durée de conservation des factures n’a pas été raccourcie : saisissez LÖSCHEN ou DELETE pour confirmer. Avec la nouvelle durée, la prochaine exécution supprimerait définitivement %d documents."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:136
+#, php-format
+msgid "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+msgstr "Au moins %1$d ans pour le pays du vendeur %2$s (vérification juridique en attente). L’import, WP-CLI et les profils de pays ne peuvent que prolonger la durée."
+
+#: src/Privacy/FinancialRetention.php:137
+msgid "Zum Verkürzen der Frist LÖSCHEN eintragen:"
+msgstr "Saisissez LÖSCHEN ou DELETE pour raccourcir la durée :"
+
+#: src/SettingsSchema.php:276
+msgid "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+msgstr "Dans un réseau, seul un administrateur du réseau peut activer « Autoriser un service fiscal local » (ou la constante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE dans wp-config.php)."
+
+#. translators: 1: field label, 2: length of the text, 3: largest allowed length
+#: src/SettingsSchema.php:304
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+msgstr "« %1$s » est trop long (%2$s caractères, au maximum %3$s). Publiez les textes plus longs sur une page dédiée et mettez un lien ici."

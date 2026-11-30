@@ -37151,3 +37151,41 @@ msgstr[1] "%d tickets van deze terugbetaling zijn inmiddels gebruikt voor toegan
 #: src/ServiceBookings.php:523
 msgid "Mindestens ein Ticket dieser Buchung wurde bereits zum Einlass genutzt. Storniere ohne Erstattung oder lege die Erstattung mit Begründung in der Bestellung an."
 msgstr "Minstens één ticket van deze boeking is al gebruikt voor toegang. Annuleer zonder terugbetaling of maak de terugbetaling met een reden aan in de bestelling."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:105
+#, php-format
+msgid "Rechnungen und Rechnungskorrekturen müssen mindestens %1$d Jahre aufbewahrt werden (Verkäuferland %2$s; Rechtsprüfung ausstehend). 0 = nie löschen."
+msgstr "Facturen en factuurcorrecties moeten ten minste %1$d jaar worden bewaard (land van de verkoper %2$s; juridische controle nog open). 0 = nooit verwijderen."
+
+#: src/Privacy/FinancialRetention.php:110
+msgid "Die Aufbewahrungsfrist für Rechnungen und Rechnungskorrekturen lässt sich nur auf der Einstellungsseite mit Bestätigung verkürzen, nicht per Import, WP-CLI oder Länderprofil."
+msgstr "De bewaartermijn voor facturen en factuurcorrecties kan alleen op de instellingenpagina met bevestiging worden verkort, niet via import, WP-CLI of landprofiel."
+
+#. translators: %d: number of invoices and corrections
+#: src/Privacy/FinancialRetention.php:116
+#, php-format
+msgid "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würde beim nächsten Lauf %d Beleg unwiderruflich gelöscht."
+msgid_plural "Die Aufbewahrungsfrist für Rechnungen wurde nicht verkürzt: Bitte zur Bestätigung LÖSCHEN eintragen. Mit der neuen Frist würden beim nächsten Lauf %d Belege unwiderruflich gelöscht."
+msgstr[0] "De bewaartermijn voor facturen is niet verkort: typ LÖSCHEN of DELETE om te bevestigen. Met de nieuwe termijn zou de volgende run %d document definitief verwijderen."
+msgstr[1] "De bewaartermijn voor facturen is niet verkort: typ LÖSCHEN of DELETE om te bevestigen. Met de nieuwe termijn zou de volgende run %d documenten definitief verwijderen."
+
+#. translators: 1: smallest number of years, 2: seller country code
+#: src/Privacy/FinancialRetention.php:136
+#, php-format
+msgid "Mindestens %1$d Jahre für das Verkäuferland %2$s (Rechtsprüfung ausstehend). Import, WP-CLI und Länderprofile können die Frist nur verlängern."
+msgstr "Ten minste %1$d jaar voor het land van de verkoper %2$s (juridische controle nog open). Import, WP-CLI en landprofielen kunnen de termijn alleen verlengen."
+
+#: src/Privacy/FinancialRetention.php:137
+msgid "Zum Verkürzen der Frist LÖSCHEN eintragen:"
+msgstr "Typ LÖSCHEN of DELETE om de termijn te verkorten:"
+
+#: src/SettingsSchema.php:276
+msgid "„Lokalen Fiskaldienst erlauben“ kann in einem Netzwerk nur ein Netzwerk-Admin einschalten (oder die Konstante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in der wp-config.php)."
+msgstr "In een netwerk kan alleen een netwerkbeheerder „Lokale fiscale dienst toestaan” inschakelen (of de constante WPCAP_FISCAL_ALLOW_LOCAL_SERVICE in wp-config.php)."
+
+#. translators: 1: field label, 2: length of the text, 3: largest allowed length
+#: src/SettingsSchema.php:304
+#, php-format
+msgid "„%1$s“ ist zu lang (%2$s Zeichen, höchstens %3$s). Längere Texte bitte auf einer eigenen Seite veröffentlichen und hier verlinken."
+msgstr "„%1$s” is te lang (%2$s tekens, maximaal %3$s). Publiceer langere teksten op een eigen pagina en link daar hier naartoe."
