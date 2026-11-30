@@ -35120,38 +35120,6 @@ msgstr ""
 msgid "Pass Captain Werbe-Einwilligung"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:264
-msgid "Ob der WooCommerce-Checkout je Ticket Name, E-Mail und Teilnehmerfelder abfragt."
-msgstr ""
-
-#: src/Modules/BoxOffice.php:431
-msgid "Kartenterminals der Kasse, eines je Zeile."
-msgstr ""
-
-#: src/Modules/Wallet.php:91
-msgid "Server für Aktualisierungen bereits gespeicherter Apple-Pässe."
-msgstr ""
-
-#: src/Security/Policy.php:123
-msgid "Event-Warteliste: Annahmefrist eines Angebots (Stunden)"
-msgstr ""
-
-#: src/Security/Policy.php:123
-msgid "So lange ist ein freigewordenes Ticket für die Person auf der Warteliste reserviert, bevor es der nächsten angeboten wird (1–720 Stunden)."
-msgstr ""
-
-#: src/Security/Policy.php:124
-msgid "Neue Einträge in Event- und Zeitfenster-Wartelisten gelten erst nach einem Klick auf den Bestätigungslink (48 Stunden gültig). Unbestätigte Einträge bekommen keine Position und keine Angebote und werden nach Ablauf gelöscht."
-msgstr ""
-
-#: src/Waitlists/AdminPage.php:202
-msgid "So lange sind die Tickets für die Person reserviert (höchstens bis zum Beginn des Termins)."
-msgstr ""
-
-#: src/Waitlists/AdminPage.php:208
-msgid "Eintragungen erst nach Bestätigung über den Link in der E-Mail auf die Warteliste setzen"
-msgstr ""
-
 #. translators: 1: correction number, 2: correction date, 3: invoice number
 #: src/Invoices.php src/Printing/InvoicePdf.php
 #, php-format

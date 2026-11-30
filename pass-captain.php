@@ -186,8 +186,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * major = an extension point was removed or changed incompatibly, minor = extension points were added.
  * 1.0.0 = plugin 1.4.0, 1.1.0 = plugin 1.5.0, 1.2.0 = plugin 1.6.0 (Api\Invoices service_date/service_period), 1.3.0 = plugin 1.6.0 plus the read facade (PassCaptain\Api\ReadFacade), 1.4.0 = plugin 1.7.0 plus the voucher reconciliation (Integrations\Vouchers\Reconciliation), connector read service, audit entry and opt-in functions (PASS-E17-01) and the public action functions (Api\Actions, PC-7); the never used workflow provider contract was removed in the same version (PC-7); 1.5.0 = plugin 1.7.0 plus the connector read additions (location, holder changes, wpcap_get_ticket_ids(), wpcap_get_event_catalog(); C9); 1.6.0 = plugin 1.7.0 plus the actions wpcap_reissue_ticket(), wpcap_undo_checkin(), wpcap_check_in_code() (Api\Actions 1.1.0), wpcap_get_payment_instructions(), wpcap_get_order_limits() and order_reference in wpcap_get_order_state() (P6-06); 1.7.0 = plugin 1.7.0 plus the settings action wp_pass_captain_settings_saved_v1, the field attribute 'storage' => 'external' and the tab of add-on sections (SET-PC-07), the marketing consent functions wpcap_has_marketing_consent(), wpcap_withdraw_marketing_consent() and the action wpcap_marketing_consent_changed, Api\Actions 1.2.0 (wpcap_revoke_ticket() release_capacity, retry_after) and the filter wpcap_connector_audit_limit. From 1.7.0 on every new hook, argument or attribute raises the minor version.
  * 1.8.0 = plugin 1.7.0 plus the settings review fixes: filter wpcap_financial_retention_minimum, register attribute max_length, fields of type secret always stored encrypted (SET-PC-P1..P6).
+ * 1.9.0 = plugin 1.7.0 plus the reversal document of invoice corrections (Api\Invoices type correction_reversal, status reversed, reversal_number/reversed_at, P2-05).
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.8.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.9.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );
