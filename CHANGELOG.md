@@ -23,6 +23,20 @@
 - Abrechnungen nennen die E-Mail des Veranstalters (`email` der Veranstalter-Partei, BT-49), damit Add-ons auch für Abrechnungen E-Rechnungen erzeugen können (P2-13).
 - Korrektur der USt je Satz in der Beleg-Schnittstelle (Rechnungskorrektur) aus dem Hauptbuch: `Api\Invoices::get( $id, 'correction' )` liefert Netto, USt und Brutto je Steuersatz wie Druckansicht, PDF und Buchhaltungsexport (`wpcap_credit_note_lines`); bisher wurde die USt nach Bruttoanteil verteilt, sodass etwa eine 0-%-Zeile USt erhalten konnte (P2-02).
 
+### Sicherheit und Datenschutz (Prüfung SET-PC-P4/P6 vom 30.11.2026)
+- **Aufbewahrung von Rechnungen:** „Rechnungen und Rechnungskorrekturen löschen nach (Jahren)“ hat eine Untergrenze je Verkäuferland (DE 10, AT 7, CH 10, sonst 10 Jahre; Rechtsprüfung ausstehend, Filter `wpcap_financial_retention_minimum`). Verkürzen – auch von 0 (nie) auf eine Jahreszahl – geht nur auf der Einstellungsseite mit getippter Bestätigung LÖSCHEN; die Meldung nennt, wie viele Belege der nächste Lauf löschen würde. Import, WP-CLI und Länderprofile können die Frist nur verlängern. Beim Update wird ein kleinerer gespeicherter Wert auf die Untergrenze angehoben (Eintrag im Audit-Log), und der Löschlauf unterschreitet sie nie.
+- Der Löschlauf entfernt mit einer Rechnungskorrektur auch ihre Zeilen je Steuersatz (`wpcap_credit_note_lines`).
+- Käuferdaten werden nach dem Kalenderjahr der Website-Zeitzone pseudonymisiert (vorher UTC: Bestellungen aus den ersten Stunden des Jahres östlich von UTC ein Jahr zu früh).
+- **Deinstallation:** Mit „Daten entfernen“ wird das Verzeichnis der Druckstapel (`uploads/pass-captain-private`, im Netzwerk je Website) gelöscht, ohne Links zu folgen. Bleiben die Daten erhalten, entfernt die Deinstallation abgelaufene Druckstapel, weil das stündliche Aufräumen danach nicht mehr läuft.
+- Import und WP-CLI prüfen Unterwerte gruppierter Einstellungen wie die Modulformulare: unbekannte Unterschlüssel entfallen, SMS-Header ohne Zeilenumbrüche, Vorwahlen und Nummernpräfixe bereinigt, SMS-Endpunkt nur HTTPS an öffentliche Adressen.
+- `wp pass-captain settings set … --confirm=löschen` wird in jeder Schreibweise angenommen.
+- Multisite: „Lokalen Fiskaldienst erlauben“ kann nur ein Netzwerk-Admin (oder WP-CLI) einschalten; die Konstante `WPCAP_FISCAL_ALLOW_LOCAL_SERVICE` erlaubt es allen Website-Admins (`true`) oder sperrt es im ganzen Netz (`false`). Einzelinstallationen unverändert.
+
+### Betrieb
+- AGB, Verbraucherinformationen, Widerrufstexte und ihre Übersetzungen sind auf 20 000 Zeichen je Text begrenzt (sie werden bei jedem Aufruf geladen); längere Texte meldet die Einstellungsseite, der Import und WP-CLI als Fehler.
+- Upgrade-Schritte schreiben `wpcap_settings` nicht mehr kurzzeitig ohne Autoload.
+- Tests: `zzzz_w6_contracts` und `zz_phase1_privacy` laufen auch einzeln (gemeinsame Affiliate-Stubs).
+
 ## 1.7.0 – 2026-11-23
 
 ### Wichtige Verhaltensänderungen beim Update
