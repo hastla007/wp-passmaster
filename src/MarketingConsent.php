@@ -54,7 +54,7 @@ final class MarketingConsent {
 		self::$registered = true;
 		add_filter( 'wp_privacy_personal_data_exporters', array( __CLASS__, 'register_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( __CLASS__, 'register_eraser' ) );
-		add_action( Privacy\Retention::HOOK, array( __CLASS__, 'retention' ), 25 );
+		add_action( Privacy\Retention::HOOK, array( __CLASS__, 'on_retention' ), 25 );
 		Integrations\WorkflowCaptain\Consent::register();
 	}
 
@@ -479,6 +479,11 @@ final class MarketingConsent {
 	 * @param int|null $now UNIX time (tests).
 	 * @return int Rows anonymised.
 	 */
+	/** Retention hook (action callbacks return nothing); see retention(). */
+	public static function on_retention() {
+		self::retention();
+	}
+
 	public static function retention( $now = null ) {
 		global $wpdb;
 		$years = Privacy\Retention::order_years();

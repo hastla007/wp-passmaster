@@ -39,7 +39,7 @@ final class Consent {
 
 	public static function register() {
 		add_filter( self::FILTER, array( __CLASS__, 'has_consent' ), 10, 3 );
-		add_action( self::UNSUBSCRIBED, array( __CLASS__, 'unsubscribed' ), 10, 2 );
+		add_action( self::UNSUBSCRIBED, array( __CLASS__, 'on_unsubscribed' ), 10, 2 );
 	}
 
 	/**
@@ -56,6 +56,16 @@ final class Consent {
 		$user_id = is_numeric( $user_id ) ? absint( $user_id ) : 0;
 		if ( ! $user_id ) { return $has_consent; }
 		return MarketingConsent::has_consent_for_user( $user_id ) ? true : $has_consent;
+	}
+
+	/**
+	 * Action callback for workflow_captain_unsubscribed_v1 (returns nothing); see unsubscribed().
+	 *
+	 * @param int   $user_id WordPress user ID.
+	 * @param array $context site_id, at.
+	 */
+	public static function on_unsubscribed( $user_id = 0, $context = array() ) {
+		self::unsubscribed( $user_id, $context );
 	}
 
 	/**
