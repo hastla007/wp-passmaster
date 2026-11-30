@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Erweiterungsvertrag 1.10.0:** zusätzlich Tickets im Kundenkonto (PASS-FE-04): Shortcode `[wpcap_my_tickets]`, Filter `wpcap_account_tickets_endpoint` (Endpunkt in „Mein Konto“ von WooCommerce), Kontext `account_tickets` für `wpcap_page_no_store`; Selbstbedienungsregeln für Teilnehmername und -E-Mail (Fehler `wpcap_attendee_field_locked`)
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
 
