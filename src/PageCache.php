@@ -41,6 +41,8 @@ final class PageCache {
 	const EVENT_SHORTCODES = array( 'wp_pass_captain_events', 'wpcap_events' );
 	const CALENDAR_SHORTCODES = array( 'wp_pass_captain_calendar', 'wpcap_calendar' );
 	const SCANNER_SHORTCODES = array( 'wp_pass_captain_scanner', 'wpcap_scanner' );
+	/** PASS-FE-04: the logged-in buyer's own tickets ([wpcap_my_tickets], AccountTickets). */
+	const ACCOUNT_SHORTCODES = array( 'wpcap_my_tickets' );
 	const EVENT_BLOCK = LegacyNames::EVENTS_BLOCK;
 	const CALENDAR_BLOCK = LegacyNames::CALENDAR_BLOCK;
 
@@ -97,14 +99,14 @@ final class PageCache {
 		 * A personal page of the plugin is being sent and must not be cached (A283).
 		 *
 		 * @param string $context ticket, portal, waitlist_offer, waitlist_unsubscribe, waitlist_confirm, waitlist_result,
-		 *                        payment_return, invoice_pdf, scanner.
+		 *                        payment_return, invoice_pdf, scanner, account_tickets.
 		 */
 		do_action( 'wpcap_page_no_store', (string) $context );
 	}
 
 	/**
 	 * Context of a front-end request that must not be cached ('' when it may be cached): one of the
-	 * capability query parameters, or a post containing the web scanner shortcode.
+	 * capability query parameters, or a post containing the web scanner shortcode or [wpcap_my_tickets].
 	 *
 	 * @param array  $query        Query parameters ($_GET).
 	 * @param string $post_content Content of the queried singular post ('' otherwise).
@@ -113,7 +115,11 @@ final class PageCache {
 		foreach ( self::NO_STORE_PARAMS as $param => $context ) {
 			if ( isset( $query[ $param ] ) && '' !== Http::str( $query[ $param ] ) ) { return $context; }
 		}
-		return self::has_scanner( (string) $post_content ) ? 'scanner' : '';
+		if ( self::has_scanner( (string) $post_content ) ) { return 'scanner'; }
+		foreach ( self::ACCOUNT_SHORTCODES as $tag ) {
+			if ( self::contains_shortcode( (string) $post_content, $tag ) ) { return 'account_tickets'; }
+		}
+		return '';
 	}
 
 	/** template_redirect (priority 0): no_store() for capability links and scanner pages, before any output. */

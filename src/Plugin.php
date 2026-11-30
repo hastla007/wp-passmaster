@@ -175,6 +175,7 @@ final class Plugin {
 		add_shortcode( 'wp_pass_captain_events', array( PublicEvents::class, 'render_shortcode' ) );
 		add_shortcode( 'wpcap_scanner', array( PublicEvents::class, 'render_scanner_shortcode' ) );
 		add_shortcode( 'wp_pass_captain_scanner', array( PublicEvents::class, 'render_scanner_shortcode' ) );
+		AccountTickets::register(); // PASS-FE-04: [wpcap_my_tickets] and the WooCommerce account endpoint "Tickets".
 		add_action( 'template_redirect', array( PublicEvents::class, 'maybe_protect_scanner_page' ), 1, 0 );
 		add_action( 'wp_enqueue_scripts', array( PublicEvents::class, 'register_assets' ) );
 		add_action( 'save_post', array( PublicEvents::class, 'flush_page_cache' ), 10, 0 );

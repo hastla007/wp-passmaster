@@ -35144,3 +35144,97 @@ msgstr ""
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr ""
+
+#: src/AccountTickets.php:203
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr ""
+
+#: src/AccountTickets.php:206
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr ""
+
+#: src/AccountTickets.php:206
+msgid "Anmelden"
+msgstr ""
+
+#: src/AccountTickets.php:207
+msgid "Ohne Konto bestellt?"
+msgstr ""
+
+#: src/AccountTickets.php:211
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr ""
+
+#: src/AccountTickets.php:227
+msgid "An eine andere Person übertragen"
+msgstr ""
+
+#: src/AccountTickets.php:232
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr ""
+
+#: src/AccountTickets.php:235
+msgid "Bestelldetails ansehen"
+msgstr ""
+
+#. translators: %s: e-mail address of the orders
+#: src/AccountTickets.php:245
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473
+msgid "Teilnehmername selbst ändern"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473 src/Admin/SettingsPage.php:475
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473 src/Admin/SettingsPage.php:475
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473 src/Admin/SettingsPage.php:475
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:473
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:474
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:474 src/Admin/SettingsPage.php:476
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:475
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:475
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:476
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr ""
+
+#: src/ParticipantFields.php:415
+msgid "Teilnehmer-E-Mail"
+msgstr ""
+
+#: src/ParticipantFields.php:451
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr ""
+
+#. translators: %d: hours
+#: src/ParticipantFields.php:455
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] ""
+msgstr[1] ""

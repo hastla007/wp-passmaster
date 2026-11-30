@@ -462,6 +462,7 @@ class WC_Order {
 	public array $items = array();
 	public string $email = 'buyer@example.com';
 	public bool $paid = false;
+	public int $customer_id = 0;
 	public function __construct( public int $id ) { $GLOBALS['wpcap_test_orders'][ $id ] = $this; }
 	public function get_id() { return $this->id; }
 	public function get_items( $type = 'line_item' ) { return $this->items; }
@@ -469,6 +470,8 @@ class WC_Order {
 	public function get_currency() { return 'EUR'; }
 	public function add_order_note( $n ) { $this->notes[] = $n; }
 	public function is_paid() { return $this->paid; }
+	public function get_customer_id() { return $this->customer_id; }
+	public function get_view_order_url() { return 'https://example.test/my-account/view-order/' . $this->id . '/'; }
 }
 class WC_Order_Factory { public static function get_order_item( $id ) { return $GLOBALS['wpcap_test_items'][ $id ] ?? null; } }
 class WooCommerce {}

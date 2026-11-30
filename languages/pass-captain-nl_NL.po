@@ -35270,3 +35270,74 @@ msgstr "Storno van factuurcorrectie %s"
 msgctxt "reversal of an invoice correction"
 msgid "Stornobeleg"
 msgstr "Stornodocument"
+
+# PASS-FE-04: name/e-mail self-service rules, tickets in the account
+msgid "Links zu deinen Bestellungen per E-Mail anfordern"
+msgstr "Links naar je bestellingen per e-mail aanvragen"
+
+msgid "Melde dich an, um die Tickets aus deinem Konto zu sehen."
+msgstr "Log in om de tickets in je account te zien."
+
+msgid "Anmelden"
+msgstr "Inloggen"
+
+msgid "Ohne Konto bestellt?"
+msgstr "Zonder account besteld?"
+
+msgid "In deinem Konto sind noch keine Tickets. Tickets aus Bestellungen ohne Anmeldung erreichst du über den Link in deiner Bestellbestätigung."
+msgstr "Er staan nog geen tickets in je account. Tickets uit bestellingen zonder inloggen bereik je via de link in je orderbevestiging."
+
+msgid "An eine andere Person übertragen"
+msgstr "Overgedragen aan een andere persoon"
+
+msgid "Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet."
+msgstr "De tickets worden na bevestigde betaling aangemaakt en per e-mail verzonden."
+
+msgid "Bestelldetails ansehen"
+msgstr "Bestelgegevens bekijken"
+
+#, php-format
+msgid "Bestellungen mit der Adresse %s"
+msgstr "Bestellingen met het adres %s"
+
+msgid "Teilnehmername selbst ändern"
+msgstr "Naam van deelnemer zelf wijzigen"
+
+msgid "Bis zur allgemeinen Frist änderbar (Standard)"
+msgstr "Wijzigbaar tot de algemene termijn (standaard)"
+
+msgid "Bis zu einer eigenen Frist änderbar"
+msgstr "Wijzigbaar tot een eigen termijn"
+
+msgid "Nach dem Kauf gesperrt (nur durch das Team)"
+msgstr "Vergrendeld na aankoop (alleen door het team)"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen) und auf der Ticketseite. Gesperrt: Ein gespeicherter Name bleibt, nur ein noch leerer Name kann einmal eingetragen werden. Die allgemeine Frist schließt das Formular immer; Korrekturen durch das Team im Admin bleiben möglich."
+msgstr "Geldt in het bestelportaal (deelnemer toewijzen) en op de ticketpagina. Vergrendeld: een opgeslagen naam blijft; alleen een nog lege naam kan eenmaal worden ingevuld. De algemene termijn sluit het formulier altijd; correcties door het team in de beheeromgeving blijven mogelijk."
+
+msgid "Eigene Frist für den Teilnehmernamen (Stunden vor Beginn)"
+msgstr "Eigen termijn voor de naam van de deelnemer (uren voor aanvang)"
+
+msgid "Nur bei „Bis zu einer eigenen Frist änderbar“. 0 = keine eigene Frist. Eine eigene Frist wirkt nur, wenn sie früher endet als die allgemeine Frist."
+msgstr "Alleen bij ‘Wijzigbaar tot een eigen termijn’. 0 = geen eigen termijn. Een eigen termijn werkt alleen als deze eerder eindigt dan de algemene termijn."
+
+msgid "Teilnehmer-E-Mail selbst ändern"
+msgstr "E-mailadres van deelnemer zelf wijzigen"
+
+msgid "Gilt im Bestellportal (Teilnehmer zuweisen). Eine andere Adresse bedeutet eine andere Person mit neuem Ticketcode. Gesperrt kann nur noch das Team die Adresse ändern; die Ticketübertragung folgt ihren eigenen Regeln. Die allgemeine Frist schließt das Formular immer."
+msgstr "Geldt in het bestelportaal (deelnemer toewijzen). Een ander adres betekent een andere persoon met een nieuwe ticketcode. Bij vergrendeling kan alleen het team het adres nog wijzigen; het overdragen van tickets volgt eigen regels. De algemene termijn sluit het formulier altijd."
+
+msgid "Eigene Frist für die Teilnehmer-E-Mail (Stunden vor Beginn)"
+msgstr "Eigen termijn voor het e-mailadres van de deelnemer (uren voor aanvang)"
+
+msgid "Teilnehmer-E-Mail"
+msgstr "E-mailadres deelnemer"
+
+msgid "Kann nach dem Kauf nicht mehr selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr "Kan na de aankoop niet meer zelf worden gewijzigd. Neem bij fouten contact op met de organisator."
+
+#, php-format
+msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
+msgstr[0] "Kon tot %d uur voor aanvang zelf worden gewijzigd. Neem bij fouten contact op met de organisator."
+msgstr[1] "Kon tot %d uur voor aanvang zelf worden gewijzigd. Neem bij fouten contact op met de organisator."
