@@ -183,12 +183,25 @@ final class Invoices {
 	}
 
 	/**
-	 * Voids the credit note of a refund that failed at the provider after it was booked (status
-	 * `voided`, voided_at). The document and its number stay; print view and PDF mark it as voided and
-	 * the accounting export adds a reversal row ("Storno Gutschrift") in the period of the voiding.
+	 * Voids the credit note of a refund that failed at the provider after it was booked.
+	 *
+	 * P2-05 (owner decision 30.11.2026, "eigener Stornobeleg"): the void is the same reversal document
+	 * as reverse_credit_note() – own number from the correction range, reversal_number/reversed_at,
+	 * read API type `correction_reversal`, wp_pass_captain_invoice_created_v1. Only while the reversal
+	 * columns are missing (deferred upgrade) the former marking (status `voided`, voided_at) is kept.
+	 * Credit notes voided that way before 3.10.11 keep it and are reported as `reversed` without a
+	 * reversal document.
+	 *
+	 * @return bool Whether this call reversed (or voided) the credit note.
 	 */
 	public static function void_credit_note_for_refund( $refund_id ) {
 		global $wpdb;
+		if ( self::credit_reversal_ready() ) {
+			$before = $wpdb->get_row( $wpdb->prepare( 'SELECT reversal_number,status FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_credit_notes', absint( $refund_id ) ) );
+			if ( ! $before || '' !== (string) $before->reversal_number || 'voided' === (string) $before->status ) { return false; }
+			$credit = self::reverse_credit_note( $refund_id );
+			return is_array( $credit ) && '' !== (string) ( $credit['reversal_number'] ?? '' );
+		}
 		$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status='voided',voided_at=%s WHERE refund_id=%d AND status='issued'", $wpdb->prefix . 'wpcap_credit_notes', Clock::mysql(), absint( $refund_id ) ) );
 		if ( $updated ) {
 			Audit::record( 'credit_note_voided', 'invoice', 0, array( 'refund_id' => absint( $refund_id ), 'reason' => 'provider_refund_failed' ) );
@@ -276,7 +289,8 @@ final class Invoices {
 	public static function credit_reversal_ready() {
 		static $ready = array();
 		global $wpdb;
-		$key = (string) $wpdb->prefix;
+		// Per schema version: a deferred upgrade that finishes (or a rollback) within the request is seen.
+		$key = (string) $wpdb->prefix . '|' . (string) get_option( 'wpcap_db_version', '' );
 		if ( empty( $ready[ $key ] ) ) {
 			$ready[ $key ] = null !== $wpdb->get_row( "SHOW COLUMNS FROM {$wpdb->prefix}wpcap_credit_notes LIKE 'reversal_number'" );
 		}
@@ -288,13 +302,17 @@ final class Invoices {
 	 * correction gets a reversal document with its own number from the correction number range
 	 * (reversal_number, reversed_at). The credit note itself is never changed otherwise. Idempotent.
 	 *
+	 * P2-05 (owner decision 30.11.2026): the reversal is a document of its own ("Stornobeleg") – read
+	 * API type `correction_reversal` (id = credit_note_id), wp_pass_captain_invoice_created_v1 once after
+	 * the commit, own page in print view and PDF. Wording of the document: legal review pending.
+	 *
 	 * @return array|null|\WP_Error Credit note row, null when the refund has none.
 	 */
 	public static function reverse_credit_note( $refund_id ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		if ( ! self::credit_reversal_ready() ) { return null; }
-		$credit = $wpdb->get_row( $wpdb->prepare( "SELECT c.*,i.buyer_snapshot FROM {$p}wpcap_credit_notes c INNER JOIN {$p}wpcap_invoices i ON i.invoice_id=c.invoice_id WHERE c.refund_id=%d", absint( $refund_id ) ), ARRAY_A );
+		$credit = $wpdb->get_row( $wpdb->prepare( "SELECT c.*,i.buyer_snapshot,i.order_id FROM {$p}wpcap_credit_notes c INNER JOIN {$p}wpcap_invoices i ON i.invoice_id=c.invoice_id WHERE c.refund_id=%d", absint( $refund_id ) ), ARRAY_A );
 		if ( ! $credit ) { return null; }
 		if ( '' !== (string) $credit['reversal_number'] ) { return $credit; }
 		$wpdb->query( 'START TRANSACTION' );
@@ -310,6 +328,19 @@ final class Invoices {
 			return new \WP_Error( 'wpcap_credit_reversal', __( 'Die Rechnungskorrektur konnte nicht storniert werden.', 'pass-captain' ), array( 'status' => 503 ) );
 		}
 		Audit::record( 'credit_note_reversed', 'invoice', (int) $credit['invoice_id'], array( 'refund_id' => absint( $refund_id ), 'number' => (string) $credit['credit_note_number'], 'reversal_number' => $number ) );
+		// Fired exactly once: only the call whose guarded UPDATE set the number gets here.
+		Api\Invoices::created(
+			(int) $credit['credit_note_id'],
+			Api\Invoices::TYPE_CORRECTION_REVERSAL,
+			array(
+				'invoice_id' => (int) $credit['invoice_id'],
+				'refund_id' => absint( $refund_id ),
+				'order_id' => (int) $credit['order_id'],
+				'number' => $number,
+				'correction_id' => (int) $credit['credit_note_id'],
+				'correction_number' => (string) $credit['credit_note_number'],
+			)
+		);
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$p}wpcap_credit_notes WHERE credit_note_id=%d", (int) $credit['credit_note_id'] ), ARRAY_A );
 	}
 
@@ -936,12 +967,42 @@ final class Invoices {
 		<?php foreach ( $credit_rates as $r ) : ?><tr><td><?php echo esc_html( sprintf( /* translators: %s: rate */ __( 'Umsatzsteuer %s %%', 'pass-captain' ), number_format_i18n( $r['rate_bp'] / 100, 2 ) ) ); ?></td><td class="n">-<?php echo esc_html( $money( $r['tax'] ) ); ?></td></tr><?php endforeach; ?>
 		<tr><th><?php esc_html_e( 'Korrekturbetrag', 'pass-captain' ); ?></th><th class="n">-<?php echo esc_html( $money( (int) $credit->total_minor ) ); ?></th></tr></tbody></table>
 		<?php if ( 'voided' === ( $credit->status ?? '' ) ) : ?><p class="wpcap-credit-voided"><strong><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'Storniert am %s: Die Erstattung ist beim Zahlungsanbieter fehlgeschlagen; der Betrag wurde nicht zurückgezahlt.', 'pass-captain' ), wp_date( Frontend\Format::date_format(), strtotime( (string) $credit->voided_at . ' UTC' ) ) ) ); ?></strong></p><?php endif; ?>
-		<?php if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) : ?><p><strong><?php echo esc_html( sprintf( /* translators: 1: reversal document number, 2: date */ __( 'Storniert durch Beleg %1$s vom %2$s (Erstattung beim Zahlungsanbieter gescheitert)', 'pass-captain' ), $credit->reversal_number, Frontend\Format::local( $credit->reversed_at, null, 'date' ) ) ); ?></strong></p><?php endif; ?><?php endforeach; ?>
+		<?php if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) : ?><p><strong><?php echo esc_html( sprintf( /* translators: 1: reversal document number, 2: date */ __( 'Storniert durch Beleg %1$s vom %2$s (Erstattung beim Zahlungsanbieter gescheitert)', 'pass-captain' ), $credit->reversal_number, Frontend\Format::local( $credit->reversed_at, null, 'date' ) ) ); ?></strong></p><?php echo self::reversal_html( $credit, $invoice, $money ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in reversal_html(). ?><?php endif; ?><?php endforeach; ?>
 		<?php $extra_links = Api\Invoices::links_html( (int) $invoice->invoice_id, 'invoice', array_merge( array( 'audience' => 'admin', 'order_id' => (int) $invoice->order_id ), $link_context, array( 'location' => 'invoice_view' ) ) ); ?>
 		<?php if ( '' !== $extra_links ) : ?><p class="wpcap-invoice-extra"><?php echo $extra_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in links_html(). ?></p><?php endif; ?>
 		<?php echo Frontend\PrintButton::html( __( 'Drucken oder als PDF speichern', 'pass-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html(). ?>
 		</body></html><?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Print view of the reversal document of a credit note (P2-05, "Stornobeleg"): own number and date,
+	 * reference to the correction and the invoice, amounts per VAT rate with the opposite sign of the
+	 * correction (positive). Wording: legal review pending (TODO P2-05).
+	 *
+	 * @param object   $credit  Credit note row with reversal_number/reversed_at.
+	 * @param object   $invoice Invoice row.
+	 * @param callable $money   Formatter for minor units.
+	 */
+	private static function reversal_html( $credit, $invoice, callable $money ) {
+		if ( '' === (string) ( $credit->reversal_number ?? '' ) ) { return ''; }
+		$rates = self::credit_rates( $credit );
+		$out = '<section class="wpcap-credit-reversal"><h2>' . esc_html( _x( 'Stornobeleg', 'reversal of an invoice correction', 'pass-captain' ) . ' ' . $credit->reversal_number ) . '</h2>';
+		/* translators: 1: correction number, 2: correction date, 3: invoice number */
+		$out .= '<p>' . esc_html( sprintf( __( 'Storno der Rechnungskorrektur %1$s vom %2$s zu Rechnung %3$s', 'pass-captain' ), $credit->credit_note_number, Frontend\Format::local( $credit->issued_at, null, 'date' ), $invoice->invoice_number ) ) . '<br>';
+		$out .= esc_html( __( 'Datum:', 'pass-captain' ) . ' ' . Frontend\Format::local( $credit->reversed_at, null, 'date' ) ) . '<br>';
+		$out .= esc_html__( 'Grund: Die Erstattung ist beim Zahlungsanbieter gescheitert; der Betrag wurde nicht zurückgezahlt.', 'pass-captain' ) . '</p>';
+		$out .= '<table class="wpcap-vat-summary"><caption>' . esc_html__( 'Aufstellung nach Steuersätzen', 'pass-captain' ) . '</caption><thead><tr><th>' . esc_html__( 'USt-Satz', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Netto', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'USt.', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Brutto', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $rates as $r ) {
+			$out .= '<tr><td>' . esc_html( self::rate_label( $r['rate_bp'] ) ) . '</td><td class="n">' . esc_html( $money( $r['net'] ) ) . '</td><td class="n">' . esc_html( $money( $r['tax'] ) ) . '</td><td class="n">' . esc_html( $money( $r['gross'] ) ) . '</td></tr>';
+		}
+		$out .= '</tbody></table><table><tbody><tr><td>' . esc_html__( 'Nettobetrag', 'pass-captain' ) . '</td><td class="n">' . esc_html( $money( (int) $credit->net_minor ) ) . '</td></tr>';
+		foreach ( $rates as $r ) {
+			/* translators: %s: rate */
+			$out .= '<tr><td>' . esc_html( sprintf( __( 'Umsatzsteuer %s %%', 'pass-captain' ), number_format_i18n( $r['rate_bp'] / 100, 2 ) ) ) . '</td><td class="n">' . esc_html( $money( $r['tax'] ) ) . '</td></tr>';
+		}
+		$out .= '<tr><th>' . esc_html__( 'Stornobetrag', 'pass-captain' ) . '</th><th class="n">' . esc_html( $money( (int) $credit->total_minor ) ) . '</th></tr></tbody></table></section>';
+		return $out;
 	}
 
 	/** Admin print view: admin-post.php?action=wpcap_print_invoice&order_id=… */
@@ -1570,7 +1631,9 @@ final class Invoices {
 		$end = ( $last + 1 ) . '-01-02 00:00:00';
 		$numbers = array_merge(
 			(array) $wpdb->get_col( $wpdb->prepare( "SELECT invoice_number FROM {$p}wpcap_invoices WHERE issued_at >= %s AND issued_at < %s", $start, $end ) ),
-			(array) $wpdb->get_col( $wpdb->prepare( "SELECT credit_note_number FROM {$p}wpcap_credit_notes WHERE issued_at >= %s AND issued_at < %s", $start, $end ) )
+			(array) $wpdb->get_col( $wpdb->prepare( "SELECT credit_note_number FROM {$p}wpcap_credit_notes WHERE issued_at >= %s AND issued_at < %s", $start, $end ) ),
+			// P2-05: reversal documents take their numbers from the correction range; without them the range would show gaps.
+			self::credit_reversal_ready() ? (array) $wpdb->get_col( $wpdb->prepare( "SELECT reversal_number FROM %i WHERE reversal_number<>'' AND reversed_at >= %s AND reversed_at < %s", $p . 'wpcap_credit_notes', $start, $end ) ) : array()
 		);
 		$numbers = array_filter(
 			$numbers,
