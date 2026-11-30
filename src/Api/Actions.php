@@ -3,7 +3,8 @@
  * Public write actions for suite plugins (PC-7; successor of the workflow commands A676): resend the
  * ticket mail, revoke a ticket, cancel an event, reschedule a date, confirm an allowed attendance; since
  * contract actions 1.1.0 (P6-06) also reissue a ticket, undo a check-in and admit a scanned code, and
- * (P6-06b) create an order on behalf of a buyer and cancel an unpaid order. Plain PHP functions on the
+ * (P6-06b) create an order on behalf of a buyer and cancel an unpaid order; since actions 1.2.0 a revocation may
+ * release the seat, and refused scans and temporary failures name retry_after. Plain PHP functions on the
  * same site (wpcap_resend_ticket_mail() …, src/functions.php) – no queue, no envelope, no provider contract. Workflow Captain calls them from its own runs.
  *
  * - Capability: the current user, or the user named in $args['user_id'] (then the action runs as that
@@ -35,7 +36,12 @@ use PassCaptain\Audit;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Actions {
-	const VERSION = '1.1.0'; // 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b).
+	const VERSION = '1.2.0'; // 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b). 1.2.0: revoke_ticket release_capacity / capacity_released, retry_after.
+
+	/** Seconds of retry_after where the core knows no better moment: busy database (503), full area, person inside. */
+	const RETRY_AFTER_UNAVAILABLE = 30;
+	const RETRY_AFTER_AREA_FULL   = 30;
+	const RETRY_AFTER_INSIDE      = 60;
 
 	/** Idempotency table (created as wpcap_workflow_commands by schema 3.10.27; name kept). */
 	const TABLE = 'wpcap_workflow_commands';
@@ -201,24 +207,30 @@ final class Actions {
 	}
 
 	/**
-	 * Revokes a ticket through the admin service (without refund; capacity is not released).
+	 * Revokes a ticket through the admin service (without refund). By default the seat stays sold; with
+	 * $args['release_capacity'] = true the unit goes back on sale like the admin option "Kontingent freigeben"
+	 * (CapacityRelease: once per ticket, waitlists and allocation holds are told).
 	 *
 	 * @param int|string $ticket Ticket id or public ticket id.
 	 * @param string     $reason Reason (required, stored in the audit log and passed to wpcap_ticket_revoked).
-	 * @param array      $args   user_id, idempotency_key.
-	 * @return array|\WP_Error {action, replayed, ticket_id (public), status: revoked}
+	 * @param array      $args   release_capacity (bool, default false), user_id, idempotency_key.
+	 * @return array|\WP_Error {action, replayed, ticket_id (public), status: revoked, capacity_released}
 	 */
 	public static function revoke_ticket( $ticket, $reason, array $args = array() ) {
-		$check = self::check_args( $args );
+		$check = self::check_args( $args, array( 'release_capacity' ) );
 		if ( is_wp_error( $check ) ) { return $check; }
+		if ( isset( $args['release_capacity'] ) && ! is_bool( $args['release_capacity'] ) ) { return self::invalid( 'release_capacity' ); }
+		$release = ! empty( $args['release_capacity'] );
 		$reason = self::text( $reason );
 		if ( '' === $reason ) { return self::invalid( 'reason' ); }
 		$row = self::ticket( $ticket );
 		$ticket_id = $row ? (int) $row->ticket_id : 0;
-		return self::run( 'revoke_ticket', $ticket_id, array( 'ticket_id' => $ticket_id, 'reason' => $reason ), $args, static function () use ( $row, $reason ) {
+		// The flag enters the idempotency hash only when set, so keys stored before actions 1.2.0 still replay.
+		$normal = array( 'ticket_id' => $ticket_id, 'reason' => $reason ) + ( $release ? array( 'release_capacity' => true ) : array() );
+		return self::run( 'revoke_ticket', $ticket_id, $normal, $args, static function () use ( $row, $reason, $release ) {
 			if ( ! $row ) { return self::not_found(); }
-			$r = self::service( \PassCaptain\Admin\TicketsPage::revoke_ticket( array( 'ticket_id' => (int) $row->ticket_id, 'reason' => $reason ) ) );
-			return is_wp_error( $r ) ? $r : array( 'ticket_id' => (string) $row->public_id, 'status' => 'revoked' );
+			$r = self::service( \PassCaptain\Admin\TicketsPage::revoke_ticket( array( 'ticket_id' => (int) $row->ticket_id, 'reason' => $reason, 'release_capacity' => $release ? '1' : '' ) ) );
+			return is_wp_error( $r ) ? $r : array( 'ticket_id' => (string) $row->public_id, 'status' => 'revoked', 'capacity_released' => ! empty( $r['capacity_released'] ) );
 		} );
 	}
 
@@ -368,7 +380,7 @@ final class Actions {
 	 * @param array  $args event_id (int, required: the event the scanner admits to), occurrence_id, area_id,
 	 *                     user_id, idempotency_key.
 	 * @return array|\WP_Error {action, replayed, ticket_id (public), ticket_type_id, event_id, occurrence_id, event, ticket,
-	 *                        starts_at, status: checked_in|already|refused, result, retry_later, reentry, message}
+	 *                        starts_at, status: checked_in|already|refused, result, retry_later, retry_after, reentry, message}
 	 */
 	public static function check_in_code( $code, array $args = array() ) {
 		$check = self::check_args( $args, array( 'event_id', 'occurrence_id', 'area_id' ) );
@@ -482,11 +494,12 @@ final class Actions {
 		return self::error( 'wpcap_action_not_found', __( 'Das Objekt der Aktion wurde nicht gefunden.', 'pass-captain' ), 404 );
 	}
 
-	/** Admin form errors carry the HTTP status as data. */
+	/** Admin form errors carry the HTTP status as data; a temporary failure (503) also says when to retry. */
 	private static function service( $result ) {
 		if ( ! is_wp_error( $result ) ) { return $result; }
 		$data = (array) $result->get_error_data();
-		return self::error( $result->get_error_code(), $result->get_error_message(), (int) ( $data['status'] ?? 409 ) );
+		$status = (int) ( $data['status'] ?? 409 );
+		return self::error( $result->get_error_code(), $result->get_error_message(), $status, 503 === $status ? array( 'retryable' => true, 'retry_after' => self::RETRY_AFTER_UNAVAILABLE ) : array() );
 	}
 
 	/** Optional positive id in $args: 0 when absent, false when invalid. */
@@ -599,7 +612,7 @@ final class Actions {
 		$own = ! empty( $options['own_idempotency'] );
 		if ( '' !== $key && ! $own ) {
 			if ( ! self::ready() ) {
-				return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true ) );
+				return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true, 'retry_after' => self::RETRY_AFTER_UNAVAILABLE ) );
 			}
 			ksort( $normal );
 			$hash = hash( 'sha256', $action . '|' . wp_json_encode( $normal ) );
@@ -607,7 +620,7 @@ final class Actions {
 			if ( 1 !== $inserted ) {
 				$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE idempotency_key=%s", $key ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name.
 				if ( ! $row ) {
-					return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true ) );
+					return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true, 'retry_after' => self::RETRY_AFTER_UNAVAILABLE ) );
 				}
 				if ( $row->command !== $action || ! hash_equals( (string) $row->args_hash, $hash ) ) {
 					return self::error( 'wpcap_action_idempotency_conflict', __( 'Dieser Idempotency-Key wurde bereits für eine andere Aktion verwendet.', 'pass-captain' ), 409 );
@@ -786,6 +799,7 @@ final class Actions {
 	 */
 	private static function scan_result( array $found, $result, $message, $reentry = false ) {
 		$ok = 'checked_in' === $result;
+		$later = ! $ok && 'later' === self::SCAN_RESULTS[ $result ];
 		return array(
 			'ticket_id' => (string) $found['public_id'],
 			'ticket_type_id' => (int) $found['ticket_type_id'],
@@ -796,14 +810,99 @@ final class Actions {
 			'starts_at' => gmdate( 'Y-m-d\TH:i:s\Z', (int) strtotime( $found['starts_at'] . ' UTC' ) ),
 			'status' => $ok ? 'checked_in' : ( 'already_checked_in' === $result ? 'already' : 'refused' ),
 			'result' => $result,
-			'retry_later' => ! $ok && 'later' === self::SCAN_RESULTS[ $result ],
+			'retry_later' => $later,
+			'retry_after' => $later ? self::retry_after( $result, $found ) : null,
 			'reentry' => $ok && (bool) $reentry,
 			'message' => wp_strip_all_tags( (string) $message ),
 		);
 	}
 
 	private static function unavailable() {
-		return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true ) );
+		return self::error( 'wpcap_action_unavailable', __( 'Die Aktion konnte gerade nicht ausgeführt werden. Bitte erneut versuchen.', 'pass-captain' ), 503, array( 'retryable' => true, 'retry_after' => self::RETRY_AFTER_UNAVAILABLE ) );
+	}
+
+	/**
+	 * Seconds until the same scan may succeed (retry_after of a retry_later result), null when the core does not
+	 * know: outside_entry_window until the entry opens (entry_opens(); null once the window has closed);
+	 * not_valid_today until the next valid day starts; daily_limit_reached until the next admission day starts (midnight in the date's time zone, shifted by admission_day_cutoff_hour);
+	 * area_full and already_inside a short default. Days start at the day cutoff like the check itself (Engine).
+	 */
+	private static function retry_after( $result, array $found ) {
+		if ( 'area_full' === $result ) { return self::RETRY_AFTER_AREA_FULL; }
+		if ( 'already_inside' === $result ) { return self::RETRY_AFTER_INSIDE; }
+		$now = \PassCaptain\Checkin::now();
+		if ( 'outside_entry_window' === $result ) {
+			$at = self::entry_opens( $found, $now );
+		} elseif ( in_array( $result, array( 'not_valid_today', 'daily_limit_reached' ), true ) ) {
+			$at = self::next_day_start( $found, $now, 'daily_limit_reached' === $result );
+		} else {
+			return null;
+		}
+		return null !== $at && $at > $now ? (int) ( $at - $now ) : null;
+	}
+
+	/**
+	 * Earliest timestamp from $now on at which the entry window admits (doors-open time, opening of the policy's or
+	 * the default window, the policy's daily hours day_from/day_until); null when the window has closed by then.
+	 */
+	private static function entry_opens( array $found, $now ) {
+		$bounds = array( (int) $now );
+		$doors = \PassCaptain\DoorsOpen::for_occurrence( (int) $found['occurrence_id'] );
+		if ( null !== $doors ) { $bounds[] = (int) strtotime( $doors . ' UTC' ); }
+		$start = (int) strtotime( $found['starts_at'] . ' UTC' );
+		$end = empty( $found['ends_at'] ) ? $start : max( $start, (int) strtotime( $found['ends_at'] . ' UTC' ) );
+		$tz = \PassCaptain\Admission\Engine::timezone( (string) ( $found['timezone'] ?? '' ) );
+		$close = null;
+		$policy = \PassCaptain\Admission\Policies::for_type( (int) $found['ticket_type_id'] );
+		if ( $policy ) {
+			if ( null !== $policy['opens_before_minutes'] ) { $bounds[] = $start - (int) $policy['opens_before_minutes'] * 60; }
+			if ( null !== $policy['closes_after_minutes'] ) { $close = $end + (int) $policy['closes_after_minutes'] * 60; }
+		} elseif ( \PassCaptain\Settings::get( 'default_entry_window' ) ) {
+			$bounds[] = $start - max( 0, (int) \PassCaptain\Settings::get( 'entry_opens_before_minutes' ) ) * 60;
+			// Without an end the default window lasts until the end of the local start day (Engine::default_window_block()).
+			$last = empty( $found['ends_at'] ) ? ( new \DateTimeImmutable( '@' . $start ) )->setTimezone( $tz )->setTime( 23, 59, 59 )->getTimestamp() : $end;
+			$close = $last + max( 0, (int) \PassCaptain\Settings::get( 'entry_closes_after_minutes' ) ) * 60;
+		}
+		$at = max( $bounds );
+		if ( $policy && ( $policy['day_from'] || $policy['day_until'] ) ) {
+			$local = ( new \DateTimeImmutable( '@' . $at ) )->setTimezone( $tz );
+			if ( $policy['day_until'] && $local->format( 'H:i' ) >= $policy['day_until'] ) { $local = $local->modify( '+1 day' )->setTime( 0, 0 ); }
+			if ( $policy['day_from'] && $local->format( 'H:i' ) < $policy['day_from'] ) {
+				list( $hour, $minute ) = array_map( 'intval', explode( ':', (string) $policy['day_from'] ) );
+				$local = $local->setTime( $hour, $minute );
+			}
+			$at = $local->getTimestamp();
+		}
+		return null !== $close && $at > $close ? null : $at;
+	}
+
+	/**
+	 * Start of the next admission day after today on which the ticket is valid (policy days, or the legacy day rules
+	 * of the date); without a day list the next day when $any_day, else null.
+	 */
+	private static function next_day_start( array $found, $now, $any_day ) {
+		global $wpdb;
+		$policy = \PassCaptain\Admission\Policies::for_type( (int) $found['ticket_type_id'] );
+		if ( $policy ) {
+			$days = \PassCaptain\Admission\Policies::valid_days( $policy, $found );
+		} else {
+			$days = $wpdb->get_col( $wpdb->prepare( 'SELECT service_date FROM %i WHERE occurrence_id=%d ORDER BY service_date', $wpdb->prefix . 'wpcap_occurrence_days', (int) $found['occurrence_id'] ) );
+			$days = $days ? array_map( 'strval', $days ) : null;
+		}
+		$timezone = (string) ( $found['timezone'] ?? '' );
+		$tz = \PassCaptain\Admission\Engine::timezone( $timezone );
+		$today = \PassCaptain\Admission\Engine::service_date( $now, $timezone, $found );
+		if ( null === $days ) {
+			if ( ! $any_day ) { return null; }
+			$next = gmdate( 'Y-m-d', (int) strtotime( $today . ' +1 day UTC' ) );
+		} else {
+			$later = array_values( array_filter( array_map( 'strval', (array) $days ), static function ( $day ) use ( $today ) { return $day > $today; } ) );
+			if ( ! $later ) { return null; }
+			sort( $later );
+			$next = $later[0];
+		}
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $next, $tz );
+		return $day ? $day->setTime( \PassCaptain\Admission\Engine::day_cutoff_hour( $found ), 0 )->getTimestamp() : null;
 	}
 
 	/**

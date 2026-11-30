@@ -13,7 +13,9 @@
  *   no spaces, no `@`, so neither free text nor an e-mail address fits). Anything else is refused as a whole
  *   with a WP_Error; nothing is shortened or dropped silently.
  * - Rate-safe: at most RATE_LIMIT entries per connector and minute (RateLimit); more are refused with
- *   `wpcap_connector_audit_rate_limited`, so a looping connector cannot flood the log.
+ *   `wpcap_connector_audit_rate_limited`, so a looping connector cannot flood the log. The filter
+ *   `wpcap_connector_audit_limit` (int $limit, string $source) may change the limit of one connector, bounded
+ *   by 1 and MAX_RATE_LIMIT (contract 1.7.0).
  *
  * @package PassCaptain
  */
@@ -34,8 +36,11 @@ final class ConnectorAudit {
 
 	const MAX_DETAILS = 10;
 
-	/** Entries per connector and minute. */
+	/** Entries per connector and minute (default). */
 	const RATE_LIMIT = 60;
+
+	/** Highest limit the filter wpcap_connector_audit_limit may set (entries per connector and minute). */
+	const MAX_RATE_LIMIT = 6000;
 
 	/** Parts of a detail key (split at `_`) that stand for personal data or secrets. */
 	const FORBIDDEN_KEY_PARTS = array( 'email', 'mail', 'name', 'firstname', 'lastname', 'phone', 'mobile', 'address', 'street', 'city', 'zip', 'postcode', 'birthday', 'birthdate', 'iban', 'ip', 'token', 'secret', 'password', 'code', 'source' );
@@ -78,7 +83,7 @@ final class ConnectorAudit {
 			}
 			$clean[ $key ] = $value;
 		}
-		if ( ! RateLimit::allow( 'connector_audit|' . $source, self::RATE_LIMIT, 60 ) ) {
+		if ( ! RateLimit::allow( 'connector_audit|' . $source, self::rate_limit( $source ), 60 ) ) {
 			return new \WP_Error( 'wpcap_connector_audit_rate_limited', __( 'Zu viele Protokolleinträge dieses Connectors. Bitte später erneut versuchen.', 'pass-captain' ), array( 'status' => 429 ) );
 		}
 		$written = Audit::record( self::ACTION_PREFIX . $action, $object_type, (int) $object_id, array( 'source' => $source ) + $clean );
@@ -86,6 +91,24 @@ final class ConnectorAudit {
 			return new \WP_Error( 'wpcap_connector_audit_failed', __( 'Der Protokolleintrag konnte nicht geschrieben werden.', 'pass-captain' ), array( 'status' => 500 ) );
 		}
 		return true;
+	}
+
+	/**
+	 * Entries per minute for $source: RATE_LIMIT unless wpcap_connector_audit_limit changes it, always within
+	 * 1 … MAX_RATE_LIMIT (a non-numeric value keeps the default).
+	 */
+	public static function rate_limit( $source ) {
+		/**
+		 * Entries per minute a connector may write through wpcap_connector_audit() (default 60). A connector with a
+		 * high volume (e.g. an add-on that logs every API call) raises its own limit here; the core bounds the value
+		 * to 1 … 6000.
+		 *
+		 * @param int    $limit  Entries per minute.
+		 * @param string $source Connector key.
+		 */
+		$limit = apply_filters( 'wpcap_connector_audit_limit', self::RATE_LIMIT, (string) $source );
+		if ( ! is_numeric( $limit ) ) { return self::RATE_LIMIT; }
+		return max( 1, min( self::MAX_RATE_LIMIT, (int) $limit ) );
 	}
 
 	/** Whether $key is the key of a connector registered through wp_pass_captain_connectors_v1. */

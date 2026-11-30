@@ -52,9 +52,9 @@ $p606_setup = static function ( $qty, $price = 0 ) use ( $wpdb, $p ) {
 $p606_tstatus = static fn( $id ) => (string) $wpdb->get_var( "SELECT status FROM {$p}wpcap_tickets WHERE ticket_id=" . (int) $id );
 
 echo "P6-06: public actions and reads for add-ons (contract 1.6.0, actions 1.1.0)\n";
-check( 'P6-06: actions 1.1.0 lists reissue_ticket, undo_checkin, check_in_code with their capabilities', '1.1.0' === PassCaptain\Api\Actions::VERSION && 'wpcap_manage_orders' === ( PassCaptain\Api\Actions::ACTIONS['reissue_ticket'] ?? '' ) && 'wpcap_checkin' === ( PassCaptain\Api\Actions::ACTIONS['undo_checkin'] ?? '' ) && 'wpcap_checkin' === ( PassCaptain\Api\Actions::ACTIONS['check_in_code'] ?? '' ) );
+check( 'P6-06: actions 1.1.0 (or later) lists reissue_ticket, undo_checkin, check_in_code with their capabilities', version_compare( PassCaptain\Api\Actions::VERSION, '1.1.0', '>=' ) && 'wpcap_manage_orders' === ( PassCaptain\Api\Actions::ACTIONS['reissue_ticket'] ?? '' ) && 'wpcap_checkin' === ( PassCaptain\Api\Actions::ACTIONS['undo_checkin'] ?? '' ) && 'wpcap_checkin' === ( PassCaptain\Api\Actions::ACTIONS['check_in_code'] ?? '' ) );
 $p606_fns = array( 'wpcap_reissue_ticket', 'wpcap_undo_checkin', 'wpcap_check_in_code', 'wpcap_get_payment_instructions', 'wpcap_get_order_limits' );
-check( 'P6-06: the five functions exist and are public since contract 1.6.0', array() === array_filter( $p606_fns, static fn( $f ) => ! function_exists( $f ) || '1.6.0' !== ( PassCaptain\PublicApi::FUNCTIONS[ $f ] ?? '' ) ) && 1 === preg_match( "/^define\( 'WPCAP_CONTRACT_VERSION', '1\.6\.0' \);/m", (string) file_get_contents( WPCAP_PATH . 'pass-captain.php' ) ) );
+check( 'P6-06: the five functions exist and are public since contract 1.6.0', array() === array_filter( $p606_fns, static fn( $f ) => ! function_exists( $f ) || '1.6.0' !== ( PassCaptain\PublicApi::FUNCTIONS[ $f ] ?? '' ) ) && 1 === preg_match( "/^define\( 'WPCAP_CONTRACT_VERSION', '([^']+)' \);/m", (string) file_get_contents( WPCAP_PATH . 'pass-captain.php' ), $p606_cv ) && version_compare( $p606_cv[1], '1.6.0', '>=' ) );
 
 // ---- check_in_code
 $c = $p606_setup( 3 );

@@ -19,7 +19,7 @@
  * all rows: anonymise instead of delete, E-17); retention: once a withdrawal is older than the statutory order
  * retention (Retention::order_years()), the rows of that person lose their reference as well.
  *
- * Public API (contract 1.6.0): wpcap_has_marketing_consent(), wpcap_withdraw_marketing_consent() and the action
+ * Public API (contract 1.7.0): wpcap_has_marketing_consent(), wpcap_withdraw_marketing_consent() and the action
  * wpcap_marketing_consent_changed( $email_hash, $granted, $context ) (docs/EXTENSIONS.md, docs/HOOKS.md).
  *
  * @package PassCaptain

@@ -157,7 +157,7 @@ check( 'MO a new opt-in in a later order grants again (own proof row)', is_array
 
 /* ------------------------------------------------------------------ Public API registration */
 
-check( 'MO public functions registered with contract 1.6.0', function_exists( 'wpcap_has_marketing_consent' ) && function_exists( 'wpcap_withdraw_marketing_consent' ) && '1.6.0' === ( PublicApi::FUNCTIONS['wpcap_has_marketing_consent'] ?? '' ) && '1.6.0' === ( PublicApi::FUNCTIONS['wpcap_withdraw_marketing_consent'] ?? '' ) );
+check( 'MO public functions registered with contract 1.7.0', function_exists( 'wpcap_has_marketing_consent' ) && function_exists( 'wpcap_withdraw_marketing_consent' ) && '1.7.0' === ( PublicApi::FUNCTIONS['wpcap_has_marketing_consent'] ?? '' ) && '1.7.0' === ( PublicApi::FUNCTIONS['wpcap_withdraw_marketing_consent'] ?? '' ) );
 $mo_docs = (string) file_get_contents( WPCAP_PATH . 'docs/EXTENSIONS.md' ) . (string) file_get_contents( WPCAP_PATH . 'docs/HOOKS.md' );
 check( 'MO documented: functions and action in docs/EXTENSIONS.md / docs/HOOKS.md', false !== strpos( $mo_docs, '`wpcap_has_marketing_consent(' ) && false !== strpos( $mo_docs, '`wpcap_withdraw_marketing_consent(' ) && false !== strpos( $mo_docs, 'wpcap_marketing_consent_changed' ) );
 

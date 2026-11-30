@@ -79,7 +79,8 @@ final class TicketsPage {
 		do_action( 'wpcap_ticket_revoked', (int) $ticket->ticket_id, $reason );
 		// Waitlists and allocation holds get the released unit (A578).
 		\PassCaptain\CapacityRelease::announce( (int) $ticket->order_id, $released, 'tickets_revoked', array( 'reason' => $reason, 'ticket_id' => (int) $ticket->ticket_id ) );
-		return array( 'ticket_id' => (int) $ticket->ticket_id, 'public_id' => $ticket->public_id );
+		// capacity_released: a unit went back on sale now (false without the option or when the ticket had released it before).
+		return array( 'ticket_id' => (int) $ticket->ticket_id, 'public_id' => $ticket->public_id, 'capacity_released' => array() !== $released );
 	}
 
 	/**
