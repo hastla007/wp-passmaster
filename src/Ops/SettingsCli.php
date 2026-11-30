@@ -32,6 +32,14 @@ final class SettingsCli {
 	/** Words that confirm switching on data deletion at uninstall. */
 	const DELETE_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
 
+	/**
+	 * Whether $word confirms a deletion: LÖSCHEN, LOESCHEN or DELETE in any letter case (multibyte-safe,
+	 * so "löschen" counts as on the settings screen; SET-PC-P4-08).
+	 */
+	public static function confirmed( $word ) {
+		return is_scalar( $word ) && in_array( mb_strtoupper( trim( (string) $word ), 'UTF-8' ), self::DELETE_WORDS, true );
+	}
+
 	public static function register() {
 		if ( ! class_exists( '\WP_CLI' ) ) { return; }
 		\WP_CLI::add_command( 'pass-captain settings', __CLASS__, array( 'shortdesc' => 'Lists, reads, changes, resets, exports and imports Pass Captain settings.' ) );
@@ -81,7 +89,7 @@ final class SettingsCli {
 		}
 		if ( 'delete_data_on_uninstall' === $key ) {
 			$on = ! empty( $value ) && ! in_array( strtolower( (string) $value ), array( 'no', 'off', 'false', '0' ), true );
-			if ( $on && ! in_array( strtoupper( trim( (string) $confirm ) ), self::DELETE_WORDS, true ) ) {
+			if ( $on && ! self::confirmed( $confirm ) ) {
 				return new \WP_Error( 'wpcap_settings_confirm', __( 'Zum Einschalten bitte mit --confirm=LÖSCHEN bestätigen: Beim Löschen des Plugins werden dann alle Daten entfernt.', 'pass-captain' ) );
 			}
 			$value = $on ? 1 : 0;
