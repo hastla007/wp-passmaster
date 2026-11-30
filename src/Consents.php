@@ -651,6 +651,7 @@ final class Consents {
 			'holder_changed' => __( 'Inhaberwechsel', 'pass-captain' ), // Sales\Consents records.
 			'attendee_link' => __( 'Einwilligungslink', 'pass-captain' ),
 			'privacy_erasure' => __( 'Datenlöschung', 'pass-captain' ),
+			'workflow_unsubscribe' => __( 'Abmeldung über Workflow Captain', 'pass-captain' ), // Marketing opt-in (MarketingConsent).
 		);
 		return $labels[ (string) $source ] ?? (string) $source;
 	}

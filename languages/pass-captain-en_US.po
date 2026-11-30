@@ -35167,3 +35167,82 @@ msgstr "“Apple push server”: only https://api.push.apple.com (production) an
 #: src/WalletPasses/AdminPage.php:78
 msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
 msgstr "Please enter pass colours as a six-digit hex value, e.g. #1e3a8a."
+
+#: src/Admin/SettingsPage.php:363
+msgid "Werbe-Einwilligung beim Kauf"
+msgstr "Marketing consent at purchase"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Freiwillige Werbe-Einwilligung im Checkout anbieten"
+msgstr "Offer optional marketing consent at checkout"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Zeigt im eigenen Checkout und im WooCommerce-Checkout ein freiwilliges, nie vorangekreuztes Kästchen. Erteilte Einwilligungen werden mit Zeitpunkt, Textfassung, Sprache und Quelle nachgewiesen; ohne Einwilligung bleiben Kontakte rein transaktional. Abmeldung über Workflow Captain oder die Bestellübersicht. Rechtsprüfung: Formulierung rechtlich prüfen lassen."
+msgstr "Shows an optional checkbox, never pre-ticked, in the own checkout and in the WooCommerce checkout. Consents given are recorded with time, text version, language and source; without consent, contacts remain purely transactional. Unsubscribe via Workflow Captain or the order overview. Legal review: have the wording checked."
+
+#: src/Admin/SettingsPage.php:367 src/Admin/SettingsPage.php:1308
+msgid "Text der Werbe-Einwilligung"
+msgstr "Marketing consent text"
+
+#: src/Admin/SettingsPage.php:367
+msgid "Leer = eingebauter Text in der Sprache der Käufer („Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Höchstens 190 Zeichen; jede Fassung wird mit der Einwilligung gespeichert. Übersetzungen unter „Rechtstexte je Sprache“."
+msgstr "Empty = built-in text in the buyer's language (“Yes, I would like to be informed about upcoming events by e-mail. You can unsubscribe at any time.”). At most 190 characters; every version is stored with the consent. Translations under “Legal texts per language”."
+
+#: src/Admin/SettingsPage.php:1310
+msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text."
+msgstr "Empty: the text of the default language or the built-in text applies."
+
+#: src/Consents.php:654
+msgid "Abmeldung über Workflow Captain"
+msgstr "Unsubscribed via Workflow Captain"
+
+#: src/Integrations/WooCommerce/Attendees.php:448
+msgid "Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten)."
+msgstr "Optional marketing consent: text and text version (empty if not offered)."
+
+#: src/Integrations/WooCommerce/Attendees.php:466
+msgid "Freiwillige Werbe-Einwilligung angekreuzt."
+msgstr "Optional marketing consent ticked."
+
+#: src/Integrations/WooCommerce/Attendees.php:471
+msgid "Textversion der angezeigten Werbe-Einwilligung."
+msgstr "Text version of the marketing consent shown."
+
+#: src/MarketingConsent.php:70
+msgid "Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich."
+msgstr "Yes, I would like to be informed about upcoming events by e-mail. You can unsubscribe at any time."
+
+#: src/MarketingConsent.php:385 src/MarketingConsent.php:389
+msgid "Diese Einwilligung gibt es für diese Bestellung nicht."
+msgstr "This consent does not exist for this order."
+
+#: src/MarketingConsent.php:404
+msgid "Werbe-E-Mails"
+msgstr "Marketing e-mails"
+
+#: src/MarketingConsent.php:406
+msgid "Du erhältst ab jetzt keine Werbe-E-Mails mehr von uns. E-Mails zu deinen Bestellungen bekommst du weiterhin."
+msgstr "From now on you will no longer receive marketing e-mails from us. You will still receive e-mails about your orders."
+
+#: src/MarketingConsent.php:408
+msgid "Die Abmeldung hat nicht geklappt. Bitte lade die Seite neu und versuche es erneut."
+msgstr "Unsubscribing did not work. Please reload the page and try again."
+
+#. translators: %s: date and time
+#: src/MarketingConsent.php:412
+#, php-format
+msgid "Du hast am %s eingewilligt, per E-Mail über künftige Veranstaltungen informiert zu werden."
+msgstr "On %s you agreed to be informed about upcoming events by e-mail."
+
+#: src/MarketingConsent.php:414
+msgid "Werbe-E-Mails abbestellen"
+msgstr "Unsubscribe from marketing e-mails"
+
+#: src/MarketingConsent.php:416
+msgid "Du erhältst keine Werbe-E-Mails von uns, nur E-Mails zu deinen Bestellungen."
+msgstr "You do not receive marketing e-mails from us, only e-mails about your orders."
+
+#: src/MarketingConsent.php:424 src/MarketingConsent.php:429
+#: src/MarketingConsent.php:444
+msgid "Pass Captain Werbe-Einwilligung"
+msgstr "Pass Captain marketing consent"

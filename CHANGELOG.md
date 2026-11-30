@@ -28,6 +28,13 @@
 - Neue Aktion `wp_pass_captain_settings_saved_v1( $tab, $values )` nach dem Speichern eines Reiters (ohne Geheimnisse). Felder mit `'storage' => 'external'` prüft der Kern, speichert sie aber nicht in `wpcap_settings`; das Add-on erhält sie über die Aktion, auch beim Zurücksetzen auf den Standard.
 - Standardwerte von Add-ons (`wp_pass_captain_settings_defaults_v1`) werden nach `init` neu aufgelöst, damit übersetzte Standardwerte ankommen.
 
+### Werbe-Einwilligung beim Kauf
+- Freiwillige Werbe-Einwilligung im eigenen Checkout und im WooCommerce-Checkout (klassisch und Block): Einstellung „Werbe-Einwilligung beim Kauf“ (Reiter Rechtstexte, Standard aus, Rechtsprüfung), Text je Sprache (Standard: „Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Das Kästchen ist nie vorangekreuzt und keine Pflicht; ohne Einwilligung bleiben Kontakte rein transaktional (Owner-Entscheidung 30.11.2026, Suite F-13/S11).
+- Nachweis je Bestellung und E-Mail im bestehenden Einwilligungsprotokoll (`wpcap_consent_log`, Feld `marketing`, keine Schemaänderung): erteilt/widerrufen, Zeitpunkt (UTC), exakter Text samt Version (SHA-256), Sprache, Quelle; die Adresse nur als verschlüsselter Hash.
+- Öffentliche Funktionen (Vertrag 1.6.0): `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()` (idempotent, Audit ohne Klartext-Adresse) und Action `wpcap_marketing_consent_changed`.
+- Workflow Captain: Pass Captain beantwortet `workflow_captain_has_consent_v1` für Nutzerkonten und widerruft bei `workflow_captain_unsubscribed_v1` (Abmeldelink von Workflow Captain).
+- Bestellübersicht: Stand der Werbe-Einwilligung mit Schaltfläche „Werbe-E-Mails abbestellen“. Datenschutz: eigener Export und Löscher (Widerruf und Anonymisierung), Personenbezug nach einem Widerruf mit der Frist der Käuferdaten entfernt.
+
 ### Abhängigkeiten und Prüfungen
 - ESLint 10.15 (mit `@eslint/js` 10.0.1, `globals` 17.14), axe-core 4.14.1, WooCommerce-Stubs 11.3.1, PHPStan 2.3.7; die neue ESLint-Regel `no-useless-assignment` fand zwölf überflüssige Startwerte in den Skripten (ohne Verhaltensänderung).
 - Barrierefreiheit: Der Link „Buchungen“ in der Zeitfenster-Liste der Services steht in einem eigenen Absatz (Mindestabstand von Bedienelementen, WCAG 2.5.8).

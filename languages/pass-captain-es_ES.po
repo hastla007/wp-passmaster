@@ -35166,3 +35166,82 @@ msgstr "«Servidor push de Apple»: solo se permiten https://api.push.apple.com 
 #: src/WalletPasses/AdminPage.php:78
 msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
 msgstr "Indica los colores de los pases como valor hexadecimal de seis dígitos, p. ej. #1e3a8a."
+
+#: src/Admin/SettingsPage.php:363
+msgid "Werbe-Einwilligung beim Kauf"
+msgstr "Consentimiento publicitario en la compra"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Freiwillige Werbe-Einwilligung im Checkout anbieten"
+msgstr "Ofrecer un consentimiento publicitario voluntario en el checkout"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Zeigt im eigenen Checkout und im WooCommerce-Checkout ein freiwilliges, nie vorangekreuztes Kästchen. Erteilte Einwilligungen werden mit Zeitpunkt, Textfassung, Sprache und Quelle nachgewiesen; ohne Einwilligung bleiben Kontakte rein transaktional. Abmeldung über Workflow Captain oder die Bestellübersicht. Rechtsprüfung: Formulierung rechtlich prüfen lassen."
+msgstr "Muestra una casilla voluntaria, nunca marcada de antemano, en el checkout propio y en el de WooCommerce. Los consentimientos otorgados se registran con fecha y hora, versión del texto, idioma y origen; sin consentimiento, los contactos son únicamente transaccionales. Baja a través de Workflow Captain o del resumen del pedido. Revisión jurídica: haz revisar la redacción."
+
+#: src/Admin/SettingsPage.php:367 src/Admin/SettingsPage.php:1308
+msgid "Text der Werbe-Einwilligung"
+msgstr "Texto del consentimiento publicitario"
+
+#: src/Admin/SettingsPage.php:367
+msgid "Leer = eingebauter Text in der Sprache der Käufer („Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Höchstens 190 Zeichen; jede Fassung wird mit der Einwilligung gespeichert. Übersetzungen unter „Rechtstexte je Sprache“."
+msgstr "Vacío = texto integrado en el idioma del comprador («Sí, quiero recibir información por correo electrónico sobre próximos eventos. Puedo darme de baja en cualquier momento.»). Máximo 190 caracteres; cada versión se guarda con el consentimiento. Traducciones en «Textos legales por idioma»."
+
+#: src/Admin/SettingsPage.php:1310
+msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text."
+msgstr "Vacío: se aplica el texto del idioma predeterminado o el texto integrado."
+
+#: src/Consents.php:654
+msgid "Abmeldung über Workflow Captain"
+msgstr "Baja a través de Workflow Captain"
+
+#: src/Integrations/WooCommerce/Attendees.php:448
+msgid "Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten)."
+msgstr "Consentimiento publicitario voluntario: texto y versión del texto (vacío si no se ofrece)."
+
+#: src/Integrations/WooCommerce/Attendees.php:466
+msgid "Freiwillige Werbe-Einwilligung angekreuzt."
+msgstr "Consentimiento publicitario voluntario marcado."
+
+#: src/Integrations/WooCommerce/Attendees.php:471
+msgid "Textversion der angezeigten Werbe-Einwilligung."
+msgstr "Versión del texto del consentimiento publicitario mostrado."
+
+#: src/MarketingConsent.php:70
+msgid "Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich."
+msgstr "Sí, quiero recibir información por correo electrónico sobre próximos eventos. Puedo darme de baja en cualquier momento."
+
+#: src/MarketingConsent.php:385 src/MarketingConsent.php:389
+msgid "Diese Einwilligung gibt es für diese Bestellung nicht."
+msgstr "Este consentimiento no existe para este pedido."
+
+#: src/MarketingConsent.php:404
+msgid "Werbe-E-Mails"
+msgstr "Correos publicitarios"
+
+#: src/MarketingConsent.php:406
+msgid "Du erhältst ab jetzt keine Werbe-E-Mails mehr von uns. E-Mails zu deinen Bestellungen bekommst du weiterhin."
+msgstr "A partir de ahora ya no recibirás correos publicitarios de nuestra parte. Seguirás recibiendo los correos sobre tus pedidos."
+
+#: src/MarketingConsent.php:408
+msgid "Die Abmeldung hat nicht geklappt. Bitte lade die Seite neu und versuche es erneut."
+msgstr "No se pudo tramitar la baja. Vuelve a cargar la página e inténtalo de nuevo."
+
+#. translators: %s: date and time
+#: src/MarketingConsent.php:412
+#, php-format
+msgid "Du hast am %s eingewilligt, per E-Mail über künftige Veranstaltungen informiert zu werden."
+msgstr "El %s aceptaste recibir información por correo electrónico sobre próximos eventos."
+
+#: src/MarketingConsent.php:414
+msgid "Werbe-E-Mails abbestellen"
+msgstr "Darse de baja de los correos publicitarios"
+
+#: src/MarketingConsent.php:416
+msgid "Du erhältst keine Werbe-E-Mails von uns, nur E-Mails zu deinen Bestellungen."
+msgstr "No recibes correos publicitarios de nuestra parte, solo correos sobre tus pedidos."
+
+#: src/MarketingConsent.php:424 src/MarketingConsent.php:429
+#: src/MarketingConsent.php:444
+msgid "Pass Captain Werbe-Einwilligung"
+msgstr "Consentimiento publicitario de Pass Captain"

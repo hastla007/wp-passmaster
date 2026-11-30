@@ -144,6 +144,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `PassCaptain\Integrations\ConnectorAudit::record()`, `wpcap_connector_audit()` | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\Integrations\ConnectorRegistry::set_enabled()`, `is_enabled()`, `is_registered()`, `wpcap_set_connector_enabled()`, `wpcap_is_connector_enabled()` | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\Api\Actions` (`resend_ticket_mail()`, `revoke_ticket()`, `cancel_event()`, `reschedule_occurrence()`, `confirm_attendance()`, `VERSION`), `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` | 1.7.0 (Vertrag 1.4.0) |
+| `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` ([Werbe-Einwilligung](#werbe-einwilligung-beim-kauf)) | 1.7.0 (Vertrag 1.6.0) |
 | `PassCaptain\Api\Auth::request_can()`, `wpcap_api_request_can()` | 1.5.0 |
 | `PassCaptain\Integrations\Vouchers\Reconciliation` (`orders()`, `VERSION`, `MAX_LIMIT`) | 1.6.0 (Vertrag 1.4.0) |
 | `PassCaptain\BoxOffice\DeviceGatewayInterface` | 1.5.0 |
@@ -192,6 +193,7 @@ ihnen stehen im `CHANGELOG.md`.
 | Ticket oder Bestellung mit Termin, Event, Inhaber und Check-ins lesen (Connectoren) | `PassCaptain\Api\TicketDetails`, `wpcap_get_ticket_details()`, `wpcap_get_order_ticket_details()` | Lese-API (Vertrag 1.4.0) | `src/Api/TicketDetails.php`, `src/functions.php` |
 | Ticket-IDs je Termin, Event oder Ticketart; Events und Ticketarten auch ohne künftige Termine (Connectoren) | `wpcap_get_ticket_ids()`, `wpcap_get_event_catalog()` (`PassCaptain\Api\TicketDetails`) | Lese-API (Vertrag 1.5.0) | `src/Api/TicketDetails.php`, `src/functions.php` |
 | Aktionen ausführen (Ticketmail erneut senden, Ticket widerrufen, Event absagen, Termin verschieben, Teilnahme bestätigen) | `wpcap_resend_ticket_mail()`, `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()`, `wpcap_confirm_attendance()` (`PassCaptain\Api\Actions`) | Schreib-API mit Capability, Audit, optionalem Idempotency-Key (Vertrag 1.4.0) | `src/Api/Actions.php`, `src/functions.php` |
+| Werbe-Einwilligung beim Kauf abfragen und widerrufen (Workflow Captain, Newsletter) | `wpcap_has_marketing_consent()`, `wpcap_withdraw_marketing_consent()`, Action `wpcap_marketing_consent_changed` | Funktion + Action (Vertrag 1.6.0) | `src/MarketingConsent.php`, `src/functions.php` |
 | API-Scopes für eigene REST-Routen | `wp_pass_captain_api_scopes_v1`, `PassCaptain\Api\Auth::request_can()` / `wpcap_api_request_can()` | Filter + Prüf-API | `src/DeveloperKeys.php`, `src/Api/Auth.php` |
 
 ## Module: Admin-Navigation, Einstellungen, Tabellen
@@ -828,6 +830,39 @@ do {
 ```
 
 Test: `tests/integration/modules/zz_c9_read_contract.php`.
+
+## Werbe-Einwilligung beim Kauf
+
+Owner-Entscheidung vom 30.11.2026 (Antwort auf die Suite-Entscheidung F-13/S11): Pass Captain bietet im eigenen
+Checkout und im WooCommerce-Checkout (klassisch und Block) eine **freiwillige** Werbe-Einwilligung an
+(Einstellung `marketing_optin`, Standard aus; Text `marketing_optin_text` je Sprache, Rechtsprüfung). Das Kästchen
+ist nie vorangekreuzt und keine Pflicht. Ohne Einwilligung bleiben Kontakte rein transaktional; Pass Captain selbst
+verschickt keine Werbung.
+
+Nachweis (ein Einwilligungsmodell, E-17): jede Erteilung und jeder Widerruf ist eine Zeile in `wpcap_consent_log`
+(`ticket_id` 0, `field_id` 0, `field_key` `marketing`) mit Bestellung, exaktem Text samt Version (SHA-256,
+`wpcap_consent_texts`), Sprache, Zeitpunkt (UTC), Quelle (`checkout`, `woocommerce`, `portal`, `api`,
+`workflow_unsubscribe`, `privacy_erasure`) und der Person nur als verschlüsseltem Hash der E-Mail-Adresse. Keine
+Schemaänderung. Der aktuelle Stand einer Adresse ist die letzte Zeile.
+
+Öffentliche Schnittstelle (Vertrag 1.6.0, additiv):
+
+| Andockpunkt | Rückgabe | Bedeutung |
+|---|---|---|
+| `wpcap_has_marketing_consent( string $email )` | `bool` | `true`, wenn die letzte Zeile der Adresse eine Erteilung ist (erteilt und nicht widerrufen). |
+| `wpcap_withdraw_marketing_consent( string $email, array $args = array() )` | `true` oder `WP_Error` (`wpcap_marketing_invalid_email`) | Erfasst den Widerruf; idempotent (`true` auch ohne Einwilligung). `$args`: `source` (Standard `api`), `note`. Audit-Eintrag ohne Klartext-Adresse (gekürzter Hash). |
+| Action `wpcap_marketing_consent_changed( string $email_hash, bool $granted, array $context )` | – | Nach jeder Erteilung und jedem Widerruf. `$email_hash` ist der seitenspezifische, verschlüsselte Hash (HMAC) der Adresse – keine Adresse im Klartext. `$context`: `log_id`, `order_id`, `source`, `locale`, `text_version`, `at` (UTC). |
+
+Brücke zu Workflow Captain (`src/Integrations/WorkflowCaptain/Consent.php`): Pass Captain beantwortet den Filter
+`workflow_captain_has_consent_v1( false, int $user_id, array $context )` mit `true`, wenn für den WordPress-Nutzer
+eine aktive Einwilligung besteht (Konto-E-Mail, E-Mail eigener Bestellungen oder angemeldet erteilter
+Einwilligungen); ein `true` eines anderen Plugins bleibt `true`, sonst bleibt der Wert unverändert. Die Action
+`workflow_captain_unsubscribed_v1( int $user_id, array $context )` (Abmeldelink von Workflow Captain, S11) widerruft
+die Einwilligungen dieses Nutzers (Quelle `workflow_unsubscribe`, idempotent; im Multisite nur für die eigene
+`site_id`). Workflow Captain erreicht derzeit nur Nutzerkonten; die Einwilligung von Gastkäufern ist per E-Mail
+nachgewiesen und über `wpcap_has_marketing_consent()` abfragbar. In der Bestellübersicht steht der Stand mit der
+Schaltfläche „Werbe-E-Mails abbestellen“. Datenschutz: eigener Exporter und Löscher (Löschen = Widerruf und
+Anonymisieren), Aufbewahrung wie die Käuferdaten in Bestellungen (`retention_order_years` nach dem Widerruf).
 
 ## Pass Captain Pro / Add-on-Schnittstellen
 

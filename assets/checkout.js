@@ -937,6 +937,13 @@
 		const billing = billingPayload(form);
 		if (billing) extra.billing = billing;
 		if (buyerName && buyerName.value.trim()) extra.buyer_name = buyerName.value.trim();
+		// Optional marketing opt-in (MarketingConsent): sent only when the card offers it; never required.
+		const marketing = form.querySelector('input[type="checkbox"][name="marketing_optin"]');
+		if (marketing) {
+			const marketingVersion = form.querySelector('input[type="hidden"][name="marketing_optin_version"]');
+			extra.marketing_optin = marketing.checked;
+			extra.marketing_optin_version = marketingVersion ? marketingVersion.value : '';
+		}
 		// Modules (e.g. seat selection) add fields here; they may set detail.error (and detail.field) to block submission.
 		const hook = new CustomEvent('wpcap:checkout-payload', { detail: { form: form, items: items, payload: extra, error: '', field: null } });
 		document.dispatchEvent(hook);

@@ -50,6 +50,8 @@ final class SettingsSchema {
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
 		// SET-PC-P3-01: a general deletion period for attendee data (data protection), never pre-selected by a preset.
 		'attendee_retention_days',
+		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
+		'marketing_optin', 'marketing_optin_text',
 	);
 
 	/** @var array|null Per-request cache of all(). */

@@ -63,6 +63,9 @@ final class Orders {
 	 *                        price 0, payment provider "comp", no campaigns, terms, rate limit, checkout gate,
 	 *                        buyer limits, max-per-order or online sales window, attendee data may follow in
 	 *                        the portal; capacity (types, occurrence, modules) applies as for every order.
+	 *                        marketing_optin (WooCommerce adapter only: the opt-in of the WooCommerce checkout,
+	 *                        MarketingConsent::store_woo()); the own checkout sends payload marketing_optin and
+	 *                        marketing_optin_version instead.
 	 *
 	 * Deadlocks and lock wait timeouts (busy database) are retried internally up to DB_RETRIES times
 	 * with a short random pause (the idempotency key makes a retry safe); after that the result is a
@@ -776,6 +779,8 @@ final class Orders {
 		 * before the payment of a free order and before any mail. Handlers must not throw.
 		 */
 		do_action( 'wpcap_order_created', $s->order_id, array( 'source' => sanitize_key( $s->internal['source'] ?? ( '' !== $s->namespace ? $s->namespace : 'native' ) ), 'external' => $s->external, 'pending_payment' => (bool) $pending, 'total_minor' => (int) $s->total, 'currency' => (string) $s->currency ) );
+		// Marketing opt-in at purchase (optional checkbox; proof per order and e-mail, MarketingConsent).
+		MarketingConsent::record_checkout( (int) $s->order_id, $s->email, $s->payload, $s->internal, $s->legal_locale, array( 'external' => $s->external, 'comp' => $s->comp, 'namespace' => $s->namespace ) );
 		$issued = null;
 		if ( ! $pending ) {
 			Campaigns::commit_for_order( $s->order_id );

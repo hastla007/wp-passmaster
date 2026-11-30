@@ -386,6 +386,15 @@ final class SettingsPage {
 					'min_age_notice_text' => array( 'type' => 'text', 'label' => __( 'Text der Altersbestätigung', 'pass-captain' ), 'description' => /* translators: Keep the placeholder {min_age} unchanged. */ __( 'Leer = eingebauter Text in der Sprache der Käufer. Platzhalter {min_age} = höchstes Mindestalter der Bestellung. Übersetzungen unter „Rechtstexte je Sprache“.', 'pass-captain' ) ),
 				),
 			),
+			// Marketing opt-in at purchase (owner decision 30.11.2026, suite F-13/S11; MarketingConsent).
+			'marketing_optin' => array(
+				'title' => __( 'Werbe-Einwilligung beim Kauf', 'pass-captain' ),
+				'tab' => 'legal',
+				'fields' => array(
+					'marketing_optin' => array( 'type' => 'bool', 'label' => __( 'Freiwillige Werbe-Einwilligung im Checkout anbieten', 'pass-captain' ), 'description' => __( 'Zeigt im eigenen Checkout und im WooCommerce-Checkout ein freiwilliges, nie vorangekreuztes Kästchen. Erteilte Einwilligungen werden mit Zeitpunkt, Textfassung, Sprache und Quelle nachgewiesen; ohne Einwilligung bleiben Kontakte rein transaktional. Abmeldung über Workflow Captain oder die Bestellübersicht. Rechtsprüfung: Formulierung rechtlich prüfen lassen.', 'pass-captain' ) ),
+					'marketing_optin_text' => array( 'type' => 'text', 'label' => __( 'Text der Werbe-Einwilligung', 'pass-captain' ), 'description' => __( 'Leer = eingebauter Text in der Sprache der Käufer („Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Höchstens 190 Zeichen; jede Fassung wird mit der Einwilligung gespeichert. Übersetzungen unter „Rechtstexte je Sprache“.', 'pass-captain' ) ),
+				),
+			),
 			'refunds' => array(
 				'title' => __( 'Erstattungen', 'pass-captain' ),
 				'tab' => 'general',
@@ -1430,6 +1439,12 @@ final class SettingsPage {
 			echo '<input type="text" id="' . esc_attr( $field_id ) . '" name="' . esc_attr( 'legal_texts[' . $locale . '][min_age_notice_text]' ) . '" class="large-text" maxlength="500" value="' . esc_attr( isset( $texts['min_age_notice_text'] ) && is_scalar( $texts['min_age_notice_text'] ) ? (string) $texts['min_age_notice_text'] : '' ) . '">';
 			/* translators: Keep the placeholder {min_age} unchanged. */
 			echo '<p class="description">' . esc_html__( 'Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text. Platzhalter {min_age} = Mindestalter.', 'pass-captain' ) . '</p>';
+			echo '</td></tr>';
+			// Marketing opt-in label in this language (plain text, versioned in its consent records).
+			$field_id = 'wpcap-legal-' . $locale . '-marketing_optin_text';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $field_id ) . '">' . esc_html__( 'Text der Werbe-Einwilligung', 'pass-captain' ) . '</label></th><td>';
+			echo '<input type="text" id="' . esc_attr( $field_id ) . '" name="' . esc_attr( 'legal_texts[' . $locale . '][marketing_optin_text]' ) . '" class="large-text" maxlength="190" value="' . esc_attr( isset( $texts['marketing_optin_text'] ) && is_scalar( $texts['marketing_optin_text'] ) ? (string) $texts['marketing_optin_text'] : '' ) . '">';
+			echo '<p class="description">' . esc_html__( 'Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text.', 'pass-captain' ) . '</p>';
 			echo '</td></tr>';
 			echo '</tbody></table>';
 			if ( '' !== Settings::terms_version( $locale ) ) {

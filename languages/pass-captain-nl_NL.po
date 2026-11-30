@@ -35166,3 +35166,82 @@ msgstr "„Apple-pushserver”: alleen https://api.push.apple.com (productie) en
 #: src/WalletPasses/AdminPage.php:78
 msgid "Farben der Pässe bitte als Hex-Wert mit sechs Stellen angeben, z. B. #1e3a8a."
 msgstr "Geef de kleuren van de passes op als hexwaarde met zes tekens, bijv. #1e3a8a."
+
+#: src/Admin/SettingsPage.php:363
+msgid "Werbe-Einwilligung beim Kauf"
+msgstr "Toestemming voor marketing bij aankoop"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Freiwillige Werbe-Einwilligung im Checkout anbieten"
+msgstr "Vrijwillige toestemming voor marketing aanbieden bij het afrekenen"
+
+#: src/Admin/SettingsPage.php:366
+msgid "Zeigt im eigenen Checkout und im WooCommerce-Checkout ein freiwilliges, nie vorangekreuztes Kästchen. Erteilte Einwilligungen werden mit Zeitpunkt, Textfassung, Sprache und Quelle nachgewiesen; ohne Einwilligung bleiben Kontakte rein transaktional. Abmeldung über Workflow Captain oder die Bestellübersicht. Rechtsprüfung: Formulierung rechtlich prüfen lassen."
+msgstr "Toont een vrijwillig selectievakje, nooit vooraf aangevinkt, in de eigen checkout en in de WooCommerce-checkout. Gegeven toestemmingen worden vastgelegd met tijdstip, tekstversie, taal en bron; zonder toestemming blijven contacten puur transactioneel. Afmelden via Workflow Captain of het bestellingsoverzicht. Juridische controle: laat de formulering controleren."
+
+#: src/Admin/SettingsPage.php:367 src/Admin/SettingsPage.php:1308
+msgid "Text der Werbe-Einwilligung"
+msgstr "Tekst van de toestemming voor marketing"
+
+#: src/Admin/SettingsPage.php:367
+msgid "Leer = eingebauter Text in der Sprache der Käufer („Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Höchstens 190 Zeichen; jede Fassung wird mit der Einwilligung gespeichert. Übersetzungen unter „Rechtstexte je Sprache“."
+msgstr "Leeg = ingebouwde tekst in de taal van de koper (‘Ja, ik wil per e-mail op de hoogte worden gehouden van toekomstige evenementen. Afmelden kan altijd.’). Maximaal 190 tekens; elke versie wordt met de toestemming opgeslagen. Vertalingen onder ‘Juridische teksten per taal’."
+
+#: src/Admin/SettingsPage.php:1310
+msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text."
+msgstr "Leeg: de tekst van de standaardtaal of de ingebouwde tekst geldt."
+
+#: src/Consents.php:654
+msgid "Abmeldung über Workflow Captain"
+msgstr "Afgemeld via Workflow Captain"
+
+#: src/Integrations/WooCommerce/Attendees.php:448
+msgid "Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten)."
+msgstr "Vrijwillige toestemming voor marketing: tekst en tekstversie (leeg als die niet wordt aangeboden)."
+
+#: src/Integrations/WooCommerce/Attendees.php:466
+msgid "Freiwillige Werbe-Einwilligung angekreuzt."
+msgstr "Vrijwillige toestemming voor marketing aangevinkt."
+
+#: src/Integrations/WooCommerce/Attendees.php:471
+msgid "Textversion der angezeigten Werbe-Einwilligung."
+msgstr "Tekstversie van de getoonde toestemming voor marketing."
+
+#: src/MarketingConsent.php:70
+msgid "Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich."
+msgstr "Ja, ik wil per e-mail op de hoogte worden gehouden van toekomstige evenementen. Afmelden kan altijd."
+
+#: src/MarketingConsent.php:385 src/MarketingConsent.php:389
+msgid "Diese Einwilligung gibt es für diese Bestellung nicht."
+msgstr "Deze toestemming bestaat niet voor deze bestelling."
+
+#: src/MarketingConsent.php:404
+msgid "Werbe-E-Mails"
+msgstr "Marketing-e-mails"
+
+#: src/MarketingConsent.php:406
+msgid "Du erhältst ab jetzt keine Werbe-E-Mails mehr von uns. E-Mails zu deinen Bestellungen bekommst du weiterhin."
+msgstr "Je ontvangt vanaf nu geen marketing-e-mails meer van ons. E-mails over je bestellingen blijf je ontvangen."
+
+#: src/MarketingConsent.php:408
+msgid "Die Abmeldung hat nicht geklappt. Bitte lade die Seite neu und versuche es erneut."
+msgstr "Afmelden is niet gelukt. Laad de pagina opnieuw en probeer het nog eens."
+
+#. translators: %s: date and time
+#: src/MarketingConsent.php:412
+#, php-format
+msgid "Du hast am %s eingewilligt, per E-Mail über künftige Veranstaltungen informiert zu werden."
+msgstr "Op %s heb je toestemming gegeven om per e-mail op de hoogte te worden gehouden van toekomstige evenementen."
+
+#: src/MarketingConsent.php:414
+msgid "Werbe-E-Mails abbestellen"
+msgstr "Afmelden voor marketing-e-mails"
+
+#: src/MarketingConsent.php:416
+msgid "Du erhältst keine Werbe-E-Mails von uns, nur E-Mails zu deinen Bestellungen."
+msgstr "Je ontvangt geen marketing-e-mails van ons, alleen e-mails over je bestellingen."
+
+#: src/MarketingConsent.php:424 src/MarketingConsent.php:429
+#: src/MarketingConsent.php:444
+msgid "Pass Captain Werbe-Einwilligung"
+msgstr "Toestemming voor marketing Pass Captain"
