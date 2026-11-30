@@ -50,6 +50,8 @@ final class SettingsSchema {
 		'self_billing_number_pattern', 'self_billing_number_digits', 'self_billing_number_start', 'self_billing_number_yearly',
 		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
 		'marketing_optin', 'marketing_optin_text',
+		// SET-PC-16 buyer self-cancellation: deadline, cancellation fee and note (owner decision 30.11.2026).
+		'portal_self_cancel', 'portal_cancel_hours', 'portal_cancel_fee_type', 'portal_cancel_fee_minor', 'portal_cancel_fee_percent', 'portal_cancel_note',
 	);
 
 	/** Settings a country preset (DE, AT, CH, EU, OTHER; SET-PC-02) proposes a value for. */

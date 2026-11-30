@@ -160,6 +160,17 @@ final class Settings {
 			'require_2fa_for_refunds'   => 0,
 			// Buyer cancellation/refund requests in the order portal until X hours before the start (0 = off).
 			'portal_refund_request_hours' => 0,
+			// SET-PC-16 (owner decision 30.11.2026): buyers cancel tickets themselves in the order portal (off =
+			// previous behaviour) until X hours before the start, against ONE cancellation fee: a fixed amount per
+			// ticket (minor units of the default currency) or a percentage of the ticket price. Per event
+			// overridable (EventOverrides area "cancellation"); time-tiered fees via the filter
+			// wpcap_cancellation_fee (add-on). Values and the note need legal review (Rechtsprüfung).
+			'portal_self_cancel'        => 0,
+			'portal_cancel_hours'       => 48,
+			'portal_cancel_fee_type'    => 'fixed',
+			'portal_cancel_fee_minor'   => 0,
+			'portal_cancel_fee_percent' => '',
+			'portal_cancel_note'        => __( 'Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden.', 'pass-captain' ),
 			'attendee_retention_days'   => 0,
 			'retention_unpaid_customer_email_days' => 90,
 			'retention_message_content_days' => 30,

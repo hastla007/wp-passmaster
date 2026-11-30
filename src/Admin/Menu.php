@@ -93,7 +93,7 @@ final class Menu {
 			'wpcap_assignment_remove' => array( AssignmentsPage::class, 'handle_remove' ),
 			'wpcap_assignment_area_add' => array( AssignmentsPage::class, 'handle_add_area' ),
 			'wpcap_assignment_area_remove' => array( AssignmentsPage::class, 'handle_remove_area' ),
-		) + OrganizerTools::handlers() + FeatureScreens::handlers() + StatusPage::handlers() + SecurityScreens::handlers() + \PassCaptain\Modules::admin_handlers();
+		) + OrganizerTools::handlers() + \PassCaptain\BuyerCancellation::handlers() + FeatureScreens::handlers() + StatusPage::handlers() + SecurityScreens::handlers() + \PassCaptain\Modules::admin_handlers();
 	}
 
 	/**
