@@ -1649,7 +1649,7 @@ final class Installer {
 		$stored = is_array( $stored ) ? $stored : array();
 		if ( '' !== (string) ( $stored['credit_note_prefix'] ?? '' ) ) { return false; }
 		$stored['credit_note_prefix'] = Invoices::CREDIT_PREFIX_LEGACY;
-		update_option( Settings::OPTION, $stored, false );
+		update_option( Settings::OPTION, $stored, true ); // SET-PC-P6-02: keep autoload (Settings::update()), also if a later step aborts.
 		Settings::flush();
 		return true;
 	}
@@ -1669,7 +1669,7 @@ final class Installer {
 		$stored = is_array( $stored ) ? $stored : array();
 		if ( array_key_exists( 'enabled_providers', $stored ) ) { return false; }
 		$stored['enabled_providers'] = array( 'manual' );
-		update_option( Settings::OPTION, $stored, false );
+		update_option( Settings::OPTION, $stored, true ); // SET-PC-P6-02: keep autoload (Settings::update()), also if a later step aborts.
 		Settings::flush();
 		return true;
 	}
@@ -1694,7 +1694,7 @@ final class Installer {
 		$stored = is_array( $stored ) ? $stored : array();
 		if ( array_key_exists( 'default_entry_window', $stored ) ) { return false; }
 		$stored['default_entry_window'] = 0;
-		update_option( Settings::OPTION, $stored, false );
+		update_option( Settings::OPTION, $stored, true ); // SET-PC-P6-02: keep autoload (Settings::update()), also if a later step aborts.
 		update_option( self::ENTRY_WINDOW_NOTICE, 1, false );
 		Settings::flush();
 		return true;

@@ -53,3 +53,21 @@ check( 'P4-04: correction past its period deleted together with its lines (no or
 check( 'P4-04: correction inside its period keeps its lines', 1 === $p4_count( 'wpcap_credit_notes', 'credit_note_id', $p4_new_cn ) && 1 === $p4_count( 'wpcap_credit_note_lines', 'credit_note_id', $p4_new_cn ) && 1 === $p4_count( 'wpcap_invoices', 'invoice_id', $p4_new_inv ) );
 check( 'P4-04: no line of any correction is left without its correction', 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_credit_note_lines l LEFT JOIN {$p}wpcap_credit_notes c ON c.credit_note_id=l.credit_note_id WHERE c.credit_note_id IS NULL" ) );
 Settings::update( array( 'retention_financial_years' => 0, 'seller_country' => $p4_saved_country ) );
+
+/* ---- P6-02: upgrade steps keep wpcap_settings autoloaded ---- */
+$p6_02_stored = get_option( Settings::OPTION, array() );
+$p6_02_probe = $p6_02_stored;
+unset( $p6_02_probe['enabled_providers'], $p6_02_probe['default_entry_window'] );
+update_option( Settings::OPTION, $p6_02_probe, true );
+unset( $GLOBALS['wpcap_test_option_autoload'][ Settings::OPTION ] );
+PassCaptain\Installer::pin_legacy_manual_provider( '3.0.0' );
+$p6_02_a = $GLOBALS['wpcap_test_option_autoload'][ Settings::OPTION ] ?? 'unset';
+unset( $GLOBALS['wpcap_test_option_autoload'][ Settings::OPTION ] );
+PassCaptain\Installer::pin_legacy_entry_window( '3.0.0' );
+$p6_02_b = $GLOBALS['wpcap_test_option_autoload'][ Settings::OPTION ] ?? 'unset';
+check( 'P6-02: pin_legacy_manual_provider and pin_legacy_entry_window write wpcap_settings with autoload', true === $p6_02_a && true === $p6_02_b );
+$p6_02_src = (string) file_get_contents( WPCAP_PATH . 'src/Installer.php' ) . (string) file_get_contents( WPCAP_PATH . 'src/Secrets.php' );
+check( 'P6-02: no upgrade step writes wpcap_settings without autoload', ! preg_match( '/update_option\(\s*Settings::OPTION,\s*\$\w+,\s*false\s*\)/', $p6_02_src ) );
+update_option( Settings::OPTION, $p6_02_stored, true );
+delete_option( PassCaptain\Installer::ENTRY_WINDOW_NOTICE );
+Settings::flush();
