@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### Einstellungen für Add-ons (SET-PC-07, Kern-Seite)
+- Pro-Hinweiszeilen: drei freigegebene graue Textzeilen mit sichtbarem „Pro“ – White Label und Warteraum (Reiter Allgemein), Einlass-Rücknahme über die Schreib-API (Reiter Erweitert); je Person ausblendbar, ein Add-on-Feld mit derselben Kennung ersetzt die Zeile. Keine Zeilen für E-Rechnung und Kartenterminal.
+- Add-on-Abschnitte (`wp_pass_captain_settings_sections_v1`) erscheinen auf dem angegebenen Reiter (`tab`) statt immer unter „Allgemein“; unbekannte Reiter fallen auf „Allgemein“ zurück.
+- Neue Aktion `wp_pass_captain_settings_saved_v1( $tab, $values )` nach dem Speichern eines Reiters (ohne Geheimnisse). Felder mit `'storage' => 'external'` prüft der Kern, speichert sie aber nicht in `wpcap_settings`; das Add-on erhält sie über die Aktion, auch beim Zurücksetzen auf den Standard.
+- Standardwerte von Add-ons (`wp_pass_captain_settings_defaults_v1`) werden nach `init` neu aufgelöst, damit übersetzte Standardwerte ankommen.
+
 ### Werbe-Einwilligung beim Kauf
 - Freiwillige Werbe-Einwilligung im eigenen Checkout und im WooCommerce-Checkout (klassisch und Block): Einstellung „Werbe-Einwilligung beim Kauf“ (Reiter Rechtstexte, Standard aus, Rechtsprüfung), Text je Sprache (Standard: „Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Das Kästchen ist nie vorangekreuzt und keine Pflicht; ohne Einwilligung bleiben Kontakte rein transaktional (Owner-Entscheidung 30.11.2026, Suite F-13/S11).
 - Nachweis je Bestellung und E-Mail im bestehenden Einwilligungsprotokoll (`wpcap_consent_log`, Feld `marketing`, keine Schemaänderung): erteilt/widerrufen, Zeitpunkt (UTC), exakter Text samt Version (SHA-256), Sprache, Quelle; die Adresse nur als verschlüsselter Hash.
