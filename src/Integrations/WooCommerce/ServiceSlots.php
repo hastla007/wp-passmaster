@@ -293,7 +293,7 @@ final class ServiceSlots {
 		$tf    = \PassCaptain\Frontend\Format::time_format();
 		$start = new \DateTimeImmutable( $data['week'] . ' 00:00:00', $zone );
 		$email = '';
-		if ( is_callable( 'wp_get_current_user' ) && get_current_user_id() ) {
+		if ( get_current_user_id() ) {
 			$email = (string) wp_get_current_user()->user_email;
 		}
 		$chosen = absint( wp_unslash( $_REQUEST['wpcap_service_slot'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- keeps the choice after a refused add-to-cart.
@@ -463,7 +463,7 @@ final class ServiceSlots {
 			return array();
 		}
 		$wc = WC();
-		if ( ! is_object( $wc ) || ! is_object( $wc->cart ?? null ) || ! is_callable( array( $wc->cart, 'get_cart' ) ) ) {
+		if ( ! is_object( $wc ) || ! $wc->cart || ! is_callable( array( $wc->cart, 'get_cart' ) ) ) {
 			return array();
 		}
 		return (array) $wc->cart->get_cart();
@@ -539,7 +539,7 @@ final class ServiceSlots {
 		if ( is_wp_error( $hold ) ) {
 			$fresh = ServiceBookings::reserve( $slot_id, $email, max( 1, absint( $values['quantity'] ?? 1 ) ), 0, self::HOLD_MINUTES, 'woocommerce-cart-' . wp_generate_uuid4() . '-' . $slot_id, array( 'actor' => 'customer' ) );
 		}
-		$cart = function_exists( 'WC' ) && is_object( WC() ) ? ( WC()->cart ?? null ) : null;
+		$cart = function_exists( 'WC' ) && is_object( WC() ) && WC()->cart ? WC()->cart : null;
 		if ( is_array( $fresh ) && is_object( $cart ) && is_callable( array( $cart, 'get_cart_contents' ) ) && is_callable( array( $cart, 'set_cart_contents' ) ) ) {
 			$contents = (array) $cart->get_cart_contents();
 			if ( isset( $contents[ $cart_item_key ] ) ) {
@@ -896,8 +896,8 @@ final class ServiceSlots {
 				'restock_items'  => false,
 			)
 		);
+		$message = is_wp_error( $refund ) ? $refund->get_error_message() : '';
 		if ( is_wp_error( $refund ) || ! is_object( $refund ) ) {
-			$message = is_wp_error( $refund ) ? $refund->get_error_message() : '';
 			/* translators: 1: reason, 2: error message */
 			$wc->add_order_note( sprintf( __( 'Pass Captain: Erstattung für „%1$s“ in WooCommerce fehlgeschlagen: %2$s. Sie wird automatisch wiederholt.', 'pass-captain' ), $reason, \PassCaptain\Redact::text( $message, false ) ) );
 			return new \WP_Error( 'wpcap_refund_woocommerce_failed', '' !== $message ? $message : __( 'Die Erstattung in WooCommerce ist fehlgeschlagen.', 'pass-captain' ), array( 'status' => 502, 'retryable' => true ) );
