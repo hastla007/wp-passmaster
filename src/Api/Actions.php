@@ -143,6 +143,13 @@ final class Actions {
 		'area_full'            => 'later',
 	);
 
+	/**
+	 * "later" results of SCAN_RESULTS that become permanent (retry_later false, retry_after null) when the core knows
+	 * no later chance: outside_entry_window once the window has closed, not_valid_today and daily_limit_reached when
+	 * no later valid day follows (contract 1.13.0).
+	 */
+	const SCAN_RESULTS_MAY_BE_FINAL = array( 'outside_entry_window', 'not_valid_today', 'daily_limit_reached' );
+
 	/** Options every action understands in $args (besides its own). */
 	const COMMON_ARGS = array( 'user_id', 'idempotency_key' );
 
@@ -801,8 +808,8 @@ final class Actions {
 		$ok = 'checked_in' === $result;
 		$later = ! $ok && 'later' === self::SCAN_RESULTS[ $result ];
 		$retry_after = $later ? self::retry_after( $result, $found ) : null;
-		// outside_entry_window after the window has closed (no later opening): a permanent refusal, not "retry later".
-		if ( 'outside_entry_window' === $result && null === $retry_after ) { $later = false; }
+		// No later chance known (window closed, no later valid day): a permanent refusal, not "retry later".
+		if ( null === $retry_after && in_array( $result, self::SCAN_RESULTS_MAY_BE_FINAL, true ) ) { $later = false; }
 		return array(
 			'ticket_id' => (string) $found['public_id'],
 			'ticket_type_id' => (int) $found['ticket_type_id'],

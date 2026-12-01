@@ -139,6 +139,14 @@ $v2 = $pf_setup( time() - 1800, time() + 5 * DAY_IN_SECONDS );
 Policies::save( $v2['type'], array( 'policy' => 'multi_day', 'valid_dates' => gmdate( 'Y-m-d', (int) strtotime( Engine::service_date( $pf_now(), 'UTC', $pf_found( $v2 ) ) . ' -1 day UTC' ) ) ) );
 $pf_nvt2 = $pf_scan( $v2 );
 check( 'PF retry_after: not_valid_today without a later valid day is null', is_array( $pf_nvt2 ) && 'not_valid_today' === $pf_nvt2['result'] && null === $pf_nvt2['retry_after'] );
+check( 'PF final: not_valid_today without a later valid day is permanent (retry_later false, contract 1.13.0)', is_array( $pf_nvt2 ) && false === $pf_nvt2['retry_later'] && in_array( 'not_valid_today', Actions::SCAN_RESULTS_MAY_BE_FINAL, true ) );
+check( 'PF final: not_valid_today with a later valid day stays retry_later true', is_array( $pf_nvt ) && true === $pf_nvt['retry_later'] );
+// daily_limit_reached on the last valid day: a multi-day ticket valid only today.
+$v3 = $pf_setup( time() - 1800, time() + 5 * DAY_IN_SECONDS );
+Policies::save( $v3['type'], array( 'policy' => 'multi_day', 'valid_dates' => Engine::service_date( $pf_now(), 'UTC', $pf_found( $v3 ) ) ) );
+$pf_last1 = $pf_scan( $v3 );
+$pf_last2 = $pf_scan( $v3 );
+check( 'PF final: daily_limit_reached on the last valid day is permanent (retry_later false, retry_after null)', is_array( $pf_last1 ) && 'checked_in' === $pf_last1['result'] && is_array( $pf_last2 ) && 'daily_limit_reached' === $pf_last2['result'] && false === $pf_last2['retry_later'] && null === $pf_last2['retry_after'] );
 
 // already_inside: a short default.
 $r = $pf_setup( time() - 1800, time() + DAY_IN_SECONDS, array( 'policy' => 'reentry' ) );
