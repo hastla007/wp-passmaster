@@ -641,7 +641,9 @@ final class Controller {
 			if ( null === $hold ) {
 				return new \WP_Error( 'wpcap_manual_too_late', __( 'Eine Zahlung per Überweisung ist so kurz vor Beginn nicht mehr möglich. Bitte wähle eine andere Zahlungsart.', 'pass-captain' ), array( 'status' => 400, 'field' => 'provider' ) );
 			}
-			$blocked = self::manual_hold_limit( \PassCaptain\Http::str( $params['email'] ?? '' ), $hold );
+			// SET-PC-P2: a resubmitted attempt (double click, retry after a lost response) returns its existing
+			// order in Orders::create(); it is no new open order and must not be refused by the limits.
+			$blocked = self::is_manual_retry( $params, $context ) ? true : self::manual_hold_limit( \PassCaptain\Http::str( $params['email'] ?? '' ), $hold );
 			if ( is_wp_error( $blocked ) ) { return $blocked; }
 		}
 		return $hold;
@@ -823,6 +825,19 @@ final class Controller {
 	 */
 	public static function manual_open_orders_limit() {
 		return max( 1, (int) apply_filters( 'wpcap_manual_open_orders_per_email', max( 1, min( 50, (int) \PassCaptain\Settings::get( 'manual_open_orders_per_email', 2 ) ) ) ) );
+	}
+
+	/**
+	 * Whether the client idempotency key already has a bank transfer order (public key namespace, as
+	 * Orders::create() derives it). Such a request is a retry of that attempt, not a new order.
+	 */
+	private static function is_manual_retry( array $params, array $context ) {
+		global $wpdb;
+		$key = \PassCaptain\Text::cut( sanitize_text_field( \PassCaptain\Http::str( $params['idempotency_key'] ?? '' ) ), 191 );
+		if ( '' === $key || '' !== sanitize_key( $context['internal']['key_namespace'] ?? '' ) ) {
+			return false;
+		}
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM %i WHERE idempotency_key=%s AND payment_provider='manual' LIMIT 1", $wpdb->prefix . 'wpcap_orders', hash( 'sha256', $key ) ) );
 	}
 
 	/** Checkout guard for manual payment (see manual_open_orders_limit()). */

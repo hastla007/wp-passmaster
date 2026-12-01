@@ -258,6 +258,10 @@ final class OrdersPage {
 	/**
 	 * Requests a refund for selected tickets or the whole order. The idempotency key is generated
 	 * when the form is rendered, so a double submit returns the same refund.
+	 *
+	 * Packages follow-up (2): with refund_package (package ticket type id) and refund_package_count the
+	 * request refunds that many whole packages in one step (Refunds::request_package()); no ticket
+	 * selection then.
 	 */
 	public static function refund( array $in ) {
 		$order = self::order_for_action( $in );
@@ -271,6 +275,21 @@ final class OrdersPage {
 		$key = preg_replace( '/[^A-Za-z0-9\-]/', '', (string) ( $in['idempotency_key'] ?? '' ) );
 		if ( strlen( $key ) < 16 || strlen( $key ) > 64 ) {
 			return Forms::error( 'wpcap_refund_key', __( 'Das Formular ist abgelaufen. Bitte die Seite neu laden.', 'pass-captain' ) );
+		}
+		$package_id = Forms::int( $in, 'refund_package' );
+		if ( $package_id ) {
+			if ( Forms::flag( $in, 'refund_all' ) || Forms::ids( $in, 'ticket_ids' ) ) {
+				return Forms::error( 'wpcap_refund_ambiguous', __( 'Bitte entweder ganze Pakete oder einzelne Tickets erstatten – nicht beides.', 'pass-captain' ) );
+			}
+			$options = self::refund_options( $in, (string) $order->currency );
+			if ( is_wp_error( $options ) ) { return $options; }
+			$options['used_override'] = Forms::text( $in, 'used_override', 200 );
+			$result = Refunds::request_package( $order->order_id, $package_id, max( 1, Forms::int( $in, 'refund_package_count' ) ), $reason, $key, $options );
+			if ( is_wp_error( $result ) ) {
+				$status = (int) ( ( $result->get_error_data()['status'] ?? 409 ) );
+				return Forms::error( $result->get_error_code(), $result->get_error_message(), 403 === $status ? 403 : ( 400 === $status ? 400 : 409 ) );
+			}
+			return array( 'order_id' => (int) $order->order_id, 'refund' => $result );
 		}
 		$all = Forms::flag( $in, 'refund_all' );
 		// A340: "Alle" no longer overrides a selection silently – both at once is ambiguous.
@@ -1337,12 +1356,40 @@ final class OrdersPage {
 			</form>
 			<?php self::refund_form_script( $preview, $currency ); ?>
 		<?php endif; ?>
+		<?php if ( ! $is_woo && 'paid' === $order->payment_status && self::can_request_refunds() ) { self::render_package_refund( $order ); } ?>
 
 		<?php /** Extra sections on the order detail page (e.g. ticket exchange). */ do_action( 'wpcap_admin_order_detail', $order, $tickets ); ?>
 		<h2><?php esc_html_e( 'Erstattungen', 'pass-captain' ); ?></h2>
 		<?php self::render_refund_table( $refunds, $currency, false ); ?>
 		<?php OrderHistory::render( (int) $order_id ); // A328: timeline of audit, payments, mails, jobs and support log. ?>
 		<?php
+	}
+
+	/**
+	 * Packages follow-up (2): "Ganzes Paket erstatten" – one or more whole packages of the order in one
+	 * refund (tickets, add-on components, package line), with the amount of one package shown.
+	 */
+	private static function render_package_refund( $order ) {
+		$packages = Refunds::refundable_packages( $order );
+		if ( ! $packages ) { return; }
+		$currency = (string) $order->currency;
+		echo '<h3>' . esc_html__( 'Ganzes Paket erstatten', 'pass-captain' ) . '</h3>';
+		Forms::open_form( 'wpcap_refund_order', 'wpcap_refund_order_' . $order->order_id, 'id="wpcap-refund-package-form"' );
+		Forms::hidden( 'order_id', $order->order_id );
+		Forms::hidden( 'idempotency_key', wp_generate_uuid4() );
+		echo '<p><label for="wpcap-refund-package">' . esc_html__( 'Paket', 'pass-captain' ) . '</label> <select name="refund_package" id="wpcap-refund-package">';
+		foreach ( $packages as $package ) {
+			/* translators: 1: package name, 2: packages still refundable as a whole, 3: packages bought, 4: refund amount of one package */
+			$label = sprintf( __( '%1$s – %2$d von %3$d offen, je %4$s', 'pass-captain' ), $package['name'], $package['open'], $package['quantity'], Forms::money( $package['amount_minor'], $currency ) );
+			echo '<option value="' . esc_attr( (string) $package['package_id'] ) . '">' . esc_html( $label ) . '</option>';
+		}
+		echo '</select> <label for="wpcap-refund-package-count">' . esc_html__( 'Anzahl', 'pass-captain' ) . '</label> <input type="number" min="1" max="' . esc_attr( (string) max( array_column( $packages, 'open' ) ) ) . '" step="1" value="1" name="refund_package_count" id="wpcap-refund-package-count" style="width:5em"></p>';
+		echo '<p><label for="wpcap-refund-package-reason">' . esc_html__( 'Grund', 'pass-captain' ) . '</label> <input type="text" name="reason" id="wpcap-refund-package-reason" class="regular-text" required maxlength="255"></p>';
+		if ( current_user_can( Refunds::APPROVE_CAP ) ) {
+			echo '<p><label for="wpcap-refund-package-used">' . esc_html__( 'Ausnahme für bereits eingelassene Tickets (Begründung)', 'pass-captain' ) . '</label> <input type="text" id="wpcap-refund-package-used" name="used_override" class="regular-text" maxlength="200"></p>';
+		}
+		echo '<p class="description">' . esc_html__( 'Erstattet die Tickets des Pakets und den Anteil seiner Zusatzprodukte in einem Schritt. Freigaberegeln und Einlassregeln gelten wie bei der Ticketerstattung.', 'pass-captain' ) . '</p>';
+		echo '<p><button class="button" type="submit" data-wpcap-confirm="' . esc_attr__( 'Das gewählte Paket jetzt erstatten?', 'pass-captain' ) . '">' . esc_html__( 'Paket erstatten', 'pass-captain' ) . '</button></p></form>';
 	}
 
 	private static function render_actions( $order ) {

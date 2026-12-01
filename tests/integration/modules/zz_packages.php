@@ -204,6 +204,8 @@ $pk_full = pk_order( array( $pk_two['package'] => 1 ) );
 $pk_full_r = Refunds::request( (int) $pk_full['order_id'], array(), 'Ganzes Paket', 'pk-full' );
 check( 'PKG refund whole package: all tickets at once refund the package price (50 €), tickets revoked', is_array( $pk_full_r ) && 5000 === (int) $pk_full_r['amount_minor'] && 'refunded' === Orders::get( (int) $pk_full['order_id'] )->payment_status && ! array_filter( Orders::tickets_for_order( (int) $pk_full['order_id'] ), static fn( $t ) => 'valid' === $t->status ) );
 
+check( 'PKG refund whole package (follow-up 2): a fully refunded order lists no package for "Ganzes Paket erstatten"; a paid one does', array() === Refunds::refundable_packages( (int) $pk_full['order_id'] ) && 1 === count( Refunds::refundable_packages( (int) pk_order( array( $pk_two['package'] => 1 ) )['order_id'] ) ) );
+
 // Cancellation of one component's date: its ticket becomes refundable with the component's share.
 $pk_c = pk_setup();
 $pk_co = pk_order( array( $pk_c['package'] => 1 ) );

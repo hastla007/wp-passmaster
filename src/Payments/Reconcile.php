@@ -226,7 +226,7 @@ final class Reconcile {
 		$result = Webhooks::process( $provider, $event );
 		if ( is_wp_error( $result ) ) { return $result; }
 		$label = is_string( $result ) ? $result : 'processed';
-		if ( ! in_array( $label, array( 'ignored', 'duplicate', 'already_paid' ), true ) ) {
+		if ( ! in_array( $label, array( 'ignored', 'duplicate', 'already_paid', 'already_settled' ), true ) ) {
 			Audit::record( 'payment_reconciled', 'order', (int) $order['order_id'], array( 'provider' => $provider, 'type' => $type, 'result' => $label, 'local_status' => (string) $order['payment_status'] ) );
 		}
 		return $label;

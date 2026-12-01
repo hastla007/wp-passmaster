@@ -76,7 +76,8 @@ $sp27_addon_defaults = static fn( $d ) => (array) $d + array( 'sp27_addon_flag' 
 add_filter( 'wp_pass_captain_settings_sections_v1', $sp27_addon );
 add_filter( 'wp_pass_captain_settings_defaults_v1', $sp27_addon_defaults );
 Settings::flush();
-check( 'SET-PC-27: an add-on field can mark itself administrator-only with the field attribute capability', 'manage_options' === $sp27_cap( 'sp27_addon_flag' ) && 'wpcap_manage_settings' === $sp27_cap( 'sp27_addon_text' ) );
+check( 'SET-PC-27: an add-on field can mark itself administrator-only with the field attribute capability', 'manage_options' === $sp27_cap( 'sp27_addon_flag' ) );
+check( 'SET-PC-27 (owner decision 01.12.2026): add-on fields without an own capability are administrator-only (all Pass Captain Pro fields incl. waiting room)', 'manage_options' === $sp27_cap( 'sp27_addon_text' ) && 'addon' === (string) ( SettingsSchema::get( 'sp27_addon_text' )['source'] ?? '' ) );
 remove_filter( 'wp_pass_captain_settings_sections_v1', $sp27_addon );
 remove_filter( 'wp_pass_captain_settings_defaults_v1', $sp27_addon_defaults );
 Settings::flush();

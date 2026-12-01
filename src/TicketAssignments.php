@@ -139,7 +139,7 @@ final class TicketAssignments {
 		self::touch( array( (int) $ticket->ticket_id ) ); // A574: name/answers live outside wpcap_tickets.
 		$wpdb->query( 'COMMIT' );
 		if ( $rotate ) {
-			// Another person holds the ticket now: the previous holder's consents end (logged).
+			// Another person holds the ticket now: all consents of the ticket end (logged, E-17).
 			Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change', $holder );
 			do_action( 'wpcap_ticket_code_rotated', (int) $ticket->ticket_id, $code, 'assign' );
 			/** A674: holder change by assignment – a transfer to another person (after the commit). */
@@ -165,6 +165,9 @@ final class TicketAssignments {
 			}
 		}
 		if ( ! $rotate ) {
+			// A569: a name of another person (same address) is a holder change, so all consents bound to
+			// the ticket end as well (E-17).
+			if ( $renamed['person'] ) { Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change' ); }
 			/**
 			 * Attendee name/answers of a ticket were corrected for the same holder (code unchanged), A582.
 			 *
@@ -430,6 +433,8 @@ final class TicketAssignments {
 			$wpdb->query( 'ROLLBACK' );
 			return Errors::busy();
 		}
+		// A569: a name of another person is a holder change: all consents of the ticket end (E-17).
+		if ( $renamed['person'] ) { Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change' ); }
 		Audit::record( 'ticket_attendee_updated', 'ticket', (int) $ticket->ticket_id, array( 'order_id' => (int) $order->order_id, 'source' => 'ticket_page' ) );
 		/** Documented at assign(): attendee data corrected for the same holder (code unchanged). */
 		do_action( 'wpcap_ticket_attendee_updated', (int) $ticket->ticket_id, 'ticket_page' );

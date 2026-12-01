@@ -112,6 +112,10 @@ final class Page {
 			$occurrences = array_filter( $occurrences, static function ( $label, $id ) use ( $register ) { return Scope::occurrence_event( $id ) === (int) $register->event_id; }, ARRAY_FILTER_USE_BOTH );
 		}
 		$occurrence_id = absint( $_GET['occurrence_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $occurrence_id && ! isset( $occurrences[ $occurrence_id ] ) && ( ! $register || ! (int) $register->event_id || Scope::occurrence_event( $occurrence_id ) === (int) $register->event_id ) ) {
+			// A requested date beyond the list's first 300 entries (same scope and sales rules).
+			$occurrences = \PassCaptain\Printing\Page::occurrence_options( Service::CAP, false, $occurrence_id ) + $occurrences;
+		}
 		if ( ! isset( $occurrences[ $occurrence_id ] ) ) { $occurrence_id = (int) array_key_first( $occurrences ); }
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><p><label>' . esc_html__( 'Termin', 'pass-captain' ) . ' ';
 		// No submit on change: with the keyboard every arrow key would reload the page (A314).
@@ -122,6 +126,9 @@ final class Page {
 			Forms::open_form( 'wpcap_pos_sell', null, 'id="wpcap-pos-form" ' . self::ONLINE_ONLY );
 			Forms::hidden( 'occurrence_id', $occurrence_id );
 			Forms::hidden( 'form_key', wp_generate_uuid4() );
+			// Packages (Sales\Packages) get their own table below the ticket types (box office follow-up, item 8).
+			$package_types = array_values( array_filter( $types, static function ( $t ) { return 'package' === ( $t['kind'] ?? 'ticket' ); } ) );
+			$types = array_values( array_filter( $types, static function ( $t ) { return 'package' !== ( $t['kind'] ?? 'ticket' ); } ) );
 			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Ticketart', 'pass-captain' ) . '</th><th>' . esc_html__( 'Preis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Verfügbar', 'pass-captain' ) . '</th><th>' . esc_html__( 'Anzahl', 'pass-captain' ) . '</th></tr></thead><tbody>';
 			$any_seated = false;
 			foreach ( $types as $t ) {
@@ -137,6 +144,7 @@ final class Page {
 				echo '<td><input type="number" class="small-text wpcap-pos-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" aria-label="' . esc_attr( sprintf( /* translators: %s: ticket type */ __( 'Anzahl %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>';
 			}
 			echo '</tbody></table>';
+			if ( $package_types ) { self::render_package_rows( $package_types ); }
 			if ( $any_seated ) {
 				echo '<p class="description">' . esc_html__( 'An der Kasse kann kein Platz im Saalplan gewählt werden: Für Ticketarten mit Saalplan werden die besten freien Plätze automatisch vergeben und auf den Tickets angegeben. Für Wunschplätze bitte die Online-Buchung nutzen.', 'pass-captain' ) . '</p>';
 			}
@@ -178,6 +186,8 @@ final class Page {
 				'name' => __( 'Name', 'pass-captain' ),
 				'email' => __( 'E-Mail (optional)', 'pass-captain' ),
 				'heading' => __( 'Teilnehmerangaben', 'pass-captain' ),
+				/* translators: 1: ticket type of a package component, 2: package name (attendee block of a package ticket) */
+				'packageTicket' => __( '%1$s (Paket „%2$s“)', 'pass-captain' ),
 				'consentVersion' => __( 'Version', 'pass-captain' ),
 				// A403: amounts like Money::number() (currency minor unit, site number format).
 				'decimals' => \PassCaptain\Money::decimals( $session->currency ),
@@ -188,6 +198,37 @@ final class Page {
 		self::render_session( $session );
 		self::render_lookup();
 		echo '</div>';
+	}
+
+	/**
+	 * Packages of the occurrence as their own table ("Pakete & Kombi-Tickets"): name with contents, package
+	 * price, availability (the lowest of the package and its components) and quantity. A sale posts the
+	 * package id like a ticket type (qty[package]); Orders::create() expands it into the same order lines as
+	 * the online checkout. data-components carries the ticket components with their participant fields, so
+	 * pos.js renders one attendee block per component ticket (attendees[component type][n]).
+	 *
+	 * @param array $packages Rows of Service::ticket_types() of kind package.
+	 */
+	private static function render_package_rows( array $packages ) {
+		echo '<h3>' . esc_html__( 'Pakete & Kombi-Tickets', 'pass-captain' ) . '</h3>';
+		echo '<table class="widefat striped wpcap-pos-packages"><thead><tr><th>' . esc_html__( 'Paket', 'pass-captain' ) . '</th><th>' . esc_html__( 'Preis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Verfügbar', 'pass-captain' ) . '</th><th>' . esc_html__( 'Anzahl', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $packages as $t ) {
+			$max = null === $t['available'] ? $t['max_per_order'] : min( $t['max_per_order'], $t['available'] );
+			$hints = array();
+			if ( '' !== $t['contents'] ) { $hints[] = $t['contents']; }
+			if ( '' !== $t['price_rule'] ) { $hints[] = $t['price_rule']; }
+			$required = array();
+			foreach ( $t['components'] as $component ) {
+				foreach ( $component['fields'] as $field ) {
+					if ( $field['required'] ) { $required[ $field['label'] ] = $field['label']; }
+				}
+			}
+			/* translators: %s: list of field labels */
+			if ( $required ) { $hints[] = sprintf( __( 'Pflichtangaben je Ticket: %s', 'pass-captain' ), implode( ', ', $required ) ); }
+			echo '<tr data-type="' . (int) $t['ticket_type_id'] . '" data-kind="package" data-price="' . (int) $t['price_minor'] . '" data-name="' . esc_attr( $t['name'] ) . '" data-fields="[]" data-components="' . esc_attr( (string) wp_json_encode( $t['components'] ) ) . '"><td>' . esc_html( \PassCaptain\Sales\Packages::line_label( $t['name'] ) ) . ( $hints ? '<br><small class="description">' . esc_html( implode( ' · ', $hints ) ) . '</small>' : '' ) . '</td><td>' . esc_html( Scope::money( $t['price_minor'], $t['currency'] ) ) . ' <small>' . esc_html__( 'inkl. USt.', 'pass-captain' ) . '</small></td><td class="wpcap-pos-avail">' . esc_html( null === $t['available'] ? '∞' : (string) $t['available'] ) . '</td>';
+			echo '<td><input type="number" class="small-text wpcap-pos-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" aria-label="' . esc_attr( sprintf( /* translators: %s: package name */ __( 'Anzahl Paket %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>';
+		}
+		echo '</tbody></table>';
 	}
 
 	/**
@@ -466,12 +507,14 @@ final class Page {
 		foreach ( (array) ( $in['names'] ?? array() ) as $type_id => $text ) {
 			if ( is_scalar( $text ) ) { $names[ absint( $type_id ) ] = preg_split( '/\r\n|\r|\n/', (string) $text ); }
 		}
-		// attendees[type_id][index][name|email|answers][field_key], rendered per ticket by pos.js.
+		// attendees[type_id][index][name|email|answers][field_key], rendered per ticket by pos.js. Tickets of a
+		// package are posted under their component type (Sales\Packages::ticket_quantities()).
 		$attendees = array();
+		$ticket_units = \PassCaptain\Sales\Packages::ticket_quantities( $quantities );
 		foreach ( is_array( $in['attendees'] ?? null ) ? $in['attendees'] : array() as $type_id => $entries ) {
-			if ( ! isset( $quantities[ absint( $type_id ) ] ) || ! is_array( $entries ) ) { continue; }
+			if ( ! isset( $ticket_units[ absint( $type_id ) ] ) || ! is_array( $entries ) ) { continue; }
 			ksort( $entries, SORT_NUMERIC );
-			foreach ( array_slice( array_values( $entries ), 0, $quantities[ absint( $type_id ) ] ) as $entry ) {
+			foreach ( array_slice( array_values( $entries ), 0, $ticket_units[ absint( $type_id ) ] ) as $entry ) {
 				$entry = is_array( $entry ) ? $entry : array();
 				$answers = array();
 				foreach ( is_array( $entry['answers'] ?? null ) ? $entry['answers'] : array() as $key => $value ) {

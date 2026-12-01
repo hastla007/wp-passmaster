@@ -206,6 +206,11 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Zahlungsfrist). Der Preis-Snapshot nennt `noshow_fee` (`fee_id`, `booking_id`, `slot_id`). Stripe, PayPal
   und Mollie leiten auf ihre Zahlungsseite weiter, Überweisung zeigt Bankdaten, Verwendungszweck und Frist.
   Dieselbe Zahlart nutzt die offene Bestellung erneut; eine andere Zahlart storniert sie und legt eine neue an.
+- **Bestellart** (E18-3): Der Snapshot-Eintrag `noshow_fee` ist das Kennzeichen der Zahlungsbestellung
+  (`NoShowFees::order_type()`, kein eigenes Datenbankfeld). Webhook `order.paid` (Schema 1.1) und
+  Connector-Ereignis `order_paid` (Vertrag 1.3.0) tragen `order_type` = `noshow_fee`, alle anderen Bestellungen
+  `tickets`. Der Umsatzbericht zeigt „davon No-Show-Gebühren“ je Währung (Brutto, USt, Erstattungen) als eigene
+  Zeile und im CSV einen eigenen Abschnitt; die Gebühr bleibt in den Summen enthalten.
 - **Bezahlt** (`wpcap_order_paid`, idempotent): Status `paid`, Audit `service_noshow_fee_paid`, Mail
   `service_noshow_fee_paid` mit Link zur Bestellung (Beleg; dort auch die Rechnung) und gegebenenfalls der
   Rechnungsnummer. Die Rechnung entsteht wie bei jeder Bestellung mit der Einstellung `auto_invoice`
@@ -230,7 +235,10 @@ unbezahlte Stornierung gibt frei, Komplett-Erstattung beendet. Eine WooCommerce-
 oder storniert die Buchung ihrer Position (`release_refunded_tickets()`, keine zweite Erstattung). Stornierungen und
 günstigere Umbuchungen in Pass Captain erstatten über eine WooCommerce-Erstattung der Buchungsposition (Filter
 `wpcap_service_refund_external`); Zahlarten ohne automatische Erstattung bekommen eine Bestellnotiz. Die
-Buchungsliste verlinkt die WooCommerce-Bestellung. Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
+Buchungsliste verlinkt die WooCommerce-Bestellung. Teilnehmerfelder der Preis-Ticketart fragt der WooCommerce-Checkout
+je Platz ab; die Antworten landen an den Tickets der Buchung (FE17-W2). Für Bestellungen ohne Checkout wählt das Team
+das Zeitfenster im Bestelleditor, REST-Bestellungen übergeben `_wpcap_service_slot_id` als Positionsmeta (FE17-W3).
+Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
 „Zeitfenster (Servicebuchungen) verkaufen“.
 
 ### Zugang für Kund:innen
@@ -366,7 +374,10 @@ Storno, nicht zuordenbare Zahlung, kostenlose Ressource, Admin-Liste),
 Hinzufügen klassisch und per Store API, doppeltes Hinzufügen und Überbuchung abgelehnt, Mengenänderung, Entfernen,
 abgelaufener Hold, Checkout mit Rechnungsadresse und erneutem Versuch, Zahlung genau einmal trotz wiederholter
 Statuswechsel, Storno/fehlgeschlagene Zahlung, Erstattung mit Menge je Position, Komplett-Erstattung, Stornierung in
-Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS).
+Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS),
+`zz_fe17_w2_w3.php` (Teilnehmerfelder der Preis-Ticketart im klassischen und im Block-Checkout bis an die Tickets;
+Zeitfenster-Auswahl im Bestelleditor mit Berechtigung, Nonce, Ressourcen- und Kapazitätsprüfung, Sperre nach der
+Buchung, Ticketausstellung nach dem Speichern bei bezahlter Bestellung; REST-Positionsmeta mit Prüfung).
 
 ## Offene Punkte
 
@@ -374,8 +385,8 @@ Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HP
   Preis wird die Gebühr weiterhin nur vermerkt.
 - **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben. Offen: ein Zeitfenster-Wähler
   als Block bzw. für reine Store-API-Frontends (heute das klassische Produktformular; die Store API nimmt
-  `wpcap_service` an), Nachladen der Wochen ohne Seitenwechsel, Teilnehmerfelder der Preis-Ticketart im
-  WooCommerce-Checkout und eine Zeitfenster-Auswahl für im Admin angelegte WooCommerce-Bestellungen.
+  `wpcap_service` an) und Nachladen der Wochen ohne Seitenwechsel. Teilnehmerfelder im WooCommerce-Checkout
+  (FE17-W2) und die Zeitfenster-Auswahl für Admin-/REST-Bestellungen (FE17-W3) sind gebaut.
 - Die Verwaltungsansicht der Buchungsseite (Buchungs-Token) bietet nur Ziele zum gleichen Preis an; eine
   Umbuchung auf ein teureres Zeitfenster mit Zuzahlung geht über das Bestellportal bzw. die REST-Routen mit
   Bestellzugang.

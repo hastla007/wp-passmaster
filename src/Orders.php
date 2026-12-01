@@ -285,13 +285,14 @@ final class Orders {
 		// A552: "same as buyer" per ticket takes the buyer address and the billing name (if given).
 		$buyer_billing = is_array( $s->internal['billing'] ?? null ) ? $s->internal['billing'] : ( is_array( $s->payload['billing'] ?? null ) ? $s->payload['billing'] : array() );
 		$buyer = array( 'email' => $s->email, 'name' => trim( Http::str( $buyer_billing['first_name'] ?? '' ) . ' ' . Http::str( $buyer_billing['last_name'] ?? '' ) ) );
+		// Tickets of packages (Sales\Packages) are validated like single tickets of their component type: the
+		// checkout forms ask them per component ticket (entries carry the component's ticket_type_id).
 		$s->attendees = self::validate_attendees(
 			$s->clean_lines,
 			$s->payload['attendees'] ?? array(),
 			array(
 				'defer_required' => ! empty( $s->internal['defer_attendees'] ),
 				'allow_missing' => $s->comp || ( $s->external && ! empty( $s->internal['attendees_deferred'] ) ),
-				'allow_missing_types' => array_keys( $s->package_of ),
 				'skip_required' => $s->comp,
 				'buyer' => $buyer,
 				'strict' => ! empty( $s->internal['strict_attendees'] ),

@@ -7,9 +7,9 @@
  *    price (ticket type). The resource's ticket type is the price position of the order line, so the
  *    whole ticket pipeline of OrderAdapter (allocation per seller, Pass Captain order with hold,
  *    issuance after payment, refunds) applies to these lines (OrderAdapter::line_type_id()).
- * 2. Product page (classic add-to-cart form): week navigation over the free slots of the resource
- *    (server rendered, ?wpcap_week=YYYY-MM-DD), slot choice, e-mail address of the booking; the
- *    quantity field is the number of places. Shop archives link to the product page instead of adding
+ * 2. Product page (classic add-to-cart form, block templates via ServiceSlotPicker): week navigation
+ *    over the free slots of the resource (server rendered, ?wpcap_week=YYYY-MM-DD, other weeks loaded
+ *    by script), slot choice, e-mail address of the booking; the quantity field is the number of places. Shop archives link to the product page instead of adding
  *    to the cart directly.
  * 3. Add to cart (classic and Store API `cart/add-item` with `wpcap_service`): the slot is reserved with
  *    ServiceBookings::reserve() (hold of 15 minutes, booking rules of a customer, idempotent per form);
@@ -27,6 +27,12 @@
  * 6. Cancellation inside Pass Captain (portal, booking page, admin): the refund is created as a
  *    WooCommerce refund of the booking's order line (filter wpcap_service_refund_external), which the
  *    adapter then records in the ledger; gateways without automatic refunds get an order note.
+ * 7. Orders without checkout (FE17-W3): the admin order editor offers a slot choice per slot line
+ *    (line meta ITEM_SLOT, capability + nonce, non-locking capacity check); REST orders pass the same
+ *    line meta and are validated before insert. The binding reservation happens on payment (5.).
+ *
+ * Participant fields of the price ticket type are asked by the WooCommerce checkout like for ticket
+ * products (Attendees::checkout_quantities(), FE17-W2).
  *
  * @package PassCaptain
  */
@@ -74,6 +80,8 @@ final class ServiceSlots {
 		add_filter( 'woocommerce_product_add_to_cart_url', array( __CLASS__, 'archive_url' ), 20, 2 );
 		add_filter( 'woocommerce_product_add_to_cart_text', array( __CLASS__, 'archive_text' ), 20, 2 );
 		add_filter( 'woocommerce_product_supports', array( __CLASS__, 'product_supports' ), 20, 3 );
+		// Block product templates and Store API frontends (FE17-W1).
+		ServiceSlotPicker::register();
 		// Cart (classic and Store API).
 		add_filter( 'woocommerce_store_api_add_to_cart_data', array( __CLASS__, 'store_api_add_data' ), 10, 2 );
 		add_filter( 'woocommerce_add_cart_item_data', array( __CLASS__, 'add_cart_item_data' ), 10, 4 );
@@ -86,6 +94,10 @@ final class ServiceSlots {
 		add_action( 'woocommerce_store_api_cart_errors', array( __CLASS__, 'store_api_cart_errors' ), 10, 1 );
 		// Checkout: booking on the order line.
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'order_line_item' ), 10, 3 );
+		// Orders without checkout (FE17-W3): slot choice in the admin order editor, validation of REST orders.
+		add_action( 'woocommerce_after_order_itemmeta', array( __CLASS__, 'admin_item_slot' ), 10, 3 );
+		add_action( 'woocommerce_saved_order_items', array( __CLASS__, 'admin_save_item_slots' ), 10, 2 );
+		add_filter( 'woocommerce_rest_pre_insert_shop_order_object', array( __CLASS__, 'rest_validate_order' ), 10, 1 );
 		// Refunds in both directions.
 		add_action( 'wpcap_refund_completed', array( __CLASS__, 'on_refund_completed' ), 20, 2 );
 		add_filter( 'wpcap_service_refund_external', array( __CLASS__, 'refund_external' ), 10, 7 );
@@ -280,52 +292,10 @@ final class ServiceSlots {
 		);
 	}
 
-	/** Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product. */
+	/** Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product (ServiceSlotPicker). */
 	public static function render_picker() {
 		global $product;
-		$resource = self::product_resource( $product );
-		if ( ! $resource ) {
-			return;
-		}
-		$week  = sanitize_text_field( wp_unslash( $_GET['wpcap_week'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation only.
-		$data  = self::week_slots( $resource, $week );
-		$zone  = self::zone( $resource );
-		$tf    = \PassCaptain\Frontend\Format::time_format();
-		$start = new \DateTimeImmutable( $data['week'] . ' 00:00:00', $zone );
-		$email = '';
-		if ( get_current_user_id() ) {
-			$email = (string) wp_get_current_user()->user_email;
-		}
-		$chosen = absint( wp_unslash( $_REQUEST['wpcap_service_slot'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- keeps the choice after a refused add-to-cart.
-		echo '<fieldset class="wpcap-wc-service" id="wpcap-wc-service">';
-		echo '<legend>' . esc_html__( 'Zeitfenster wählen', 'pass-captain' ) . '</legend>';
-		echo '<p class="wpcap-wc-service-week">';
-		if ( '' !== $data['prev'] ) {
-			echo '<a href="' . esc_url( add_query_arg( 'wpcap_week', $data['prev'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( '← Vorherige Woche', 'pass-captain' ) . '</a> ';
-		}
-		/* translators: 1: first day of the week, 2: last day of the week */
-		echo '<strong>' . esc_html( sprintf( __( 'Woche vom %1$s bis %2$s', 'pass-captain' ), wp_date( 'd.m.Y', $start->getTimestamp(), $zone ), wp_date( 'd.m.Y', $start->modify( '+6 days' )->getTimestamp(), $zone ) ) ) . '</strong>';
-		if ( '' !== $data['next'] ) {
-			echo ' <a href="' . esc_url( add_query_arg( 'wpcap_week', $data['next'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( 'Nächste Woche →', 'pass-captain' ) . '</a>';
-		}
-		echo '</p>';
-		if ( ! $data['slots'] ) {
-			echo '<p>' . esc_html( '' !== $data['next'] ? __( 'In dieser Woche sind keine Zeitfenster frei. Wähle eine andere Woche.', 'pass-captain' ) : __( 'Für dieses Angebot sind derzeit keine Zeitfenster frei.', 'pass-captain' ) ) . '</p>';
-		} else {
-			echo '<ul class="wpcap-wc-service-slots" style="list-style:none;margin-left:0">';
-			foreach ( $data['slots'] as $slot ) {
-				$id    = (int) $slot['slot_id'];
-				$ends  = strtotime( (string) $slot['ends_at'] . ' UTC' );
-				$free  = 1 === (int) $slot['available'] ? __( '1 Platz frei', 'pass-captain' ) : sprintf( /* translators: %d: number of free places (2 or more) */ __( '%d Plätze frei', 'pass-captain' ), (int) $slot['available'] );
-				$label = \PassCaptain\Frontend\Format::event_start( (string) $slot['starts_at'], $zone->getName() ) . '–' . wp_date( $tf, (int) $ends, $zone ) . ' · ' . $free;
-				echo '<li><label><input type="radio" name="wpcap_service_slot" value="' . (int) $id . '" required' . ( $chosen === $id ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label></li>';
-			}
-			echo '</ul>';
-		}
-		echo '<p><label for="wpcap-service-email">' . esc_html__( 'E-Mail-Adresse für die Buchung', 'pass-captain' ) . '</label> ';
-		echo '<input type="email" id="wpcap-service-email" name="wpcap_service_email" value="' . esc_attr( $email ) . '" autocomplete="email" required></p>';
-		echo '<input type="hidden" name="wpcap_service_form" value="' . esc_attr( wp_generate_uuid4() ) . '">';
-		echo '</fieldset>';
+		echo ServiceSlotPicker::html( $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the renderer.
 	}
 
 	/** Quantity field of a slot product: places, at most the resource capacity (and 20 per booking). */
@@ -479,8 +449,11 @@ final class ServiceSlots {
 		return '';
 	}
 
-	/** Ticket types (tickets and slot price positions) in the cart => quantity. */
-	private static function cart_types() {
+	/**
+	 * Ticket types (tickets and slot price positions) in the cart => quantity. Also the quantities the
+	 * WooCommerce checkout asks participant data for (Attendees, FE17-W2).
+	 */
+	public static function cart_types() {
 		$types = OrderAdapter::cart_quantities();
 		foreach ( self::cart_items() as $item ) {
 			$type_id = is_array( $item ) && ! empty( $item['data'] ) ? self::product_ticket_type_id( $item['data'] ) : 0;
@@ -711,7 +684,15 @@ final class ServiceSlots {
 			if ( ! $slot || ! $resource || ! (int) $resource->ticket_type_id || ! $quantity ) {
 				return new \WP_Error( 'wpcap_slot_unavailable', __( 'Dieses Zeitfenster ist nicht mehr buchbar.', 'pass-captain' ), array( 'status' => 409 ) );
 			}
-			$booking = ServiceBookings::get( absint( $item->get_meta( self::ITEM_BOOKING, true ) ) );
+			// A slot set without the checkout (admin editor, REST meta) must sell the price position of its line;
+			// otherwise the booking would not be linked to the Pass Captain order of the line.
+			$line_type = absint( $item->get_meta( OrderAdapter::ITEM_META, true ) );
+			$line_type = $line_type ? $line_type : self::product_ticket_type_id( $product );
+			if ( $line_type && $line_type !== (int) $resource->ticket_type_id ) {
+				/* translators: %s: product name */
+				return new \WP_Error( 'wpcap_service_slot_invalid', sprintf( __( 'Das Zeitfenster von „%s“ gehört nicht zu diesem Produkt.', 'pass-captain' ), '' !== $name ? $name : '#' . (int) $item->get_id() ), array( 'status' => 400 ) );
+			}
+			$booking =ServiceBookings::get( absint( $item->get_meta( self::ITEM_BOOKING, true ) ) );
 			$usable  = $booking && 'held' === $booking->status && ! (int) $booking->order_id && ServiceBookings::is_active( $booking ) && (int) $booking->slot_id === $slot_id && (int) $booking->quantity === $quantity;
 			if ( $usable && strtolower( (string) $booking->customer_email ) !== strtolower( (string) $email ) ) {
 				$moved = ServiceBookings::change_hold_email( (int) $booking->booking_id, $email );
@@ -786,6 +767,241 @@ final class ServiceSlots {
 			/* translators: %s: list of bookings */
 			$wc_order->add_order_note( sprintf( __( 'Pass Captain: Zeitfenster reserviert: %s.', 'pass-captain' ), implode( ', ', $labels ) ) );
 		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Orders without checkout (admin order editor, REST) – FE17-W3        */
+	/* ------------------------------------------------------------------ */
+
+	/** Field name (per order line id) and nonce of the slot choice in the admin order editor. */
+	const ADMIN_FIELD  = 'wpcap_service_slot_item';
+	const ADMIN_NONCE  = 'wpcap_service_slot_nonce';
+	const NONCE_ACTION = 'wpcap_wc_service_slot';
+	/** Capability for choosing a slot in the order editor (the one WooCommerce requires for editing orders). */
+	const ADMIN_CAP = 'edit_shop_orders';
+
+	/**
+	 * Booking of an order line that already belongs to a Pass Captain order or was confirmed: its slot
+	 * can no longer be changed in the order editor (rebooking runs through the booking management).
+	 * Null while the line has no booking, only an unlinked hold, or one that lapsed/was cancelled.
+	 */
+	public static function locked_booking( $item ) {
+		$booking = is_object( $item ) && is_callable( array( $item, 'get_meta' ) ) ? ServiceBookings::get( absint( $item->get_meta( self::ITEM_BOOKING, true ) ) ) : null;
+		if ( ! $booking || in_array( (string) $booking->status, array( 'expired', 'cancelled' ), true ) ) {
+			return null;
+		}
+		return ( (int) $booking->order_id || 'held' !== (string) $booking->status ) ? $booking : null;
+	}
+
+	/** Places of a slot that are neither booked nor held for the waiting list. */
+	private static function free_places( $slot ) {
+		return (int) $slot->capacity - ServiceBookings::booked( (int) $slot->slot_id ) - \PassCaptain\ServiceWaitlist::held_quantity( (int) $slot->slot_id );
+	}
+
+	/**
+	 * Non-locking check of a slot chosen without the checkout (order editor, REST meta), like the cart
+	 * check: the slot belongs to the resource of the product, is bookable, open, in the future and has
+	 * room for the places of the line ($own_booking: the line's current hold, whose places count as
+	 * free). Customer booking rules do not apply (staff decision; a paid order books like a late
+	 * payment). The binding reservation happens when the order is paid (OrderAdapter::reserve()).
+	 *
+	 * @return string Error message, '' when the slot can be used.
+	 */
+	public static function staff_slot_error( $slot_id, $resource_id, $quantity, $own_booking = 0 ) {
+		$slot = ServiceBookings::bookable_slot( absint( $slot_id ) );
+		if ( ! $slot || (int) $slot->resource_id !== (int) $resource_id ) {
+			return __( 'Dieses Zeitfenster gehört nicht zu diesem Produkt.', 'pass-captain' );
+		}
+		$name = ServiceBookingFlow::describe( $slot );
+		if ( 'open' !== (string) $slot->status || (string) $slot->starts_at <= \PassCaptain\Clock::mysql() ) {
+			/* translators: %s: resource and start */
+			return sprintf( __( 'Das Zeitfenster „%s“ ist nicht buchbar (geschlossen oder bereits begonnen).', 'pass-captain' ), $name );
+		}
+		$free = self::free_places( $slot );
+		$own  = $own_booking ? ServiceBookings::get( absint( $own_booking ) ) : null;
+		if ( $own && (int) $own->slot_id === (int) $slot->slot_id && ServiceBookings::is_active( $own ) ) {
+			$free += (int) $own->quantity;
+		}
+		if ( $free < max( 1, (int) $quantity ) ) {
+			/* translators: 1: resource and start, 2: free places, 3: places of the order line */
+			return sprintf( __( 'Im Zeitfenster „%1$s“ sind nur noch %2$d Plätze frei, die Position braucht %3$d.', 'pass-captain' ), $name, max( 0, $free ), max( 1, (int) $quantity ) );
+		}
+		return '';
+	}
+
+	/** Open future slots of a resource (at most 100, chronological) plus the current choice, with resource name and event. */
+	private static function admin_slot_rows( $resource_row, $current ) {
+		global $wpdb;
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*,r.event_id,r.name AS resource_name FROM %i s INNER JOIN %i r ON r.resource_id=s.resource_id WHERE s.resource_id=%d AND ( ( s.status='open' AND s.starts_at>%s ) OR s.slot_id=%d ) ORDER BY s.starts_at,s.slot_id LIMIT 101", $wpdb->prefix . 'wpcap_service_slots', $wpdb->prefix . 'wpcap_resources', (int) $resource_row->resource_id, \PassCaptain\Clock::mysql(), absint( $current ) ) );
+	}
+
+	/**
+	 * Admin order editor (`woocommerce_after_order_itemmeta`): slot choice for a line of a time-slot
+	 * product as long as its booking is not linked to a Pass Captain order. Lists the open future slots
+	 * of the resource with free places; the current choice stays selectable.
+	 */
+	public static function admin_item_slot( $item_id, $item = null, $product = null ) {
+		if ( ! self::active() || ! is_object( $item ) || ! is_callable( array( $item, 'get_meta' ) ) || ! current_user_can( self::ADMIN_CAP ) ) {
+			return;
+		}
+		$product  = is_object( $product ) ? $product : ( is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null );
+		$resource = self::product_resource( $product );
+		$current  = absint( $item->get_meta( self::ITEM_SLOT, true ) );
+		if ( ! $resource ) {
+			return;
+		}
+		$locked = self::locked_booking( $item );
+		echo '<div class="wpcap-wc-service-admin">';
+		if ( $locked ) {
+			/* translators: %d: booking id */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Zeitfenster gebucht (Buchung #%d). Umbuchen kannst du unter „Ressourcen & Zeitfenster“.', 'pass-captain' ), (int) $locked->booking_id ) ) . '</p></div>';
+			return;
+		}
+		$quantity = max( 1, absint( is_callable( array( $item, 'get_quantity' ) ) ? $item->get_quantity() : 1 ) );
+		$options  = array();
+		foreach ( self::admin_slot_rows( $resource, $current ) as $slot ) {
+			$free   = self::free_places( $slot );
+			$usable = 'open' === (string) $slot->status && (string) $slot->starts_at > \PassCaptain\Clock::mysql() && $free > 0;
+			if ( ! $usable && (int) $slot->slot_id !== $current ) {
+				continue;
+			}
+			/* translators: 1: resource and start, 2: free places */
+			$options[ (int) $slot->slot_id ] = sprintf( __( '%1$s (%2$d frei)', 'pass-captain' ), ServiceBookingFlow::describe( $slot ), max( 0, $free ) );
+		}
+		if ( $current && ! isset( $options[ $current ] ) ) {
+			/* translators: %d: slot id */
+			$options[ $current ] = sprintf( __( 'Zeitfenster #%d (nicht mehr vorhanden)', 'pass-captain' ), $current );
+		}
+		$id = 'wpcap-service-slot-' . absint( $item_id );
+		echo '<p><label for="' . esc_attr( $id ) . '"><strong>' . esc_html__( 'Zeitfenster (Pass Captain)', 'pass-captain' ) . '</strong></label><br>';
+		echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( self::ADMIN_FIELD . '[' . absint( $item_id ) . ']' ) . '">';
+		echo '<option value="">' . esc_html__( '— Zeitfenster wählen —', 'pass-captain' ) . '</option>';
+		foreach ( $options as $slot_id => $label ) {
+			echo '<option value="' . (int) $slot_id . '"' . ( $slot_id === $current ? ' selected="selected"' : '' ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select></p>';
+		/* translators: %d: places of the order line */
+		echo '<p class="description">' . esc_html( sprintf( _n( 'Die Position bucht %d Platz. Gebucht wird, sobald die Bestellung bezahlt ist; die Kapazität wird beim Speichern geprüft.', 'Die Position bucht %d Plätze. Gebucht wird, sobald die Bestellung bezahlt ist; die Kapazität wird beim Speichern geprüft.', $quantity, 'pass-captain' ), $quantity ) ) . '</p>';
+		echo '<input type="hidden" name="' . esc_attr( self::ADMIN_NONCE ) . '" value="' . esc_attr( wp_create_nonce( self::NONCE_ACTION ) ) . '">';
+		echo '</div>';
+	}
+
+	/**
+	 * `woocommerce_saved_order_items` (order editor: "Save" of the items via AJAX and the full order
+	 * form): stores the chosen slot as line meta `_wpcap_service_slot_id` after capability, nonce and
+	 * capacity checks. A changed slot releases an unlinked hold of the line (re-reserved on payment).
+	 * When the order is already paid and has no Pass Captain order yet (e.g. refused earlier with
+	 * `wpcap_service_slot_missing`), the tickets are issued right away like for a paid checkout order.
+	 *
+	 * @param int   $order_id WooCommerce order.
+	 * @param array $items    Posted order item fields (parsed form).
+	 */
+	public static function admin_save_item_slots( $order_id, $items = array() ) {
+		self::save_item_slots( $order_id, $items );
+	}
+
+	/**
+	 * Does the work of admin_save_item_slots().
+	 *
+	 * @return array{saved:int[],errors:string[]} Saved line ids and refusals.
+	 */
+	public static function save_item_slots( $order_id, $items = array() ) {
+		$out    = array( 'saved' => array(), 'errors' => array() );
+		$items  = is_array( $items ) ? $items : array();
+		$posted = isset( $items[ self::ADMIN_FIELD ] ) && is_array( $items[ self::ADMIN_FIELD ] ) ? $items[ self::ADMIN_FIELD ] : null;
+		if ( null === $posted || ! self::active() ) {
+			return $out;
+		}
+		if ( ! current_user_can( self::ADMIN_CAP ) ) {
+			$out['errors'][] = __( 'Du darfst Zeitfenster von Bestellungen nicht ändern.', 'pass-captain' );
+			return $out;
+		}
+		$nonce = isset( $items[ self::ADMIN_NONCE ] ) && is_scalar( $items[ self::ADMIN_NONCE ] ) ? sanitize_text_field( (string) $items[ self::ADMIN_NONCE ] ) : '';
+		if ( ! wp_verify_nonce( $nonce, self::NONCE_ACTION ) ) {
+			$out['errors'][] = __( 'Die Sitzung ist abgelaufen. Bitte lade die Bestellung neu und wähle das Zeitfenster erneut.', 'pass-captain' );
+			self::admin_error( $out['errors'][0] );
+			return $out;
+		}
+		$wc_order = wc_get_order( absint( $order_id ) );
+		if ( ! $wc_order || ! is_callable( array( $wc_order, 'get_items' ) ) ) {
+			return $out;
+		}
+		$changed = false;
+		foreach ( $wc_order->get_items( 'line_item' ) as $item ) {
+			$item_id = (int) $item->get_id();
+			if ( ! isset( $posted[ $item_id ] ) ) {
+				continue;
+			}
+			$slot_id  = absint( is_scalar( $posted[ $item_id ] ) ? $posted[ $item_id ] : 0 );
+			$current  = absint( $item->get_meta( self::ITEM_SLOT, true ) );
+			$resource = self::product_resource( is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null );
+			if ( ! $resource || $slot_id === $current || ! $slot_id ) {
+				continue; // An empty choice keeps the line as it is (it is refused on payment while no slot is set).
+			}
+			$name = is_callable( array( $item, 'get_name' ) ) ? (string) $item->get_name() : '#' . $item_id;
+			if ( self::locked_booking( $item ) ) {
+				/* translators: %s: product name */
+				$out['errors'][] = sprintf( __( 'Das Zeitfenster von „%s“ ist bereits gebucht und kann hier nicht geändert werden. Umbuchen kannst du unter „Ressourcen & Zeitfenster“.', 'pass-captain' ), $name );
+				continue;
+			}
+			$own   = absint( $item->get_meta( self::ITEM_BOOKING, true ) );
+			$error = self::staff_slot_error( $slot_id, (int) $resource->resource_id, absint( $item->get_quantity() ), $own );
+			if ( '' !== $error ) {
+				/* translators: 1: product name, 2: reason */
+				$out['errors'][] = sprintf( __( 'Zeitfenster für „%1$s“ nicht gespeichert: %2$s', 'pass-captain' ), $name, $error );
+				continue;
+			}
+			if ( $own ) {
+				ServiceBookings::release_hold( $own );
+				$item->delete_meta_data( self::ITEM_BOOKING );
+			}
+			$slot = ServiceResources::slot( $slot_id );
+			$item->update_meta_data( self::ITEM_SLOT, (string) $slot_id );
+			$item->update_meta_data( __( 'Termin', 'pass-captain' ), ServiceBookingFlow::describe( $slot ) );
+			$item->save();
+			$out['saved'][] = $item_id;
+			$changed        = true;
+			/* translators: 1: product name, 2: resource and start */
+			$wc_order->add_order_note( sprintf( __( 'Pass Captain: Zeitfenster für „%1$s“ gewählt: %2$s.', 'pass-captain' ), $name, ServiceBookingFlow::describe( $slot ) ) );
+			Audit::record( 'woocommerce_service_slot_set', 'woocommerce_order', (int) $wc_order->get_id(), array( 'item_id' => $item_id, 'slot_id' => $slot_id, 'previous_slot_id' => $current ) );
+		}
+		foreach ( $out['errors'] as $error ) {
+			self::admin_error( $error );
+			$wc_order->add_order_note( 'Pass Captain: ' . $error );
+		}
+		if ( $changed && is_callable( array( $wc_order, 'is_paid' ) ) && $wc_order->is_paid() && ! OrderAdapter::core_order_ids( $wc_order ) ) {
+			OrderAdapter::sync_paid_order( (int) $wc_order->get_id() );
+		}
+		return $out;
+	}
+
+	/**
+	 * `woocommerce_rest_pre_insert_shop_order_object`: REST orders may carry the slot as line meta
+	 * `_wpcap_service_slot_id`. A slot of another resource, a closed or past slot or one without room
+	 * for the line's places is refused with HTTP 400 (non-locking, like the order editor). Lines whose
+	 * booking is already linked are not checked again; lines without a slot stay allowed and are refused
+	 * with `wpcap_service_slot_missing` when the order is paid.
+	 */
+	public static function rest_validate_order( $order ) {
+		if ( is_wp_error( $order ) || ! is_object( $order ) || ! is_callable( array( $order, 'get_items' ) ) || ! self::active() ) {
+			return $order;
+		}
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$slot_id  = absint( $item->get_meta( self::ITEM_SLOT, true ) );
+			$resource = self::product_resource( is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null );
+			if ( ! $slot_id || ! $resource || self::locked_booking( $item ) ) {
+				continue;
+			}
+			$error = self::staff_slot_error( $slot_id, (int) $resource->resource_id, absint( $item->get_quantity() ), absint( $item->get_meta( self::ITEM_BOOKING, true ) ) );
+			if ( '' !== $error ) {
+				return new \WP_Error( 'wpcap_service_slot_invalid', $error, array( 'status' => 400 ) );
+			}
+			$slot = ServiceResources::slot( $slot_id );
+			if ( $slot && '' === (string) $item->get_meta( __( 'Termin', 'pass-captain' ), true ) ) {
+				$item->update_meta_data( __( 'Termin', 'pass-captain' ), ServiceBookingFlow::describe( $slot ) );
+			}
+		}
+		return $order;
 	}
 
 	/* ------------------------------------------------------------------ */

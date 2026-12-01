@@ -1102,13 +1102,13 @@ final class EventsPage {
 			$formats[] = '%s';
 		}
 		if ( 'consent' === $field_type ) {
-			// Logged consent (Sales\Consents): text and version are stored with every consent record.
+			// Logged consent (one consent log, E-17): text and version are stored with every consent record.
 			$consent_text = Forms::textarea( $in, 'consent_text', 2000 );
 			$consent_version = Forms::text( $in, 'consent_version', 32 );
 			if ( '' === $consent_text || ! preg_match( '/^[A-Za-z0-9._-]{1,32}$/', $consent_version ) ) {
 				return Forms::error( 'wpcap_field_consent', __( 'Für ein Einwilligungsfeld bitte Einwilligungstext und Version (z. B. 1 oder 2026-11) angeben.', 'pass-captain' ) );
 			}
-			if ( $old && (string) $old->consent_text !== $consent_text && (string) $old->consent_version === $consent_version && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE field_id=%d', $wpdb->prefix . 'wpcap_consents', (int) $old->field_id ) ) ) {
+			if ( $old && (string) $old->consent_text !== $consent_text && (string) $old->consent_version === $consent_version && \PassCaptain\Consents::field_has_records( (int) $old->field_id ) ) {
 				return Forms::error( 'wpcap_field_consent_version', __( 'Der Einwilligungstext wurde geändert: Bitte auch die Version ändern, damit bestehende Einwilligungen ihrer Textfassung zugeordnet bleiben.', 'pass-captain' ) );
 			}
 			$data['consent_text'] = $consent_text;

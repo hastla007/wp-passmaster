@@ -134,13 +134,17 @@ final class Attendees {
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Ticket types in $quantities that need participant data, with their active fields.
+	 * Ticket types in $quantities that need participant data, with their active fields. A package in
+	 * $quantities stands for its ticket components (Sales\Packages::ticket_quantities()): their tickets are
+	 * asked with the component's ticket type, like single tickets.
 	 *
 	 * @param array<int,int> $quantities ticket_type_id => quantity.
 	 * @return array<int, array{ticket_type_id:int, label:string, quantity:int, fields:array}>
 	 */
 	public static function requirements( array $quantities ) {
 		global $wpdb;
+		// Packages (Sales\Packages): their tickets are asked per ticket component, like single tickets of that type.
+		$quantities = \PassCaptain\Sales\Packages::ticket_quantities( $quantities );
 		$out = array();
 		foreach ( $quantities as $type_id => $quantity ) {
 			$type_id  = absint( $type_id );
@@ -166,7 +170,10 @@ final class Attendees {
 				}
 				$fields[] = $field;
 			}
-			$name_required = \PassCaptain\ParticipantFields::name_required( $type_id );
+			$type          = OrderAdapter::ticket_type( $type_id );
+			// The name mode of the ticket type (attendee_name "required", DB 3.17.5) needs a name as well, like in the
+			// own checkout (Orders\Attendees::validate()); otherwise the reservation could never succeed.
+			$name_required = \PassCaptain\ParticipantFields::name_required( $type_id ) || ( $type && 'required' === Orders::attendee_name_mode( $type->attendee_name ?? '' ) );
 			/**
 			 * Whether the WooCommerce checkout asks for per-ticket participant data (name, e-mail and
 			 * the configured participant fields) for a ticket type. Default: only if fields exist.
@@ -186,7 +193,6 @@ final class Attendees {
 			if ( ! apply_filters( 'wpcap_woocommerce_collect_attendees', $collect, $type_id ) ) {
 				continue;
 			}
-			$type  = OrderAdapter::ticket_type( $type_id );
 			$out[] = array(
 				'ticket_type_id' => $type_id,
 				'label'          => $type ? sprintf( '%s – %s', $type->event_name, $type->name ) : (string) $type_id,
@@ -196,6 +202,18 @@ final class Attendees {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Ticket types of the cart the checkout asks participant data for: ticket products and the price
+	 * position (ticket type) of time-slot products (FE17-W2), so required participant fields of a
+	 * resource's ticket type can be filled in like for tickets. The answers reach the tickets of the
+	 * booking through OrderAdapter::reserve() (`attendees` of the Pass Captain order).
+	 *
+	 * @return array<int,int> ticket_type_id => quantity.
+	 */
+	public static function checkout_quantities() {
+		return ServiceSlots::cart_types();
 	}
 
 	/**
@@ -224,6 +242,7 @@ final class Attendees {
 		}
 		$raw          = is_array( $raw ) ? $raw : array();
 		$out          = array();
+		$quantities   = \PassCaptain\Sales\Packages::ticket_quantities( $quantities ); // Package tickets per component type.
 		$requirements = self::requirements( $quantities );
 		$collected    = array_column( $requirements, 'ticket_type_id' );
 		foreach ( $raw as $type_id => $entries ) {
@@ -305,7 +324,7 @@ final class Attendees {
 
 	/** Renders one fieldset per ticket after the order notes. */
 	public static function render_classic( $checkout = null ) {
-		$requirements = self::requirements( OrderAdapter::cart_quantities() );
+		$requirements = self::requirements( self::checkout_quantities() );
 		if ( ! $requirements ) {
 			return;
 		}
@@ -404,7 +423,7 @@ final class Attendees {
 	/** Normalised participant data of the current classic checkout POST. */
 	private static function posted_classic() {
 		$raw = isset( $_POST[ self::POST_KEY ] ) && is_array( $_POST[ self::POST_KEY ] ) ? wp_unslash( $_POST[ self::POST_KEY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- normalize() sanitises.
-		return self::normalize( $raw, OrderAdapter::cart_quantities() );
+		return self::normalize( $raw, self::checkout_quantities() );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -439,7 +458,7 @@ final class Attendees {
 	public static function cart_data() {
 		$quantities = OrderAdapter::cart_quantities();
 		// marketing_optin: label and text version of the optional opt-in (null while off or without tickets).
-		return array( 'attendee_types' => self::requirements( $quantities ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
+		return array( 'attendee_types' => self::requirements( self::checkout_quantities() ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
 	}
 
 	/** Schema of the cart extension data. */

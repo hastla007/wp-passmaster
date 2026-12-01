@@ -383,16 +383,33 @@ final class ServiceBookingFlow {
 		if ( (int) $booking->order_id && ServiceBookings::flow_ready() ) {
 			$same_type = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ticket_type_id FROM {$wpdb->prefix}wpcap_resources WHERE resource_id=%d", (int) $booking->resource_id ) );
 		}
-		$out = array();
-		foreach ( ServiceBookings::public_slots( (int) $booking->event_id ) as $slot ) {
-			if ( (int) $slot['slot_id'] === (int) $booking->slot_id || (int) $slot['available'] < (int) $booking->quantity ) { continue; }
-			if ( null !== $same_type && $same_type !== (int) $wpdb->get_var( $wpdb->prepare( "SELECT ticket_type_id FROM {$wpdb->prefix}wpcap_resources WHERE resource_id=%d", (int) $slot['resource_id'] ) ) ) { continue; }
-			$row = ServiceBookings::bookable_slot( (int) $slot['slot_id'] );
-			if ( ! $row || ServiceBookings::rule_error( $row, (string) $booking->customer_email, (int) $booking->booking_id, (int) $booking->quantity ) || ServiceBookings::blocking_slot( $row, (int) $booking->booking_id ) ) { continue; }
-			$out[] = $slot;
-			if ( count( $out ) >= 50 ) { break; }
-		}
-		return $out;
+		// R3-02: ticket types, slot rows, customer rules and overlap blocks are read in batches (one
+		// query each; resources and customer counts once per resource) instead of once per slot.
+		return ServiceBookings::with_read_cache( static function () use ( $booking, $same_type ) {
+			$public = ServiceBookings::public_slots( (int) $booking->event_id );
+			$types = null !== $same_type ? ServiceBookings::ticket_type_ids( array_column( $public, 'resource_id' ) ) : array();
+			$listed = array();
+			foreach ( $public as $slot ) {
+				if ( (int) $slot['slot_id'] === (int) $booking->slot_id || (int) $slot['available'] < (int) $booking->quantity ) { continue; }
+				if ( null !== $same_type && $same_type !== (int) ( $types[ (int) $slot['resource_id'] ] ?? 0 ) ) { continue; }
+				$listed[] = $slot;
+			}
+			$rows = ServiceBookings::bookable_slots( array_column( $listed, 'slot_id' ) );
+			$candidates = array();
+			foreach ( $listed as $slot ) {
+				$row = $rows[ (int) $slot['slot_id'] ] ?? null;
+				if ( ! $row || ServiceBookings::rule_error( $row, (string) $booking->customer_email, (int) $booking->booking_id, (int) $booking->quantity ) ) { continue; }
+				$candidates[] = array( $slot, $row );
+			}
+			$blocked = ServiceBookings::blocked_slot_ids( array_column( $candidates, 1 ), (int) $booking->booking_id );
+			$out = array();
+			foreach ( $candidates as list( $slot ) ) {
+				if ( isset( $blocked[ (int) $slot['slot_id'] ] ) ) { continue; }
+				$out[] = $slot;
+				if ( count( $out ) >= 50 ) { break; }
+			}
+			return $out;
+		} );
 	}
 
 	/**

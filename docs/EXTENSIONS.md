@@ -342,8 +342,9 @@ sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stil
 `wpcap_manage_settings` statt `manage_options` (Administrator:innen dürfen immer). Gefährliche Werte bleiben
 `manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
 `wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
-Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_` und `SettingsSchema::ADMIN_ONLY`,
-sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_`, `SettingsSchema::ADMIN_ONLY` und
+alle von Add-ons angemeldeten Felder (Quelle `addon`; Entscheidung der Inhaberin vom 01.12.2026: alle Felder von
+Pass Captain Pro einschließlich Warteraum bleiben bei Administrator:innen), sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
 Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
 `manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
 `roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
@@ -438,11 +439,12 @@ Ereignisse: `wpcap_ticket_checked_in`, `wpcap_ticket_checked_out`.
 
 Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `version()`,
 `capabilities()`, `deliver( $event_name, $payload, $idempotency_key )`) ist versioniert: Vertrag `connector`
-**1.2.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
+**1.4.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
 [CONTRACTS.md](CONTRACTS.md)). 1.0.0 umfasste die acht Ereignisse bis 1.4.0; 1.1.0 (Plugin 1.5.0) ergänzt
 `voucher_redeemed`, `ticket_revoked`, den Grund als Code bei `order_cancelled`/`order_refunded` und das Feld
 `contract_version`; 1.2.0 ergänzt `ticket_checked_out`, `event_cancelled`, `attendance_confirmed` und
-`ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
+`ticket_transferred` (bisher nur als Webhooks); 1.3.0 ergänzt das Feld `order_type` in `order_paid` (E18-3); 1.4.0 ergänzt `consent_granted` und
+`consent_withdrawn` (Einwilligungen in Teilnehmerfeldern, beide Feldarten, E-17). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
 Ereignisse und Felder. Adapter werden über
 `wp_pass_captain_connectors_v1` registriert und nur ausgeführt, wenn ihr Schlüssel in der site-lokalen Option
 `wpcap_enabled_connectors` freigegeben wurde; ein- und ausgeschaltet wird über
@@ -457,7 +459,7 @@ eingeplant.
 
 | Ereignis (`$event_name`) | Auslöser (Action) | `data` |
 |---|---|---|
-| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at` |
+| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`; seit 1.3.0 zusätzlich `order_type`: `tickets` oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr ohne Tickets; es folgt kein `tickets_issued`) |
 | `order_refunded` | `wpcap_order_refunded` | Bestellung + `reason` (Code) |
 | `order_cancelled` | `wpcap_order_cancelled` | Bestellung + `reason` (Code; `expired` beim Ablauf einer Reservierung) – seit 1.1.0 |
 | `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids` |
@@ -471,8 +473,10 @@ eingeplant.
 | `event_cancelled` | `wpcap_event_cancelled` (einmal je Absage; jeder Termin sendet zusätzlich `occurrence_cancelled`) – seit 1.2.0 | `event_id`, `status`, `occurrence_ids` |
 | `attendance_confirmed` | erster `wpcap_ticket_checked_in` eines Tickets (`method` `check_in`) oder `wpcap_attendance_confirmed` (`wpcap_confirm_attendance()`); einmal je Ticket – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `method`, `source` |
 | `ticket_transferred` | `wpcap_ticket_transferred` (Übertragung im Bestellportal, Inhaberwechsel bei der Zuweisung, „Inhaber ändern“ im Admin) – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `source` (`portal`, `assign`, `admin`), `holder_changes`; keine Adressen, kein Code |
+| `consent_granted` | `wpcap_consent_granted` (Einwilligung eines Teilnehmerfelds erteilt, Checkbox mit „Einwilligung“ oder Feldtyp „Einwilligung (protokolliert)“) – seit 1.4.0 | `log_id` (Kennung des Protokolleintrags, Idempotenz), `ticket_id`, `public_id`, `order_id`, `occurrence_id`, `field_id`, `field_key`, `field_type` (`checkbox`/`consent`), `text_version` (SHA-256 der Textfassung), `source`, `at` (UTC), `state` `granted`; keine Adresse, kein Text |
+| `consent_withdrawn` | `wpcap_consent_withdrawn` (Widerruf, Ende durch Inhaberwechsel oder Übertragung, Datenlöschung) – seit 1.4.0 | wie `consent_granted`, `state` `withdrawn`, `source` z. B. `portal`, `admin`, `holder_change`, `transfer`, `privacy_erasure` |
 
-`$payload` = `[ 'version' => 1, 'contract_version' => '1.2.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
+`$payload` = `[ 'version' => 1, 'contract_version' => '1.3.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
 'data' ]`; `version` bleibt für alle 1.x-Vertragsversionen 1. Payloads enthalten nur Kennungen und Zustände –
 keine Namen, E-Mail-Adressen, Ticket- oder Gutscheincodes. Ein Grund (`reason`) ist immer ein Code
 (`refund_12`, `order_cancelled`, `woocommerce_order_trash` …); Freitext eines Admins, Partners oder

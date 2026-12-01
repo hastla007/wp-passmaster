@@ -22,10 +22,11 @@ final class Dispatcher {
 
 	/**
 	 * Payload schema version per event type (A674, field schema_version of every payload). A minor step
-	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675).
+	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675);
+	 * order.paid 1.1 added order_type (`tickets` or `noshow_fee`, E18-3).
 	 */
 	const SCHEMA_VERSIONS = array(
-		'order.paid' => '1.0',
+		'order.paid' => '1.1',
 		'order.refunded' => '1.1',
 		'order.cancelled' => '1.0',
 		'ticket.issued' => '1.0',

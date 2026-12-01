@@ -58,8 +58,8 @@ final class Attendees {
 	 * collected and fully validated when the offer is accepted, A536).
 	 * $options['allow_missing']: tickets without any attendee entry are accepted even with required
 	 * fields (trusted adapters only; entries that are given are still validated).
-	 * $options['allow_missing_types']: the same for these ticket types only (tickets of packages,
-	 * Sales\Packages: the checkout form asks no attendee data for them; the portal collects it).
+	 * $options['allow_missing_types']: the same for these ticket types only (for adapters that cannot ask
+	 * some types; since the package follow-up the core checkout validates package tickets like single tickets).
 	 * $options['skip_required']: given entries may leave required fields empty (complimentary tickets:
 	 * staff only know the guest's name; the guest completes the rest in the portal).
 	 * For backwards compatibility the third/fourth parameters may also be the booleans

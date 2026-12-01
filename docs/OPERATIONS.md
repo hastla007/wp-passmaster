@@ -939,7 +939,8 @@ hat eigenen Preis, Steuersatz bzw. Steuerklasse und eigenes Kontingent.
 - **Kapazität:** Zusatzprodukte belegen **keine Plätze des Termins**, nur ihr eigenes Kontingent. Die
   Termin-Zähler (`wpcap_occurrences.sold_qty`/`held_qty`) enthalten weiter alle Einheiten; die
   Kapazitätsprüfung, „noch X Plätze“ und „Verkauft“ in der Terminliste rechnen die Zusatzprodukte heraus.
-  Kontingentpools von Serien/Pässen und Zuteilungen (Allocations) zählen Zusatzprodukte derzeit noch mit.
+  Kontingentpools von Serien, die Platzprüfung der Pässe und die Zuteilungen (Allocations) zählen
+  Zusatzprodukte ebenfalls nicht (siehe [Pakete und Kombi-Tickets](#pakete-und-kombi-tickets), „Kontingente“).
 - **Keine Servicegebühr je Ticket, keine Teilnehmerdaten, keine Käuferlimits:** Auf Zusatzprodukte fällt
   keine Servicegebühr je Ticket an; die Gebühr je Bestellung hängt an einer Ticketposition. Name je Ticket
   und Teilnehmerfelder werden nicht abgefragt. Käuferlimits für „alle Ticketarten“ eines Events zählen
@@ -1006,8 +1007,40 @@ Entscheidungen (Design):
   sind je Ticketart einer Bestellung geführt.
 - **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
   Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
-  Teilnehmerdaten für Paket-Tickets fragt der Checkout nicht ab (auch nicht als Pflicht); sie können im
-  Bestellportal ergänzt werden.
+- **Teilnehmerdaten (Folgeaufgabe 3, 01.12.2026):** Je Ticket eines Pakets fragen der eigene Checkout, die
+  Kasse und der WooCommerce-Checkout Name und Teilnehmerfelder **der Bestandteil-Ticketart** ab – genau wie
+  bei einem einzeln gekauften Ticket dieser Art („Name Pflicht“, Namensmodus, Pflichtfelder, Felder je
+  Bestellung einmal je Ticketart). Das Paket selbst hat keine Teilnehmerfelder. Die Angaben werden mit der
+  Ticketart-ID des Bestandteils gesendet (`attendees[].ticket_type_id`) und serverseitig wie Einzeltickets
+  geprüft: fehlen Pflichtangaben eines Paket-Tickets, lehnt der Checkout ab (wie bei Einzeltickets; vorher
+  wurden sie für Paket-Tickets nicht verlangt). Freikarten und WooCommerce mit „Angaben nach der Zahlung“
+  bleiben wie bisher. Eventkarte: das Mengenfeld des Pakets trägt `data-components` (Ticket-Bestandteile
+  mit `type`, `name`, `quantity`, `fields`, `name_required`, `attendee_name`); `assets/checkout.js` legt je
+  Bestandteil-Ticket einen Teilnehmerblock an („Samstag (Paket „Wochenende“)“). **Theme-Overrides** von
+  `templates/event-card.php`, die vor diesem Stand kopiert wurden, zeigen ohne `data-components` keine Blöcke
+  für Paket-Tickets: Override aktualisieren, wenn Bestandteile Pflichtangaben haben. WooCommerce: ein
+  Paketprodukt im Warenkorb fragt die Angaben je Bestandteil-Ticket ab (`attendee_types` der Store-API
+  nennt die Bestandteil-Ticketarten); dabei gilt jetzt auch der Namensmodus „Pflicht“ der Ticketart (galt
+  für WooCommerce bisher nur über den Schalter „Name Pflicht“).
+- **Kontingente (Folgeaufgabe 7, 01.12.2026):** Gemeinsame Kontingente einer Serie (Pools), die Platzprüfung
+  der Pässe an verknüpften Terminen und die Zuteilungen (Allocations) zählen wie die Kern-Platzprüfung nur
+  **Tickets**: Zusatzprodukte und Paketzeilen belegen keinen Platz. Die Ticket-Bestandteile eines Pakets sind
+  Zeilen ihrer eigenen Ticketart und zählen wie einzeln gekaufte Tickets dieser Art. Im Einzelnen: Ein Pool
+  (auch „alle Ticketarten“) enthält nie Zusatzprodukte oder Pakete (`Series\Pools::member_type_ids()`); ein
+  Pool für den Namen eines Pakets begrenzt das Paket daher nicht (dafür das eigene Kontingent des Pakets).
+  Pässe rechnen Zusatzprodukte und Paketzeilen nicht in die belegten Plätze eines Termins und begrenzen ihre
+  Verfügbarkeit nicht (`Passes\Capacity`). Zuteilungen: Ein Kontingent für alle Ticketarten eines Termins
+  deckt nur Tickets (ein Paket aus dem Kontingent verbraucht seine Tickets), ein Kontingent für ein
+  Zusatzprodukt blockiert nur dessen eigenes Kontingent, nicht die Plätze des Termins; die Plätze des Termins
+  begrenzen Zusatzprodukte nicht; Käuferlimits „alle Ticketarten“ zählen nur Tickets (`Allocations\Capacity`,
+  `Allocations\Holds::covers()`, `Allocations\BuyerLimits::ticket_total()`). Vorher zählten diese Stellen
+  Paketzeile und Zusatzprodukte mit (ein Paket aus 2 Tickets und 1 Parkplatz belegte 4 statt 2 Einheiten).
+- **Kasse (Folgeaufgabe 8, 01.12.2026):** Die Kasse zeigt Pakete in einer eigenen Tabelle „Pakete &
+  Kombi-Tickets“ unter den Ticketarten (Name „… (Paket)“, Inhalt „enthält …“, Paketpreis inkl. USt.,
+  Verfügbarkeit, Pflichtangaben je Ticket). Gebucht wird das Paket wie online als eine Position
+  (`qty[Paket-ID]`); `Orders::create()` löst es in dieselben Bestellzeilen auf wie der Online-Checkout
+  (Paketzeile mit Betrag 0, Bestandteile mit Anteil und Steuersatz). Die Teilnehmerblöcke je Bestandteil-Ticket
+  werden als `attendees[Bestandteil-ID][n]` gesendet.
 - **Preisaufteilung (Rechtsprüfung):** Der Paketpreis (bzw. der WooCommerce-Zeilenbetrag) wird **im
   Verhältnis der Listenpreise** der Bestandteile (gespeicherter Preis × Menge) aufgeteilt, nach dem
   Größte-Reste-Verfahren in kleinsten Währungseinheiten; jede Zeile bekommt zuerst ganze Cent je Stück (der
@@ -1027,6 +1060,22 @@ Entscheidungen (Design):
 - **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
   Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
   Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
+  **Ganze Pakete erstatten (Schema 3.18.8):** Auf der Bestellseite erstattet „Ganzes Paket erstatten“
+  (Paket wählen, Anzahl, Grund; dasselbe Formularziel wie die Ticketerstattung) ein oder mehrere vollständige
+  Pakete in **einer** Erstattung: je Ticket-Bestandteil die ersten offenen Tickets (Anzahl × Menge je Paket),
+  den **Anteil der Zusatzprodukt-Bestandteile** und die Paketzeile. Der Betrag ist der Anteil dieser Zeilen
+  (z. B. 19,23 + 23,08 + 7,69 = 50 €); die Rechnungskorrektur teilt ihn nach den Steuersätzen der Bestandteile
+  auf. Die Einheiten der Zusatzprodukte und der Paketzeile werden in derselben Anweisung, die die Erstattung
+  abschließt, aus ihren Zeilen genommen (`refunded_quantity`, gespeichert als `wpcap_refunds.line_units`:
+  Ticketart → Einheiten); Kontingente werden frei und `wpcap_capacity_released` meldet sie. Es gelten
+  dieselben Regeln wie bei der Ticketerstattung: Idempotenzschlüssel, Sperre je Bestellung, Freigabegrenze
+  (kumuliert), Einlassregeln (`used_override`), Abzug/Höchstbetrag und Servicegebühr, Audit
+  (`refund_requested` mit `package_id`, `packages`, `line_units`), Bestätigungsmail und Gutschrift. Eine
+  wartende oder laufende Paketerstattung bindet ihre Tickets und Einheiten; beim Auszahlen wird erneut
+  geprüft, ob die Einheiten noch offen sind (sonst `wpcap_refund_conflict`). Ein Paket, von dem ein Ticket
+  schon einzeln erstattet wurde, ist nicht mehr vollständig (409 `wpcap_refund_package_open`); der Rest geht
+  wie bisher je Ticket oder als Betrag zurück. PHP: `Refunds::request_package( $order_id, $package_id,
+  $count, $reason, $key, $args )` bzw. Option `package` von `Refunds::request()`/`preview()`.
   Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
   erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
   Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
@@ -1041,13 +1090,12 @@ Entscheidungen (Design):
   jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
   übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
 
-Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
-Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung; Pakete mit
 Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
-Einzeltickets, ohne Paketbezug); Teilnehmerfelder je Paket-Ticket im Checkout-Formular; WooCommerce-Steuer
-eines Paketprodukts mit gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der
-Pass-Captain-Beleg teilt nach Bestandteilen auf); Kontingentpools von Serien/Pässen und Zuteilungen zählen
-Paketzeilen wie Zusatzprodukte noch mit.
+Einzeltickets, ohne Paketbezug); WooCommerce-Steuer eines Paketprodukts mit gemischten Sätzen (WooCommerce
+berechnet die Steuer des Produkts selbst; der Pass-Captain-Beleg teilt nach Bestandteilen auf). Erledigt
+am 01.12.2026: Teilnehmerfelder je Paket-Ticket, Kontingente (Pools, Pässe, Zuteilungen) und eigene
+Darstellung an der Kasse (siehe oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 
@@ -1581,7 +1629,7 @@ Lauf setzt fort). Gelöscht wird nur, was kein Ablauf mehr liest; die Fristen ä
 | `wpcap_reservations` | `reservations` (30 Tage nach `expires_at`) | Status `converted`/`expired`/`released` mit `counted_qty=0`; nicht, solange die Bestellung noch auf Zahlung wartet |
 | `wpcap_jobs` | `jobs` (30) / `dead_jobs` (180) | erledigte (`complete`) und verworfene (`cancelled`) Jobs / Dead Letters; danach ist ihr Idempotenz-Schlüssel wieder frei |
 | `wpcap_seat_holds` | `seat_holds` (30 nach `expires_at`) | `expired`/`released`; verkaufte Plätze (`sold`) bleiben |
-| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr |
+| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr. Ausnahme (R1-01): verarbeitete Mollie-Ereignisse `mollie-<Zahlungs-ID>-paid` bleiben stehen. Mollie hat keine eigenen Ereignis-IDs und ruft den Webhook bei jeder späteren Änderung (z. B. Erstattung nach Monaten) erneut mit Status `paid` auf; die Zeile ist der dauerhafte Duplikatschutz (eine kleine Zeile je bezahlter Mollie-Zahlung, keine personenbezogenen Daten) |
 | `wpcap_logs` | eigener Schritt `Log::purge()` (30 Tage, Filter `wpcap_log_retention_days`; höchstens 20 000 Einträge) | Einträge des Support-Protokolls (A327); die Löschung einer Bestellung (Datenschutz) entfernt ihre Einträge sofort |
 
 Alle Abfragen sind Indexbereiche (`expiry`, `due_jobs`, `cleanup` auf `wpcap_payment_events` ab Schema 3.10.12).

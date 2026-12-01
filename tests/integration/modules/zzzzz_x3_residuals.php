@@ -75,7 +75,7 @@ $x3_missing = X3Pos::sell( array( 'occurrence_id' => $x3_occ, 'quantities' => ar
 $x3_sale = X3Pos::sell( array( 'occurrence_id' => $x3_occ, 'quantities' => array( $x3_type => 1 ), 'attendees' => array( $x3_type => array( array( 'name' => 'Kim', 'email' => 'kim@example.com', 'answers' => array( 'photo' => '1' ) ) ) ), 'method' => 'cash', 'form_key' => 'x3-' . bin2hex( random_bytes( 10 ) ) ) );
 $x3_cons = ! is_wp_error( $x3_sale ) ? Consents::for_order( (int) $x3_sale['sale']->order_id ) : array();
 check( 'a required consent must be ticked at the box office', is_wp_error( $x3_missing ) );
-check( 'box office consent is logged like checkout (text, version, hash, attendee) with source box_office', 1 === count( $x3_cons ) && 'box_office' === $x3_cons[0]->source && 'Ich bin mit Fotos an der Kasse einverstanden.' === $x3_cons[0]->consent_text && '3' === $x3_cons[0]->text_version && Consents::text_hash( 'Ich bin mit Fotos an der Kasse einverstanden.', '3' ) === $x3_cons[0]->text_hash && 'kim@example.com' === $x3_cons[0]->subject_email );
+check( 'box office consent is logged like checkout (text, version, hash, attendee) with source box_office', 1 === count( $x3_cons ) && 'box_office' === $x3_cons[0]->source && 'Ich bin mit Fotos an der Kasse einverstanden.' === $x3_cons[0]->consent_text && '3' === $x3_cons[0]->text_version && Consents::text_hash( 'Ich bin mit Fotos an der Kasse einverstanden.', '3' ) === $x3_cons[0]->text_hash && PassCaptain\Consents::subject_hash( 'kim@example.com' ) === $x3_cons[0]->subject_hash );
 
 /* ------------------------------------------------------------------ 3. Tickets list for date-level staff */
 echo "X3: tickets admin list for date-level staff\n";
@@ -178,30 +178,32 @@ $x3c_tickets = $wpdb->get_results( "SELECT ticket_id,public_id,attendee_email FR
 $x3c_ana = $x3c_tickets[0];
 $x3c_mails = count( $GLOBALS['wpcap_test_mails'] );
 $x3c_assign = PassCaptain\TicketAssignments::assign( $x3c_order->public_id, $x3c_token, $x3c_ana->public_id, 'Cleo', 'x3-cleo@example.com' );
-$x3c_old = $wpdb->get_row( "SELECT * FROM {$p}wpcap_consents WHERE ticket_id=" . (int) $x3c_ana->ticket_id . ' ORDER BY consent_id LIMIT 1' );
+// E-17: records come from the one consent log (Sales\Consents::for_order(), oldest first).
+$x3c_recs = static fn( $ticket_id ) => array_values( array_filter( Consents::for_order( (int) $x3c['order_id'] ), static fn( $r ) => (int) $ticket_id === (int) $r->ticket_id ) );
+$x3c_old = $x3c_recs( $x3c_ana->ticket_id )[0] ?? null;
 $x3c_link = '';
 foreach ( array_slice( $GLOBALS['wpcap_test_mails'], $x3c_mails ) as $m ) {
 	if ( 'x3-cleo@example.com' === $m['to'] && preg_match( '/wpcap_consent=([a-f0-9]{64})/', $m['body'], $mm ) ) { $x3c_link = $mm[1]; }
 }
-check( 'reassignment to another person ends the previous attendee\'s consent (kept as proof) and deletes the answer', ! is_wp_error( $x3c_assign ) && $x3c_old && 'x3-ana@example.com' === $x3c_old->subject_email && null !== $x3c_old->withdrawn_at && 'holder_changed' === $x3c_old->withdrawn_source && null === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $x3c_ana->ticket_id . " AND field_id=$x3c_fid" ) && isset( Consents::missing_for_ticket( (int) $x3c_ana->ticket_id )[ $x3c_fid ] ) );
+check( 'reassignment to another person ends the previous attendee\'s consent (kept as proof) and deletes the answer', ! is_wp_error( $x3c_assign ) && $x3c_old && PassCaptain\Consents::subject_hash( 'x3-ana@example.com' ) === $x3c_old->subject_hash && null !== $x3c_old->withdrawn_at && 'holder_change' === $x3c_old->withdrawn_source && null === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $x3c_ana->ticket_id . " AND field_id=$x3c_fid" ) && isset( Consents::missing_for_ticket( (int) $x3c_ana->ticket_id )[ $x3c_fid ] ) );
 check( 'the new attendee gets a consent link in the ticket mail (ticket code as capability)', '' !== $x3c_link && hash( 'sha256', $x3c_link ) === (string) $wpdb->get_var( "SELECT token_hash FROM {$p}wpcap_tickets WHERE ticket_id=" . (int) $x3c_ana->ticket_id ) );
 $x3c_page = Consents::attendee_page( $x3c_link );
 $x3c_granted = Consents::attendee_page( $x3c_link, array( $x3c_fid ) );
-$x3c_new = $wpdb->get_row( "SELECT * FROM {$p}wpcap_consents WHERE ticket_id=" . (int) $x3c_ana->ticket_id . ' AND withdrawn_at IS NULL' );
-check( 'consent page shows the open consent; ticking records it for the new attendee (source attendee_link, own text version)', is_string( $x3c_page ) && str_contains( $x3c_page, 'Fotos sind ok.' ) && str_contains( $x3c_page, 'name="wpcap_consent_fields[]"' ) && is_string( $x3c_granted ) && str_contains( $x3c_granted, 'keine Einwilligungen offen' ) && $x3c_new && 'x3-cleo@example.com' === $x3c_new->subject_email && 'attendee_link' === $x3c_new->source && '1' === $x3c_new->text_version && '1' === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $x3c_ana->ticket_id . " AND field_id=$x3c_fid" ) );
+$x3c_new = array_values( array_filter( $x3c_recs( $x3c_ana->ticket_id ), static fn( $r ) => null === $r->withdrawn_at ) )[0] ?? null;
+check( 'consent page shows the open consent; ticking records it for the new attendee (source attendee_link, own text version)', is_string( $x3c_page ) && str_contains( $x3c_page, 'Fotos sind ok.' ) && str_contains( $x3c_page, 'name="wpcap_consent_fields[]"' ) && is_string( $x3c_granted ) && str_contains( $x3c_granted, 'keine Einwilligungen offen' ) && $x3c_new && PassCaptain\Consents::subject_hash( 'x3-cleo@example.com' ) === $x3c_new->subject_hash && 'attendee_link' === $x3c_new->source && '1' === $x3c_new->text_version && '1' === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $x3c_ana->ticket_id . " AND field_id=$x3c_fid" ) );
 check( 'an unknown or rotated code does not open the consent page', null === Consents::attendee_page( str_repeat( 'b', 64 ) ) );
 $x3c_ben = $x3c_tickets[1];
 $x3c_transfer = Orders::transfer_ticket( $x3c_order->public_id, $x3c_token, $x3c_ben->public_id, 'x3-dan@example.com' );
-$x3c_ben_old = $wpdb->get_row( "SELECT * FROM {$p}wpcap_consents WHERE ticket_id=" . (int) $x3c_ben->ticket_id . ' ORDER BY consent_id LIMIT 1' );
-check( 'a transfer ends the previous holder\'s consent as well', ! is_wp_error( $x3c_transfer ) && 'holder_changed' === $x3c_ben_old->withdrawn_source && 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_consents WHERE ticket_id=" . (int) $x3c_ben->ticket_id . ' AND withdrawn_at IS NULL' ) );
+$x3c_ben_old = $x3c_recs( $x3c_ben->ticket_id )[0] ?? null;
+check( 'a transfer ends the previous holder\'s consent as well', ! is_wp_error( $x3c_transfer ) && $x3c_ben_old && 'transfer' === $x3c_ben_old->withdrawn_source && array() === array_filter( $x3c_recs( $x3c_ben->ticket_id ), static fn( $r ) => null === $r->withdrawn_at ) );
 $x3c_buyer_ticket = $x3c_tickets[2];
 $x3c_section = Consents::portal_section( $x3c_order );
 $x3c_denied = Consents::grant_for_order( $x3c_order, (int) $x3c_ana->ticket_id, $x3c_fid );
 $x3c_portal = Consents::grant_for_order( $x3c_order, (int) $x3c_buyer_ticket->ticket_id, $x3c_fid );
 $x3c_portal_row = is_int( $x3c_portal ) ? Consents::get( $x3c_portal ) : null;
-check( 'portal: the buyer consents for a ticket they hold (source portal); tickets of other people are refused', str_contains( $x3c_section, 'name="wpcap_consent_grant" value="' . (int) $x3c_buyer_ticket->ticket_id . '"' ) && is_wp_error( $x3c_denied ) && 'wpcap_consent_not_holder' === $x3c_denied->get_error_code() && $x3c_portal_row && 'portal' === $x3c_portal_row->source && 'x3-buyer@example.com' === $x3c_portal_row->subject_email );
+check( 'portal: the buyer consents for a ticket they hold (source portal); tickets of other people are refused', str_contains( $x3c_section, 'name="wpcap_consent_grant" value="' . (int) $x3c_buyer_ticket->ticket_id . '"' ) && is_wp_error( $x3c_denied ) && 'wpcap_consent_not_holder' === $x3c_denied->get_error_code() && $x3c_portal_row && 'portal' === $x3c_portal_row->source && PassCaptain\Consents::subject_hash( 'x3-buyer@example.com' ) === $x3c_portal_row->subject_hash );
 $x3c_same = PassCaptain\TicketAssignments::assign( $x3c_order->public_id, $x3c_token, $x3c_ana->public_id, 'Cleo M.', 'x3-cleo@example.com' );
-check( 'correcting the name of the same attendee keeps the consent', ! is_wp_error( $x3c_same ) && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_consents WHERE ticket_id=" . (int) $x3c_ana->ticket_id . ' AND withdrawn_at IS NULL' ) );
+check( 'correcting the name of the same attendee keeps the consent', ! is_wp_error( $x3c_same ) && 1 === count( array_filter( $x3c_recs( $x3c_ana->ticket_id ), static fn( $r ) => null === $r->withdrawn_at ) ) );
 
 /* ------------------------------------------------------------------ 7. Campaign report: refunds and split */
 echo "X3: campaign report attributes refunds and splits orders with two codes\n";
