@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Installer {
-	const DB_VERSION = '3.18.7';
+	const DB_VERSION = '3.18.8';
 
 	public static function install() {
 		global $wpdb;
@@ -1108,6 +1108,7 @@ final class Installer {
 				source varchar(20) NOT NULL DEFAULT '',
 				provider_status varchar(20) NOT NULL DEFAULT '',
 				reversed_at datetime NULL DEFAULT NULL,
+				line_units text NULL,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
 				PRIMARY KEY  (refund_id),

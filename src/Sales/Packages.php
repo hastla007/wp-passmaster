@@ -25,7 +25,8 @@
  * Rules: a ticket type is sold in one order either as a component of one package or on its own
  * (package_component_conflict); per-ticket service fees apply to the ticket components like to single
  * tickets; refunds stay ticket based (each ticket refunds its component's allocated share; the last
- * tickets refund the rest of the order, add-on components included).
+ * tickets refund the rest of the order, add-on components included), and whole packages can be refunded
+ * in one step with their add-on share (Sales\PackageRefunds, Refunds::request_package()).
  *
  * @package PassCaptain
  */

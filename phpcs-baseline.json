@@ -515,7 +515,7 @@
     },
     "src/Refunds.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 30,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 28,
         "WordPress.DB.PreparedSQL.NotPrepared": 7
     },
     "src/Reports/Cache.php": {

@@ -548,6 +548,22 @@ final class Invoices {
 			// A425: the per-ticket service fee of the refunded tickets (own lines, possibly with an own tax rate).
 			foreach ( ServiceFee::refund_weights( $items, $counts, $refund ) as $i => $fee_weight ) { $weights[ $i ] = $fee_weight; }
 		}
+		// Packages follow-up (2): lines without tickets a whole-package refund gave back (add-on components,
+		// package line; Refunds::line_units()), weighted by their units like the tickets' lines.
+		foreach ( Refunds::line_units( $refund ) as $type_id => $n ) {
+			foreach ( $items as $i => $item ) {
+				if ( $n <= 0 ) { break; }
+				if ( (int) $item->ticket_type_id !== $type_id || (int) $item->quantity < 1 || isset( $weights[ $i ] ) || ServiceFee::is_fee_line( $item ) ) { continue; }
+				$q = (int) $item->quantity;
+				$share = min( $n, $q );
+				$weights[ $i ] = array(
+					0,
+					$share >= $q ? (int) $after_discount[ $i ] : intdiv( (int) $after_discount[ $i ] * $share, $q ),
+					$share >= $q ? (int) $item->tax_minor : intdiv( (int) $item->tax_minor * $share, $q ),
+				);
+				$n -= $share;
+			}
+		}
 		if ( ! array_filter( array_column( $weights, 1 ) ) ) {
 			// Amount-only refund: weighted by what is left of each line (all paid lines when nothing is left).
 			$weights = array();

@@ -1027,6 +1027,22 @@ Entscheidungen (Design):
 - **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
   Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
   Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
+  **Ganze Pakete erstatten (Schema 3.18.8):** Auf der Bestellseite erstattet „Ganzes Paket erstatten“
+  (Paket wählen, Anzahl, Grund; dasselbe Formularziel wie die Ticketerstattung) ein oder mehrere vollständige
+  Pakete in **einer** Erstattung: je Ticket-Bestandteil die ersten offenen Tickets (Anzahl × Menge je Paket),
+  den **Anteil der Zusatzprodukt-Bestandteile** und die Paketzeile. Der Betrag ist der Anteil dieser Zeilen
+  (z. B. 19,23 + 23,08 + 7,69 = 50 €); die Rechnungskorrektur teilt ihn nach den Steuersätzen der Bestandteile
+  auf. Die Einheiten der Zusatzprodukte und der Paketzeile werden in derselben Anweisung, die die Erstattung
+  abschließt, aus ihren Zeilen genommen (`refunded_quantity`, gespeichert als `wpcap_refunds.line_units`:
+  Ticketart → Einheiten); Kontingente werden frei und `wpcap_capacity_released` meldet sie. Es gelten
+  dieselben Regeln wie bei der Ticketerstattung: Idempotenzschlüssel, Sperre je Bestellung, Freigabegrenze
+  (kumuliert), Einlassregeln (`used_override`), Abzug/Höchstbetrag und Servicegebühr, Audit
+  (`refund_requested` mit `package_id`, `packages`, `line_units`), Bestätigungsmail und Gutschrift. Eine
+  wartende oder laufende Paketerstattung bindet ihre Tickets und Einheiten; beim Auszahlen wird erneut
+  geprüft, ob die Einheiten noch offen sind (sonst `wpcap_refund_conflict`). Ein Paket, von dem ein Ticket
+  schon einzeln erstattet wurde, ist nicht mehr vollständig (409 `wpcap_refund_package_open`); der Rest geht
+  wie bisher je Ticket oder als Betrag zurück. PHP: `Refunds::request_package( $order_id, $package_id,
+  $count, $reason, $key, $args )` bzw. Option `package` von `Refunds::request()`/`preview()`.
   Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
   erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
   Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
@@ -1041,8 +1057,7 @@ Entscheidungen (Design):
   jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
   übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
 
-Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
-Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung; Pakete mit
 Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
 Einzeltickets, ohne Paketbezug); Teilnehmerfelder je Paket-Ticket im Checkout-Formular; WooCommerce-Steuer
 eines Paketprodukts mit gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der
