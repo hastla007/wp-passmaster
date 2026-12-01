@@ -82,6 +82,9 @@ final class OrderAdapter {
 	/** Job that retries mirroring a WooCommerce refund after a database error. */
 	const REFUND_SYNC_JOB = 'woocommerce_refund_sync';
 
+	/** @var array<string,bool> "{trash|delete}|{order id}" handled in this request (release_removed_order()). */
+	private static $removed = array();
+
 	/** Displays submitted seller-specific fiscal receipts on the customer order-details page. */
 	public static function render_fiscal_receipts( $wc_order ) {
 		if ( ! is_object( $wc_order ) || ! is_callable( array( $wc_order, 'get_meta' ) ) ) { return; }
@@ -746,7 +749,8 @@ final class OrderAdapter {
 				return $result;
 			}
 			$created[ $key ] = absint( $result['order_id'] );
-			$hold            = (int) $result['hold_minutes'];
+			// A reused attempt (parallel submission with the same key) reports no hold duration of its own.
+			$hold            = (int) ( $result['hold_minutes'] ?? self::hold_minutes() );
 		}
 		$first = (int) reset( $created );
 		$wc_order->update_meta_data( self::ATTEMPT_META, $attempt );
@@ -940,7 +944,9 @@ final class OrderAdapter {
 
 	/** Hold duration for WooCommerce orders (at least the WooCommerce "hold stock" setting). */
 	private static function hold_minutes() {
-		$minutes = max( Orders::HOLD_MINUTES, absint( get_option( 'woocommerce_hold_stock_minutes', 60 ) ) );
+		// SET-PC-P2: at least the Pass Captain checkout hold ("hold_minutes"), as the help text of woo_hold_minutes
+		// says; it only lengthens the hold (the built-in 10 minutes and "hold stock" stay the lower bounds).
+		$minutes = max( Orders::HOLD_MINUTES, absint( \PassCaptain\Settings::get( 'hold_minutes', Orders::HOLD_MINUTES ) ), absint( get_option( 'woocommerce_hold_stock_minutes', 60 ) ) );
 		$own = absint( \PassCaptain\Settings::get( 'woo_hold_minutes', 0 ) ); // SET-PC-29: 0 = automatic.
 		if ( $own > 0 ) { $minutes = max( $own, $minutes ); } // Only longer: never shorter than WooCommerce's "hold stock" (late payments).
 		return (int) apply_filters( 'wpcap_woocommerce_hold_minutes', $minutes );
@@ -1547,6 +1553,13 @@ final class OrderAdapter {
 		if ( ! $wc_order ) {
 			return;
 		}
+		// SET-PC-P2: posts storage (and HPOS with synchronisation) fires wp_trash_post/before_delete_post and
+		// woocommerce_trash_order/woocommerce_before_delete_order for the same order: handle it once per request.
+		$once = $how . '|' . (int) $wc_order->get_id();
+		if ( isset( self::$removed[ $once ] ) ) {
+			return;
+		}
+		self::$removed[ $once ] = true;
 		$paid = array();
 		foreach ( self::core_order_ids( $wc_order ) as $core_id ) {
 			$result = Orders::cancel_order( $core_id, 'woocommerce_order_' . $how, true );
@@ -1563,6 +1576,7 @@ final class OrderAdapter {
 
 	/** A restored unpaid order reserves its tickets again (its hold was released when it was trashed). */
 	private static function restore_untrashed_order( $wc_order_id ) {
+		unset( self::$removed[ 'trash|' . absint( $wc_order_id ) ] ); // Trashing it again is a new removal.
 		$wc_order = wc_get_order( absint( $wc_order_id ) );
 		if ( ! $wc_order || ( is_callable( array( $wc_order, 'is_paid' ) ) && $wc_order->is_paid() ) ) {
 			return;
