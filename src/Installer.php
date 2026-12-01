@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Installer {
-	const DB_VERSION = '3.18.5';
+	const DB_VERSION = '3.18.6';
 
 	public static function install() {
 		global $wpdb;
@@ -224,6 +224,7 @@ final class Installer {
 				service_fee_minor bigint(20) unsigned NULL DEFAULT NULL,
 				kind varchar(10) NOT NULL DEFAULT 'ticket',
 				addon_max_per_ticket smallint(5) unsigned NOT NULL DEFAULT 0,
+				components text NULL,
 				PRIMARY KEY  (ticket_type_id),
 				KEY occurrence_id (occurrence_id),
 				KEY status (status)

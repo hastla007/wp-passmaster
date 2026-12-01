@@ -105,7 +105,7 @@ final class Issuance {
 		 */
 		$lines = (array) apply_filters( 'wpcap_issue_order_lines', $lines, $order );
 		// Add-on products (Sales\Addons) are no admission: their lines stay order lines without tickets.
-		$lines = array_filter( $lines, static function ( $line ) { return ! Sales\Addons::is_addon( $line ); } );
+		$lines = array_filter( $lines, static function ( $line ) { return Sales\Addons::admits( $line ); } );
 		$issued = array();
 		// Attendee data collected at checkout, applied once to the issued tickets.
 		$pending_attendees = $order->attendee_data ? (array) json_decode( $order->attendee_data, true ) : array();

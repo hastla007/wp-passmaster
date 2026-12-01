@@ -157,7 +157,7 @@ final class Availability {
 		foreach ( $types as $id => $type ) {
 			if ( (int) $type->capacity > 0 ) { $limited_types[] = (int) $id; }
 			$occ = $occurrences[ (int) $type->occurrence_id ] ?? null;
-			if ( $occ && (int) $occ->capacity > 0 && ! Sales\Addons::is_addon( $type ) ) { $limited_occ[ (int) $occ->occurrence_id ] = (int) $occ->occurrence_id; }
+			if ( $occ && (int) $occ->capacity > 0 && Sales\Addons::admits( $type ) ) { $limited_occ[ (int) $occ->occurrence_id ] = (int) $occ->occurrence_id; }
 		}
 		$type_used = array();
 		$occ_used = array();
@@ -195,7 +195,7 @@ final class Availability {
 					if ( isset( $occurrences[ $occ_id ]->addon_qty ) ) { $addon_units[ $occ_id ] = (int) $occurrences[ $occ_id ]->addon_qty; } else { $addon_missing[] = (int) $occ_id; }
 				}
 				if ( $addon_missing && Sales\Addons::ready() ) {
-					$addon_units += $grouped( "SELECT occurrence_id,SUM(sold_qty+held_qty) FROM {$p}wpcap_ticket_types WHERE occurrence_id IN (" . implode( ',', $addon_missing ) . ") AND kind='" . Sales\Addons::ADDON . "' GROUP BY occurrence_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list and class constant.
+					$addon_units += $grouped( "SELECT occurrence_id,SUM(sold_qty+held_qty) FROM {$p}wpcap_ticket_types WHERE occurrence_id IN (" . implode( ',', $addon_missing ) . ") AND kind IN (" . Sales\Addons::non_admission_list() . ') GROUP BY occurrence_id' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list and class constants.
 				}
 				foreach ( $limited_occ as $occ_id ) { $occ_used[ $occ_id ] = (int) $occurrences[ $occ_id ]->sold_qty + (int) $occurrences[ $occ_id ]->held_qty - ( $addon_units[ $occ_id ] ?? 0 ) - ( $lapsed[ $occ_id ] ?? 0 ); }
 			} else {
@@ -211,7 +211,7 @@ final class Availability {
 			if ( ! $type || ! $occurrence ) { $out[ $id ] = 0; continue; }
 			$limits = array();
 			if ( (int) $type->capacity > 0 ) { $limits[] = (int) $type->capacity - $type_used[ $id ]; }
-			if ( (int) $occurrence->capacity > 0 && ! Sales\Addons::is_addon( $type ) ) { $limits[] = (int) $occurrence->capacity - $occ_used[ (int) $occurrence->occurrence_id ]; }
+			if ( (int) $occurrence->capacity > 0 && Sales\Addons::admits( $type ) ) { $limits[] = (int) $occurrence->capacity - $occ_used[ (int) $occurrence->occurrence_id ]; }
 			$remaining = $limits ? max( 0, min( $limits ) ) : null;
 			/**
 			 * Remaining units after module limits (e.g. series quota pools). Return null for unlimited
@@ -221,6 +221,35 @@ final class Availability {
 			if ( null === $filtered || ! is_numeric( $filtered ) ) { $out[ $id ] = $remaining; continue; }
 			$filtered = max( 0, (int) $filtered );
 			$out[ $id ] = null === $remaining ? $filtered : min( $remaining, $filtered );
+		}
+		return self::with_packages( $out, $types );
+	}
+
+	/**
+	 * Packages (Sales\Packages): the lowest of the package's own remaining units and, per component, its
+	 * remaining units divided by the component quantity (0 when a component is not on sale).
+	 *
+	 * @param array    $out   ticket_type_id => remaining.
+	 * @param object[] $types ticket_type_id => row.
+	 */
+	private static function with_packages( array $out, array $types ) {
+		$packages = array_filter( $types, static function ( $type ) { return Sales\Packages::is_package( $type ); } );
+		if ( ! $packages ) { return $out; }
+		$component_ids = array();
+		foreach ( $packages as $type ) { $component_ids = array_merge( $component_ids, array_keys( Sales\Packages::components( $type ) ) ); }
+		$component_ids = array_values( array_unique( array_map( 'intval', $component_ids ) ) );
+		$on_sale = array();
+		$available = array();
+		if ( $component_ids ) {
+			global $wpdb;
+			$p = $wpdb->prefix;
+			foreach ( (array) $wpdb->get_results( "SELECT tt.ticket_type_id,tt.status,tt.kind,o.status AS occurrence_status FROM {$p}wpcap_ticket_types tt INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE tt.ticket_type_id IN (" . implode( ',', $component_ids ) . ')' ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
+				$on_sale[ (int) $row->ticket_type_id ] = 'active' === $row->status && 'scheduled' === $row->occurrence_status && ! Sales\Packages::is_package( $row );
+			}
+			$available = self::many( array_keys( array_filter( $on_sale ) ) );
+		}
+		foreach ( $packages as $id => $type ) {
+			if ( array_key_exists( $id, $out ) ) { $out[ $id ] = Sales\Packages::availability( $type, $out[ $id ], $available, $on_sale ); }
 		}
 		return $out;
 	}

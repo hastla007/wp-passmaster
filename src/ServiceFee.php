@@ -94,7 +94,7 @@ final class ServiceFee {
 	 */
 	public static function per_ticket( $type ) {
 		// Add-on products (Sales\Addons) are no tickets and carry no per-ticket fee.
-		if ( ! is_object( $type ) || (int) ( $type->price_minor ?? 0 ) <= 0 || Sales\Addons::is_addon( $type ) ) { return 0; }
+		if ( ! is_object( $type ) || (int) ( $type->price_minor ?? 0 ) <= 0 || ! Sales\Addons::admits( $type ) ) { return 0; }
 		$own = property_exists( $type, 'service_fee_minor' ) ? $type->service_fee_minor : null;
 		if ( null !== $own && '' !== $own ) { return max( 0, (int) $own ); } // An own fixed fee of the type wins.
 		$config = self::config();
@@ -279,7 +279,7 @@ final class ServiceFee {
 			$quantity = (int) $line['quantity'];
 			// A line that is free after its discount carries no fee.
 			if ( $quantity < 1 || (int) $line['line_total'] - (int) ( $line['discount_minor'] ?? 0 ) <= 0 ) { continue; }
-			if ( null === $first && ! Sales\Addons::is_addon( $line['type'] ) ) { $first = $index; } // The per-order fee goes with a ticket line.
+			if ( null === $first && Sales\Addons::admits( $line['type'] ) ) { $first = $index; } // The per-order fee goes with a ticket line.
 			$unit = max( 0, (int) ( $fee['ticket'][ (int) $line['type']->ticket_type_id ] ?? 0 ) );
 			if ( $unit > 0 ) {
 				$lines[] = array( 'index' => $index, 'kind' => self::KIND_TICKET, 'unit_minor' => $unit, 'total_minor' => $unit * $quantity, 'rate_bp' => (int) $line['tax_rate_bp'] );

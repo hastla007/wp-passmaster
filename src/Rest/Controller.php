@@ -456,6 +456,8 @@ final class Controller {
 				$type = array_intersect_key( (array) $type_row, array_flip( array( 'ticket_type_id', 'occurrence_id', 'name', 'price_minor', 'currency', 'capacity', 'max_per_order', 'sales_start', 'sales_end', 'service_fee_minor', 'kind', 'addon_max_per_ticket' ) ) );
 				$types_of[ (int) $type['occurrence_id'] ][] = $type;
 			}
+			// Sales\Packages: contents of the listed packages (one query).
+			$components_of = \PassCaptain\Sales\Packages::describe( $type_rows );
 			foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id IN ($occ_in)" ) as $occurrence ) {
 				$occurrences[ (int) $occurrence->occurrence_id ] = $occurrence;
 			}
@@ -469,7 +471,8 @@ final class Controller {
 		// types answer from grouped queries instead of several queries per ticket type (PERF-1).
 		$preloaded = array( 'types' => array(), 'occurrences' => $occurrences );
 		foreach ( $type_rows ?? array() as $type_row ) { $preloaded['types'][ (int) $type_row->ticket_type_id ] = $type_row; }
-		\PassCaptain\DisplayBatch::run( $type_ids, static function () use ( $rows, $translations, $types_of, $occurrences, $type_ids, $request, &$output ) {
+		$components_of = $components_of ?? array();
+		\PassCaptain\DisplayBatch::run( $type_ids, static function () use ( $rows, $translations, $types_of, $occurrences, $type_ids, $request, $components_of, &$output ) {
 		$available = $type_ids ? Orders::availability_many( $type_ids, array( 'occurrences' => $occurrences ) ) : array();
 		$now = \PassCaptain\Clock::now();
 		foreach ( $rows as $row ) {
@@ -494,7 +497,7 @@ final class Controller {
 				'effective_end' => \PassCaptain\Occurrence::iso( \PassCaptain\Occurrence::effective_end( $row ), $row->timezone ),
 				'phase' => \PassCaptain\Occurrence::phase( $phase_row, $now ),
 				'revision' => (int) ( $occurrence->revision ?? 0 ),
-				'tickets' => array_map( static function ( $type ) use ( $occurrence, $phase_row, $available, $now, $row ) {
+				'tickets' => array_map( static function ( $type ) use ( $occurrence, $phase_row, $available, $now, $row, $components_of ) {
 					$left = array_key_exists( (int) $type['ticket_type_id'], $available ) ? $available[ (int) $type['ticket_type_id'] ] : 0;
 					$unit = \PassCaptain\Orders::unit_price( (object) $type, $occurrence );
 					$shown = \PassCaptain\ServiceFee::shown_unit( (object) $type, $unit );
@@ -520,6 +523,8 @@ final class Controller {
 					// Sales\Addons: "ticket" or "addon" (add-on product: only with a ticket of the same date, at most addon_max_per_ticket per ticket, 0 = no limit).
 					'kind' => \PassCaptain\Sales\Addons::kind( (object) $type ),
 					'addon_max_per_ticket' => \PassCaptain\Sales\Addons::max_per_ticket( (object) $type ),
+					// Sales\Packages: contents of a package (kind "package"): [{ticket_type_id, name, kind, quantity}]; [] for other kinds.
+					'components' => $components_of[ (int) $type['ticket_type_id'] ] ?? array(),
 				); }, $types ),
 			), $row, $request );
 		}

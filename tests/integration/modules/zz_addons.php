@@ -27,7 +27,7 @@ $ad_saved = Settings::all();
 Settings::update( array( 'refund_approval_threshold' => 0, 'auto_invoice' => 0, 'require_2fa_for_refunds' => 0, 'service_fee_ticket_minor' => 0, 'service_fee_order_minor' => 0 ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
 
-check( 'ADDON schema 3.18.5: ticket types have kind and addon_max_per_ticket', '3.18.5' === Installer::DB_VERSION && Addons::ready() && PassCaptain\Log::has_column( 'wpcap_ticket_types', 'addon_max_per_ticket' ) );
+check( 'ADDON schema 3.18.5: ticket types have kind and addon_max_per_ticket', version_compare( Installer::DB_VERSION, '3.18.5', '>=' ) && Addons::ready() && PassCaptain\Log::has_column( 'wpcap_ticket_types', 'addon_max_per_ticket' ) );
 
 /** Ticket type (2500, 10 % VAT) plus an add-on (800, 20 % VAT) on the same occurrence. */
 function ad_setup( $addon_capacity = 0, $max_per_ticket = 0, $occurrence_capacity = 0 ) {

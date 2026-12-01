@@ -186,6 +186,7 @@ Klasse in `src/Modules/`; Module sind Bestandteil des Kerns, nicht des Add-ons.
 | Kampagnencodes (Prozent/Festbetrag, Bereich, atomares Nutzungslimit, Mindestmenge/Gruppenrabatt, automatische Rabatte ohne Code, Limit je Käufer, Einzelcodes in Serie mit CSV-Export) | `Campaigns`, `Admin/CampaignsPage` | Kern, dauerhaft frei |
 | Versteckte Ticketarten und Freischaltcodes (öffentlich / nur mit Code / versteckt, serverseitig geprüft) | `Sales/Visibility`, `Orders` | Kern, dauerhaft frei |
 | Zusatzprodukte (Parken, Merch …): Ticketart der Art „Zusatzprodukt“, nur mit einem Ticket desselben Termins, optional höchstens n je Ticket; kein Ticket/QR, keine Termin-Plätze, eigene Position mit eigenem Steuersatz, im Bericht getrennt gezählt | `Sales/Addons`, `Orders` | Kern, dauerhaft frei |
+| Pakete / Kombi-Tickets (Entscheidung der Inhaberin 30.11.2026): Ticketart der Art „Paket“ mit Bestandteilen (Ticketarten und Zusatzprodukte eines Events, auch mehrerer Termine) zu einem Paketpreis; Kapazität je Bestandteil (alles oder nichts), echte Tickets je Ticket-Bestandteil, Preis nach Listenpreisen mit Steuer je Bestandteil aufgeteilt, Erstattung je Bestandteil | `Sales/Packages`, `Orders` | Kern, dauerhaft frei |
 | Freikarten und Gästeliste ohne Kasse (Kontingent gilt, Audit, Berichtsfilter) | `Sales/Comps`, `Admin/OrganizerTools` | Kern, dauerhaft frei |
 | Stornoanfrage im Bestellportal nach Eventregel (Frist, Gebühr) mit Freigabe; Erstattungsvorschau, Abzug und Höchstbetrag | `Sales/SelfService`, `Refunds`, `Admin/OrdersPage` | Kern, dauerhaft frei |
 | Storno durch Käufer (SET-PC-16): Selbststornierung im Bestellportal mit Frist und **einer** Stornogebühr (fester Betrag je Ticket oder Prozent vom Ticketpreis), je Event übersteuerbar, Gebühr und Erstattung vor der Bestätigung, Freigaberegeln gelten; standardmäßig aus. Gestaffelte Gebühren nach Zeitpunkt: Pass Captain Pro über den Filter `wpcap_cancellation_fee` | `BuyerCancellation`, `Refunds`, `EventOverrides` | Kern, dauerhaft frei (Staffeln: Pro) |
@@ -268,6 +269,6 @@ Bevor eine Funktion dort geplant wird, ist hier zu prüfen, dass sie nicht schon
 
 Aus dem Audit Runde 2 bewusst **nicht** im Kern gebaut (Kandidaten für das Add-on, Andockpunkte vorhanden):
 Embed-Widget/iFrame (dockt an `wpcap:track` und den Shortcode an), Migration bestehender Tickets mit
-Fremdcodes (eigener Importer neben `Admin/Import`), Kombi-/Paket-Tickets, Resale-Börse und Abos mit
-Platzbindung. Der Sonderfall „Erstattung bei verschobenem Termin“ nutzt
+Fremdcodes (eigener Importer neben `Admin/Import`), Resale-Börse und Abos mit
+Platzbindung. Kombi-/Paket-Tickets sind seit der Entscheidung der Inhaberin vom 30.11.2026 Kern (`Sales/Packages`). Der Sonderfall „Erstattung bei verschobenem Termin“ nutzt
 `Sales\SelfService::request( …, array( 'waive_policy' => true ) )`.

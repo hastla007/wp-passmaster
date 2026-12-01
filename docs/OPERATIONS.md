@@ -960,8 +960,94 @@ hat eigenen Preis, Steuersatz bzw. Steuerklasse und eigenes Kontingent.
 - **WooCommerce:** Ein WooCommerce-Produkt kann auf ein Zusatzprodukt verweisen; die Kaufregel gilt auch
   dort (ohne passendes Ticket im Warenkorb scheitert die Reservierung). Eine eigene Prüfung im Warenkorb
   gibt es nicht.
-- **Kombi-/Paket-Tickets** (mehrere Termine/Ticketarten zu einem Preis) sind nicht Teil dieser Funktion
-  (Entscheidung E-05 offen).
+- **Kombi-/Paket-Tickets** (mehrere Termine/Ticketarten zu einem Preis): siehe
+  [Pakete und Kombi-Tickets](#pakete-und-kombi-tickets). Ein Zusatzprodukt kann Bestandteil eines Pakets sein;
+  dann gilt die Kaufregel oben nicht (das Paket legt fest, was dazugehört).
+
+## Pakete und Kombi-Tickets
+
+Entscheidung der Inhaberin 30.11.2026: Pakete gehören in den Kern („Paket = mehrere Ticketarten/Zusatzprodukte
+zu einem Paketpreis, Kapazität je Bestandteil, Steuer je Bestandteil aufgeteilt“). Schema 3.18.6,
+`src/Sales/Packages.php`.
+
+Ein Paket ist eine **Ticketart der Art „Paket / Kombi-Ticket“** (`wpcap_ticket_types.kind` = `package`) mit
+einer Liste von **Bestandteilen** (`wpcap_ticket_types.components`, JSON `[{ticket_type_id, quantity}]`):
+Ticketarten und Zusatzprodukte **desselben Events**, auch anderer Termine (z. B. „Wochenende“ = Tagesticket
+Samstag + Tagesticket Sonntag + Parkplatz Samstag). Angelegt wird es im Formular der Ticketart eines Termins
+(*Events → Termin → Ticketart → Art „Paket / Kombi-Ticket“*, Tabelle „Bestandteile“: Anzahl je Paket, 0 = nicht
+enthalten, höchstens 10 Bestandteile zu je 1–20 Stück, mindestens ein Ticket, keine Pakete im Paket, gleiche
+Währung). Der Termin zeigt Pakete in einer eigenen Tabelle „Pakete / Kombi-Tickets“ mit ihrem Inhalt.
+
+Entscheidungen (Design):
+
+- **Ticketart statt eigener Tabelle:** Das Paket hat Preis (Paketpreis brutto), Verkaufsfenster, „Max. pro
+  Bestellung“, Sichtbarkeit, Status und optional ein eigenes Kontingent wie jede Ticketart. Dadurch wird es
+  über alle bestehenden Wege verkauft: Online-Checkout, Kasse, REST (`POST /checkout` mit der Ticketart-ID des
+  Pakets), Freikarten, Partner-API und die **WooCommerce-Produktverknüpfung** (Produkt → Paket wie Produkt →
+  Ticketart; der WooCommerce-Preis wird wie unten verteilt).
+- **Bestellzeilen:** Eine Paketposition (N Pakete) wird im Checkout aufgelöst in die **Paketzeile** (Menge N,
+  Betrag 0, Stückpreis = Paketpreis; hält das eigene Kontingent des Pakets, kein Ticket, keine Plätze) und je
+  Bestandteil eine **Zeile der Bestandteil-Ticketart** (Menge N × Anzahl je Paket) mit ihrem Anteil am
+  Paketpreis und ihrem eigenen Steuersatz. Die Zeilen tragen im Zeilen-Snapshot (`line_snapshot.package`)
+  den Bezug zum Paket.
+- **Kapazität, alles oder nichts:** Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze
+  seines Termins (Zusatzprodukte keine Plätze). Alle Zeilen werden in derselben Bestelltransaktion unter den
+  Zeilensperren geprüft und reserviert: ist ein Bestandteil ausverkauft, pausiert oder sein Termin nicht im
+  Verkauf, wird die ganze Bestellung abgelehnt (`sold_out`, `occurrence_sold_out`, `ticket_type_unavailable`,
+  `occurrence_unavailable`) und nichts reserviert. Die angezeigte Verfügbarkeit eines Pakets ist das Minimum
+  aus eigenem Kontingent und (Rest des Bestandteils ÷ Anzahl je Paket).
+- **Bestandteile im Paket:** Für Bestandteile gelten Verkaufsfenster, „Max. pro Bestellung“ und Sichtbarkeit
+  des **Pakets**, nicht die eigenen (so kann ein Bestandteil eine versteckte Ticketart sein, die es nur im
+  Paket gibt). Die Kaufregel der Zusatzprodukte gilt für Paket-Bestandteile nicht; Tickets eines Pakets
+  zählen als Tickets des Termins für einzeln gekaufte Zusatzprodukte.
+- **Einschränkung:** Eine Ticketart kann in einer Bestellung **entweder** einzeln **oder** als Bestandteil
+  genau eines Pakets gekauft werden (sonst 409 `wpcap_package_component_conflict`, `reason`
+  `package_component_conflict`: getrennt bestellen). Grund: Bestellzeilen, Rabatt-Snapshot und Erstattung
+  sind je Ticketart einer Bestellung geführt.
+- **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
+  Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
+  Teilnehmerdaten für Paket-Tickets fragt der Checkout nicht ab (auch nicht als Pflicht); sie können im
+  Bestellportal ergänzt werden.
+- **Preisaufteilung (Rechtsprüfung):** Der Paketpreis (bzw. der WooCommerce-Zeilenbetrag) wird **im
+  Verhältnis der Listenpreise** der Bestandteile (gespeicherter Preis × Menge) aufgeteilt, nach dem
+  Größte-Reste-Verfahren in kleinsten Währungseinheiten; jede Zeile bekommt zuerst ganze Cent je Stück (der
+  Stückpreis bleibt exakt), ein Rest kleiner als jede Stückzahl geht an die Zeile mit den wenigsten Stück.
+  Ohne Listenpreise wird nach Stückzahl geteilt. Jede Zeile wird mit dem Steuersatz bzw. Steuerprofil ihrer
+  eigenen Ticketart besteuert; Steuersatz und Steuerklasse der Paket-Ticketart selbst werden nicht
+  verwendet. **Rechtsprüfung:** ob die Aufteilung nach Listenpreisen für die Umsatzsteuer bei
+  gemischten Sätzen (z. B. 19 % Eintritt, 7 % Parken/Speisen) die richtige Bemessung ist (Alternativen:
+  Einzelveräußerungspreise, Kostenmethode), ist steuerlich zu prüfen; bis dahin gilt diese Aufteilung.
+- **Rechnung, Kassenbon, Bestellübersicht:** Rechnung und Kassenbon führen je Bestandteil eine Zeile mit
+  eigenem Steuersatz und dem Zusatz „im Paket „Name““ (keine 0-Zeile für das Paket); die Umsatzsteuer je
+  Satz ist die Summe der Bestandteile. Bestellmail und Bestellportal zeigen das Paket als eine Zeile
+  („Name (Paket)“, Summe) mit den Bestandteilen darunter („(darin 19,23 €)“).
+- **Servicegebühr:** wie bei einzelnen Tickets **je einlassberechtigtem Ticket** (Gebühr der
+  Bestandteil-Ticketart bzw. Einstellung), nicht je Paket; keine Gebühr für Zusatzprodukte und die Paketzeile.
+- **Rabattcodes:** gelten für Paket-Bestandteile wie für andere Zeilen ihres Geltungsbereichs (anteilig).
+- **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
+  Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
+  Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
+  Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
+  erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
+  Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
+- **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
+  Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
+  „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
+- **REST:** `GET /events` liefert je Ticketart `kind` (`ticket`, `addon`, `package`) und `components`
+  (für Pakete `[{ticket_type_id, name, kind, quantity}]`, sonst `[]`); öffentlicher Vertrag `public` 1.4.
+- **Berichte:** „Verkaufte Pakete“ (Feld `packages`, Anzahl der Pakete); Tickets und Zusatzprodukte der
+  Pakete zählen als Tickets bzw. Zusatzprodukte mit ihrem Anteil am Umsatz.
+- **Art ändern:** nur solange die Ticketart keine Bestellungen hat; die Bestandteile eines Pakets lassen sich
+  jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
+  übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
+
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
+Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
+Einzeltickets, ohne Paketbezug); Teilnehmerfelder je Paket-Ticket im Checkout-Formular; WooCommerce-Steuer
+eines Paketprodukts mit gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der
+Pass-Captain-Beleg teilt nach Bestandteilen auf); Kontingentpools von Serien/Pässen und Zuteilungen zählen
+Paketzeilen wie Zusatzprodukte noch mit.
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 
