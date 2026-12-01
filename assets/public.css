@@ -47,4 +47,4 @@
 .wpcap-payment-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.75rem}.wpcap-payment-action{margin:0}.wpcap-payment-action button{min-height:2.75rem}.wpcap-link-button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0 .25rem}
 .wpcap-hp{display:none!important}
 /* FE17-W1: time slot picker of WooCommerce slot products (classic form and block templates). */
-.wpcap-wc-service-slots{list-style:none;margin-left:0;padding-left:0}.wpcap-wc-service-list[aria-busy="true"]{opacity:.6}.wpcap-wc-service-week button{font:inherit;cursor:pointer}.wpcap-wc-service-week button[aria-disabled="true"]{opacity:.5;cursor:default}.wpcap-wc-service-error{color:#b32d2e;font-weight:600}.wpcap-wc-service-live{margin:.5em 0}
+.wpcap-wc-service-slots{list-style:none;margin-inline-start:0;padding-inline-start:0}.wpcap-wc-service-list[aria-busy="true"]{opacity:.6}.wpcap-wc-service-week button{font:inherit;cursor:pointer}.wpcap-wc-service-week button[aria-disabled="true"]{opacity:.5;cursor:default}.wpcap-wc-service-error{color:#b32d2e;background:#fff;font-weight:600}.wpcap-wc-service-live{margin:.5em 0}

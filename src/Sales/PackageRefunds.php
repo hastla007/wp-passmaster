@@ -131,7 +131,7 @@ final class PackageRefunds {
 			return new \WP_Error( 'wpcap_refund_package_schema', __( 'Die Datenbank-Aktualisierung für Paket-Erstattungen steht noch aus. Bitte versuche es später erneut.', 'pass-captain' ), array( 'status' => 503, 'retryable' => true ) );
 		}
 		$state = self::state( $order_id, $reserved_ids, $reserved_units );
-		if ( null === $state ) { return new \WP_Error( 'wpcap_db_busy', __( 'Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen.', 'pass-captain' ), array( 'status' => 503, 'retryable' => true ) ); }
+		if ( null === $state ) { return \PassCaptain\Errors::busy( __( 'Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen.', 'pass-captain' ) ); }
 		$package_id = absint( $package_id );
 		$count = (int) $count;
 		if ( ! isset( $state[ $package_id ] ) ) {
