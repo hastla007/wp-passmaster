@@ -263,7 +263,17 @@ list( $r3w_q2 ) = r3p_count( static function () use ( $r3w_event ) { do_action( 
 check( "R3-03: repeated changes before the job ran are deduplicated (still one job; $r3w_q2 queries)", $r3w_q2 <= 6 && 1 === count( $r3w_scope_jobs() ) );
 // The ticket type and the occurrence change in the same burst: own jobs (other scope), still bounded.
 $r3w_occ = (int) $wpdb->get_var( "SELECT occurrence_id FROM {$p}wpcap_ticket_types WHERE ticket_type_id=$r3w_type" );
+// Only the wallet listeners are measured: in the full suite earlier modules leave other listeners of
+// wpcap_occurrence_changed registered (webhooks, waitlists, page cache; some several times), whose own
+// queries are not part of the wallet budget.
+$r3w_hooks_saved = $GLOBALS['wpcap_test_hooks'];
+foreach ( array( 'wpcap_ticket_type_updated', 'wpcap_occurrence_changed' ) as $r3w_hook ) {
+	foreach ( (array) ( $GLOBALS['wpcap_test_hooks'][ $r3w_hook ] ?? array() ) as $r3w_prio => $r3w_cbs ) {
+		$GLOBALS['wpcap_test_hooks'][ $r3w_hook ][ $r3w_prio ] = array_values( array_filter( $r3w_cbs, static fn( $e ) => is_array( $e[0] ) && WalletService::class === $e[0][0] ) );
+	}
+}
 list( $r3w_q3 ) = r3p_count( static function () use ( $r3w_type, $r3w_occ ) { do_action( 'wpcap_ticket_type_updated', $r3w_type ); do_action( 'wpcap_occurrence_changed', $r3w_occ, array(), 1 ); WalletService::flush_on_shutdown(); return null; } );
+$GLOBALS['wpcap_test_hooks'] = $r3w_hooks_saved;
 check( "R3-03: ticket type and occurrence changes queue their own jobs ($r3w_q3 queries)", $r3w_q3 <= 10 && 3 === count( $r3w_scope_jobs() ) );
 
 $r3w_drain();

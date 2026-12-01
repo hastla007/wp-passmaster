@@ -45,6 +45,15 @@ if ( ! class_exists( 'Fe17w1_Product' ) ) {
 	class Fe17w1_Product extends WC_Product { public function get_id() { return $this->id; } }
 }
 
+// Services module persistently (static guard); the checkout link (ServiceBookingFlow, no guard) and the
+// WooCommerce slot hooks only for this file: later modules (zz_p30_e11_checkin_refund.php,
+// zzzz_services_a_rules.php) register ServiceBookingFlow themselves, a second registration would link
+// a booking twice in the same order transaction (the second link fails, the order is aborted).
+wpcap_test_ensure_registered( PassCaptain\Modules\Services::class );
+$fe17w1_saved_hooks  = $GLOBALS['wpcap_test_hooks'];
+$fe17w1_saved_user   = $GLOBALS['wpcap_test_user_id'] ?? null;
+$fe17w1_saved_denied = $GLOBALS['wpcap_test_denied_caps'] ?? array();
+$fe17w1_saved_wc     = $GLOBALS['wpcap_test_wc'] ?? null;
 svc_setup();
 wpcap_test_route_exception();
 $GLOBALS['wpcap_test_denied_caps'] = array();
@@ -163,3 +172,8 @@ check( 'FE17-W1: product endpoint extension registered under the wpcap namespace
 $fe_data = ServiceSlotPicker::product_data( $fe_prod );
 check( 'FE17-W1: slot product exposes event, resource, time zone, maximum places and the slots URL', $fe_event === $fe_data['service']['event_id'] && $fe_res === $fe_data['service']['resource_id'] && 3 === $fe_data['service']['max_quantity'] && false !== strpos( $fe_data['service']['slots_url'], 'pass-captain/v1/events/' . $fe_event . '/service-slots' ) && false !== strpos( $fe_data['service']['slots_url'], 'resource=' . $fe_res ) );
 check( 'FE17-W1: other products expose service null', array( 'service' => null ) === ServiceSlotPicker::product_data( $fe_ticket ) && array( 'service' => null ) === ServiceSlotPicker::product_data( null ) );
+
+$GLOBALS['wpcap_test_hooks']       = $fe17w1_saved_hooks;
+$GLOBALS['wpcap_test_user_id']     = $fe17w1_saved_user;
+$GLOBALS['wpcap_test_denied_caps'] = $fe17w1_saved_denied;
+$GLOBALS['wpcap_test_wc']          = $fe17w1_saved_wc;
