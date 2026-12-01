@@ -93,7 +93,7 @@
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 19
     },
     "src/Allocations/Capacity.php": {
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 11,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 6,
         "WordPress.DB.PreparedSQL.NotPrepared": 1
     },
     "src/Allocations/Holds.php": {
@@ -437,7 +437,7 @@
     },
     "src/Passes/Capacity.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 5,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 9,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 3,
         "WordPress.DB.PreparedSQL.NotPrepared": 2
     },
     "src/Passes/Definitions.php": {
