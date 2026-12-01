@@ -7,9 +7,9 @@
  *    price (ticket type). The resource's ticket type is the price position of the order line, so the
  *    whole ticket pipeline of OrderAdapter (allocation per seller, Pass Captain order with hold,
  *    issuance after payment, refunds) applies to these lines (OrderAdapter::line_type_id()).
- * 2. Product page (classic add-to-cart form): week navigation over the free slots of the resource
- *    (server rendered, ?wpcap_week=YYYY-MM-DD), slot choice, e-mail address of the booking; the
- *    quantity field is the number of places. Shop archives link to the product page instead of adding
+ * 2. Product page (classic add-to-cart form, block templates via ServiceSlotPicker): week navigation
+ *    over the free slots of the resource (server rendered, ?wpcap_week=YYYY-MM-DD, other weeks loaded
+ *    by script), slot choice, e-mail address of the booking; the quantity field is the number of places. Shop archives link to the product page instead of adding
  *    to the cart directly.
  * 3. Add to cart (classic and Store API `cart/add-item` with `wpcap_service`): the slot is reserved with
  *    ServiceBookings::reserve() (hold of 15 minutes, booking rules of a customer, idempotent per form);
@@ -74,6 +74,8 @@ final class ServiceSlots {
 		add_filter( 'woocommerce_product_add_to_cart_url', array( __CLASS__, 'archive_url' ), 20, 2 );
 		add_filter( 'woocommerce_product_add_to_cart_text', array( __CLASS__, 'archive_text' ), 20, 2 );
 		add_filter( 'woocommerce_product_supports', array( __CLASS__, 'product_supports' ), 20, 3 );
+		// Block product templates and Store API frontends (FE17-W1).
+		ServiceSlotPicker::register();
 		// Cart (classic and Store API).
 		add_filter( 'woocommerce_store_api_add_to_cart_data', array( __CLASS__, 'store_api_add_data' ), 10, 2 );
 		add_filter( 'woocommerce_add_cart_item_data', array( __CLASS__, 'add_cart_item_data' ), 10, 4 );
@@ -280,52 +282,10 @@ final class ServiceSlots {
 		);
 	}
 
-	/** Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product. */
+	/** Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product (ServiceSlotPicker). */
 	public static function render_picker() {
 		global $product;
-		$resource = self::product_resource( $product );
-		if ( ! $resource ) {
-			return;
-		}
-		$week  = sanitize_text_field( wp_unslash( $_GET['wpcap_week'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation only.
-		$data  = self::week_slots( $resource, $week );
-		$zone  = self::zone( $resource );
-		$tf    = \PassCaptain\Frontend\Format::time_format();
-		$start = new \DateTimeImmutable( $data['week'] . ' 00:00:00', $zone );
-		$email = '';
-		if ( get_current_user_id() ) {
-			$email = (string) wp_get_current_user()->user_email;
-		}
-		$chosen = absint( wp_unslash( $_REQUEST['wpcap_service_slot'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- keeps the choice after a refused add-to-cart.
-		echo '<fieldset class="wpcap-wc-service" id="wpcap-wc-service">';
-		echo '<legend>' . esc_html__( 'Zeitfenster wählen', 'pass-captain' ) . '</legend>';
-		echo '<p class="wpcap-wc-service-week">';
-		if ( '' !== $data['prev'] ) {
-			echo '<a href="' . esc_url( add_query_arg( 'wpcap_week', $data['prev'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( '← Vorherige Woche', 'pass-captain' ) . '</a> ';
-		}
-		/* translators: 1: first day of the week, 2: last day of the week */
-		echo '<strong>' . esc_html( sprintf( __( 'Woche vom %1$s bis %2$s', 'pass-captain' ), wp_date( 'd.m.Y', $start->getTimestamp(), $zone ), wp_date( 'd.m.Y', $start->modify( '+6 days' )->getTimestamp(), $zone ) ) ) . '</strong>';
-		if ( '' !== $data['next'] ) {
-			echo ' <a href="' . esc_url( add_query_arg( 'wpcap_week', $data['next'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( 'Nächste Woche →', 'pass-captain' ) . '</a>';
-		}
-		echo '</p>';
-		if ( ! $data['slots'] ) {
-			echo '<p>' . esc_html( '' !== $data['next'] ? __( 'In dieser Woche sind keine Zeitfenster frei. Wähle eine andere Woche.', 'pass-captain' ) : __( 'Für dieses Angebot sind derzeit keine Zeitfenster frei.', 'pass-captain' ) ) . '</p>';
-		} else {
-			echo '<ul class="wpcap-wc-service-slots" style="list-style:none;margin-left:0">';
-			foreach ( $data['slots'] as $slot ) {
-				$id    = (int) $slot['slot_id'];
-				$ends  = strtotime( (string) $slot['ends_at'] . ' UTC' );
-				$free  = 1 === (int) $slot['available'] ? __( '1 Platz frei', 'pass-captain' ) : sprintf( /* translators: %d: number of free places (2 or more) */ __( '%d Plätze frei', 'pass-captain' ), (int) $slot['available'] );
-				$label = \PassCaptain\Frontend\Format::event_start( (string) $slot['starts_at'], $zone->getName() ) . '–' . wp_date( $tf, (int) $ends, $zone ) . ' · ' . $free;
-				echo '<li><label><input type="radio" name="wpcap_service_slot" value="' . (int) $id . '" required' . ( $chosen === $id ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label></li>';
-			}
-			echo '</ul>';
-		}
-		echo '<p><label for="wpcap-service-email">' . esc_html__( 'E-Mail-Adresse für die Buchung', 'pass-captain' ) . '</label> ';
-		echo '<input type="email" id="wpcap-service-email" name="wpcap_service_email" value="' . esc_attr( $email ) . '" autocomplete="email" required></p>';
-		echo '<input type="hidden" name="wpcap_service_form" value="' . esc_attr( wp_generate_uuid4() ) . '">';
-		echo '</fieldset>';
+		echo ServiceSlotPicker::html( $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the renderer.
 	}
 
 	/** Quantity field of a slot product: places, at most the resource capacity (and 20 per booking). */
