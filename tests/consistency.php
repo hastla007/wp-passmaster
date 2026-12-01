@@ -205,6 +205,7 @@ $i18n_pairs = array(
 	'assets/checkout.js' => array( 'src/PublicEvents.php', '/\bt\.([A-Za-z_]+)/' ),
 	'assets/service-booking.js' => array( 'src/Frontend/ServiceBooking.php', '/\bt\.([A-Za-z_]+)/' ),
 	'assets/woocommerce/attendees.js' => array( 'src/Integrations/WooCommerce/Attendees.php', '/\bt\.([A-Za-z_]+)/' ),
+	'assets/woocommerce/service-picker.js' => array( 'src/Integrations/WooCommerce/ServiceSlotPicker.php', '/\bt\.([A-Za-z_]+)/' ),
 	'assets/seating/picker.js' => array( 'src/Seating/Picker.php', '/\bthis\.t\.([A-Za-z_]+)/' ),
 	'assets/seating/editor.js' => array( 'src/Seating/AdminPage.php', '/\bt\.([A-Za-z_]+)/' ),
 );
