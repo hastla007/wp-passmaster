@@ -112,6 +112,10 @@ final class Page {
 			$occurrences = array_filter( $occurrences, static function ( $label, $id ) use ( $register ) { return Scope::occurrence_event( $id ) === (int) $register->event_id; }, ARRAY_FILTER_USE_BOTH );
 		}
 		$occurrence_id = absint( $_GET['occurrence_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $occurrence_id && ! isset( $occurrences[ $occurrence_id ] ) && ( ! $register || ! (int) $register->event_id || Scope::occurrence_event( $occurrence_id ) === (int) $register->event_id ) ) {
+			// A requested date beyond the list's first 300 entries (same scope and sales rules).
+			$occurrences = \PassCaptain\Printing\Page::occurrence_options( Service::CAP, false, $occurrence_id ) + $occurrences;
+		}
 		if ( ! isset( $occurrences[ $occurrence_id ] ) ) { $occurrence_id = (int) array_key_first( $occurrences ); }
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><p><label>' . esc_html__( 'Termin', 'pass-captain' ) . ' ';
 		// No submit on change: with the keyboard every arrow key would reload the page (A314).
