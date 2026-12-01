@@ -101,7 +101,8 @@ final class ServiceSlotPicker {
 			/* translators: %d: maximum number of places */
 			'errQuantity' => __( 'Bitte wähle zwischen 1 und %d Plätzen.', 'pass-captain' ),
 			'adding'      => __( 'Zeitfenster wird reserviert …', 'pass-captain' ),
-			'added'       => __( 'Das Zeitfenster liegt für 15 Minuten in deinem Warenkorb.', 'pass-captain' ),
+			/* translators: %d: minutes the time slot stays reserved in the cart */
+			'added'       => sprintf( _n( 'Das Zeitfenster liegt für %d Minute in deinem Warenkorb.', 'Das Zeitfenster liegt für %d Minuten in deinem Warenkorb.', ServiceSlots::HOLD_MINUTES, 'pass-captain' ), ServiceSlots::HOLD_MINUTES ),
 			'viewCart'    => __( 'Warenkorb ansehen', 'pass-captain' ),
 			'failed'      => __( 'Das Zeitfenster konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut.', 'pass-captain' ),
 		);
