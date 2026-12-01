@@ -345,6 +345,11 @@ final class SettingsManager {
 				$normalised = self::check_import_value( $key, $current[ $key ], $current );
 				$changed = is_wp_error( $normalised ) || ! self::same( $normalised, $new );
 			}
+			// SET-PC-P4 review: a new destination of a stored administrator-only secret (SettingsAccess::SECRET_DESTINATIONS).
+			if ( $changed && '' !== SettingsAccess::destination_refusal( $key, $new, (bool) $check_capability ) ) {
+				$skipped[ $key ] = 'admin_only';
+				continue;
+			}
 			if ( '' !== $error ) { ++$errors; }
 			if ( $changed ) { ++$changes; }
 			$rows[] = array(
