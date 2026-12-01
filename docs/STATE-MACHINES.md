@@ -82,6 +82,7 @@ Duplicate and out-of-order payment events (`Payments\Webhooks::process()`):
 | Database error while claiming / looking up the order | retryable 5xx | claim released |
 | `paid` with wrong amount or currency | `amount_mismatch` | nothing issued, admin alert |
 | `paid` after `refunded`/`failed` | `paid_for_closed_order` | nothing issued, admin alert |
+| `paid` repeating the order's own settled payment (same `provider_reference`; order R, or X with `paid_at` set), e.g. Mollie after a refund once the event row is gone (R1-01) | `already_settled` | nothing (no case, no alert, no refund job) |
 | `paid` for an order already paid, same attempt | `already_paid` | missing tickets issued if an issuance failed, else nothing |
 | `paid` for an order already paid, other attempt | `double_payment` | admin alert |
 | `failed` for a non-pending order or an older attempt | `ignored` / `stale_attempt` | nothing |
@@ -539,7 +540,7 @@ es abhängig vom aktuellen Zahlungszustand der Bestellung an:
 
 | Ereignis \ `payment_status` | `pending` | `expired` | `paid` | `paid_unallocated` | `cancelled` | `refunded` |
 |---|---|---|---|---|---|---|
-| `paid` (gleicher Zahlungsversuch) | `paid` | `paid` (späte Zahlung) oder `needs_review` | `already_paid` | `needs_review` (keine Änderung) | `paid_for_closed_order` + Admin-Mail | `paid_for_closed_order` + Admin-Mail |
+| `paid` (gleicher Zahlungsversuch) | `paid` | `paid` (späte Zahlung) oder `needs_review` | `already_paid` | `needs_review` (keine Änderung) | war bezahlt (`paid_at`): `already_settled`; sonst `paid_for_closed_order` + Admin-Mail | `already_settled` (R1-01) |
 | `paid` (anderer Zahlungsversuch) | `paid` | wie oben | `double_payment` + Admin-Mail | `double_payment` + Admin-Mail | `paid_for_closed_order` + Admin-Mail | `paid_for_closed_order` + Admin-Mail |
 | `failed` | `cancelled` (älterer Versuch: `stale_attempt`) | `ignored` | `ignored` | `ignored` | `ignored` | `ignored` |
 | `refunded` (Erstattung) | **5xx**: zurückgestellt, siehe unten | `refund_for_unpaid_order` | `partial_refund` oder `refunded` | voll: `refunded`; teilweise: `needs_review` + Admin-Mail | `refund_for_unpaid_order` | `refunded` (keine Änderung) |
