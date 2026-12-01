@@ -206,6 +206,11 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Zahlungsfrist). Der Preis-Snapshot nennt `noshow_fee` (`fee_id`, `booking_id`, `slot_id`). Stripe, PayPal
   und Mollie leiten auf ihre Zahlungsseite weiter, Überweisung zeigt Bankdaten, Verwendungszweck und Frist.
   Dieselbe Zahlart nutzt die offene Bestellung erneut; eine andere Zahlart storniert sie und legt eine neue an.
+- **Bestellart** (E18-3): Der Snapshot-Eintrag `noshow_fee` ist das Kennzeichen der Zahlungsbestellung
+  (`NoShowFees::order_type()`, kein eigenes Datenbankfeld). Webhook `order.paid` (Schema 1.1) und
+  Connector-Ereignis `order_paid` (Vertrag 1.3.0) tragen `order_type` = `noshow_fee`, alle anderen Bestellungen
+  `tickets`. Der Umsatzbericht zeigt „davon No-Show-Gebühren“ je Währung (Brutto, USt, Erstattungen) als eigene
+  Zeile und im CSV einen eigenen Abschnitt; die Gebühr bleibt in den Summen enthalten.
 - **Bezahlt** (`wpcap_order_paid`, idempotent): Status `paid`, Audit `service_noshow_fee_paid`, Mail
   `service_noshow_fee_paid` mit Link zur Bestellung (Beleg; dort auch die Rechnung) und gegebenenfalls der
   Rechnungsnummer. Die Rechnung entsteht wie bei jeder Bestellung mit der Einstellung `auto_invoice`

@@ -164,8 +164,19 @@ final class Webhooks {
 	/* ------------------------------------------------------------------ Hook handlers */
 
 	public static function order_paid( $order_id ) {
-		$o = self::order_object( $order_id );
+		$o = self::order_paid_object( $order_id );
 		return $o ? Dispatcher::emit( 'order.paid', 'order|' . (int) $order_id, $o[0], $o[1] ) : 0;
+	}
+
+	/**
+	 * Order object of order.paid; [object, pii]. Schema 1.1 (E18-3) adds `order_type`: `tickets`, or
+	 * `noshow_fee` for the payment order of a no-show fee (no tickets, Services\NoShowFees).
+	 */
+	public static function order_paid_object( $order_id ) {
+		$o = self::order_object( $order_id );
+		if ( ! $o ) { return null; }
+		$o[0]['order_type'] = \PassCaptain\Services\NoShowFees::order_type_of_id( (int) $order_id );
+		return $o;
 	}
 
 	public static function order_cancelled( $order_id ) {

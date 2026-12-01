@@ -17,7 +17,7 @@ Pass Captain kann Ereignisse als signierte HTTP-POST-Anfragen an externe Systeme
 
 | Typ | Auslöser (interner Hook) | `data.object` |
 |---|---|---|
-| `order.paid` | `wpcap_order_paid` | Bestellung |
+| `order.paid` | `wpcap_order_paid` | Bestellung + `order_type` (seit Schema 1.1) |
 | `order.cancelled` | `wpcap_order_cancelled` (manuell, abgelaufene Reservierung, fehlgeschlagene Zahlung) | Bestellung |
 | `order.refunded` | `wpcap_refund_completed` (Erstattung über das Plugin, auch Teilerstattung) und `wpcap_order_refunded` (Vollerstattung außerhalb des eigenen Ablaufs: WooCommerce, Dashboard des Zahlungsanbieters) | Bestellung + `refund` |
 | `refund.reversed` | `wpcap_refund_reversed` (verbuchte Erstattung beim Anbieter nachträglich gescheitert und storniert; Tickets bleiben widerrufen) | Bestellung + `refund` mit `reversed: true` |
@@ -60,7 +60,7 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   "id": "evt_3f1c0d6e9a5b47c2b1d0e8f7a6c5b4d3",
   "type": "order.paid",
   "api_version": "2026-11-01",
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "created": 1794470400,
   "data": {
     "object": {
@@ -72,7 +72,8 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
       "total_minor": 5000,
       "refunded_minor": 0,
       "payment_provider": "stripe",
-      "ticket_count": 2
+      "ticket_count": 2,
+      "order_type": "tickets"
     }
   }
 }
@@ -83,7 +84,7 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
 - **Versionierung** (Vertrag `webhooks`, Tabelle in [CONTRACTS.md](CONTRACTS.md)): `api_version` (Datum) wechselt
   nur bei inkompatiblen Änderungen; `schema_version` (A674) zählt je Ereignistyp, eine Minor-Stufe fügt nur
   Felder hinzu. Stand: alle Typen `1.0`, `order.refunded` `1.1` (Felder `refund.kind`, `refund.source`,
-  `refund.lines`, A675). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
+  `refund.lines`, A675), `order.paid` `1.1` (Feld `order_type`, E18-3). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
   unbekannte Felder.
 - Beträge sind Ganzzahlen in der kleinsten Währungseinheit (`total_minor`), Zeitpunkte ISO 8601 in UTC
   (`2026-11-20T18:30:00Z`).
@@ -95,6 +96,11 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
 **Bestellung** (`object: "order"`): `id` (öffentliche ID), `status`, `payment_status`, `currency`,
 `total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`.
 PII (opt-in): `customer_email`.
+Bei `order.paid` zusätzlich `order_type` (seit Schema 1.1, E18-3): `tickets` für jede gewöhnliche Bestellung,
+`noshow_fee` für die Zahlungsbestellung einer No-Show-Gebühr einer Servicebuchung (Zahlungslink). Eine solche
+Bestellung enthält keine Tickets (`ticket_count` 0) und löst kein `ticket.issued` aus; Empfänger, die bei
+`order.paid` Zugänge anlegen oder Tickets erwarten, prüfen `order_type`. Fehlt das Feld (Schema 1.0), gilt
+`tickets`.
 Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "currency": "EUR",
 "ticket_ids": [öffentliche Ticket-IDs] }`; bei einer Vollerstattung außerhalb des Plugins
 `{ "id": null, "source": string, "full": true }`.

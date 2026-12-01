@@ -44,6 +44,14 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class NoShowFees {
 	const STATUSES = array( 'open', 'paid', 'cancelled' );
 
+	/**
+	 * E18-3: order type of a payment order of a no-show fee (field `order_type` of the webhook order.paid
+	 * and the connector event order_paid, own row in the revenue report). The marker is the `noshow_fee`
+	 * entry of the order's price snapshot (create_order()); every other order is ORDER_TYPE_TICKETS.
+	 */
+	const ORDER_TYPE = 'noshow_fee';
+	const ORDER_TYPE_TICKETS = 'tickets';
+
 	/** Default and limits of the due date (days after sending). */
 	const DUE_DAYS = 14;
 	const DUE_DAYS_MAX = 90;
@@ -320,6 +328,37 @@ final class NoShowFees {
 		if ( ! $order ) { return 0; }
 		$snapshot = json_decode( (string) ( $order->price_snapshot ?? '' ), true );
 		return is_array( $snapshot ) && is_array( $snapshot['noshow_fee'] ?? null ) ? absint( $snapshot['noshow_fee']['fee_id'] ?? 0 ) : 0;
+	}
+
+	/** E18-3: order type of an order row (needs price_snapshot): ORDER_TYPE or ORDER_TYPE_TICKETS. */
+	public static function order_type( $order ) {
+		return self::fee_of_order( $order ) ? self::ORDER_TYPE : self::ORDER_TYPE_TICKETS;
+	}
+
+	/** E18-3: order type of an order id (ORDER_TYPE_TICKETS for an unknown order). */
+	public static function order_type_of_id( $order_id ) {
+		global $wpdb;
+		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT price_snapshot FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
+		return self::order_type( $order );
+	}
+
+	/**
+	 * E18-3: the payment orders of no-show fees among the given order ids (one query).
+	 *
+	 * @param int[] $order_ids Order ids.
+	 * @return array<int, true> order id => true
+	 */
+	public static function fee_orders( array $order_ids ) {
+		global $wpdb;
+		$order_ids = array_values( array_filter( array_map( 'absint', $order_ids ) ) );
+		if ( ! $order_ids ) { return array(); }
+		$in = implode( ',', $order_ids );
+		$out = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds absint() ids only.
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT order_id,price_snapshot FROM %i WHERE order_id IN ($in)", $wpdb->prefix . 'wpcap_orders' ) ) as $row ) {
+			if ( self::fee_of_order( $row ) ) { $out[ (int) $row->order_id ] = true; }
+		}
+		return $out;
 	}
 
 	/**

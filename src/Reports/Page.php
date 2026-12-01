@@ -182,6 +182,19 @@ final class Page {
 				$summary[ $refund_label ] = sprintf( __( 'erstattet %1$s, einbehalten %2$s', 'pass-captain' ), Scope::money( (int) $fee['refunded'], (string) $fee_currency ), Scope::money( (int) $fee['kept'], (string) $fee_currency ) );
 			}
 		}
+		foreach ( (array) ( $report['noshow_fees'] ?? array() ) as $fee_currency => $fee ) {
+			// E18-3: payment orders of no-show fees (no tickets) are part of the gross sales above.
+			/* translators: %s: VAT amount */
+			$fee_tax = sprintf( __( 'USt %s', 'pass-captain' ), Scope::money( (int) $fee['tax'], (string) $fee_currency ) );
+			/* translators: %s: currency code */
+			$fee_label = sprintf( __( 'davon No-Show-Gebühren (%s)', 'pass-captain' ), $fee_currency );
+			$summary[ $fee_label ] = Scope::money( (int) $fee['gross'], (string) $fee_currency ) . ' (' . $fee_tax . ')';
+			if ( (int) $fee['refunded'] ) {
+				/* translators: %s: currency code */
+				$refund_label = sprintf( __( 'No-Show-Gebühren erstattet (%s)', 'pass-captain' ), $fee_currency );
+				$summary[ $refund_label ] = '-' . Scope::money( (int) $fee['refunded'], (string) $fee_currency );
+			}
+		}
 		$summary = self::metrics( $summary, $report, $filters );
 		foreach ( $summary as $k => $v ) { echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>'; }
 		echo '</tbody></table>';

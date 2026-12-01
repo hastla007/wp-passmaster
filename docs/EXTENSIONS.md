@@ -438,11 +438,11 @@ Ereignisse: `wpcap_ticket_checked_in`, `wpcap_ticket_checked_out`.
 
 Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `version()`,
 `capabilities()`, `deliver( $event_name, $payload, $idempotency_key )`) ist versioniert: Vertrag `connector`
-**1.2.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
+**1.3.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
 [CONTRACTS.md](CONTRACTS.md)). 1.0.0 umfasste die acht Ereignisse bis 1.4.0; 1.1.0 (Plugin 1.5.0) ergänzt
 `voucher_redeemed`, `ticket_revoked`, den Grund als Code bei `order_cancelled`/`order_refunded` und das Feld
 `contract_version`; 1.2.0 ergänzt `ticket_checked_out`, `event_cancelled`, `attendance_confirmed` und
-`ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
+`ticket_transferred` (bisher nur als Webhooks); 1.3.0 ergänzt das Feld `order_type` in `order_paid` (E18-3). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
 Ereignisse und Felder. Adapter werden über
 `wp_pass_captain_connectors_v1` registriert und nur ausgeführt, wenn ihr Schlüssel in der site-lokalen Option
 `wpcap_enabled_connectors` freigegeben wurde; ein- und ausgeschaltet wird über
@@ -457,7 +457,7 @@ eingeplant.
 
 | Ereignis (`$event_name`) | Auslöser (Action) | `data` |
 |---|---|---|
-| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at` |
+| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`; seit 1.3.0 zusätzlich `order_type`: `tickets` oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr ohne Tickets; es folgt kein `tickets_issued`) |
 | `order_refunded` | `wpcap_order_refunded` | Bestellung + `reason` (Code) |
 | `order_cancelled` | `wpcap_order_cancelled` | Bestellung + `reason` (Code; `expired` beim Ablauf einer Reservierung) – seit 1.1.0 |
 | `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids` |
@@ -472,7 +472,7 @@ eingeplant.
 | `attendance_confirmed` | erster `wpcap_ticket_checked_in` eines Tickets (`method` `check_in`) oder `wpcap_attendance_confirmed` (`wpcap_confirm_attendance()`); einmal je Ticket – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `method`, `source` |
 | `ticket_transferred` | `wpcap_ticket_transferred` (Übertragung im Bestellportal, Inhaberwechsel bei der Zuweisung, „Inhaber ändern“ im Admin) – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `source` (`portal`, `assign`, `admin`), `holder_changes`; keine Adressen, kein Code |
 
-`$payload` = `[ 'version' => 1, 'contract_version' => '1.2.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
+`$payload` = `[ 'version' => 1, 'contract_version' => '1.3.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
 'data' ]`; `version` bleibt für alle 1.x-Vertragsversionen 1. Payloads enthalten nur Kennungen und Zustände –
 keine Namen, E-Mail-Adressen, Ticket- oder Gutscheincodes. Ein Grund (`reason`) ist immer ein Code
 (`refund_12`, `order_cancelled`, `woocommerce_order_trash` …); Freitext eines Admins, Partners oder

@@ -5,7 +5,7 @@
  * with backoff (dead letter after the last attempt).
  *
  * Events (connector event name ← core action):
- * - order_paid            ← wpcap_order_paid
+ * - order_paid            ← wpcap_order_paid (contract 1.3.0: field order_type, `tickets` or `noshow_fee`)
  * - order_refunded        ← wpcap_order_refunded
  * - order_cancelled       ← wpcap_order_cancelled
  * - refund_completed      ← wpcap_refund_completed
@@ -56,9 +56,10 @@ final class ConnectorEvents {
 	/**
 	 * Version of the connector contract (ConnectorInterface, events, payload fields; payload key
 	 * `contract_version`). 1.0.0: eight events; 1.1.0: voucher_redeemed, ticket_revoked, reason codes,
-	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred.
+	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred;
+	 * 1.3.0: order_paid field order_type (`tickets`, or `noshow_fee` for the payment order of a no-show fee).
 	 */
-	const CONTRACT_VERSION = '1.2.0';
+	const CONTRACT_VERSION = '1.3.0';
 
 	/** Event names a connector can receive. */
 	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' );
@@ -89,8 +90,9 @@ final class ConnectorEvents {
 
 	/* ---- event listeners ---- */
 
+	/** Contract 1.3.0 (E18-3): order_type `tickets`, or `noshow_fee` for the payment order of a no-show fee (no tickets). */
 	public static function order_paid( $order_id ) {
-		self::queue( 'order_paid', 'order_paid|' . absint( $order_id ), self::order_data( $order_id ) );
+		self::queue( 'order_paid', 'order_paid|' . absint( $order_id ), self::order_data( $order_id ) + array( 'order_type' => \PassCaptain\Services\NoShowFees::order_type_of_id( absint( $order_id ) ) ) );
 	}
 
 	public static function order_refunded( $order_id, $reason = '' ) {

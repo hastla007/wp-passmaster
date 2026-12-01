@@ -14,7 +14,7 @@ Add-on aktiv oder lizenziert ist; ob ein Empfänger ein Ereignis verarbeiten dar
 | Weg | Für wen | Zustellung | Versionierung | Beschreibung |
 |---|---|---|---|---|
 | PHP-Actions (`wpcap_*`, `wp_pass_captain_*_v1`) | Code auf derselben Website | synchron im selben Request, ohne Wiederholung; eine Ausnahme im Callback trifft den auslösenden Ablauf | `_v1` im Namen bei den versionierten Hooks; `wpcap_*` gelten als stabil, Änderungen stehen im `CHANGELOG.md` | [HOOKS.md](HOOKS.md) |
-| Connector-Ereignisse (`PassCaptain\Integrations\ConnectorInterface`) | PHP-Adapter auf derselben Website, die der Betreiber freigeschaltet hat | über die Job-Queue, ein Job je Ereignis und Connector, Wiederholung mit Backoff, nach acht Versuchen `dead_letter`; stabiler Idempotenzschlüssel je Ereignis und Connector | Vertrag `connector` 1.2.0 (Payload `contract_version`), Payload-Format `version` = 1 | [EXTENSIONS.md](EXTENSIONS.md#connectoren) |
+| Connector-Ereignisse (`PassCaptain\Integrations\ConnectorInterface`) | PHP-Adapter auf derselben Website, die der Betreiber freigeschaltet hat | über die Job-Queue, ein Job je Ereignis und Connector, Wiederholung mit Backoff, nach acht Versuchen `dead_letter`; stabiler Idempotenzschlüssel je Ereignis und Connector | Vertrag `connector` 1.3.0 (Payload `contract_version`), Payload-Format `version` = 1 | [EXTENSIONS.md](EXTENSIONS.md#connectoren) |
 | Ausgehende Webhooks | externe Systeme über HTTPS | Tabelle `wpcap_webhook_deliveries`, Wiederholung mit Backoff bis acht Versuche, Signatur `X-WPCAP-Signature`; Reihenfolge nicht garantiert | `api_version` im Umschlag (`2026-11-01`) | [WEBHOOKS.md](WEBHOOKS.md) |
 
 Einen Eingang für Aktionen anderer Plugins gibt es als fünf öffentliche PHP-Funktionen mit den Rechten des Kerns
@@ -58,16 +58,16 @@ annehmen kann (auch Freitext), steht in [HOOKS.md](HOOKS.md#suite-katalog-seit-w
 Es gibt kein eigenes Ereignis „Teilnahme bestätigt“ oder „Erlebnis abgeschlossen“. Der nächstliegende Nachweis
 ist der Einlass (`wpcap_ticket_checked_in`); ein Ereignis zum Terminende sendet der Kern nicht.
 
-## Connector-Ereignisse (Vertrag 1.2.0, Payload-Version 1)
+## Connector-Ereignisse (Vertrag 1.3.0, Payload-Version 1)
 
 Quelle: `src/Integrations/ConnectorEvents.php`. Payloads tragen nur IDs und Zustände, keine Namen,
 E-Mail-Adressen, Ticket- oder Gutscheincodes; ein Grund ist immer ein Code (Freitext wird `other`).
 
 | Ereignis | Ausgelöst durch | Felder in `data` |
 |---|---|---|
-| `order_paid` | `wpcap_order_paid` | `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at` |
-| `order_cancelled` | `wpcap_order_cancelled` | wie `order_paid`, zusätzlich `reason` (Code, `expired` beim Reservierungsablauf) |
-| `order_refunded` | `wpcap_order_refunded` | wie `order_paid`, zusätzlich `reason` (Code) |
+| `order_paid` | `wpcap_order_paid` | `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`; seit 1.3.0 `order_type` (`tickets` oder `noshow_fee`) |
+| `order_cancelled` | `wpcap_order_cancelled` | wie `order_paid` (ohne `order_type`), zusätzlich `reason` (Code, `expired` beim Reservierungsablauf) |
+| `order_refunded` | `wpcap_order_refunded` | wie `order_paid` (ohne `order_type`), zusätzlich `reason` (Code) |
 | `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids` (interne IDs) |
 | `tickets_issued` | `wpcap_tickets_issued` | wie `order_paid`, zusätzlich `issued_count`, `tickets[]` mit `ticket_id`, `public_id`, `ticket_type_id`, `status` |
 | `voucher_redeemed` | `wpcap_tickets_issued` einer Gutschein-Umwandlung (Ticketdienst v1) | wie `order_paid`, zusätzlich `voucher_provider`, `voucher_id`, `voucher_purpose`, `voucher_amount_minor`, `tickets[]` |
@@ -91,7 +91,7 @@ Ereignis stabil), `type`, `api_version`, `created`, `data.object`.
 
 | Typ | Ausgelöst durch | Felder in `data.object` | Personenbezogene Daten |
 |---|---|---|---|
-| `order.paid`, `order.cancelled` | `wpcap_order_paid`, `wpcap_order_cancelled` | `id` (öffentliche Bestell-ID), `status`, `payment_status`, `currency`, `total_minor`, `refunded_minor`, `payment_provider`, `ticket_count` | nur mit Opt-in des Abonnements: `customer_email` |
+| `order.paid`, `order.cancelled` | `wpcap_order_paid`, `wpcap_order_cancelled` | `id` (öffentliche Bestell-ID), `status`, `payment_status`, `currency`, `total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`; bei `order.paid` seit Schema 1.1 zusätzlich `order_type` (`tickets` oder `noshow_fee`) | nur mit Opt-in des Abonnements: `customer_email` |
 | `order.refunded` | `wpcap_refund_completed` (je Erstattung) und `wpcap_order_refunded` (Vollerstattung außerhalb des eigenen Ablaufs: WooCommerce, Anbieter-Dashboard) | Bestellung, zusätzlich `refund`: `id`, `amount_minor`, `currency`, `ticket_ids` (öffentliche IDs) bzw. `id: null`, `source`, `full: true` | wie oben |
 | `ticket.issued` | `wpcap_tickets_issued`, ein Ereignis je Ticket | `id` (öffentliche Ticket-ID, nicht der Code), `order_id`, `ticket_type_id`, `occurrence_id`, `event_id`, `status`, `refunded` | nur mit Opt-in: `attendee_email` |
 | `ticket.checked_in` | `wpcap_ticket_checked_in` | Ticket, zusätzlich `checked_in_at`, `source` | wie oben |
@@ -111,6 +111,13 @@ Ereignis stabil), `type`, `api_version`, `created`, `data.object`.
 Kein Webhook enthält einen Ticketcode, einen Namen oder Antworten aus Teilnehmerfeldern. Auslass,
 Event-Absage, Teilnahmebestätigung und Ticketübertragung gibt es seit Connector-Vertrag 1.2.0 als Webhook und als
 Connector-Ereignis; für die Code-Rotation (`wpcap_ticket_code_rotated`) gibt es weder ein Connector-Ereignis noch einen Webhook.
+
+**Bestellart `order_type` (E18-3):** Die Zahlung einer No-Show-Gebühr (Servicebuchung, Zahlungslink) läuft über
+eine gewöhnliche Bestellung ohne Tickets und löst deshalb `wpcap_order_paid`, den Webhook `order.paid` und das
+Connector-Ereignis `order_paid` aus. Beide tragen `order_type` = `noshow_fee` (sonst `tickets`); Empfänger, die
+bei einer bezahlten Bestellung Zugänge, Kurse oder Provisionen anlegen, prüfen das Feld. Es folgt kein
+`ticket.issued` bzw. `tickets_issued`. Im Umsatzbericht steht die Gebühr in einer eigenen Zeile, die Summen
+enthalten sie weiterhin.
 
 ## Was vor einer Anbindung festzulegen ist
 
