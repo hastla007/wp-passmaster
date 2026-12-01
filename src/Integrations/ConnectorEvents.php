@@ -21,6 +21,8 @@
  * - attendance_confirmed  ← first wpcap_ticket_checked_in of a ticket or wpcap_attendance_confirmed, once per
  *                           ticket (contract 1.2.0, like the webhook attendance.confirmed)
  * - ticket_transferred    ← wpcap_ticket_transferred (contract 1.2.0; portal transfer, assignment, admin holder change)
+ * - consent_granted       ← wpcap_consent_granted (contract 1.4.0; consents of participant fields, both kinds, E-17)
+ * - consent_withdrawn     ← wpcap_consent_withdrawn (contract 1.4.0; withdrawal, holder change, transfer, erasure)
  *
  * One `connector_delivery` job per event and connector: a connector that fails is retried on its
  * own without delivering the event to the others twice. The job key is derived from the event's
@@ -58,11 +60,12 @@ final class ConnectorEvents {
 	 * `contract_version`). 1.0.0: eight events; 1.1.0: voucher_redeemed, ticket_revoked, reason codes,
 	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred;
 	 * 1.3.0: order_paid field order_type (`tickets`, or `noshow_fee` for the payment order of a no-show fee).
+	 * 1.4.0: consent_granted, consent_withdrawn.
 	 */
-	const CONTRACT_VERSION = '1.3.0';
+	const CONTRACT_VERSION = '1.4.0';
 
 	/** Event names a connector can receive. */
-	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' );
+	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred', 'consent_granted', 'consent_withdrawn' );
 
 	/** @var bool */
 	private static $registered = false;
@@ -85,6 +88,8 @@ final class ConnectorEvents {
 		add_action( 'wpcap_event_cancelled', array( __CLASS__, 'event_cancelled' ), 50, 2 );
 		add_action( 'wpcap_attendance_confirmed', array( __CLASS__, 'attendance_confirmed' ), 50, 2 );
 		add_action( 'wpcap_ticket_transferred', array( __CLASS__, 'ticket_transferred' ), 50, 2 );
+		add_action( 'wpcap_consent_granted', array( __CLASS__, 'consent_granted' ), 50, 1 );
+		add_action( 'wpcap_consent_withdrawn', array( __CLASS__, 'consent_withdrawn' ), 50, 1 );
 		add_filter( 'wpcap_process_job', array( __CLASS__, 'handle_job' ), 10, 3 );
 	}
 
@@ -226,6 +231,44 @@ final class ConnectorEvents {
 			'source'         => $source,
 			'holder_changes' => $changes,
 		) );
+	}
+
+	/** Contract 1.3.0: a consent of a participant field was granted (both field kinds; record array of PassCaptain\Consents). */
+	public static function consent_granted( $record ) {
+		$data = self::consent_data( $record, 'granted' );
+		if ( $data ) { self::queue( 'consent_granted', 'consent_granted|' . $data['log_id'], $data ); }
+	}
+
+	/** Contract 1.3.0: a consent was withdrawn or ended (holder change, transfer, erasure). */
+	public static function consent_withdrawn( $record ) {
+		$data = self::consent_data( $record, 'withdrawn' );
+		if ( $data ) { self::queue( 'consent_withdrawn', 'consent_withdrawn|' . $data['log_id'], $data ); }
+	}
+
+	/**
+	 * Payload of a consent event: one event per log row (key = log ID). Identifiers and state only: no
+	 * e-mail, no text. Hook calls without the record array (former ( consent_id, row ) signature fired by
+	 * third parties) yield null and queue nothing.
+	 *
+	 * @return array|null
+	 */
+	private static function consent_data( $record, $state ) {
+		if ( ! is_array( $record ) || empty( $record['log_id'] ) ) { return null; }
+		$ticket = self::ticket_row( absint( $record['ticket_id'] ?? 0 ) );
+		return array(
+			'log_id'        => absint( $record['log_id'] ),
+			'ticket_id'     => absint( $record['ticket_id'] ?? 0 ),
+			'public_id'     => $ticket ? (string) $ticket->public_id : '',
+			'order_id'      => absint( $record['order_id'] ?? 0 ),
+			'occurrence_id' => $ticket ? (int) $ticket->occurrence_id : 0,
+			'field_id'      => absint( $record['field_id'] ?? 0 ),
+			'field_key'     => sanitize_key( (string) ( $record['field_key'] ?? '' ) ),
+			'field_type'    => 'consent' === ( $record['field_type'] ?? '' ) ? 'consent' : 'checkbox',
+			'text_version'  => (string) ( $record['text_version'] ?? '' ),
+			'source'        => sanitize_key( (string) ( $record['source'] ?? '' ) ),
+			'at'            => (string) ( $record['created_at'] ?? '' ),
+			'state'         => $state,
+		);
 	}
 
 	/** Contract 1.2.0: a whole event was cancelled (after all its dates; each date sends occurrence_cancelled too). */

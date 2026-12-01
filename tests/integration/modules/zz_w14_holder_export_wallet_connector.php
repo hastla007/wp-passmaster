@@ -234,7 +234,7 @@ $c4_run = static function () use ( $wpdb, $p ) {
 	$wpdb->query( "UPDATE {$p}wpcap_jobs SET run_after='2000-01-01 00:00:00' WHERE job_type='connector_delivery' AND status='queued'" );
 	Jobs::process_due( 200 );
 };
-check( 'C4: contract 1.2.0 declares the four new events (additive minor)', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ! array_diff( array( 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' ), ConnectorEvents::EVENTS ) && 14 === count( ConnectorEvents::EVENTS ) );
+check( 'C4: contract 1.2.0 declares the four new events (additive minor)', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ! array_diff( array( 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' ), ConnectorEvents::EVENTS ) && 14 <= count( ConnectorEvents::EVENTS ) );
 $c4_tid = (int) $w14_t[1]->ticket_id;
 do_action( 'wpcap_ticket_checked_out', $c4_tid, array( 'checkin_id' => 914001, 'source' => 'app', 'device_id' => 7, 'area_id' => 3 ) );
 do_action( 'wpcap_ticket_checked_out', $c4_tid, array( 'checkin_id' => 914001, 'source' => 'app', 'device_id' => 7, 'area_id' => 3 ) ); // Same check-out reported twice.

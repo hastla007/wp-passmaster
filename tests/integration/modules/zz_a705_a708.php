@@ -55,7 +55,7 @@ $z2_run = static function () use ( $wpdb, $p ) {
 $z2_markers = array( 'z2-buyer@example.com', 'z2-voucher@example.com', 'Zweite Mustermann', 'z2-secret-redemption-KEY', 'QRST' );
 
 // Contract version.
-check( 'A705: connector contract version 1.2.0 (also in Contracts::versions()) and the fourteen events are declared', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ConnectorEvents::CONTRACT_VERSION === PassCaptain\Contracts::version( 'connector' ) && 1 === ConnectorEvents::VERSION && in_array( 'voucher_redeemed', ConnectorEvents::EVENTS, true ) && in_array( 'ticket_revoked', ConnectorEvents::EVENTS, true ) && 14 === count( ConnectorEvents::EVENTS ) );
+check( 'A705: connector contract version 1.2.0 (also in Contracts::versions()) and the fourteen events are declared', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ConnectorEvents::CONTRACT_VERSION === PassCaptain\Contracts::version( 'connector' ) && 1 === ConnectorEvents::VERSION && in_array( 'voucher_redeemed', ConnectorEvents::EVENTS, true ) && in_array( 'ticket_revoked', ConnectorEvents::EVENTS, true ) && 14 <= count( ConnectorEvents::EVENTS ) );
 check( 'A705: reason codes pass, free text becomes "other"', 'refund_12' === ConnectorEvents::reason_code( 'refund_12' ) && 'other' === ConnectorEvents::reason_code( 'Kunde Max Mustermann krank' ) && 'other' === ConnectorEvents::reason_code( 'partner_api: Hallo' ) && '' === ConnectorEvents::reason_code( '' ) && 'other' === ConnectorEvents::reason_code( str_repeat( 'a', 70 ) ) );
 
 // 1. Paid order.

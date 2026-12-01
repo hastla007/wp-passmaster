@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Installer {
-	const DB_VERSION = '3.18.6';
+	const DB_VERSION = '3.18.7';
 
 	public static function install() {
 		global $wpdb;
@@ -88,6 +88,8 @@ final class Installer {
 		self::migrate_site_scopes( $theirs );
 		self::mark_legacy_google_passes( $theirs );
 		self::migrate_merged_data();
+		// E-17 (schema 3.18.7): records of fields of type consent move into the consent log (idempotent).
+		Consents::migrate_legacy_records();
 		// A568: the legal texts in force at the upgrade become the first archived versions.
 		LegalVersions::archive_all();
 
@@ -738,13 +740,16 @@ final class Installer {
 				UNIQUE KEY ticket_field (ticket_id,field_id),
 				KEY field_id (field_id)
 			) ENGINE=InnoDB $charset;",
-			// Consent records (A116): consent texts by version, append-only grant/withdrawal log.
+			// Consent records (A116, E-17): consent texts by version (body/version_label: fields of type
+			// consent, schema 3.18.7), append-only grant/withdrawal log of both consent field kinds.
 			"CREATE TABLE {$wpdb->prefix}wpcap_consent_texts (
 				text_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				field_id bigint(20) unsigned NOT NULL,
 				text_version char(64) NOT NULL,
 				label varchar(190) NOT NULL,
 				purpose varchar(190) NOT NULL DEFAULT '',
+				body text NULL,
+				version_label varchar(32) NOT NULL DEFAULT '',
 				created_at datetime NOT NULL,
 				PRIMARY KEY  (text_id),
 				UNIQUE KEY field_version (field_id,text_version)

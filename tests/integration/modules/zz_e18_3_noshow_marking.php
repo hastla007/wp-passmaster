@@ -115,7 +115,7 @@ check( 'E18-3: other order events keep their object (no order_type outside order
 // 3. Connector event order_paid.
 $e183_c_fee = $e183_stub->paid( $e183_fee_order );
 $e183_c_tix = $e183_stub->paid( $e183_ticket_order );
-check( 'E18-3: connector order_paid (contract 1.3.0) carries order_type noshow_fee for the fee order', '1.3.0' === ConnectorEvents::CONTRACT_VERSION && is_array( $e183_c_fee ) && '1.3.0' === $e183_c_fee['contract_version'] && 'noshow_fee' === ( $e183_c_fee['data']['order_type'] ?? '' ) && 2500 === $e183_c_fee['data']['total_minor'] );
+check( 'E18-3: connector order_paid (contract 1.3.0) carries order_type noshow_fee for the fee order', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.3.0', '>=' ) && is_array( $e183_c_fee ) && ConnectorEvents::CONTRACT_VERSION === $e183_c_fee['contract_version'] && 'noshow_fee' === ( $e183_c_fee['data']['order_type'] ?? '' ) && 2500 === $e183_c_fee['data']['total_minor'] );
 check( 'E18-3: connector order_paid carries order_type tickets for a normal order, existing fields kept', is_array( $e183_c_tix ) && 'tickets' === ( $e183_c_tix['data']['order_type'] ?? '' ) && array( 'order_id', 'public_id', 'status', 'payment_status', 'payment_provider', 'currency', 'total_minor', 'refunded_minor', 'created_at', 'order_type' ) === array_keys( $e183_c_tix['data'] ) );
 
 // 4. Revenue report: own row, totals unchanged.

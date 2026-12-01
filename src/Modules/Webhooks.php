@@ -264,7 +264,7 @@ final class Webhooks {
 
 	/**
 	 * [dedupe, object, pii] of a consent event (null = unknown hook arguments). Accepts both hook signatures: the consent log record array of
-	 * Consents (checkbox fields with consent=1) and ( consent_id, row ) of Sales\Consents (field type consent).
+	 * Consents (both field kinds since E-17) and ( consent_id, row ), the former Sales\Consents signature (still accepted from other callers).
 	 */
 	private static function consent_event( $type, $record, $row ) {
 		global $wpdb;
