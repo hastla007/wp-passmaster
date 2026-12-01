@@ -111,7 +111,10 @@ final class Holds {
 
 	/** Whether a hold covers a ticket type (same occurrence; type-specific holds only their type). */
 	public static function covers( $hold, $type ) {
-		return (int) $hold->occurrence_id === (int) $type->occurrence_id && ( ! (int) $hold->ticket_type_id || (int) $hold->ticket_type_id === (int) $type->ticket_type_id );
+		if ( (int) $hold->occurrence_id !== (int) $type->occurrence_id ) { return false; }
+		// A hold for all types of the occurrence holds places: it covers types that admit, not add-on
+		// products or package lines (a package's ticket components are lines of their own type).
+		return (int) $hold->ticket_type_id ? (int) $hold->ticket_type_id === (int) $type->ticket_type_id : \PassCaptain\Sales\Addons::admits( $type );
 	}
 
 	/** Whether a source may consume the hold (empty `sources` = every trusted source). */

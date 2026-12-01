@@ -9,6 +9,12 @@
  * lapsed (not yet cleaned up by the hourly expiry job) is ignored, like the core ignores the lapsed
  * reservation itself.
  *
+ * Add-on products and package lines (Sales\Addons::NON_ADMISSION) use no place of their occurrence, like
+ * in the core occurrence check: they are left out of the occurrence usage and demand, a hold on such a
+ * type blocks only that type's own capacity, and a hold for all types of an occurrence covers only types
+ * that admit (Holds::covers()). The ticket components of a package are lines of their own ticket type
+ * and count like single tickets of that type.
+ *
  * @package PassCaptain
  */
 
@@ -29,13 +35,28 @@ final class Capacity {
 		return $sold + $held;
 	}
 
-	/** Units of all ticket types of an occurrence that count against its capacity. */
+	/** Units of the ticket types of an occurrence that count against its capacity (no add-ons/packages). */
 	public static function occurrence_used( $occurrence_id, $exclude_order_id, $now ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d", $occurrence_id, $exclude_order_id ) );
-		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d", $occurrence_id, $now, $exclude_order_id ) );
+		$no_addon = \PassCaptain\Sales\Addons::not_addon_sql( 'tt' );
+		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d$no_addon", $occurrence_id, $exclude_order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind fragment.
+		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d$no_addon", $occurrence_id, $now, $exclude_order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind fragment.
 		return $sold + $held;
+	}
+
+	/**
+	 * Ids of the hold types that use no place (add-on/package types named by a hold; one query).
+	 *
+	 * @param object[] $holds Hold rows.
+	 * @return array<int,bool> ticket_type_id => true.
+	 */
+	public static function unseated_hold_types( array $holds ) {
+		$ids = array();
+		foreach ( $holds as $hold ) {
+			if ( (int) $hold->ticket_type_id ) { $ids[] = (int) $hold->ticket_type_id; }
+		}
+		return array_fill_keys( \PassCaptain\Sales\Addons::non_admission_ids( array_unique( $ids ) ), true );
 	}
 
 	/**
@@ -88,12 +109,15 @@ final class Capacity {
 		$stale = self::stale_usage( array_keys( $holds ), $now );
 		if ( '' !== $wpdb->last_error ) { return 'db_busy'; }
 		$by_occurrence = array();
+		$unseated = self::unseated_hold_types( $holds );
 		foreach ( $holds as $hold ) {
 			// A recovering order's own lapsed consumption is counted as stale and re-consumed here.
 			$units = self::open( $hold, $stale[ (int) $hold->hold_id ] ?? 0, ( $consumed[ (int) $hold->hold_id ] ?? 0 ) - ( $restore[ (int) $hold->hold_id ] ?? 0 ) );
 			if ( $units < 1 ) { continue; }
 			$occ = (int) $hold->occurrence_id;
-			$by_occurrence[ $occ ]['all'] = ( $by_occurrence[ $occ ]['all'] ?? 0 ) + $units;
+			if ( ! isset( $unseated[ (int) $hold->ticket_type_id ] ) ) {
+				$by_occurrence[ $occ ]['all'] = ( $by_occurrence[ $occ ]['all'] ?? 0 ) + $units;
+			}
 			if ( (int) $hold->ticket_type_id ) {
 				$by_occurrence[ $occ ]['types'][ (int) $hold->ticket_type_id ] = ( $by_occurrence[ $occ ]['types'][ (int) $hold->ticket_type_id ] ?? 0 ) + $units;
 			}
@@ -103,7 +127,9 @@ final class Capacity {
 			$type = $types[ $type_id ] ?? null;
 			if ( ! $type ) { continue; }
 			$occ = (int) $type->occurrence_id;
-			$occ_demand[ $occ ] = ( $occ_demand[ $occ ] ?? 0 ) + (int) $quantity;
+			if ( \PassCaptain\Sales\Addons::admits( $type ) ) {
+				$occ_demand[ $occ ] = ( $occ_demand[ $occ ] ?? 0 ) + (int) $quantity;
+			}
 			$blocked = $by_occurrence[ $occ ]['types'][ (int) $type_id ] ?? 0;
 			if ( $blocked > 0 && (int) $type->capacity > 0 ) {
 				$used = self::type_used( (int) $type_id, $exclude_order_id, $now );
@@ -128,19 +154,21 @@ final class Capacity {
 	 */
 	public static function public_remaining( $type, $occurrence, array $holds, $now ) {
 		$stale = self::stale_usage( array_keys( $holds ), $now );
+		$unseated = self::unseated_hold_types( $holds );
 		$all = 0;
 		$own = 0;
 		foreach ( $holds as $hold ) {
 			if ( (int) $hold->occurrence_id !== (int) $occurrence->occurrence_id ) { continue; }
 			$units = self::open( $hold, $stale[ (int) $hold->hold_id ] ?? 0 );
-			$all += $units;
+			if ( ! isset( $unseated[ (int) $hold->ticket_type_id ] ) ) { $all += $units; }
 			if ( $type && (int) $hold->ticket_type_id === (int) $type->ticket_type_id ) { $own += $units; }
 		}
 		$limits = array();
 		if ( $type && (int) $type->capacity > 0 ) {
 			$limits[] = (int) $type->capacity - self::type_used( (int) $type->ticket_type_id, 0, $now ) - $own;
 		}
-		if ( (int) $occurrence->capacity > 0 ) {
+		// The occurrence's places limit the occurrence as a whole and types that admit, not add-ons/packages.
+		if ( (int) $occurrence->capacity > 0 && ( ! $type || \PassCaptain\Sales\Addons::admits( $type ) ) ) {
 			$limits[] = (int) $occurrence->capacity - self::occurrence_used( (int) $occurrence->occurrence_id, 0, $now ) - $all;
 		}
 		return $limits ? max( 0, min( $limits ) ) : null;
