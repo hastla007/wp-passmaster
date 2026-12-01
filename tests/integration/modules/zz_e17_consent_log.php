@@ -45,7 +45,8 @@ echo "E17: one consent log (hash only, append-only, migration, holder change, ev
 global $wpdb;
 $p = $wpdb->prefix;
 SalesConsents::register();
-PassCaptain\Modules\Webhooks::register();
+// Once per request (earlier modules may have registered it): a second registration doubles every webhook listener.
+if ( false === has_action( 'wpcap_consent_granted', array( PassCaptain\Modules\Webhooks::class, 'consent_granted' ) ) ) { PassCaptain\Modules\Webhooks::register(); }
 ConnectorEvents::register();
 $GLOBALS['wpcap_test_user_id'] = 1;
 $GLOBALS['wpcap_test_denied_caps'] = array();
