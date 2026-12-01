@@ -168,7 +168,11 @@ $wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => $event, 'starts_at'
 $occ2 = (int) $wpdb->insert_id;
 $wpdb->insert( "{$p}wpcap_events", array( 'name' => 'X4 Entwurf', 'slug' => 'x4-draft-' . uniqid(), 'description' => '', 'status' => 'draft', 'created_at' => gmdate( 'Y-m-d H:i:s' ), 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ) );
 $draft = (int) $wpdb->insert_id;
-$wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => $draft, 'starts_at' => gmdate( 'Y-m-d H:i:s', time() + 3 * 86400 ), 'timezone' => 'UTC', 'location' => '', 'capacity' => 0, 'status' => 'scheduled' ) );
+// Early starts (window begins 30 days back): the site-wide feed holds at most CalendarFeeds::MAX_ENTRIES dates
+// ordered by start, and the whole suite creates more than that within the next week.
+$wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => $draft, 'starts_at' => gmdate( 'Y-m-d H:i:s', time() - 29 * 86400 ), 'timezone' => 'UTC', 'location' => '', 'capacity' => 0, 'status' => 'scheduled' ) );
+$wpdb->insert( "{$p}wpcap_events", array( 'name' => 'X4 Feed Frueh', 'slug' => 'x4-early-' . uniqid(), 'description' => '', 'status' => 'published', 'created_at' => gmdate( 'Y-m-d H:i:s' ), 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+$wpdb->insert( "{$p}wpcap_occurrences", array( 'event_id' => (int) $wpdb->insert_id, 'starts_at' => gmdate( 'Y-m-d H:i:s', time() - 29 * 86400 ), 'timezone' => 'UTC', 'location' => '', 'capacity' => 0, 'status' => 'scheduled' ) );
 check( 'unknown scope or event is refused', is_wp_error( CalendarFeeds::create( 'bogus' ) ) && is_wp_error( CalendarFeeds::create( 'event', 999999 ) ) );
 $feed = ConnectorsPage::action( array( 'do' => 'feed_create', 'scope' => 'event', 'event_id' => $event, 'label' => 'Presse' ) );
 check( 'feed created: 64-hex token, only its hash stored', is_array( $feed ) && preg_match( '/^[a-f0-9]{64}$/', $feed['token'] ) && hash( 'sha256', $feed['token'] ) === $wpdb->get_var( "SELECT token_hash FROM {$p}wpcap_calendar_feeds WHERE feed_id=" . (int) $feed['feed_id'] ) && false !== strpos( $feed['url'], 'wpcap_ics=feed' ) );
@@ -176,7 +180,8 @@ $ics = CalendarFeeds::render( $feed['token'] );
 check( 'event feed: both occurrences as VEVENT with stable UID, SEQUENCE 0', 2 === substr_count( (string) $ics, 'BEGIN:VEVENT' ) && false !== strpos( $ics, 'UID:wpcap-occurrence-' . $occ . '@' ) && false !== strpos( $ics, 'SEQUENCE:0' ) && false !== strpos( $ics, 'X-WR-CALNAME:Presse' ) && false !== strpos( $ics, 'REFRESH-INTERVAL' ) );
 check( 'feed contains no buyer data and no draft events', false === strpos( $ics, '@example.com' ) && false === strpos( $ics, 'X4 Entwurf' ) );
 $all = CalendarFeeds::create( 'all', 0, '' );
-check( 'site-wide feed includes the event but never drafts', false !== strpos( (string) CalendarFeeds::render( $all['token'] ), 'X4 Feed Konzert' ) && false === strpos( (string) CalendarFeeds::render( $all['token'] ), 'X4 Entwurf' ) );
+$all_ics = (string) CalendarFeeds::render( $all['token'] );
+check( 'site-wide feed includes published events but never drafts', false !== strpos( $all_ics, 'X4 Feed Frueh' ) && false === strpos( $all_ics, 'X4 Entwurf' ) );
 
 // Reschedule and cancel update the entries.
 $new_start = gmdate( 'Y-m-d H:i:s', time() + 8 * 86400 );
