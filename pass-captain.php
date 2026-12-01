@@ -188,8 +188,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.8.0 = plugin 1.7.0 plus the settings review fixes: filter wpcap_financial_retention_minimum, register attribute max_length, fields of type secret always stored encrypted (SET-PC-P1..P6).
  * 1.9.0 = plugin 1.7.0 plus the reversal document of invoice corrections (Api\Invoices type correction_reversal, status reversed, reversal_number/reversed_at, P2-05).
  * 1.10.0 = plugin 1.7.0 plus the account tickets of PASS-FE-04 (shortcode wpcap_my_tickets, filter wpcap_account_tickets_endpoint, no-store context account_tickets) and the self-service rules for attendee name and e-mail.
+ * 1.11.0 = plugin 1.7.0 plus the Pro review round 3 behaviour (access codes on trusted channels, attendee field data in wpcap_create_order errors, permanent outside_entry_window after the window, retry_after on help-code 429, informational min_age).
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.10.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.11.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );

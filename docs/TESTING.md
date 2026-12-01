@@ -272,7 +272,7 @@ Ticket einen bekannten Code geben – wie die Fixtures es tun: `token_hash` = `s
 
 | `result` | So entsteht es | `retry_after` |
 |---|---|---|
-| `outside_entry_window` | Einlassregel mit `opens_before_minutes` (z. B. `'60'`, dazu `closes_after_minutes` `'0'`) und ein Termin, der später als in 60 Minuten beginnt; ohne eigenes Fenster greift das Standard-Einlassfenster (`default_entry_window` = 1, `entry_opens_before_minutes`, Standard 120) – Termin mehr als 2 h in der Zukunft. Alternativ „Einlass ab“ (`doors_open_at`) in der Zukunft oder tägliche Einlasszeiten (`day_from`). Nach Fensterende (`closes_after_minutes`) ebenfalls dieser Code | Sekunden bis zur Öffnung; `null` nach Fensterende |
+| `outside_entry_window` | Einlassregel mit `opens_before_minutes` (z. B. `'60'`, dazu `closes_after_minutes` `'0'`) und ein Termin, der später als in 60 Minuten beginnt; ohne eigenes Fenster greift das Standard-Einlassfenster (`default_entry_window` = 1, `entry_opens_before_minutes`, Standard 120) – Termin mehr als 2 h in der Zukunft. Alternativ „Einlass ab“ (`doors_open_at`) in der Zukunft oder tägliche Einlasszeiten (`day_from`). Nach Fensterende (`closes_after_minutes`) ebenfalls dieser Code, dann aber `retry_later` = false (dauerhaft) | Sekunden bis zur Öffnung; `null` nach Fensterende |
 | `not_valid_today` | Einlassregel `multi_day` mit `valid_dates` an einem anderen Tag (z. B. übermorgen), oder `daily` und ein Termintag (`wpcap_occurrence_days`) ohne heute | bis zum nächsten gültigen Tag; `null`, wenn keiner folgt |
 | `daily_limit_reached` | Einlassregel `daily` (oder `multi_day` mit heute): ein Einlass je Einlasstag – der zweite Scan desselben Tickets am selben Tag. Ein eigenes Tageslimit als Einstellung gibt es nicht | bis zum nächsten Einlasstag (Tagesgrenze `admission_day_cutoff_hour`) |
 | `already_inside` | Einlassregel `reentry`: zweiter Scan ohne Auslass dazwischen | 60 |
@@ -287,7 +287,7 @@ Klartext-Code des Tickets liefert den Hilfscode (`XXXX-XXXX`, nur für Tests, di
 steht er neben dem QR-Code auf der Ticketseite, im Ticket-PDF und in der Ticketmail. `wpcap_check_in_code()` nimmt
 ihn wie den Code an. Jeder Aufruf zählt einmal gegen `wpcap_help_code_rate_limits` (je Benutzer 30 in 10 Minuten);
 viele Hilfscode-Scans in einem Test brauchen einen höheren Wert über diesen Filter, sonst
-`wpcap_action_rate_limited` (429). Im selben PHP-Prozess vor dem Scan `HelpCode::flush()` aufrufen.
+`wpcap_action_rate_limited` (429, mit `retry_after` bis zum Ende des Zeitfensters). Im selben PHP-Prozess vor dem Scan `HelpCode::flush()` aufrufen.
 
 **503 `wpcap_action_unavailable`** (`retryable`, `retry_after` 30) entsteht, wenn der Check-in an der Datenbank
 scheitert. Deterministisch über HTTP: ein Fixture-MU-Plugin hängt sich an den WordPress-Filter `query` und ersetzt

@@ -2,9 +2,17 @@
 
 ## Unveröffentlicht
 
+- **Erweiterungsvertrag 1.11.0:** zusätzlich (Pro-Prüfung Runde 3): Zugangscodes in `campaign_codes` auf vertrauten Kanälen (u. a. `api`) angenommen; `field_key`/`ticket_type_id`/`position`/`index` in Teilnehmerfehlern von `wpcap_create_order()`; `outside_entry_window` nach Fensterende dauerhaft (`retry_later` false); `retry_after` beim Hilfscode-Limit (429); `min_age` in `wpcap_get_checkout_options()` auch ohne Altersbestätigung
 - **Erweiterungsvertrag 1.10.0:** zusätzlich Tickets im Kundenkonto (PASS-FE-04): Shortcode `[wpcap_my_tickets]`, Filter `wpcap_account_tickets_endpoint` (Endpunkt in „Mein Konto“ von WooCommerce), Kontext `account_tickets` für `wpcap_page_no_store`; Selbstbedienungsregeln für Teilnehmername und -E-Mail (Fehler `wpcap_attendee_field_locked`)
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
+
+### Pro-Prüfung Runde 3 (30.11.2026, Kern-API)
+- `wpcap_create_order()`: Ein Zugangscode (für versteckte/nur-mit-Code-Ticketarten) in `campaign_codes` wird auf dem Kanal `api` angenommen und ignoriert statt mit `campaign_invalid` abgelehnt; die API darf diese Ticketarten wie Kasse und Partner ohnehin bestellen. Rabattcodes wirken unverändert.
+- `wpcap_create_order()`: Fehler zu Teilnehmerangaben (`attendee_field_required`, `attendee_field_invalid`, `attendees_invalid`) nennen wie der Checkout `field_key`, `ticket_type_id`, `position` und – bei gesendeter Liste – `index`.
+- `wpcap_check_in_code()`: `outside_entry_window` nach geschlossenem Einlassfenster ist eine dauerhafte Ablehnung (`retry_later` = false, `retry_after` = `null`); vor der Öffnung bleibt es „später erneut versuchen“.
+- Hilfscode-Ratenlimit: Der 429 (`wpcap_help_code_rate_limited`, über die API `wpcap_action_rate_limited`) nennt `retry_after` bis zum Ende des Zeitfensters.
+- `wpcap_get_checkout_options()`: `min_age` ist das höchste Mindestalter der Ticketarten auch bei ausgeschalteter Altersbestätigung; `age_confirmation` (und der Bestätigungstext) nur, wenn die Einstellung an ist und ein Mindestalter gilt.
 
 ### Länderprofile, Einstellungen und Barrierefreiheit (Prüfung SET-PC-P3/P5)
 - Geldfelder der Einstellungen (Servicegebühren, Rechnungsadress- und Freigabe-Schwelle) rechnen mit den Nachkommastellen der Standardwährung: „200“ bei JPY wird 200 statt 20000, KWD mit drei Stellen. Der Währungscode steht neben dem Feld, das Dezimaltrennzeichen folgt der Admin-Sprache. Gespeicherte Werte bleiben unverändert.
