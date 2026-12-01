@@ -62,7 +62,7 @@ check( 'SET-PC-27: user_has_cap gives administrators wpcap_manage_settings even 
 
 $sp27_cap = static fn( $key ) => (string) ( SettingsSchema::get( $key )['capability'] ?? '' );
 check( 'SET-PC-27: normal values need wpcap_manage_settings', 'wpcap_manage_settings' === $sp27_cap( 'hold_minutes' ) && 'wpcap_manage_settings' === $sp27_cap( 'seller_name' ) && 'wpcap_manage_settings' === $sp27_cap( 'checkout_roles' ) && 'wpcap_manage_settings' === $sp27_cap( 'waitlist' ) );
-$sp27_admin_only = array( 'delete_data_on_uninstall', 'retention_order_years', 'retention_financial_years', 'attendee_retention_days', 'log_retention_days', 'fiscal_allow_local_service', 'disabled_modules', 'hidden_modules', 'stripe_secret_key', 'paypal_client_secret', 'mollie_api_key', 'twilio_auth_token', 'trusted_proxies', 'mfa_settings', 'audit_read_access', 'support_access_max_hours' );
+$sp27_admin_only = array( 'delete_data_on_uninstall', 'retention_order_years', 'retention_financial_years', 'attendee_retention_days', 'log_retention_days', 'fiscal_allow_local_service', 'disabled_modules', 'hidden_modules', 'stripe_secret_key', 'paypal_client_secret', 'mollie_api_key', 'twilio_auth_token', 'trusted_proxies', 'mfa_settings', 'audit_read_access', 'support_access_max_hours', 'boxoffice_fiscal_required_countries', 'boxoffice_cash_confirmed' );
 $sp27_wrong = array_values( array_filter( $sp27_admin_only, static fn( $key ) => null !== SettingsSchema::get( $key ) && 'manage_options' !== $sp27_cap( $key ) ) );
 check( 'SET-PC-27: dangerous values stay manage_options in the register' . ( $sp27_wrong ? ' – ' . implode( ', ', $sp27_wrong ) : '' ), ! $sp27_wrong );
 $sp27_secret_ok = true;

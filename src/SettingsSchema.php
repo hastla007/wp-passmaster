@@ -41,6 +41,9 @@ final class SettingsSchema {
 		'attendee_retention_days', 'log_retention_days',
 		'audit_read_access', 'audit_read_limit_per_hour', 'support_mask_pii', 'staff_single_session', 'support_access_max_hours',
 		'mfa_settings', 'mfa_secrets', 'mfa_exports', 'mfa_roles', 'mfa_bulk', 'mfa_api_keys',
+		// SET-PC-05: the box office fiscal lock (countries) and the cash confirmation; the box office page and
+		// the per-country confirmation are administrator-only as well.
+		'boxoffice_fiscal_required_countries', 'boxoffice_cash_confirmed',
 	);
 
 	/**

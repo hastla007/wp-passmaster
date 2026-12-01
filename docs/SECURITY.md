@@ -534,7 +534,8 @@ erhalten jede Rolle mit `manage_options` und die Ticket-Administration das Recht
 z. B. `wp cap add wpcap_event_manager wpcap_manage_settings`. **Nur Administrator:innen (`manage_options`)** ändern:
 Geheimnisse (alle Zugangsdaten und Schlüssel), Aufbewahrungsfristen (`retention_*`, `attendee_retention_days`,
 `log_retention_days`), „Daten beim Löschen entfernen“, Module deaktivieren/ausblenden, den lokalen Fiskaldienst
-(`fiscal_allow_local_service`), vertrauenswürdige Proxys und den Zugriffsschutz (Audit lesender Zugriffe, MFA,
+(`fiscal_allow_local_service`), die Kassenpflicht-Sperre der Box Office (`boxoffice_fiscal_required_countries`,
+`boxoffice_cash_confirmed`, SET-PC-05), vertrauenswürdige Proxys und den Zugriffsschutz (Audit lesender Zugriffe, MFA,
 Supportzugang). Markiert sind sie im Einstellungs-Register (`capability`, `SettingsSchema::ADMIN_ONLY`); die
 Oberfläche zeigt sie lesend, und Speichern, Import, Zurücksetzen und Länderprofile lehnen eine Änderung serverseitig
 ab – auch wenn ein Wert von Hand mitgeschickt wird. WP-CLI läuft ohne Rechteprüfung (Serverzugang), achtet aber
