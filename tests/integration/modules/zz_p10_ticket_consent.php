@@ -50,12 +50,12 @@ SalesConsents::attendee_page( $p10_link, array( $p10_video ) );
 $p10_html = TicketPage::consent_fields_html( $p10_row(), $p10_code );
 check( 'P10 after granting on the consent page: both shown as granted, no link any more', 2 === substr_count( $p10_html, 'Erteilt am ' ) && ! str_contains( $p10_html, 'Nicht erteilt' ) && ! str_contains( $p10_html, 'wpcap_consent=' ) );
 
-$p10_rec = $wpdb->get_var( $wpdb->prepare( "SELECT consent_id FROM {$p}wpcap_consents WHERE ticket_id=%d AND field_id=%d AND withdrawn_at IS NULL", $p10_tid, $p10_photo ) );
+$p10_rec = $wpdb->get_var( $wpdb->prepare( "SELECT log_id FROM {$p}wpcap_consent_log WHERE ticket_id=%d AND field_id=%d AND action='granted' ORDER BY log_id DESC LIMIT 1", $p10_tid, $p10_photo ) ); // E-17: consent id = log id of the grant.
 check( 'P10 withdrawal recorded', true === SalesConsents::withdraw( (int) $p10_rec, 'portal' ) );
 $p10_html = TicketPage::consent_fields_html( $p10_row(), $p10_code );
 check( 'P10 withdrawn consent shows its withdrawal date and the link comes back', str_contains( $p10_html, 'Widerrufen am ' ) && 1 === substr_count( $p10_html, 'Erteilt am ' ) && str_contains( $p10_html, '?wpcap_consent=' . $p10_code ) );
 
-$wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_consents SET withdrawn_source='holder_changed' WHERE consent_id=%d", (int) $p10_rec ) );
+$wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_consent_log SET source='holder_change' WHERE ticket_id=%d AND field_id=%d AND action='withdrawn'", $p10_tid, $p10_photo ) ); // Fixture: the withdrawal as ended by a holder change.
 $p10_html = TicketPage::consent_fields_html( $p10_row(), $p10_code );
 check( 'P10 a consent ended by a holder change reads as not granted for the current holder', str_contains( $p10_html, 'vorherigen Person gilt nicht weiter' ) && ! str_contains( $p10_html, 'Widerrufen am ' ) );
 

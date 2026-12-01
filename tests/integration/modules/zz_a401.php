@@ -61,7 +61,8 @@ $z3m_core = array_slice( $z3m_statements, 0, count( $z3m_statements ) - count( P
 $z3m_norm = str_replace( array( $wpdb->prefix . 'wpcap_', $z3m_charset ), array( '{prefix}wpcap_', '{charset}' ), implode( "\n", $z3m_core ) );
 // 3.18.5: wpcap_ticket_types.kind and addon_max_per_ticket (add-on products, Sales\Addons).
 // 3.18.6: wpcap_ticket_types.components (packages / combo tickets, Sales\Packages).
-$z3m_fixture = array( '3.18.4' => array( 64, '3de7fababdcbcad3d8d22df437260388d9e75ef8d0b389a57805641362aa3700' ), '3.18.5' => array( 64, '515f8cc5c14b224dc84412e2084f97702c6c0377af23c6506fc0cd2bfa8e7e6d' ), '3.18.6' => array( 64, '78551cc89db48c9c4d20aabda82c61943e9d3bca3526b61d480fae2d6e623251' ) );
+// 3.18.7: wpcap_consent_texts.body and version_label (one consent log, E-17).
+$z3m_fixture = array( '3.18.4' => array( 64, '3de7fababdcbcad3d8d22df437260388d9e75ef8d0b389a57805641362aa3700' ), '3.18.5' => array( 64, '515f8cc5c14b224dc84412e2084f97702c6c0377af23c6506fc0cd2bfa8e7e6d' ), '3.18.6' => array( 64, '78551cc89db48c9c4d20aabda82c61943e9d3bca3526b61d480fae2d6e623251' ), '3.18.7' => array( 64, '4f888b8fbed0ffdabfb37a93160aba48e213196421e8842cd76527e12a526e54' ) );
 if ( isset( $z3m_fixture[ Installer::DB_VERSION ] ) ) {
 	check( 'A401 core CREATE TABLE statements byte-identical to before the split (64 statements, normalised sha256)', array( count( $z3m_core ), hash( 'sha256', $z3m_norm ) ) === $z3m_fixture[ Installer::DB_VERSION ] );
 } else {

@@ -1,8 +1,8 @@
 <?php
 /**
- * N03: one consent model for both field kinds. PassCaptain\Consents (checkbox fields with consent=1,
- * append-only `wpcap_consent_log`) is the entry point; Sales\Consents (field type `consent`,
- * `wpcap_consents`) stays the store of its records. No consent is logged twice, the order portal shows
+ * N03 / E-17: one consent model for both field kinds. PassCaptain\Consents is the entry point and,
+ * since E-17 (schema 3.18.7), `wpcap_consent_log` the only store: checkbox fields with consent=1 and
+ * fields of type `consent` (Sales\Consents keeps its methods as wrappers). No consent is logged twice, the order portal shows
  * one consent card, the admin order detail lists and withdraws both kinds, the event CSV contains both,
  * the ticket page attendee form shows no consent field, and stored rows and hook payloads keep their shape.
  */
@@ -58,10 +58,10 @@ $n03_order = Orders::get( $n03_order_id );
 $n03_ticket = tickets( $n03_order_id )[0];
 $n03_log = $wpdb->get_results( "SELECT * FROM {$p}wpcap_consent_log WHERE order_id=$n03_order_id ORDER BY log_id" );
 $n03_records = SalesConsents::for_order( $n03_order_id );
-check( 'N03 each consent is stored once: logged field in the log, type consent (also the double-flagged one) as record only', 1 === count( $n03_log ) && $n03_news === (int) $n03_log[0]->field_id && 2 === count( $n03_records ) && array( $n03_photo, $n03_both ) === array_map( static fn( $r ) => (int) $r->field_id, $n03_records ) );
-check( 'N03 stored shapes unchanged: log row with text version hash, record with text, version and clear subject', 64 === strlen( (string) $n03_log[0]->text_version ) && 'granted' === $n03_log[0]->action && 'N03 Fotos sind ok.' === $n03_records[0]->consent_text && '1' === $n03_records[0]->text_version && 'n03-buyer@example.com' === $n03_records[0]->subject_email && null === $n03_records[0]->withdrawn_at );
+check( 'N03/E17 each consent is stored once, all in the log (type consent, also the double-flagged one, as records of the log)', 3 === count( $n03_log ) && array( $n03_news, $n03_photo, $n03_both ) === array_map( static fn( $r ) => (int) $r->field_id, $n03_log ) && 2 === count( $n03_records ) && array( $n03_photo, $n03_both ) === array_map( static fn( $r ) => (int) $r->field_id, $n03_records ) && 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_consents WHERE order_id=$n03_order_id" ) );
+check( 'N03/E17 stored shapes: log rows with text version hash, record with text and version label, subject only as hash', 64 === strlen( (string) $n03_log[0]->text_version ) && 'granted' === $n03_log[0]->action && 'N03 Fotos sind ok.' === $n03_records[0]->consent_text && '1' === $n03_records[0]->text_version && '' === $n03_records[0]->subject_email && PassCaptain\Consents::subject_hash( 'n03-buyer@example.com' ) === $n03_records[0]->subject_hash && null === $n03_records[0]->withdrawn_at );
 $n03_granted = array_values( array_filter( $n03_hooks, static fn( $h ) => 'granted' === $h[0] ) );
-check( 'N03 wpcap_consent_granted keeps its record array (log only)', 1 === count( $n03_granted ) && is_array( $n03_granted[0][1][0] ) && 'news' === $n03_granted[0][1][0]['field_key'] && isset( $n03_granted[0][1][0]['log_id'], $n03_granted[0][1][0]['text_version'], $n03_granted[0][1][0]['email'] ) );
+check( 'N03/E17 wpcap_consent_granted keeps its record array, now for both kinds', 3 === count( $n03_granted ) && is_array( $n03_granted[0][1][0] ) && 'news' === $n03_granted[0][1][0]['field_key'] && isset( $n03_granted[0][1][0]['log_id'], $n03_granted[0][1][0]['text_version'], $n03_granted[0][1][0]['email'] ) && 'consent' === $n03_granted[1][1][0]['field_type'] );
 
 // ---- Portal: one card for both kinds.
 $n03_tickets = $wpdb->get_results( $wpdb->prepare( "SELECT t.ticket_id,t.public_id,t.ticket_type_id,t.status,'N03' AS title FROM {$p}wpcap_tickets t WHERE t.order_id=%d", $n03_order_id ) );
@@ -82,15 +82,15 @@ check( 'N03 ticket page attendee form: no input for consent fields (logged or ty
 ob_start();
 Consents::render_admin_section( $n03_order, array( (object) array( 'ticket_id' => (int) $n03_ticket->ticket_id, 'public_id' => 'pubN03' ) ) );
 $n03_admin = (string) ob_get_clean();
-check( 'N03 admin order detail: one section with log and record consents, a withdraw form each', 1 === substr_count( $n03_admin, 'id="wpcap-consents"' ) && str_contains( $n03_admin, 'N03 Newsletter' ) && str_contains( $n03_admin, 'N03 Fotos' ) && str_contains( $n03_admin, 'name="consent_id" value="' . (int) $n03_records[0]->consent_id . '"' ) && str_contains( $n03_admin, 'name="field_id" value="' . $n03_news . '"' ) );
+check( 'N03 admin order detail: one section with log and record consents, a withdraw form each', 1 === substr_count( $n03_admin, 'id="wpcap-consents"' ) && str_contains( $n03_admin, 'N03 Newsletter' ) && str_contains( $n03_admin, 'N03 Fotos' ) && str_contains( $n03_admin, 'name="field_id" value="' . $n03_photo . '"' ) && str_contains( $n03_admin, 'name="field_id" value="' . $n03_news . '"' ) );
 $n03_other = Orders::create( array( 'email' => 'n03-other@example.com', 'items' => array( array( 'ticket_type_id' => $n03_type, 'quantity' => 1 ) ), 'idempotency_key' => 'n03-o-' . uniqid() ), array( 'skip_rate_limit' => true ) );
 $n03_wrong = Consents::admin_withdraw( array( 'order_id' => (int) $n03_other['order_id'], 'consent_id' => (int) $n03_records[0]->consent_id ) );
 check( 'N03 admin withdrawal of a record checks that it belongs to the order', is_wp_error( $n03_wrong ) && null === SalesConsents::get( (int) $n03_records[0]->consent_id )->withdrawn_at );
 $n03_hooks = array();
 $n03_admin_w = Consents::admin_withdraw( array( 'order_id' => $n03_order_id, 'consent_id' => (int) $n03_records[0]->consent_id ) );
 $n03_after = SalesConsents::get( (int) $n03_records[0]->consent_id );
-check( 'N03 admin withdrawal of a record: kept with time and source admin, answer deleted, log untouched', is_array( $n03_admin_w ) && null !== $n03_after->withdrawn_at && 'admin' === $n03_after->withdrawn_source && null === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $n03_ticket->ticket_id . " AND field_id=$n03_photo" ) && 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_consent_log WHERE order_id=$n03_order_id" ) );
-check( 'N03 wpcap_consent_withdrawn of a record keeps its ( consent_id, row ) arguments', 1 === count( $n03_hooks ) && 'withdrawn' === $n03_hooks[0][0] && (int) $n03_records[0]->consent_id === $n03_hooks[0][1][0] && is_object( $n03_hooks[0][1][1] ) && isset( $n03_hooks[0][1][1]->consent_text ) );
+check( 'N03/E17 admin withdrawal of a record (consent_id): withdrawal appended with source admin, answer deleted', is_array( $n03_admin_w ) && null !== $n03_after->withdrawn_at && 'admin' === $n03_after->withdrawn_source && null === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE ticket_id=" . (int) $n03_ticket->ticket_id . " AND field_id=$n03_photo" ) && 4 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_consent_log WHERE order_id=$n03_order_id" ) );
+check( 'N03/E17 wpcap_consent_withdrawn of a record: record array, then the record object with consent_id and text', 1 === count( $n03_hooks ) && 'withdrawn' === $n03_hooks[0][0] && is_array( $n03_hooks[0][1][0] ) && (int) $n03_records[0]->consent_id === (int) $n03_hooks[0][1][1]->consent_id && isset( $n03_hooks[0][1][1]->consent_text ) );
 $n03_hooks = array();
 $n03_admin_l = Consents::admin_withdraw( array( 'order_id' => $n03_order_id, 'ticket_id' => (int) $n03_ticket->ticket_id, 'field_id' => $n03_news, 'note' => 'N03 Telefon' ) );
 check( 'N03 admin withdrawal of a logged consent unchanged (log row, record array hook)', is_array( $n03_admin_l ) && ! Consents::is_granted( (int) $n03_ticket->ticket_id, $n03_news ) && 1 === count( $n03_hooks ) && is_array( $n03_hooks[0][1][0] ) && 'admin' === $n03_hooks[0][1][0]['source'] );
