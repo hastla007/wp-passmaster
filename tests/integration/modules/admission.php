@@ -300,7 +300,7 @@ $bd = $wpdb->get_row( "SELECT * FROM {$p}wpcap_admission_conflicts WHERE conflic
 check( 'backdating beyond 12 h is evaluated at upload time (daily_limit_reached conflict)', is_wp_error( $old ) && 'daily_limit_reached' === $old->get_error_data()['result'] && ! empty( $old->get_error_data()['conflict_id'] ) );
 check( 'backdated admission within 12 h that would be refused now is admitted but recorded for review', ! is_wp_error( $recent ) && 'checked_in' === $recent['status'] && 'backdated_admission' === ( $recent['review'] ?? '' ) && $bd && 'backdated_admission' === $bd->result && 'open' === $bd->status && ( $recent_replay['conflict_id'] ?? 0 ) === (int) $bd->conflict_id );
 check( 'non-offline scans ignore scanned_at (evaluated now)', 'checked_in' === adm_r( $web_claim ) && '2027-04-02' === $wpdb->get_var( "SELECT service_date FROM {$p}wpcap_admission_entries WHERE checkin_id=(SELECT MAX(checkin_id) FROM {$p}wpcap_checkins WHERE ticket_id=(SELECT ticket_id FROM {$p}wpcap_tickets WHERE token_hash='" . hash( 'sha256', $s['codes'][1] ) . "'))" ) );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27
 $set_denied = RulesPage::save_settings( array( 'offline_max_age_hours' => '0' ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
 RulesPage::save_settings( array( 'offline_max_age_hours' => '0' ) );
@@ -310,7 +310,7 @@ adm_now( $now_ts );
 Checkin::perform( $s['codes'][0], array( 'idempotency_key' => 'adm-bd-4' ) );
 $zero = Checkin::perform( $s['codes'][0], array( 'source' => 'offline', 'idempotency_key' => 'adm-bd-5', 'scanned_at' => gmdate( 'Y-m-d H:i:s', $now_ts - 1800 ) ) );
 adm_now( null );
-check( 'offline max age is configurable (manage_options); 0 disables device time', is_wp_error( $set_denied ) && 0 === Policies::offline_max_age_seconds() && is_wp_error( $zero ) && 'daily_limit_reached' === $zero->get_error_data()['result'] );
+check( 'offline max age is configurable (wpcap_manage_settings); 0 disables device time', is_wp_error( $set_denied ) && 0 === Policies::offline_max_age_seconds() && is_wp_error( $zero ) && 'daily_limit_reached' === $zero->get_error_data()['result'] );
 RulesPage::save_settings( array( 'offline_max_age_hours' => '12' ) );
 
 echo "Admission: default entry window (types without their own rule)\n";

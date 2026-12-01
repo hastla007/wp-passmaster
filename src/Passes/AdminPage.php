@@ -38,6 +38,8 @@ final class AdminPage {
 			'area_ids' => Forms::ids( $in, 'area_ids' ),
 			'refund_per_day_minor' => $refund,
 			'on_cancel' => Forms::choice( $in, 'on_cancel', Definitions::ON_CANCEL, 'keep' ),
+			'sale_end' => Forms::choice( $in, 'sale_end', Definitions::SALE_END, 'last' ),
+			'prorate' => Forms::flag( $in, 'prorate' ) ? 1 : 0,
 		);
 	}
 
@@ -187,9 +189,10 @@ final class AdminPage {
 
 	private static function mode_label( $config ) {
 		$label = 'reentry' === $config->entry_mode ? __( 'Wiedereinlass je Termin', 'pass-captain' ) : __( 'Ein Einlass je Termin', 'pass-captain' );
-		if ( $config->max_occurrences > 0 ) {
+		$allowance = Definitions::allowance( (int) $config->type_id );
+		if ( $config->max_occurrences > 0 && $allowance['limited'] ) {
 			/* translators: 1: usable dates, 2: included dates */
-			$label .= ', ' . sprintf( __( '%1$d aus %2$d Terminen', 'pass-captain' ), $config->max_occurrences, count( $config->occurrence_ids ) );
+			$label .= ', ' . sprintf( __( '%1$d aus %2$d Terminen', 'pass-captain' ), $allowance['n'], $allowance['m'] );
 		}
 		return $label;
 	}
@@ -227,6 +230,12 @@ final class AdminPage {
 		Forms::select( 'on_cancel', array( 'keep' => __( 'Pass bleibt für die übrigen Termine gültig', 'pass-captain' ), 'revoke' => __( 'Ganzen Pass widerrufen (und ggf. erstatten)', 'pass-captain' ) ), $config ? $config->on_cancel : 'keep', 'wpcap-pass-cancel' );
 		echo '<p><label>' . esc_html__( 'Teilerstattung pro abgesagtem Termin', 'pass-captain' ) . ' <input type="text" name="refund_per_day" class="small-text" inputmode="decimal" value="' . esc_attr( $config && $config->refund_per_day_minor ? Forms::money_input( $config->refund_per_day_minor ) : '' ) . '"></label></p>';
 		echo '<p class="description">' . esc_html__( 'Leer = keine Teilerstattung. Gilt nur, wenn der Pass gültig bleibt; WooCommerce-Bestellungen bitte in WooCommerce erstatten.', 'pass-captain' ) . '</p></td></tr>';
+		// Online sale end and pro-rata price (decision 30.11.2026).
+		echo '<tr><th scope="row"><label for="wpcap-pass-sale-end">' . esc_html__( 'Online-Verkauf endet', 'pass-captain' ) . '</label></th><td>';
+		Forms::select( 'sale_end', array( 'last' => __( 'mit Beginn des letzten enthaltenen Termins', 'pass-captain' ), 'first' => __( 'mit Beginn des ersten enthaltenen Termins', 'pass-captain' ) ), $config ? $config->sale_end : 'last', 'wpcap-pass-sale-end' );
+		echo '<p class="description">' . esc_html__( 'Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen.', 'pass-captain' ) . '</p>';
+		echo '<p><label><input type="checkbox" name="prorate" value="1"' . checked( $config && $config->prorate, true, false ) . '> ' . esc_html__( 'Preis anteilig senken, sobald enthaltene Termine begonnen haben', 'pass-captain' ) . '</label></p>';
+		echo '<p class="description">' . esc_html__( 'Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis).', 'pass-captain' ) . '</p></td></tr>';
 	}
 
 	private static function render_pass( $type ) {
@@ -237,6 +246,8 @@ final class AdminPage {
 		echo '<p>' . esc_html( sprintf( /* translators: 1: event, 2: date */ __( 'Verkauft auf: %1$s am %2$s', 'pass-captain' ), $type->event_name, Forms::datetime( $type->starts_at, $type->timezone ) ) ) . '</p>';
 		$available = Orders::availability( $type_id );
 		echo '<p>' . esc_html( sprintf( /* translators: 1: sold, 2: available */ __( 'Verkauft/reserviert: %1$d · verfügbar: %2$s', 'pass-captain' ), Definitions::sold_units( $type_id ), null === $available ? __( 'unbegrenzt', 'pass-captain' ) : (string) $available ) ) . '</p>';
+		$until = Sales::online_until( $type_id );
+		echo '<p>' . esc_html( null === $until ? __( 'Online-Verkauf: kein enthaltener Termin mehr', 'pass-captain' ) : sprintf( /* translators: %s: date and time */ __( 'Online-Verkauf bis: %s', 'pass-captain' ), Forms::datetime( $until, $type->timezone ) ) ) . '</p>';
 
 		$usage = array();
 		foreach ( Admission::usage( $type_id ) as $row ) { $usage[ $row['occurrence_id'] ][] = $row; }

@@ -95,7 +95,7 @@ final class AdminPage {
 	}
 
 	public static function handle_settings() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( 'wpcap_exchange_settings' );
 		$in = Forms::post();
 		$fee = Forms::parse_money( $in['fee'] ?? '0' );
@@ -111,6 +111,8 @@ final class AdminPage {
 			'allow_series' => Forms::flag( $in, 'allow_series' ),
 		) );
 		if ( is_wp_error( $checked ) ) { Forms::finish( $checked, '', self::url() ); }
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'exchange' => Policy::sanitize( array_merge( Policy::global_policy(), $checked ) ) ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { Forms::finish( $allowed, '', self::url() ); }
 		Policy::save_global( $checked );
 		Forms::finish( true, __( 'Umtausch-Einstellungen gespeichert.', 'pass-captain' ), self::url() );
 	}
@@ -179,7 +181,7 @@ final class AdminPage {
 		Forms::render_notices();
 		$ticket_id = absint( Forms::query_arg( 'ticket_id', 0 ) );
 		if ( $ticket_id ) { self::render_exchange_form( $ticket_id ); } else { self::render_ticket_search(); }
-		if ( current_user_can( 'manage_options' ) ) { self::render_settings(); }
+		if ( \PassCaptain\SettingsAccess::can_manage() ) { self::render_settings(); } // SET-PC-27
 		self::render_event_policy();
 		global $wpdb;
 		$scope = Queries::event_ids_for( array( self::CAP ) );

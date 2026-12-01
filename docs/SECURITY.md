@@ -512,6 +512,7 @@ und sind nie auf Events oder Bereiche beschränkt.
 | `wpcap_approve_refunds` | Erstattungen freigeben (Vier-Augen) | ✓ | | | | | | ✓ | |
 | `wpcap_view_finance` | Rechnungen, Kassenbelege, Buchhaltungsexport – ohne Event-Zuweisung (Bereich nach A119) | ✓ | | | | | | ✓ | |
 | `wpcap_service_bookings` | Eigene Leistungen: Zeitfenster und Buchungen ansehen, bestätigen, als nicht erschienen markieren | ✓ | | | | | ✓ | | |
+| `wpcap_manage_settings` | Pass-Captain-Einstellungen: Einstellungsseite, Werkzeuge (Export/Import/Zurücksetzen/Länderprofil/Verlauf), Einstellungsseiten der Module – ohne die nur für Administrator:innen markierten Werte | ✓ | | | | | | | |
 
 **Getrennte Rechte für Einlass, Einlösen und Rücknahme:** Einlass (`wpcap_checkin`), Pässe einlösen
 (`wpcap_redeem_passes`) und Check-ins zurücknehmen (`wpcap_undo_checkin`) sind eigene Capabilities. Bis
@@ -524,6 +525,24 @@ Rücknahme entziehen will, nimmt der Rolle danach `wpcap_undo_checkin` weg, z. B
 `wpcap_checkin` wird nicht übertragen; diese Konten brauchen die neuen Rechte von Hand. Spätere Updates
 geben die beiden Rechte bestehenden Rollen nicht erneut, eine solche Trennung bleibt also bestehen. Die Rücknahme verlangt immer einen Grund
 (Fehlercode `wpcap_undo_reason_required`); ohne das Recht antwortet sie mit `wpcap_undo_capability` (HTTP 403).
+
+**Einstellungsrecht (SET-PC-27, Entscheidung der Inhaberin 30.11.2026):** Die Pass-Captain-Einstellungen verlangen
+`wpcap_manage_settings` statt `manage_options`. Administrator:innen dürfen immer (wer `manage_options` hat, hat über
+den Filter `user_has_cap` auch `wpcap_manage_settings`); beim ersten Laden nach dem Update
+erhalten jede Rolle mit `manage_options` und die Ticket-Administration das Recht einmalig
+(`Installer::grant_settings_capability()`, Merker `wpcap_settings_cap_granted`). Weitere Rollen bekommen es von Hand,
+z. B. `wp cap add wpcap_event_manager wpcap_manage_settings`. **Nur Administrator:innen (`manage_options`)** ändern:
+Geheimnisse (alle Zugangsdaten und Schlüssel), Aufbewahrungsfristen (`retention_*`, `attendee_retention_days`,
+`log_retention_days`), „Daten beim Löschen entfernen“, Module deaktivieren/ausblenden, den lokalen Fiskaldienst
+(`fiscal_allow_local_service`), die Kassenpflicht-Sperre der Box Office (`boxoffice_fiscal_required_countries`,
+`boxoffice_cash_confirmed`, SET-PC-05), vertrauenswürdige Proxys und den Zugriffsschutz (Audit lesender Zugriffe, MFA,
+Supportzugang). Markiert sind sie im Einstellungs-Register (`capability`, `SettingsSchema::ADMIN_ONLY`); die
+Oberfläche zeigt sie lesend, und Speichern, Import, Zurücksetzen und Länderprofile lehnen eine Änderung serverseitig
+ab – auch wenn ein Wert von Hand mitgeschickt wird. WP-CLI läuft ohne Rechteprüfung (Serverzugang), achtet aber
+Netzwerk-Sperren. Weiter nur mit `manage_options`: Entwickler-API und Webhooks, Wallet-Zertifikate, Kasse
+(Bon/Fiskal), Partner-API, Pro-Hinweiszeilen, Add-on-Reiter ohne eigenes Recht. Nonces bleiben unverändert.
+**Netzwerk-Sperren (SET-PC-30):** Auf Multisite gesperrte Werte kann auf einer Site niemand ändern, auch nicht
+Administrator:innen der Site oder WP-CLI; nur die Netzwerkverwaltung (`manage_network_options`).
 
 Rollen-Slugs: `wpcap_ticket_admin`, `wpcap_event_manager`, `wpcap_box_office`, `wpcap_checkin_staff`,
 `wpcap_partner` (Veranstalter, also Organisator eines Events), `wpcap_service_provider` (Leistungserbringer,
@@ -632,7 +651,7 @@ Jede Admin-Seite, jeder admin-post-Handler und jede authentifizierte REST-Route 
 
 **Öffentliche REST-Routen** (bewusst ohne Anmeldung; Schutz durch Zugangstoken, Signatur, Rate-Limit oder nur
 öffentliche Daten): Eventliste, Checkout, Checkout-Optionen und Live-Kaufzustand der Eventkarten (`/checkout/live`, A456: nur öffentliche Daten, `no-store`, je Client begrenzt), Bestellportal (`/orders/{id}` sowie
-`transfer`, `resend`, `assign`, `billing`, `payout-account`, `exchange`, `refund-request` – Zugangstoken im Callback, bei `refund-request` zusätzlich der Formularnachweis, A459),
+`transfer`, `resend`, `assign`, `billing`, `payout-account`, `exchange`, `refund-request`, `cancel-quote`, `cancel` – Zugangstoken im Callback, bei `refund-request`, `cancel-quote` und `cancel` zusätzlich der Formularnachweis, A459/SET-PC-16),
 Ticketlinks anfordern (`POST /tickets/recover`, A622: immer dieselbe Antwort, 5 Anfragen je Client und Stunde, 3 Mails je Adresse und Tag; versendet nur einen einmaligen Bestätigungslink an die Inhaberadresse, neue Codes erst nach Bestätigung per POST),
 Sitzplätze laufen nur über das Saalplan-Modul (das alte Sitzplan-API mit öffentlichen Holds ist seit A529/A646 entfernt), Servicezeiten und -buchungen, Rabatt-Vorschau, Warteliste (Eintragen,
 Angebot annehmen/ablehnen mit Token), Event-Übersetzung lesen, Zahlungs-Webhooks (Anbietersignatur),
@@ -763,7 +782,9 @@ Wirkung im Plugin:
   Eingecheckt wird ein Treffer per Ticket-ID mit denselben Regeln wie ein Scan (wie „Einchecken“ in der
   Ticketliste, A338).
 - **Ticketliste im Admin:** Käufer- und Teilnehmer-E-Mail sowie Teilnehmername gemäß Matrix; Suche nur über
-  sichtbare Felder.
+  sichtbare Felder. Ihr CSV-Export (PASS-FE-05, „Liste als CSV“) enthält nur die Tickets der Liste im eigenen
+  Zugriffsbereich; E-Mails und Bestellung nur mit der vollen Teilnehmerliste für jeden Termin der Treffer
+  (`wpcap_manage_events`), sonst Basisstufe; protokolliert als `pii_exported` (`ticket_list_csv`), Step-up „Exporte“.
 - **Teilnehmer- und No-Show-Liste (Druck/CSV):** die volle Liste (E-Mails, Antworten) nur mit
   `wpcap_manage_events`; die Basisliste zeigt den Namen gemäß Matrix.
 - **Berichte und Terminabrechnung:** ausschließlich Summen, keine Namen oder E-Mail-Adressen.

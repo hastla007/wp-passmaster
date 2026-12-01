@@ -30,7 +30,7 @@ final class Settings {
 	 */
 	private static $defaults_phase = '';
 
-	/** Per-request cache of all(): [stored option value, merged result]. */
+	/** Per-request cache of all(): [stored option value, merged result, network-locked values (SET-PC-30)]. */
 	private static $all = null;
 
 	/**
@@ -110,6 +110,9 @@ final class Settings {
 			'bank_recipient'            => '',
 			'bank_iban'                 => '',
 			'bank_bic'                  => '',
+			// SET-PC-42: Swiss QR-bill on invoices of CH/LI sellers (off by default); optional QR-IBAN (QR reference).
+			'swiss_qr_bill'             => 0,
+			'swiss_qr_iban'             => '',
 			'stripe_mode'               => 'test',
 			'stripe_secret_key'         => '',
 			'stripe_webhook_secret'     => '',
@@ -128,6 +131,13 @@ final class Settings {
 			// A425: presale/service fee of the own online checkout (gross, minor units; 0 = off).
 			'service_fee_ticket_minor'  => 0,
 			'service_fee_order_minor'   => 0,
+			// SET-PC-35 (owner decision 30.11.2026): per-ticket fee 'fixed' (service_fee_ticket_minor, previous
+			// behaviour) or 'percent' of the ticket price (percent text, e.g. "10" or "7,5") with a minimum and a
+			// maximum (minor units of the default currency, 0 = no bound).
+			'service_fee_ticket_mode'   => 'fixed',
+			'service_fee_ticket_percent' => '',
+			'service_fee_ticket_min_minor' => 0,
+			'service_fee_ticket_max_minor' => 0,
 			// Owner decision 23.11.2026: tax of the fee 'ticket' (like its ticket line, ancillary service) or
 			// 'own' (tax class of the tax profiles; rate fallback when no active profile matches, '' = ticket rate).
 			'service_fee_tax'           => 'ticket',
@@ -153,6 +163,17 @@ final class Settings {
 			'require_2fa_for_refunds'   => 0,
 			// Buyer cancellation/refund requests in the order portal until X hours before the start (0 = off).
 			'portal_refund_request_hours' => 0,
+			// SET-PC-16 (owner decision 30.11.2026): buyers cancel tickets themselves in the order portal (off =
+			// previous behaviour) until X hours before the start, against ONE cancellation fee: a fixed amount per
+			// ticket (minor units of the default currency) or a percentage of the ticket price. Per event
+			// overridable (EventOverrides area "cancellation"); time-tiered fees via the filter
+			// wpcap_cancellation_fee (add-on). Values and the note need legal review (Rechtsprüfung).
+			'portal_self_cancel'        => 0,
+			'portal_cancel_hours'       => 48,
+			'portal_cancel_fee_type'    => 'fixed',
+			'portal_cancel_fee_minor'   => 0,
+			'portal_cancel_fee_percent' => '',
+			'portal_cancel_note'        => __( 'Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden.', 'pass-captain' ),
 			'attendee_retention_days'   => 0,
 			'retention_unpaid_customer_email_days' => 90,
 			'retention_message_content_days' => 30,
@@ -335,8 +356,10 @@ final class Settings {
 		$stored['delete_data_on_uninstall'] = self::deletes_data_on_uninstall() ? 1 : 0;
 		// The option is re-read every time (another site, direct update_option), the merge is reused.
 		$defaults = self::defaults(); // May rebuild (and drop self::$all) once init has run.
-		if ( null === self::$all || self::$all[0] !== $stored ) {
-			self::$all = array( $stored, array_merge( $defaults, $stored ) );
+		// SET-PC-30: values locked in the network defaults are the effective values on every site.
+		$locked = NetworkDefaults::available() ? array_intersect_key( NetworkDefaults::locked_values(), $defaults ) : array();
+		if ( null === self::$all || self::$all[0] !== $stored || self::$all[2] !== $locked ) {
+			self::$all = array( $stored, array_merge( $defaults, $stored, $locked ), $locked );
 		}
 		return self::$all[1];
 	}

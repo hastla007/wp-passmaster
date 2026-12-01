@@ -46,9 +46,11 @@ final class Display {
 		$dates = self::dates( $type_id );
 		if ( '' === $dates ) { return ''; }
 		$label = sprintf( /* translators: %s: list of dates */ __( 'Gültig für: %s', 'pass-captain' ), $dates );
-		if ( $config->max_occurrences > 0 ) {
+		// Cancelled dates do not count (decision 30.11.2026): N of the dates that still take place.
+		$allowance = Definitions::allowance( $type_id );
+		if ( $config->max_occurrences > 0 && $allowance['limited'] ) {
 			/* translators: 1: usable dates, 2: included dates */
-			$label .= ' ' . sprintf( __( '(%1$d aus %2$d Terminen frei wählbar)', 'pass-captain' ), $config->max_occurrences, count( $config->occurrence_ids ) );
+			$label .= ' ' . sprintf( __( '(%1$d aus %2$d Terminen frei wählbar)', 'pass-captain' ), $allowance['n'], $allowance['m'] );
 		}
 		return $label;
 	}

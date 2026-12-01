@@ -257,6 +257,87 @@ final class ServiceBookings {
 		return self::state( self::get( $booking_id ) );
 	}
 
+	/**
+	 * Releases an unpaid hold that no order took over yet (e.g. the slot was removed from a shop cart):
+	 * the booking becomes `expired` without a mail, the place goes to the waitlist. A hold linked to an
+	 * order is left alone (the order's lifecycle releases it).
+	 *
+	 * @return bool Whether the hold was released by this call.
+	 */
+	public static function release_hold( $booking_id ) {
+		global $wpdb;
+		$booking = self::get( $booking_id );
+		if ( ! $booking ) { return false; }
+		$now = Clock::mysql();
+		$changed = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status='expired',expires_at=%s,updated_at=%s WHERE booking_id=%d AND status='held' AND order_id=0", $wpdb->prefix . 'wpcap_service_bookings', $now, $now, (int) $booking->booking_id ) );
+		if ( 1 !== (int) $changed ) { return false; }
+		Audit::record( 'service_booking_expired', 'service_booking', (int) $booking->booking_id, array( 'released' => true ) );
+		self::slot_freed( (int) $booking->slot_id );
+		return true;
+	}
+
+	/**
+	 * Moves an unlinked, still valid hold to another customer e-mail address (a shop checkout whose
+	 * billing address differs from the address given with the slot). The customer rules of the slot
+	 * (per-customer limit, no-show block) are checked for the new address first.
+	 *
+	 * @return true|\WP_Error
+	 */
+	public static function change_hold_email( $booking_id, $email ) {
+		global $wpdb;
+		$booking = self::get( $booking_id );
+		$email = Http::email( $email );
+		if ( ! $booking || ! is_email( $email ) ) { return self::not_found(); }
+		if ( strtolower( (string) $booking->customer_email ) === strtolower( $email ) ) { return true; }
+		$slot = self::bookable_slot( (int) $booking->slot_id );
+		if ( ! $slot ) { return self::unavailable(); }
+		$rule = self::rule_error( $slot, $email, (int) $booking->booking_id, (int) $booking->quantity );
+		if ( $rule ) { return $rule; }
+		$now = Clock::mysql();
+		$changed = $wpdb->query( $wpdb->prepare( "UPDATE %i SET customer_email=%s,updated_at=%s WHERE booking_id=%d AND status='held' AND order_id=0 AND expires_at>%s", $wpdb->prefix . 'wpcap_service_bookings', $email, $now, (int) $booking->booking_id, $now ) );
+		return 1 === (int) $changed ? true : self::state_error( __( 'Die Reservierung ist abgelaufen. Bitte wähle das Zeitfenster erneut.', 'pass-captain' ) );
+	}
+
+	/**
+	 * Follows refunds that were booked outside the booking flow (e.g. a WooCommerce refund with
+	 * quantities): a booking whose tickets are all refunded is cancelled without a second refund
+	 * (reason order_ended); a booking with some refunded tickets keeps the rest – its places, ticket
+	 * list and amount shrink and the freed places go to the waitlist. Checked-in, no-show and ended
+	 * bookings stay as they are. Idempotent.
+	 *
+	 * @return int[] Booking ids changed.
+	 */
+	public static function release_refunded_tickets( $order_id ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$order_id = absint( $order_id );
+		$order = $order_id ? Orders::get( $order_id ) : null;
+		if ( ! $order ) { return array(); }
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT booking_id,slot_id,quantity,ticket_ids,origin_minor FROM %i WHERE order_id=%d AND supplement_for=0 AND status IN ('pending_confirmation','confirmed') AND ticket_ids<>''", $p . 'wpcap_service_bookings', $order_id ) );
+		$changed = array();
+		foreach ( (array) $rows as $row ) {
+			$ids = array_values( array_filter( array_map( 'absint', (array) json_decode( (string) $row->ticket_ids, true ) ) ) );
+			if ( ! $ids ) { continue; }
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders built for the integer list.
+			$refunded = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_id FROM %i WHERE order_id=%d AND refunded=1 AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', $order_id ), $ids ) ) ) );
+			if ( ! $refunded ) { continue; }
+			$keep = array_values( array_diff( $ids, $refunded ) );
+			if ( ! $keep ) {
+				$result = self::cancel( (int) $row->booking_id, array( 'actor' => 'system', 'reason' => 'order_ended', 'refund' => false ) );
+				if ( ! is_wp_error( $result ) && empty( $result['already'] ) ) { $changed[] = (int) $row->booking_id; }
+				continue;
+			}
+			$quantity = count( $keep );
+			$amount = Refunds::gross_for_tickets( $order, $keep ) + (int) ( $row->origin_minor ?? 0 );
+			$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET quantity=%d,ticket_ids=%s,amount_minor=%d,updated_at=%s WHERE booking_id=%d AND ticket_ids=%s AND status IN ('pending_confirmation','confirmed')", $p . 'wpcap_service_bookings', $quantity, (string) wp_json_encode( $keep ), $amount, Clock::mysql(), (int) $row->booking_id, (string) $row->ticket_ids ) );
+			if ( 1 !== (int) $updated ) { continue; }
+			$changed[] = (int) $row->booking_id;
+			Audit::record( 'service_booking_reduced', 'service_booking', (int) $row->booking_id, array( 'order_id' => $order_id, 'from' => (int) $row->quantity, 'to' => $quantity, 'refunded_tickets' => array_values( array_intersect( $ids, $refunded ) ) ) );
+			self::slot_freed( (int) $row->slot_id );
+		}
+		return $changed;
+	}
+
 	/** Hook wpcap_order_paid / wpcap_tickets_issued: confirms the order's bookings and fills ticket links. */
 	public static function on_order_paid( $order_id ) {
 		global $wpdb;

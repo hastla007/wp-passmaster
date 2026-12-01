@@ -39,6 +39,7 @@ if ( ! defined( 'WPCAP_PUBLIC_CLASSES' ) ) {
 			'PassCaptain\\Integrations\\Vouchers\\Reconciliation',
 			'PassCaptain\\SettingsSchema',
 			'PassCaptain\\Settings', // Settings::get() (EXTENSIONS.md, extension point "Einstellungen").
+			'PassCaptain\\NetworkDefaults', // SET-PC-30: get(), apply_to_current_site() for a distribution add-on (EXTENSIONS.md).
 			'PassCaptain\\Admin\\Menu',
 			// Interfaces add-ons implement (docs/EXTENSIONS.md; fiscal adapters: docs/HOOKS.md wpcap_fiscal_adapters).
 			'PassCaptain\\Payments\\GatewayInterface',

@@ -89,9 +89,11 @@ final class CampaignsPage {
 		if ( $existing && ! self::can_scope( (int) $existing->event_id ) ) { return Forms::forbidden(); }
 		switch ( $do ) {
 			case 'stacking':
-				if ( ! current_user_can( 'manage_options' ) ) { return Forms::forbidden(); }
+				if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); } // SET-PC-27: global setting.
 				$bp = Forms::parse_percent_bp( $in['max_total_discount'] ?? '' );
 				if ( null === $bp ) { return Forms::error( 'wpcap_campaign_max_total', __( 'Bitte einen Prozentwert zwischen 0 und 100 angeben.', 'pass-captain' ) ); }
+				$allowed = \PassCaptain\SettingsAccess::check( array( 'max_total_discount_bp' => $bp ) ); // SET-PC-30: network lock.
+				if ( is_wp_error( $allowed ) ) { return $allowed; }
 				\PassCaptain\Settings::update( array( 'max_total_discount_bp' => $bp ) );
 				\PassCaptain\Audit::record( 'campaign_stacking_settings', 'campaign', 0, array( 'max_total_discount_bp' => $bp ) );
 				return array( 'max_total_discount_bp' => $bp );
@@ -201,7 +203,7 @@ final class CampaignsPage {
 	private static function render_stacking() {
 		$bp = (int) \PassCaptain\Settings::get( 'max_total_discount_bp' );
 		echo '<h2>' . esc_html__( 'Stapelregeln', 'pass-captain' ) . '</h2><p class="description">' . esc_html__( 'Codes werden nach Priorität nacheinander angewendet. Nicht kombinierbare Codes müssen allein eingelöst werden. Der Gesamtrabatt begrenzt die Summe aus automatischen Preisregeln und Codes je Bestellung (bezogen auf die regulären Preise); spätere Codes werden zuerst gekürzt.', 'pass-captain' ) . '</p>';
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! \PassCaptain\SettingsAccess::can_manage() || ! \PassCaptain\SettingsAccess::can_edit( 'max_total_discount_bp' ) ) {
 			/* translators: %s: percentage */
 			echo '<p>' . esc_html( $bp ? sprintf( __( 'Maximaler Gesamtrabatt: %s %%', 'pass-captain' ), Forms::percent_input( $bp ) ) : __( 'Maximaler Gesamtrabatt: unbegrenzt', 'pass-captain' ) ) . '</p>';
 			return;

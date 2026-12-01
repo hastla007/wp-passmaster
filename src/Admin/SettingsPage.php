@@ -1,6 +1,9 @@
 <?php
 /**
- * Settings screen (manage_options). Covers every key of Settings::defaults(); keys added later
+ * Settings screen (wpcap_manage_settings, SET-PC-27; administrators always). Values the register marks
+ * administrator-only ('capability' => 'manage_options') or that are locked in the network defaults
+ * (SET-PC-30) are shown read-only with a note, and save() refuses them even when posted.
+ * Covers every key of Settings::defaults(); keys added later
  * without a definition here are rendered generically under "Weitere Einstellungen".
  *
  * The screen is split into tabs (?tab=general|admission|payments|legal|invoices|privacy|advanced). A form only
@@ -31,7 +34,10 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 final class SettingsPage {
 	const SLUG = 'wpcap-settings';
-	const CAP = 'manage_options';
+	/** SET-PC-27: capability of the settings screens (SettingsAccess::can_manage() also lets administrators in). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
+	/** Capability of administrator-only values and the default of add-on tabs. */
+	const ADMIN_CAP = \PassCaptain\SettingsAccess::ADMIN_CAP;
 
 	/** Field definitions grouped by section. */
 	/** Tax classes for the service fee (A425): those of the tax profiles, plus "service" and the stored value. */
@@ -332,6 +338,8 @@ final class SettingsPage {
 					'bank_recipient' => array( 'type' => 'text', 'label' => __( 'Überweisung: Empfänger (Kontoinhaber)', 'pass-captain' ), 'description' => __( 'Leer = Name / Firma des Rechnungsstellers.', 'pass-captain' ) ),
 					'bank_iban' => array( 'type' => 'iban', 'label' => __( 'Überweisung: IBAN', 'pass-captain' ), 'description' => __( 'Wird nach der Bestellung und in der Bestell-E-Mail mit Betrag, Verwendungszweck und Zahlungsfrist angezeigt.', 'pass-captain' ) ),
 					'bank_bic' => array( 'type' => 'bic', 'label' => __( 'Überweisung: BIC', 'pass-captain' ), 'description' => __( 'BIC der Bank für Überweisungen; erscheint auf der Zahlungsseite und im GiroCode.', 'pass-captain' ) ),
+					'swiss_qr_bill' => array( 'type' => 'bool', 'label' => __( 'QR-Rechnung (Schweiz)', 'pass-captain' ), 'description' => __( 'Hängt an Rechnungen in CHF oder EUR einen Zahlteil mit Swiss QR Code an, solange die Bestellung per Überweisung offen ist. Nur für Rechnungssteller in der Schweiz oder Liechtenstein mit IBAN aus CH/LI; die Adresse des Rechnungsstellers muss mit „PLZ Ort“ enden. Rechtsprüfung: Ob die QR-Rechnung so genügt, ist vom Betreiber zu prüfen.', 'pass-captain' ) ),
+					'swiss_qr_iban' => array( 'type' => 'iban', 'label' => __( 'QR-Rechnung: QR-IBAN (optional)', 'pass-captain' ), 'description' => __( 'QR-IBAN der Bank für Zahlungen mit QR-Referenz (die Referenz wird aus der Rechnung gebildet). Leer = IBAN der Überweisung mit Creditor Reference (RF) aus der Rechnungsnummer.', 'pass-captain' ) ),
 					'manual_hold_hours' => array( 'type' => 'int', 'label' => __( 'Reservierung bei manueller Zahlung (Stunden)', 'pass-captain' ), 'min' => 1, 'max' => 720, 'description' => __( 'Endet spätestens mit Beginn des (ersten) Termins.', 'pass-captain' ) ),
 					'manual_hold_max_percent' => array( 'type' => 'int', 'label' => __( 'Überweisung: höchstens so viel Prozent eines Kontingents unbezahlt reservieren', 'pass-captain' ), 'min' => 0, 'max' => 100, 'description' => __( 'Gilt je Ticketart und je Termin mit Kapazität. Offene, unbezahlte Überweisungsbestellungen halten zusammen höchstens diesen Anteil (mindestens aber 10 Tickets); danach ist Überweisung für diesen Termin erst wieder möglich, wenn Bestellungen bezahlt werden oder ablaufen. 0 oder 100 = keine Obergrenze.', 'pass-captain' ) ),
 					'manual_hold_max_event_tickets' => array( 'type' => 'int', 'label' => __( 'Überweisung: höchstens so viele Tickets je Veranstaltung unbezahlt reservieren', 'pass-captain' ), 'min' => 0, 'max' => 1000000, 'description' => __( 'Gilt je Veranstaltung über alle Termine, auch ohne Kapazität. Halten offene, unbezahlte Überweisungsbestellungen zusammen so viele Tickets, wird Überweisung im Checkout nicht mehr angeboten (andere Zahlungsarten bleiben) und neue Überweisungsbestellungen werden mit einem Hinweis abgelehnt, bis Bestellungen bezahlt werden oder ablaufen. 0 = keine Obergrenze. Offene Überweisungen kannst du unter „Systemstatus → Betrieb“ gesammelt freigeben.', 'pass-captain' ) ),
@@ -409,11 +417,54 @@ final class SettingsPage {
 					'portal_refund_request_hours' => array( 'type' => 'int', 'label' => __( 'Stornierungsanfragen im Bestellportal bis (Stunden vor Beginn)', 'pass-captain' ), 'min' => 0, 'max' => 8760, 'description' => __( '0 = aus. Käufer:innen können gültige, unbenutzte Tickets bis zu dieser Frist zur Stornierung mit Erstattung anfragen (nicht bei Freikarten und WooCommerce-Bestellungen). Jede Anfrage wartet unter „Erstattungen zur Freigabe“ auf eine Entscheidung; ausgezahlt wird erst nach der Freigabe.', 'pass-captain' ) ),
 				),
 			),
+			'buyer_cancellation' => array(
+				'title' => __( 'Storno durch Käufer', 'pass-captain' ),
+				'tab' => 'general',
+				'description' => __( 'Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht).', 'pass-captain' ),
+				'fields' => array(
+					'portal_self_cancel' => array( 'type' => 'bool', 'label' => __( 'Selbststornierung im Bestellportal erlauben', 'pass-captain' ), 'description' => __( 'Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen.', 'pass-captain' ) ),
+					'portal_cancel_hours' => array( 'type' => 'int', 'label' => __( 'Stornofrist: Stunden vor Beginn', 'pass-captain' ), 'min' => 0, 'max' => 8760, 'description' => __( 'Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn.', 'pass-captain' ) ),
+					'portal_cancel_fee_type' => array(
+						'type' => 'choice',
+						'label' => __( 'Art der Stornogebühr', 'pass-captain' ),
+						'options' => array(
+							'fixed' => __( 'fester Betrag je Ticket', 'pass-captain' ),
+							'percent' => __( 'Prozent vom Ticketpreis', 'pass-captain' ),
+						),
+						'description' => __( 'Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro.', 'pass-captain' ),
+					),
+					'portal_cancel_fee_minor' => array( 'type' => 'money', 'label' => __( 'Stornogebühr je Ticket (fester Betrag)', 'pass-captain' ), 'description' => __( 'Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis.', 'pass-captain' ) ),
+					'portal_cancel_fee_percent' => array(
+						'type' => 'text',
+						'label' => __( 'Stornogebühr in Prozent vom Ticketpreis', 'pass-captain' ),
+						'description' => __( 'Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr.', 'pass-captain' ),
+						'sanitize' => array( \PassCaptain\BuyerCancellation::class, 'sanitize_percent' ),
+					),
+					'portal_cancel_note' => array( 'type' => 'textarea', 'label' => __( 'Hinweis vor der Stornierung', 'pass-captain' ), 'description' => __( 'Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen.', 'pass-captain' ) ),
+				),
+			),
 			'service_fee' => array(
 				'title' => __( 'Servicegebühr', 'pass-captain' ),
 				'tab' => 'general',
 				'fields' => array(
+					'service_fee_ticket_mode' => array(
+						'type' => 'choice',
+						'label' => __( 'Servicegebühr je Ticket berechnen als', 'pass-captain' ),
+						'options' => array(
+							'fixed' => __( 'fester Betrag', 'pass-captain' ),
+							'percent' => __( 'Prozent vom Ticketpreis', 'pass-captain' ),
+						),
+						'description' => __( '„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor.', 'pass-captain' ),
+					),
 					'service_fee_ticket_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Ticket', 'pass-captain' ), 'description' => __( '0 = keine. Gilt im eigenen Online-Checkout für kostenpflichtige Tickets; je Ticketart abweichend einstellbar. Nicht bei Kasse, WooCommerce, Partnern, Freikarten und Servicebuchungen.', 'pass-captain' ) ),
+					'service_fee_ticket_percent' => array(
+						'type' => 'text',
+						'label' => __( 'Servicegebühr je Ticket in Prozent', 'pass-captain' ),
+						'description' => __( 'Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine.', 'pass-captain' ),
+						'sanitize' => array( \PassCaptain\ServiceFee::class, 'sanitize_percent' ),
+					),
+					'service_fee_ticket_min_minor' => array( 'type' => 'money', 'label' => __( 'Mindestbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr.', 'pass-captain' ) ),
+					'service_fee_ticket_max_minor' => array( 'type' => 'money', 'label' => __( 'Höchstbetrag der prozentualen Servicegebühr', 'pass-captain' ), 'description' => __( 'Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag.', 'pass-captain' ) ),
 					'service_fee_order_minor' => array( 'type' => 'money', 'label' => __( 'Servicegebühr je Bestellung', 'pass-captain' ), 'description' => __( '0 = keine. Einmal je kostenpflichtiger Bestellung im eigenen Online-Checkout; Käufer sehen sie als „Bearbeitungsgebühr je Bestellung“ neben den Preisen.', 'pass-captain' ) ),
 					'service_fee_tax' => array(
 						'type' => 'choice',
@@ -620,7 +671,7 @@ final class SettingsPage {
 		foreach ( $sections as $id => $section ) {
 			$id = sanitize_key( (string) $id );
 			if ( '' === $id || ! is_array( $section ) || empty( $section['fields'] ) || ! is_array( $section['fields'] ) ) { continue; }
-			$known_types = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret' );
+			$known_types = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret', 'roles' );
 			$fields = array();
 			foreach ( $section['fields'] as $key => $def ) {
 				$key = sanitize_key( (string) $key );
@@ -738,7 +789,8 @@ final class SettingsPage {
 
 	/**
 	 * Filter wpcap_settings_tabs (A663, public add-on API): own tabs of add-ons on the settings screen,
-	 * id => ['title' => string, 'render' => callable, 'capability' => string (default manage_options)].
+	 * id => ['title' => string, 'render' => callable, 'capability' => string (default manage_options; an
+	 * add-on may name wpcap_manage_settings, SET-PC-27)].
 	 * The tab renders its own content and form (own nonce, own option); the core settings form and
 	 * save() never touch it. Core tabs cannot be replaced or removed; invalid entries are ignored.
 	 *
@@ -754,7 +806,7 @@ final class SettingsPage {
 			$out[ $id ] = array(
 				'title' => '' !== $title ? $title : $id,
 				'render' => $def['render'],
-				'capability' => is_string( $def['capability'] ?? null ) && '' !== $def['capability'] ? $def['capability'] : self::CAP,
+				'capability' => is_string( $def['capability'] ?? null ) && '' !== $def['capability'] ? $def['capability'] : self::ADMIN_CAP,
 			);
 		}
 		return $out;
@@ -882,7 +934,7 @@ final class SettingsPage {
 	}
 
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$current = Settings::all();
 		$values = array();
 		$errors = array();
@@ -909,6 +961,16 @@ final class SettingsPage {
 				$values['legal_texts'] = self::sanitize_legal_texts( $in['legal_texts'], $in['legal_new_locale'] ?? '' );
 			}
 			foreach ( $section['fields'] as $key => $def ) {
+				// SET-PC-27/-30: administrator-only and network-locked values are never taken over here; a posted
+				// change is reported (the form shows them read-only without a field name).
+				$refusal = \PassCaptain\SettingsAccess::refusal( $key );
+				if ( '' !== $refusal ) {
+					if ( self::posted_change( $key, $def, $in, $current ) ) {
+						$errors[] = \PassCaptain\SettingsAccess::message( $key, $refusal );
+						$field_errors[ $key ] = \PassCaptain\SettingsAccess::message( $key, $refusal );
+					}
+					continue;
+				}
 				$raw = $in[ $key ] ?? null;
 				switch ( $def['type'] ) {
 					case 'int':
@@ -951,6 +1013,17 @@ final class SettingsPage {
 						break;
 					case 'modules':
 						$values[ $key ] = array_map( 'strval', is_array( $raw ) ? array_filter( $raw, 'is_scalar' ) : array() );
+						break;
+					case 'roles':
+						// SET-PC-27: role selection (checkboxes); a hidden marker keeps the field in the form when nothing is ticked.
+						if ( null === $raw && ! isset( $in[ $key . '__present' ] ) ) { break; } // Not in the form: keep the stored value.
+						$checked = \PassCaptain\SettingsSchema::validate( $key, is_array( $raw ) ? $raw : ( null === $raw ? array() : $raw ) );
+						if ( is_wp_error( $checked ) ) {
+							$errors[] = $checked->get_error_message();
+							$field_errors[ $key ] = $checked->get_error_message();
+							break;
+						}
+						$values[ $key ] = $checked;
 						break;
 					case 'group':
 						// SET-PC-37: a table of sub-values; checked by the field's sanitize callback below.
@@ -1150,7 +1223,7 @@ final class SettingsPage {
 	 * tests pass them directly.
 	 */
 	public static function render( $tab = '', $section = '' ) {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- navigation only.
 		if ( ! is_string( $tab ) || '' === $tab ) { $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : ''; }
 		if ( ! is_string( $section ) || '' === $section ) { $section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( (string) $_GET['section'] ) ) : ''; }
@@ -1342,7 +1415,7 @@ final class SettingsPage {
 	 * @return array|\WP_Error ok, messages.
 	 */
 	public static function test_connection( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$provider = sanitize_key( (string) ( $in['provider'] ?? '' ) );
 		$gateway = Registry::get( $provider );
 		if ( ! $gateway || ! method_exists( $gateway, 'test_connection' ) ) {
@@ -1472,6 +1545,11 @@ final class SettingsPage {
 	}
 
 	private static function render_field( $key, array $def, $value ) {
+		$refusal = \PassCaptain\SettingsAccess::refusal( $key );
+		if ( '' !== $refusal ) {
+			self::render_readonly( $key, $def, $value, $refusal );
+			return;
+		}
 		ob_start();
 		self::render_field_inner( $key, $def, $value );
 		$html = (string) ob_get_clean();
@@ -1543,6 +1621,20 @@ final class SettingsPage {
 				}
 				echo '</fieldset>';
 				break;
+			case 'roles':
+				// SET-PC-27: WordPress roles as a selection instead of free text (stored comma-separated).
+				$chosen = array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
+				$roles = \PassCaptain\SettingsAccess::role_options();
+				foreach ( $chosen as $slug ) {
+					/* translators: %s: role slug */
+					if ( ! isset( $roles[ $slug ] ) ) { $roles[ $slug ] = sprintf( __( '%s (Rolle nicht vorhanden)', 'pass-captain' ), $slug ); }
+				}
+				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend><input type="hidden" name="' . esc_attr( $key . '__present' ) . '" value="1">';
+				foreach ( $roles as $slug => $name ) {
+					echo '<label style="display:block;min-height:24px;padding:2px 0"><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $slug ) . '"' . checked( in_array( (string) $slug, $chosen, true ), true, false ) . '> ' . esc_html( $name ) . ' <code>' . esc_html( $slug ) . '</code></label>';
+				}
+				echo '</fieldset>';
+				break;
 			case 'modules':
 				echo '<fieldset id="' . esc_attr( $id ) . '"><legend class="screen-reader-text">' . esc_html( $def['label'] ) . '</legend>';
 				foreach ( Dashboard::hideable_modules() as $module => $label ) {
@@ -1601,6 +1693,34 @@ final class SettingsPage {
 		}
 		if ( \PassCaptain\Privacy\FinancialRetention::KEY === $key ) {
 			\PassCaptain\Privacy\FinancialRetention::render_confirm(); // SET-PC-P4-02: minimum and typed confirmation.
+		}
+	}
+
+	/**
+	 * Whether a request tries to change a value the person may not change (SET-PC-27/-30): a posted secret,
+	 * or a posted value that differs from the current one after the register check.
+	 */
+	private static function posted_change( $key, array $def, array $in, array $current ) {
+		if ( 'secret' === ( $def['type'] ?? '' ) || Settings::is_secret( $key ) ) {
+			return Forms::flag( $in, $key . '__clear' ) || ( is_scalar( $in[ $key ] ?? null ) && '' !== trim( (string) $in[ $key ] ) );
+		}
+		if ( ! array_key_exists( $key, $in ) ) { return false; }
+		if ( 'bool' === ( $def['type'] ?? '' ) ) { return ( Forms::flag( $in, $key ) ? 1 : 0 ) !== ( empty( $current[ $key ] ) ? 0 : 1 ); }
+		$checked = \PassCaptain\SettingsSchema::validate( $key, $in[ $key ] );
+		return is_wp_error( $checked ) || ! \PassCaptain\SettingsAccess::same( $current[ $key ] ?? null, $checked );
+	}
+
+	/** Read-only display of a value the person may not change (SET-PC-27/-30), with the reason. */
+	private static function render_readonly( $key, array $def, $value, $reason ) {
+		$text = SettingsTools::value_text( $key, $value );
+		if ( 'roles' === ( $def['type'] ?? '' ) && '' !== (string) $value ) {
+			$names = \PassCaptain\SettingsAccess::role_options();
+			$text = implode( ', ', array_map( static function ( $slug ) use ( $names ) { return $names[ $slug ] ?? $slug; }, explode( ',', (string) $value ) ) );
+		}
+		echo '<span class="wpcap-readonly-value" id="' . esc_attr( 'wpcap-set-' . $key ) . '" data-locked="' . esc_attr( $reason ) . '">' . esc_html( $text ) . '</span>';
+		echo '<p class="description wpcap-readonly-note"><strong>' . esc_html( \PassCaptain\SettingsAccess::note( $reason ) ) . '</strong></p>';
+		if ( ! empty( $def['description'] ) ) {
+			echo '<p class="description">' . esc_html( $def['description'] ) . '</p>';
 		}
 	}
 

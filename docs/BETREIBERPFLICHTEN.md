@@ -454,10 +454,12 @@ Hinweise zur Umsetzung mit dem Plugin:
 und **fiskaltrust POS System API v2**. Sie implementieren `Fiscalization\AdapterInterface` und werden seit dem Merge
 des Fiskalisierungskerns (PR #14) mit dem Plugin-ZIP ausgeliefert (A666); aktiv werden sie erst, wenn ein
 Adapter in den Einstellungen konfiguriert ist. Eine
-**fiskaly**-Anbindung ist hier nicht enthalten. In DE/AT sind Bar und Karte an der Kasse deshalb gesperrt,
-bis ein Administrator bestätigt, dass die Verkäufe in einer eigenen zertifizierten Kasse erfasst werden
-(`boxoffice_cash_confirmed`), oder eine Integration über den Filter `wpcap_boxoffice_fiscal_ready`
-übernimmt. In der Praxis fließen Daten zum Fiskalanbieter daher über
+**fiskaly**-Anbindung ist hier nicht enthalten. In den Ländern der Einstellung
+`boxoffice_fiscal_required_countries` (Standard DE, AT; SET-PC-05) sind Bar und Karte an der Kasse deshalb
+gesperrt, bis ein Administrator für das Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden
+(Bestätigung je Land mit Eintippen, siehe OPERATIONS.md „Kassenpflicht je Land“; die frühere Bestätigung
+`boxoffice_cash_confirmed` gilt weiter für DE/AT), oder eine Integration über den Filter
+`wpcap_boxoffice_fiscal_ready` übernimmt. In der Praxis fließen Daten zum Fiskalanbieter daher über
 
 - eine **eigene Integration** des Betreibers an den Kassen-Hooks (siehe OPERATIONS.md, Tabelle
   „Schnittstellen für Fiskalisierung“), oder

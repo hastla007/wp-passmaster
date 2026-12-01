@@ -1069,7 +1069,7 @@ final class PublicEvents {
 			foreach ( $types as $type ) {
 				$max = Frontend\EventCard::quantity_max( $type, $event );
 				// A sold-out add-on product is no reason for the waitlist (Sales\Addons).
-				if ( null !== $type->available && (int) $type->available < 1 && ! Sales\Addons::is_addon( $type ) ) { $soldout[] = (int) $type->ticket_type_id; }
+				if ( null !== $type->available && (int) $type->available < 1 && Sales\Addons::admits( $type ) ) { $soldout[] = (int) $type->ticket_type_id; }
 				// A425: shown prices include the per-ticket service fee; price_minor stays the ticket price.
 				$base = isset( $type->base_price_minor ) && (int) $type->base_price_minor !== (int) $type->price_minor ? Frontend\Format::money( ServiceFee::shown_unit( $type, (int) $type->base_price_minor ), $type->currency ) : '';
 				$state_types[ (int) $type->ticket_type_id ] = array(
@@ -1342,9 +1342,15 @@ final class PublicEvents {
 		$with_tickets = array();
 		foreach ( Sales\Addons::tickets( $visible ) as $type ) { $with_tickets[ (int) $type->occurrence_id ] = true; }
 		$visible = array_filter( $visible, static function ( $type ) use ( $with_tickets ) { return ! Sales\Addons::is_addon( $type ) || isset( $with_tickets[ (int) $type->occurrence_id ] ); } );
+		// Packages (Sales\Packages): the card names their contents ("enthält 1 × …").
+		$package_contents = Sales\Packages::describe( $visible );
 		foreach ( $visible as $type ) {
 			// Only what the card needs (no access codes in the page).
 			$type = (object) array_intersect_key( (array) $type, $keep );
+			if ( isset( $package_contents[ (int) $type->ticket_type_id ] ) ) {
+				$type->package_components = $package_contents[ (int) $type->ticket_type_id ];
+				$type->package_contents = Sales\Packages::contents_label( $package_contents[ (int) $type->ticket_type_id ] );
+			}
 			$type->description = (string) ( $type->description ?? '' );
 			$type->attendee_name = Orders::attendee_name_mode( $type->attendee_name ?? '' );
 			$by_occurrence[ (int) $type->occurrence_id ][] = $type;

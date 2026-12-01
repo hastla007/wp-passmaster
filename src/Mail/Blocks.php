@@ -132,6 +132,8 @@ final class Blocks {
 		foreach ( $lines as $l ) {
 			$label = sprintf( '%d × %s — %s (%s)', (int) $l['quantity'], $l['event'], $l['ticket'], $l['when'] );
 			$money = \PassCaptain\Frontend\Format::money( (int) $l['gross_minor'], (string) $l['currency'] );
+			/* translators: %s: amount of a package component that is contained in the package price */
+			$money = empty( $l['package_part'] ) ? $money : sprintf( __( '(darin %s)', 'pass-captain' ), $money );
 			$text .= $label . ': ' . $money . "\n";
 			$html .= '<tr><td style="padding:2px 0;padding-' . $end . ':16px;vertical-align:top">' . esc_html( $label ) . '</td><td style="padding:2px 0;text-align:' . $end . '">' . esc_html( $money ) . '</td></tr>';
 		}

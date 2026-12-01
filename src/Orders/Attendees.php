@@ -58,6 +58,8 @@ final class Attendees {
 	 * collected and fully validated when the offer is accepted, A536).
 	 * $options['allow_missing']: tickets without any attendee entry are accepted even with required
 	 * fields (trusted adapters only; entries that are given are still validated).
+	 * $options['allow_missing_types']: the same for these ticket types only (tickets of packages,
+	 * Sales\Packages: the checkout form asks no attendee data for them; the portal collects it).
 	 * $options['skip_required']: given entries may leave required fields empty (complimentary tickets:
 	 * staff only know the guest's name; the guest completes the rest in the portal).
 	 * For backwards compatibility the third/fourth parameters may also be the booleans
@@ -90,7 +92,8 @@ final class Attendees {
 		$out = array();
 		$skip_consent = ! empty( $options['skip_consent'] ) && Consents::ready();
 		$defer_required = ! empty( $options['defer_required'] );
-		$allow_missing = ! empty( $options['allow_missing'] );
+		$allow_missing_all = ! empty( $options['allow_missing'] );
+		$missing_types = array_map( 'intval', (array) ( $options['allow_missing_types'] ?? array() ) );
 		$skip_required_fields = $defer_required || ! empty( $options['skip_required'] );
 		// A681: strict channels (WooCommerce) refuse what they cannot store instead of dropping it silently.
 		$strict = ! empty( $options['strict'] );
@@ -104,10 +107,11 @@ final class Attendees {
 				}
 			}
 		}
-		// Add-on products (Sales\Addons) get no tickets, so no attendee data is asked or kept for them.
-		$addon_types = Sales\Addons::addon_ids( $known_types );
+		// Add-on products and package lines (Sales\Addons, Sales\Packages) get no tickets, so no attendee data is asked or kept for them.
+		$addon_types = Sales\Addons::non_admission_ids( $known_types );
 		foreach ( $lines as $type_id => $quantity ) {
 			if ( in_array( (int) $type_id, $addon_types, true ) ) { continue; }
+			$allow_missing = $allow_missing_all || in_array( (int) $type_id, $missing_types, true );
 			$fields = $wpdb->get_results( $wpdb->prepare( 'SELECT ' . ParticipantFields::columns() . ",status FROM {$wpdb->prefix}wpcap_participant_fields WHERE ticket_type_id=%d" . ( $strict ? '' : " AND status='active'" ) . ( $skip_consent ? ' AND consent=0' : '' ) . ' ORDER BY position,field_id', $type_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- static column list.
 			// Inactive fields are only read to tell "no longer offered" from "unknown" (A681).
 			$inactive = array();

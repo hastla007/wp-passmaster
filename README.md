@@ -10,8 +10,8 @@ Pass Captain ist als Kern-Plugin vollständig kostenlos (GPL-2.0-or-later) und f
 
 **Events, Tickets, Checkout**
 
-- Events als Einzeltermin oder Serie (Serientermine mit eigenen Preisstufen, wöchentliche Serie mit bis zu 12
-  getrennten Terminen direkt im Admin), Ausgabe per Shortcode `[wpcap_events]` bzw. `[wp_pass_captain_events]`
+- Events als Einzeltermin oder Serie (Serientermine mit eigenen Preisstufen; die wöchentliche Wiederholung
+  mit bis zu 12 Terminen im Formular „Event anlegen“ legt eine Serie an), Ausgabe per Shortcode `[wpcap_events]` bzw. `[wp_pass_captain_events]`
   (optional `event="ID"`, `occurrence="ID"`, `limit="50"`, `dates="each"`) oder Block (mit Event-/Terminauswahl) –
   standardmäßig eine Karte je Event, deren weitere Termine darin auswählbar sind; Kalender per `[wpcap_calendar]`
   bzw. `[wp_pass_captain_calendar]`, Block und iCal-Feed.
@@ -122,7 +122,7 @@ Die CI (`.github/workflows/ci.yml`) prüft Syntax, Coding-Standard und PHPStan g
 
 ## Module
 
-Unter **Pass Captain** stehen zusätzlich: E-Mail-Vorlagen, Saalpläne, Serientermine, Einlassregeln, Einlass-Konflikte, Kasse, Druck & Listen, Berichte, Wallet, Webhooks, Offline-Scanner, Servicebuchungen, Steuerprofile, Veranstalter und Veranstalter-Abrechnungen, Systemstatus, Audit-Log, Supportzugriff sowie Einstellungen für Kalender, Erinnerungen, SMS und Mollie. Shortcodes: `[wpcap_events]`, `[wpcap_calendar]`, `[wpcap_service_booking]`, `[wpcap_scanner]` (ältere Namen `[wp_pass_captain_events]`, `[wp_pass_captain_calendar]`, `[wp_pass_captain_scanner]` funktionieren weiter). Umbenennung von „WP Pass Captain“: [docs/RENAME.md](docs/RENAME.md).
+Unter **Pass Captain** stehen zusätzlich: E-Mail-Vorlagen, Saalpläne, Einlassregeln, Einlass-Konflikte, Kasse, Druck & Listen, Berichte, Wallet, Webhooks, Offline-Scanner, Servicebuchungen, Steuerprofile, Veranstalter und Veranstalter-Abrechnungen, Systemstatus, Audit-Log, Supportzugriff sowie Einstellungen für Kalender, Erinnerungen, SMS und Mollie. Shortcodes: `[wpcap_events]`, `[wpcap_calendar]`, `[wpcap_service_booking]`, `[wpcap_scanner]` (ältere Namen `[wp_pass_captain_events]`, `[wp_pass_captain_calendar]`, `[wp_pass_captain_scanner]` funktionieren weiter). Umbenennung von „WP Pass Captain“: [docs/RENAME.md](docs/RENAME.md).
 
 Dokumentation: [WALLET](docs/WALLET.md), [WEBHOOKS](docs/WEBHOOKS.md), [SUITE-EVENTS](docs/SUITE-EVENTS.md), [HOOKS](docs/HOOKS.md), [EXTENSIONS](docs/EXTENSIONS.md), [FREE-PREMIUM](docs/FREE-PREMIUM.md), [CONTRACTS](docs/CONTRACTS.md) (Schnittstellenverträge und Versionierung), [MOBILE-API](docs/MOBILE-API.md), [OFFLINE-SCANNER](docs/OFFLINE-SCANNER.md), [PARTNER-API](docs/PARTNER-API.md), [MAIL-TEMPLATES](docs/MAIL-TEMPLATES.md), [SERIES](docs/SERIES.md), [STATE-MACHINES](docs/STATE-MACHINES.md), [SERVICE-BOOKINGS](docs/SERVICE-BOOKINGS.md), [SALES-MODELS](docs/SALES-MODELS.md), [TAX-PROFILES](docs/TAX-PROFILES.md), [VOUCHERS](docs/VOUCHERS.md), [WOOCOMMERCE](docs/WOOCOMMERCE.md), [SECURITY](docs/SECURITY.md), [OPERATIONS](docs/OPERATIONS.md), [ACCESSIBILITY](docs/ACCESSIBILITY.md), [TESTING](docs/TESTING.md), [COMPATIBILITY](docs/COMPATIBILITY.md), [RELEASE](docs/RELEASE.md), [SUPPORT](docs/SUPPORT.md), [RENAME](docs/RENAME.md).
 

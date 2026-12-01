@@ -60,6 +60,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.9.0 | 1.7.0 | zusätzlich in der Beleg-Schnittstelle der eigene Stornobeleg stornierter Rechnungskorrekturen (P2-05): Typ `correction_reversal` (`Api\Invoices::TYPE_CORRECTION_REVERSAL`), Status `reversed` (`STATUS_REVERSED`), Felder `reversal_number`/`reversed_at` der Korrektur, `correction_reversals[]` der Rechnung und der Typ `correction_reversal` in `wp_pass_captain_invoice_created_v1` |
 | 1.10.0 | 1.7.0 | zusätzlich Tickets im Kundenkonto (PASS-FE-04): Shortcode `[wpcap_my_tickets]`, Filter `wpcap_account_tickets_endpoint` (Endpunkt in „Mein Konto“ von WooCommerce), Kontext `account_tickets` für `wpcap_page_no_store`; Selbstbedienungsregeln für Teilnehmername und -E-Mail (Fehler `wpcap_attendee_field_locked`) |
 | 1.11.0 | 1.7.0 | zusätzlich (Pro-Prüfung Runde 3): Zugangscodes in `campaign_codes` auf vertrauten Kanälen (u. a. `api`) angenommen; `field_key`/`ticket_type_id`/`position`/`index` in Teilnehmerfehlern von `wpcap_create_order()`; `outside_entry_window` nach Fensterende dauerhaft (`retry_later` false); `retry_after` beim Hilfscode-Limit (429); `min_age` in `wpcap_get_checkout_options()` auch ohne Altersbestätigung |
+| 1.12.0 | 1.7.0 | zusätzlich (Entscheidungen der Inhaberin vom 30.11.): Filter `wpcap_cancellation_fee`, REST `POST /orders/{id}/cancel-quote` und `/cancel` (Fehler `wpcap_cancel_amount_changed`, `wpcap_refund_amount_changed`), `ServiceFee::config()`-Schlüssel `ticket_*`; Ticketart-Typ `package` mit `components` (öffentlicher REST-Vertrag 1.4, Fehler `wpcap_package_component_conflict`); Offline-Vertrag 1.2 (Pässe, `pass_limit_reached`, Filter `wpcap_offline_package_extra`, `wpcap_offline_conflict_result`); Kassensperre `wp_pass_captain_boxoffice_fiscal_required_v1`, `wpcap_boxoffice_fiscal_ready`, `wpcap_swiss_qr_bill_data`; Capability `wpcap_manage_settings`, Feldtyp `roles`, Klasse `PassCaptain\NetworkDefaults` mit vier Netzwerk-Hooks `wp_pass_captain_network_*_v1`, `wpcap_translation_docs_url`; `wpcap_service_refund_external`, Store-API-Daten `wpcap_service`; `wpcap_attendee_list_chunk` auch für die Ticketlisten-CSV |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -133,10 +134,15 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_settings_defaults_v1` | 1.5.0 |
 | `wp_pass_captain_settings_sections_v1` | 1.5.0 |
 | `wp_pass_captain_settings_saved_v1` | 1.7.0 |
+| `wp_pass_captain_network_settings_saved_v1` | 1.7.0 |
+| `wp_pass_captain_network_settings_form_v1` | 1.7.0 |
+| `wp_pass_captain_network_defaults_for_site_v1` | 1.7.0 |
+| `wp_pass_captain_network_defaults_applied_v1` | 1.7.0 |
 | `wp_pass_captain_settings_schema_v1` | 1.7.0 |
 | `wp_pass_captain_country_presets_v1` | 1.7.0 |
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
 | `wp_pass_captain_invoice_number_v1` | 1.7.0 |
+| `wp_pass_captain_boxoffice_fiscal_required_v1` | 1.7.0 |
 | `wp_pass_captain_ticket_mail_inline_max_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_read_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_mail_list_max_v1` | 1.5.0 |
@@ -261,7 +267,9 @@ add_filter( 'wp_pass_captain_settings_sections_v1', static function ( array $sec
 } );
 ```
 
-Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`. Ein Abschnitt mit der ID eines
+Feldtypen: `int`, `bool`, `choice`, `text`, `textarea`, `html`, `money`, `secret`, `roles` (Auswahl der WordPress-Rollen,
+gespeichert kommagetrennt). Optional `capability` (Recht zum Ändern, siehe
+[Recht für Einstellungen](#recht-für-einstellungen-und-netzwerk-vorgaben-set-pc-27-set-pc-30-30112026)). Ein Abschnitt mit der ID eines
 Kernabschnitts ergänzt dort nur neue Felder; Kernfelder können weder entfernt noch umtypisiert werden.
 
 **Feldtyp `secret` (SET-PC-P4-01/-06, 30.11.2026):** Jedes Feld vom Typ `secret` gilt automatisch als Geheimnis,
@@ -326,6 +334,43 @@ add_action( 'wp_pass_captain_settings_saved_v1', static function ( $tab, array $
 
 Der Menü-Slug des Kerns ist `wp-pass-captain` (`PassCaptain\Admin\Menu::SLUG`). Seiten-Slugs des Add-ons
 sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stilkorrekturen des Kerns mit.
+
+### Recht für Einstellungen und Netzwerk-Vorgaben (SET-PC-27, SET-PC-30, 30.11.2026)
+
+**Recht `wpcap_manage_settings`:** Einstellungsseite, Werkzeuge und die Einstellungsseiten der Module verlangen
+`wpcap_manage_settings` statt `manage_options` (Administrator:innen dürfen immer). Gefährliche Werte bleiben
+`manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
+`wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
+Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_` und `SettingsSchema::ADMIN_ONLY`,
+sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
+`manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
+`roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
+
+**Netzwerk-Vorgaben (Multisite):** Die Netzwerkverwaltung legt Werte für neue Websites fest und kann einzelne Werte
+netzwerkweit sperren (Seite „Pass Captain – Netzwerk-Vorgaben“, Netzwerk-Option `wpcap_network_settings`,
+Klasse `PassCaptain\NetworkDefaults`). Der Kern übernimmt die Vorgaben nur, wenn Pass Captain auf einer Website zum
+ersten Mal eingerichtet wird; gesperrte Werte gelten sofort überall. **Verteilen auf bestehende Websites ist eine
+Add-on-Funktion** (Entscheidung der Inhaberin 30.11.2026). Andockpunkte dafür:
+
+| Andockpunkt | Art | Zweck |
+|---|---|---|
+| `wp_pass_captain_network_settings_saved_v1` | Action `( array $data, array $previous )` | Nach dem Speichern der Netzwerk-Vorgaben; `$data` = `values` (Schlüssel → Wert), `locked` (Schlüssel), `updated_at`, `updated_by`. |
+| `wp_pass_captain_network_settings_form_v1` | Action `( array $data )` | Unter dem Formular der Netzwerk-Seite, z. B. für einen Knopf „Auf bestehende Websites verteilen“ (eigenes Formular, eigener Nonce, `manage_network_options` selbst prüfen). |
+| `wp_pass_captain_network_defaults_for_site_v1` | Filter `( array $values, int $site_id )` | Werte, die gleich in die Einstellungen einer Website geschrieben werden. |
+| `wp_pass_captain_network_defaults_applied_v1` | Action `( int $site_id, array $values )` | Nachdem Vorgaben in eine Website geschrieben wurden. |
+| `NetworkDefaults::get()` | Methode | `values`, `locked`, `updated_at`, `updated_by` lesen. |
+| `NetworkDefaults::apply_to_current_site( ?array $keys )` | Methode | Vorgaben (alle oder die genannten Schlüssel) in die aktuelle Website schreiben – je Website innerhalb von `switch_to_blog()`; Verlaufsquelle „Netzwerk-Vorgaben“. |
+
+```php
+add_action( 'wp_pass_captain_network_settings_saved_v1', static function ( array $data ) {
+	// Beispiel eines Add-ons: in kleinen Schritten per Cron verteilen, nie im Speicher-Request.
+	wp_schedule_single_event( time() + 10, 'myaddon_distribute_network_defaults', array( array_keys( $data['values'] ) ) );
+} );
+```
+
+Die neuen Andockpunkte sind noch nicht Teil einer Vertragsversion: `WPCAP_CONTRACT_VERSION` wird gesammelt mit den
+übrigen Erweiterungen angehoben.
 
 ## Zahlungsadapter
 
@@ -1128,6 +1173,31 @@ $result = PassCaptain\BoxOffice\Service::confirm_device_payment( $sale_key_or_or
 Audit-Log: `pos_device_payment_started`, `…_confirmed` (mit Quelle `poll`, `webhook`, `start`), `…_failed`,
 `…_conflict`, `…_late`, `pos_device_amount_mismatch`. `confirm_device_payment()` prüft keine Benutzerrechte (Webhook-Kontext) – das Add-on muss
 die Herkunft (Signatur) prüfen, bevor es bestätigt.
+
+### Gestaffelte Stornogebühren (Storno durch Käufer, SET-PC-16)
+
+Entscheidung der Inhaberin vom 30.11.2026 (E5, „Frist + ein Wert frei, Staffeln Pro“): Der Kern bietet die
+Selbststornierung im Bestellportal mit **einer** Frist und **einem** Gebührenwert (fester Betrag je Ticket in
+der Standardwährung oder Prozent vom Ticketpreis), je Event übersteuerbar. Gebühren, die sich nach dem Zeitpunkt
+der Stornierung staffeln, setzt ein Add-on über den Filter `wpcap_cancellation_fee` um
+([HOOKS.md](HOOKS.md), `src/BuyerCancellation.php`):
+
+```php
+// Beispiel: bis 7 Tage vorher 10 %, bis 24 Stunden vorher 25 %, danach 50 % des Ticketpreises.
+add_filter( 'wpcap_cancellation_fee', static function ( int $fee, array $context, float $hours ) {
+	$share = $hours >= 168 ? 1000 : ( $hours >= 24 ? 2500 : 5000 ); // Basispunkte.
+	return intdiv( $context['value_minor'] * $share + 5000, 10000 );
+}, 10, 3 );
+```
+
+- Aufruf je Event der gewählten Tickets, für die Vorschau im Portal und erneut bei der Ausführung; der Wert muss
+  für dieselben Eingaben gleich bleiben (der Käufer bestätigt den angezeigten Erstattungsbetrag, eine Abweichung
+  lehnt die Stornierung mit 409 `wpcap_cancel_amount_changed` und neuer Vorschau ab).
+- Beträge in Kleinsteinheiten der **Bestellwährung**; das Ergebnis wird auf 0 … `value_minor` (bezahlter
+  Ticketpreis ohne Servicegebühr) begrenzt. Die Frist (`config['hours']`) prüft der Kern vorher; nach der Frist
+  bietet er keine Selbststornierung an.
+- Der Filter ist noch nicht Teil der versionierten öffentlichen Add-on-API (`PublicApi::HOOKS`); er wird mit der
+  nächsten Anhebung des Vertrags aufgenommen.
 
 ## Connectoren BoatingSchool und LearnBoating (eigene Projektprodukte)
 

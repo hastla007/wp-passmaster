@@ -63,6 +63,8 @@ final class Plugin {
 		Security\SupportAccess::register();
 		Security\Sessions::register();
 		Ops\Network::register();
+		Admin\NetworkSettingsPage::register(); // SET-PC-30: network defaults (multisite).
+		SettingsAccess::register(); // SET-PC-27: administrators always hold wpcap_manage_settings.
 		Frontend\Language::register();
 		Jobs\TimeBudget::register();
 		Operations\Monitor::register();

@@ -84,19 +84,28 @@ final class ServiceBookingFlow {
 	 * `wpcap_order_creating` (inside the order transaction): links the booking named by the trusted
 	 * option `service_booking_id` to the new order – only while it is still a valid hold. Otherwise
 	 * the order is aborted (code service_booking_unavailable), so the payment never starts.
+	 * Several bookings (WooCommerce order with time-slot products) come as the trusted option
+	 * `service_booking_ids` (booking id => latest hold end, i.e. the slot start); all are linked or none.
 	 */
 	public static function link_order( $order_id, $selected = array(), $payload = array(), $internal = array() ) {
 		global $wpdb;
+		$bookings = array();
 		$booking_id = absint( $internal['service_booking_id'] ?? 0 );
-		if ( ! $booking_id ) { return; }
+		if ( $booking_id ) { $bookings[ $booking_id ] = (string) ( $internal['service_booking_until'] ?? '' ); }
+		foreach ( (array) ( $internal['service_booking_ids'] ?? array() ) as $id => $cap ) {
+			if ( absint( $id ) ) { $bookings[ absint( $id ) ] = is_string( $cap ) ? $cap : ''; }
+		}
+		if ( ! $bookings ) { return; }
 		$now = Clock::mysql();
-		$until = gmdate( 'Y-m-d H:i:s', Clock::now() + max( 1, absint( $internal['hold_minutes'] ?? 10 ) ) * MINUTE_IN_SECONDS );
-		$cap = (string) ( $internal['service_booking_until'] ?? '' );
-		if ( '' !== $cap && $cap < $until ) { $until = $cap; }
-		// The booking stays `held` (its hold is now the order's hold; display status pending_payment) until
-		// the payment confirms it (ServiceBookings::on_order_paid()).
-		$linked = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}wpcap_service_bookings SET order_id=%d,expires_at=%s,updated_at=%s WHERE booking_id=%d AND status='held' AND order_id=0 AND expires_at>%s", absint( $order_id ), $until, $now, $booking_id, $now ) );
-		if ( 1 !== (int) $linked ) { throw new \RuntimeException( 'service_booking_unavailable' ); }
+		$hold = gmdate( 'Y-m-d H:i:s', Clock::now() + max( 1, absint( $internal['hold_minutes'] ?? 10 ) ) * MINUTE_IN_SECONDS );
+		foreach ( $bookings as $id => $cap ) {
+			$until = ( '' !== $cap && $cap < $hold ) ? $cap : $hold;
+			// The booking stays `held` (its hold is now the order's hold; display status pending_payment) until
+			// the payment confirms it (ServiceBookings::on_order_paid()). A failed link aborts the whole order
+			// transaction, so earlier links of this order are rolled back as well.
+			$linked = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}wpcap_service_bookings SET order_id=%d,expires_at=%s,updated_at=%s WHERE booking_id=%d AND status='held' AND order_id=0 AND expires_at>%s", absint( $order_id ), $until, $now, $id, $now ) );
+			if ( 1 !== (int) $linked ) { throw new \RuntimeException( 'service_booking_unavailable' ); }
+		}
 	}
 
 	public static function checkout_messages( $messages ) {

@@ -41,7 +41,7 @@ final class Contracts {
 	 */
 	public static function versions() {
 		return array(
-			'public'           => '1.3', // 1.1: /events times with offset, phase, sales status (A561); checkout state binding (A560). 1.2: /events service fee fields (A425). 1.3: POST /orders/link-request, optional checkout param form_guard (400 wpcap_form_guard / wpcap_form_too_fast).
+			'public'           => '1.4', // 1.1: /events times with offset, phase, sales status (A561); checkout state binding (A560). 1.2: /events service fee fields (A425). 1.3: POST /orders/link-request, optional checkout param form_guard (400 wpcap_form_guard / wpcap_form_too_fast). 1.4: /events per ticket type kind, addon_max_per_ticket (add-ons) and components (packages, Sales\Packages); POST /orders/{id}/cancel-quote and /cancel (buyer self-cancellation, SET-PC-16).
 			'partner'          => Partners\Api::VERSION . '.0',
 			'developer'        => '1.0',
 			'app'              => Mobile\Api::VERSION,

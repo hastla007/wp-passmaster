@@ -3,8 +3,9 @@
  * Theme-overridable event card. Copy to your-theme/pass-captain/event-card.php.
  *
  * Available: $event, $types (with ->available, ->fields, ->name_required, ->description, ->attendee_name
- * off|optional|required, ->price_explanation, ->max, ->waitlist, ->kind ticket|addon and ->addon_max_per_ticket;
- * add-on products are rendered in their own fieldset .wpcap-addons with data-kind="addon"), $providers (id => gateway; empty = no
+ * off|optional|required, ->price_explanation, ->max, ->waitlist, ->kind ticket|addon|package, ->addon_max_per_ticket and,
+ * for packages, ->package_contents / ->package_components; add-on products are rendered in their own fieldset .wpcap-addons
+ * with data-kind="addon", packages in .wpcap-packages with data-kind="package"), $providers (id => gateway; empty = no
  * payment method available, the card then says "Online-Verkauf derzeit nicht möglich"), $legal
  * (require_terms, terms_text, consumer_info_text, locale, terms_version; texts in the page language) and
  * $card (Frontend\EventCard::context(): badges, seats left, price, other dates with their link "url", next date, limits).
@@ -28,10 +29,14 @@ $wpcap_heading = 'h' . $wpcap_level;
 $wpcap_has_consumer_info = '' !== trim( $legal['consumer_info_text'] );
 // Add-on products (parking, merchandise …, kind "addon") are listed in their own fieldset under the
 // tickets; they are only sold together with a ticket of this date and never offered on the waitlist.
+// Packages / combo tickets (kind "package", Sales\Packages) have their own fieldset .wpcap-packages
+// (data-kind="package") with their contents ("enthält …"); their tickets are issued per component.
 $wpcap_ticket_types = array();
 $wpcap_addon_types = array();
+$wpcap_package_types = array();
 foreach ( $types as $wpcap_type ) {
-	if ( 'addon' === ( $wpcap_type->kind ?? 'ticket' ) ) { $wpcap_addon_types[] = $wpcap_type; } else { $wpcap_ticket_types[] = $wpcap_type; }
+	$wpcap_type_kind = (string) ( $wpcap_type->kind ?? 'ticket' );
+	if ( 'addon' === $wpcap_type_kind ) { $wpcap_addon_types[] = $wpcap_type; } elseif ( 'package' === $wpcap_type_kind ) { $wpcap_package_types[] = $wpcap_type; } else { $wpcap_ticket_types[] = $wpcap_type; }
 }
 // Sold-out ticket types (offered on the waitlist) and whether nothing is left to buy.
 $wpcap_soldout = array();
@@ -87,11 +92,16 @@ $wpcap_unlock_code = class_exists( '\PassCaptain\Sales\Visibility' ) ? \PassCapt
 	<?php if ( $event->description ) : ?><div class="wpcap-description"><?php echo wp_kses_post( wpautop( $event->description ) ); ?></div><?php endif; ?>
 	<form class="wpcap-checkout-form" id="<?php echo esc_attr( $wpcap_form_id ); ?>" method="post" action="#" data-heading-level="<?php echo esc_attr( min( 6, $wpcap_level + 1 ) ); ?>" data-event="<?php echo esc_attr( (int) $event->event_id ); ?>" data-occurrence="<?php echo esc_attr( (int) $event->occurrence_id ); ?>" data-waitlist="<?php echo $wpcap_waitlist_enabled ? '1' : '0'; ?>"<?php echo isset( $event->revision ) ? ' data-revision="' . esc_attr( (int) $event->revision ) . '"' : ''; // A560: the state shown; the checkout refuses a changed one. ?> novalidate>
 		<?php $wpcap_order_fee = \PassCaptain\ServiceFee::shown()['order_minor']; // A425: display only, the server computes the fee. ?>
-		<?php foreach ( array( 'tickets' => $wpcap_ticket_types, 'addons' => $wpcap_addon_types ) as $wpcap_group => $wpcap_group_types ) :
+		<?php foreach ( array( 'tickets' => $wpcap_ticket_types, 'packages' => $wpcap_package_types, 'addons' => $wpcap_addon_types ) as $wpcap_group => $wpcap_group_types ) :
 			$wpcap_is_addon = 'addons' === $wpcap_group;
-			if ( $wpcap_is_addon && ! $wpcap_group_types ) { continue; }
+			$wpcap_is_package = 'packages' === $wpcap_group;
+			$wpcap_no_fields = $wpcap_is_addon || $wpcap_is_package; // No attendee fields on the line itself.
+			if ( 'tickets' !== $wpcap_group && ! $wpcap_group_types ) { continue; }
 			?>
-		<?php if ( $wpcap_is_addon ) : ?>
+		<?php if ( $wpcap_is_package ) : ?>
+		<fieldset class="wpcap-packages">
+			<legend><?php esc_html_e( 'Pakete & Kombi-Tickets', 'pass-captain' ); ?></legend>
+		<?php elseif ( $wpcap_is_addon ) : ?>
 		<fieldset class="wpcap-addons" aria-describedby="<?php echo esc_attr( $wpcap_form_id . '-addons-note' ); ?>">
 			<legend><?php esc_html_e( 'Zusatzprodukte', 'pass-captain' ); ?></legend>
 			<p class="wpcap-addons-note" id="<?php echo esc_attr( $wpcap_form_id . '-addons-note' ); ?>"><small><?php esc_html_e( 'Nur zusammen mit mindestens einem Ticket für diesen Termin.', 'pass-captain' ); ?></small></p>
@@ -104,7 +114,7 @@ $wpcap_unlock_code = class_exists( '\PassCaptain\Sales\Visibility' ) ? \PassCapt
 		<?php endif; ?>
 			<?php foreach ( $wpcap_group_types as $wpcap_index => $type ) :
 				$wpcap_max = \PassCaptain\Frontend\EventCard::quantity_max( $type, $event );
-				if ( ! $wpcap_is_addon && $wpcap_collapse && $wpcap_index === $wpcap_visible ) :
+				if ( 'tickets' === $wpcap_group && $wpcap_collapse && $wpcap_index === $wpcap_visible ) :
 					?>
 					<details class="wpcap-more-types"><summary><?php echo esc_html( sprintf( /* translators: %d: number of further ticket types */ __( 'Weitere Ticketarten (%d)', 'pass-captain' ), count( $wpcap_ticket_types ) - $wpcap_visible ) ); ?></summary>
 				<?php endif;
@@ -114,15 +124,16 @@ $wpcap_unlock_code = class_exists( '\PassCaptain\Sales\Visibility' ) ? \PassCapt
 				$wpcap_base_price = isset( $type->base_price_minor ) && (int) $type->base_price_minor !== (int) $type->price_minor ? \PassCaptain\Frontend\Format::money( \PassCaptain\ServiceFee::shown_unit( $type, (int) $type->base_price_minor ), $type->currency ) : '';
 				?>
 				<div class="wpcap-type wpcap-field" data-type="<?php echo esc_attr( (int) $type->ticket_type_id ); ?>">
-					<label for="<?php echo esc_attr( $wpcap_form_id . '-' . $type->ticket_type_id ); ?>"><?php echo esc_html( $type->name ); ?> — <span class="wpcap-type-price"><?php echo esc_html( $wpcap_price ); ?></span> <span class="wpcap-price-label"<?php echo empty( $type->price_label ) ? ' hidden' : ''; ?>><?php echo esc_html( (string) ( $type->price_label ?? '' ) ); ?></span> <small class="wpcap-base-price"<?php echo '' === $wpcap_base_price ? ' hidden' : ''; ?>><?php echo '' === $wpcap_base_price ? '' : esc_html( sprintf( /* translators: %s: regular price */ __( 'statt %s', 'pass-captain' ), $wpcap_base_price ) ); ?></small><?php if ( ! empty( $type->price_explanation ) ) : ?> <small class="wpcap-price-explanation"><?php echo esc_html( $type->price_explanation ); ?></small><?php endif; ?><?php if ( (int) $type->tax_rate_bp && (int) $type->price_minor ) : ?> <small><?php echo esc_html( sprintf( /* translators: %s: VAT rate */ __( 'inkl. %s %% USt.', 'pass-captain' ), number_format_i18n( $type->tax_rate_bp / 100, 2 ) ) ); ?></small><?php endif; ?><?php if ( $wpcap_fee ) : ?> <small class="wpcap-type-fee"><?php echo esc_html( \PassCaptain\ServiceFee::included_note( $wpcap_fee, $type->currency ) ); ?></small><?php endif; ?><?php $wpcap_notice = \PassCaptain\AdmissionChecks::buyer_notice( \PassCaptain\AdmissionChecks::for_type( $type ) ); ?><?php if ( '' !== $wpcap_notice ) : ?> <small class="wpcap-age-notice"><?php echo esc_html( $wpcap_notice ); ?></small><?php endif; ?></label>
+					<label for="<?php echo esc_attr( $wpcap_form_id . '-' . $type->ticket_type_id ); ?>"><?php echo esc_html( $type->name ); ?> — <span class="wpcap-type-price"><?php echo esc_html( $wpcap_price ); ?></span> <span class="wpcap-price-label"<?php echo empty( $type->price_label ) ? ' hidden' : ''; ?>><?php echo esc_html( (string) ( $type->price_label ?? '' ) ); ?></span> <small class="wpcap-base-price"<?php echo '' === $wpcap_base_price ? ' hidden' : ''; ?>><?php echo '' === $wpcap_base_price ? '' : esc_html( sprintf( /* translators: %s: regular price */ __( 'statt %s', 'pass-captain' ), $wpcap_base_price ) ); ?></small><?php if ( ! empty( $type->price_explanation ) ) : ?> <small class="wpcap-price-explanation"><?php echo esc_html( $type->price_explanation ); ?></small><?php endif; ?><?php if ( $wpcap_is_package && (int) $type->price_minor ) : ?> <small><?php esc_html_e( 'inkl. USt.', 'pass-captain' ); ?></small><?php elseif ( (int) $type->tax_rate_bp && (int) $type->price_minor ) : ?> <small><?php echo esc_html( sprintf( /* translators: %s: VAT rate */ __( 'inkl. %s %% USt.', 'pass-captain' ), number_format_i18n( $type->tax_rate_bp / 100, 2 ) ) ); ?></small><?php endif; ?><?php if ( $wpcap_fee ) : ?> <small class="wpcap-type-fee"><?php echo esc_html( \PassCaptain\ServiceFee::included_note( $wpcap_fee, $type->currency ) ); ?></small><?php endif; ?><?php $wpcap_notice = \PassCaptain\AdmissionChecks::buyer_notice( \PassCaptain\AdmissionChecks::for_type( $type ) ); ?><?php if ( '' !== $wpcap_notice ) : ?> <small class="wpcap-age-notice"><?php echo esc_html( $wpcap_notice ); ?></small><?php endif; ?></label>
 					<?php $wpcap_description = (string) ( $type->description ?? '' ); $wpcap_qty_id = $wpcap_form_id . '-' . $type->ticket_type_id; ?>
+					<?php if ( $wpcap_is_package && ! empty( $type->package_contents ) ) { $wpcap_description = trim( (string) $type->package_contents . ( '' !== $wpcap_description ? '. ' . $wpcap_description : '' ) ); } ?>
 					<?php if ( $wpcap_is_addon && (int) ( $type->addon_max_per_ticket ?? 0 ) > 0 ) { $wpcap_description = trim( $wpcap_description . ' ' . sprintf( /* translators: %d: units of the add-on product per ticket */ __( '(höchstens %d je Ticket)', 'pass-captain' ), (int) $type->addon_max_per_ticket ) ); } ?>
 					<?php if ( '' !== $wpcap_description ) : ?><small class="wpcap-type-description" id="<?php echo esc_attr( $wpcap_qty_id . '-desc' ); ?>"><?php echo esc_html( $wpcap_description ); ?></small><?php endif; ?>
 					<span class="wpcap-soldout"<?php echo $wpcap_max < 1 ? '' : ' hidden'; ?>><?php esc_html_e( 'Ausverkauft', 'pass-captain' ); ?></span>
-					<span class="wpcap-qty-box"<?php echo $wpcap_max < 1 ? ' hidden' : ''; ?>><input id="<?php echo esc_attr( $wpcap_form_id . '-' . $type->ticket_type_id ); ?>" class="wpcap-qty" type="number" min="0" max="<?php echo esc_attr( max( 0, $wpcap_max ) ); ?>" value="0" inputmode="numeric" data-type="<?php echo esc_attr( $type->ticket_type_id ); ?>" data-price="<?php echo esc_attr( (int) $type->price_minor ); ?>"<?php echo $wpcap_fee ? ' data-fee="' . esc_attr( (string) $wpcap_fee ) . '"' : ''; ?> data-currency="<?php echo esc_attr( $type->currency ); ?>" data-name="<?php echo esc_attr( $type->name ); ?>" data-fields="<?php echo esc_attr( wp_json_encode( $wpcap_is_addon ? array() : $type->fields ) ); ?>" data-name-required="<?php echo ! $wpcap_is_addon && ! empty( $type->name_required ) ? '1' : '0'; ?>" data-attendee-name="<?php echo esc_attr( $wpcap_is_addon ? 'off' : (string) ( $type->attendee_name ?? 'optional' ) ); ?>"<?php echo $wpcap_is_addon ? ' data-kind="addon"' : ''; ?> data-max-per-order="<?php echo esc_attr( (int) $type->max_per_order ); ?>"<?php echo '' !== $wpcap_description ? ' aria-describedby="' . esc_attr( $wpcap_qty_id . '-desc' ) . '"' : ''; ?><?php echo ( $wpcap_no_payment && (int) $type->price_minor > 0 ) || $wpcap_max < 1 ? ' disabled' : ''; ?>></span>
+					<span class="wpcap-qty-box"<?php echo $wpcap_max < 1 ? ' hidden' : ''; ?>><input id="<?php echo esc_attr( $wpcap_form_id . '-' . $type->ticket_type_id ); ?>" class="wpcap-qty" type="number" min="0" max="<?php echo esc_attr( max( 0, $wpcap_max ) ); ?>" value="0" inputmode="numeric" data-type="<?php echo esc_attr( $type->ticket_type_id ); ?>" data-price="<?php echo esc_attr( (int) $type->price_minor ); ?>"<?php echo $wpcap_fee ? ' data-fee="' . esc_attr( (string) $wpcap_fee ) . '"' : ''; ?> data-currency="<?php echo esc_attr( $type->currency ); ?>" data-name="<?php echo esc_attr( $type->name ); ?>" data-fields="<?php echo esc_attr( wp_json_encode( $wpcap_no_fields ? array() : $type->fields ) ); ?>" data-name-required="<?php echo ! $wpcap_no_fields && ! empty( $type->name_required ) ? '1' : '0'; ?>" data-attendee-name="<?php echo esc_attr( $wpcap_no_fields ? 'off' : (string) ( $type->attendee_name ?? 'optional' ) ); ?>"<?php echo $wpcap_is_addon ? ' data-kind="addon"' : ( $wpcap_is_package ? ' data-kind="package"' : '' ); ?> data-max-per-order="<?php echo esc_attr( (int) $type->max_per_order ); ?>"<?php echo '' !== $wpcap_description ? ' aria-describedby="' . esc_attr( $wpcap_qty_id . '-desc' ) . '"' : ''; ?><?php echo ( $wpcap_no_payment && (int) $type->price_minor > 0 ) || $wpcap_max < 1 ? ' disabled' : ''; ?>></span>
 				</div>
 			<?php endforeach; ?>
-			<?php if ( ! $wpcap_is_addon && $wpcap_collapse ) : ?></details><?php endif; ?>
+			<?php if ( 'tickets' === $wpcap_group && $wpcap_collapse ) : ?></details><?php endif; ?>
 		</fieldset>
 		<?php endforeach; ?>
 		<p class="wpcap-qty-live wpcap-sr-only" aria-live="polite" aria-atomic="true"></p>

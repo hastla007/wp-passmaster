@@ -8,7 +8,8 @@ No-Show), die Wartelisten (Zeitfenster und Events), Service-Pässe sowie REST-En
 Code: `src/ServiceResources.php` (Stammdaten, Regeln, Kollisionen), `src/ServiceBookings.php`
 (Lebenszyklus), `src/ServiceWaitlist.php` (Warteliste Zeitfenster), `src/Waitlists.php`
 (Event-Warteliste mit Automatik), `src/Memberships.php` (Pässe), `src/Services/` (Erstattung, REST,
-öffentliche Seiten), `src/Modules/Services.php` (Hooks), `src/Admin/ServicesPage.php` (Admin).
+öffentliche Seiten), `src/Modules/Services.php` (Hooks), `src/Admin/ServicesPage.php` (Admin),
+`src/Integrations/WooCommerce/ServiceSlots.php` (Verkauf von Zeitfenstern über WooCommerce).
 
 ## Datenmodell (Schema 3.7.0)
 
@@ -216,6 +217,22 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
 - Die Zahlungsbestellung erscheint wie andere Bestellungen in Bestellliste, Berichten und Exporten (Umsatz des
   Events der Ressource) und löst die üblichen Bestell-Ereignisse aus (z. B. Webhook `order.paid` ohne Tickets).
 
+### Verkauf über WooCommerce (PASS-FE-17)
+
+Ein WooCommerce-Produkt kann mit einer Ressource mit Preis verknüpft werden (Feld **Pass Captain Zeitfenster
+(Ressource)**). Die Produktseite zeigt die freien Zeitfenster wochenweise, „In den Warenkorb“ legt mit
+`reserve()` einen Hold an (15 Minuten, Kundenregeln, idempotent je Formular), Entfernen gibt ihn frei
+(`release_hold()`, ohne Mail). Beim Checkout erhält jede Position einen gültigen Hold auf die Rechnungs-E-Mail
+(`change_hold_email()` mit erneuter Regelprüfung, abgelaufene Holds werden neu reserviert), und die
+Pass-Captain-Bestellung der WooCommerce-Bestellung verknüpft die Buchungen in ihrer Transaktion
+(`service_booking_ids`, alle oder keine). Ab dann gilt der Lebenszyklus oben: Zahlung bestätigt (einmal),
+unbezahlte Stornierung gibt frei, Komplett-Erstattung beendet. Eine WooCommerce-Erstattung mit Menge verkleinert
+oder storniert die Buchung ihrer Position (`release_refunded_tickets()`, keine zweite Erstattung). Stornierungen und
+günstigere Umbuchungen in Pass Captain erstatten über eine WooCommerce-Erstattung der Buchungsposition (Filter
+`wpcap_service_refund_external`); Zahlarten ohne automatische Erstattung bekommen eine Bestellnotiz. Die
+Buchungsliste verlinkt die WooCommerce-Bestellung. Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
+„Zeitfenster (Servicebuchungen) verkaufen“.
+
 ### Zugang für Kund:innen
 
 - **Buchungsseite für Besucher:innen (A268)**: Shortcode `[wpcap_service_booking event="ID" resource="ID"]`
@@ -324,7 +341,8 @@ des Passes.
 
 ## Audit-Log (Auszug)
 
-`service_booking_reserved|confirmed|pending_confirmation|capacity_lost|cancelled|declined|rebooked|checked_in|no_show|refund_failed|partner_confirmed|order_attached|expired`,
+`service_booking_reserved|confirmed|pending_confirmation|capacity_lost|cancelled|declined|rebooked|checked_in|no_show|refund_failed|partner_confirmed|order_attached|expired|reduced`,
+`woocommerce_service_refund_manual`,
 `service_noshow_fee_sent|cancelled|payment_started|paid|payment_unmatched`,
 `service_resource_partner_changed`, `service_waitlist_joined|offered|accepted|declined|left|removed|offer_expired`,
 `waitlist_confirmed`, `waitlist_offer_made|offer_accepted|offer_declined|offer_expired|unsubscribed`, `member_pass_service_redeemed`,
@@ -343,14 +361,21 @@ Stornierung, parallele Zuzahlungen), `zz_a268.php` und `tests/js/service-booking
 Live-Region, Du-Form, REST-Routen mit Berechtigungsprüfung; keine Abbuchung in `mark_no_show()`),
 `zz_p27_noshow_fee.php` (No-Show-Gebühr per Zahlungslink: Rechte, Versand/erneuter Versand, Linkseite, Stripe,
 PayPal und Mollie mit HTTP-Stubs, Überweisung, Beleg/Rechnung, verspätete Zahlung, Fristablauf ohne Mahnung,
-Storno, nicht zuordenbare Zahlung, kostenlose Ressource, Admin-Liste).
+Storno, nicht zuordenbare Zahlung, kostenlose Ressource, Admin-Liste),
+`zzzz_services_h_woocommerce.php` (Verkauf über WooCommerce: Produktverknüpfung und Rechte, Produktseite, Hold beim
+Hinzufügen klassisch und per Store API, doppeltes Hinzufügen und Überbuchung abgelehnt, Mengenänderung, Entfernen,
+abgelaufener Hold, Checkout mit Rechnungsadresse und erneutem Versuch, Zahlung genau einmal trotz wiederholter
+Statuswechsel, Storno/fehlgeschlagene Zahlung, Erstattung mit Menge je Position, Komplett-Erstattung, Stornierung in
+Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS).
 
 ## Offene Punkte
 
 - **No-Show-Gebühr bei kostenlosen Ressourcen**: Der Zahlungslink braucht eine Ressource mit Ticketart; ohne
   Preis wird die Gebühr weiterhin nur vermerkt.
-- **Verkauf von Zeitfenstern über WooCommerce**: nicht gebaut; bezahlte Zeitfenster laufen über den
-  eigenen Checkout (`ServiceBookingFlow::checkout()`).
+- **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben. Offen: ein Zeitfenster-Wähler
+  als Block bzw. für reine Store-API-Frontends (heute das klassische Produktformular; die Store API nimmt
+  `wpcap_service` an), Nachladen der Wochen ohne Seitenwechsel, Teilnehmerfelder der Preis-Ticketart im
+  WooCommerce-Checkout und eine Zeitfenster-Auswahl für im Admin angelegte WooCommerce-Bestellungen.
 - Die Verwaltungsansicht der Buchungsseite (Buchungs-Token) bietet nur Ziele zum gleichen Preis an; eine
   Umbuchung auf ein teureres Zeitfenster mit Zuzahlung geht über das Bestellportal bzw. die REST-Routen mit
   Bestellzugang.

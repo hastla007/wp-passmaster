@@ -28,6 +28,12 @@ final class ServicesPage {
 	const ACTION = 'wpcap_service_action';
 	const CAP = 'wpcap_manage_events';
 
+	/** Order cell of a booking (escaped HTML): order number, with a link to the WooCommerce order when it was sold there. */
+	public static function order_cell( $order_id ) {
+		if ( ! $order_id ) { return '—'; }
+		return class_exists( '\\PassCaptain\\Integrations\\WooCommerce\\ServiceSlots' ) ? \PassCaptain\Integrations\WooCommerce\ServiceSlots::admin_order_cell( (int) $order_id ) : '#' . (int) $order_id;
+	}
+
 	/** E-mail as the current user may see it (masked for the support profile, DataPolicy). */
 	private static function email( $email ) {
 		return \PassCaptain\Security\DataPolicy::masks_pii() ? \PassCaptain\Security\DataPolicy::mask_email( (string) $email ) : (string) $email;
@@ -482,7 +488,7 @@ final class ServicesPage {
 				if ( '' !== (string) $b->cancel_reason ) { $state .= ' (' . ServiceBookings::reason_label( $b->cancel_reason ) . ')'; }
 				if ( (int) $b->fee_minor ) { $state .= ' · ' . sprintf( /* translators: %s: amount */ __( 'Gebühr %s', 'pass-captain' ), Forms::money( (int) $b->fee_minor, (string) $b->currency ) ); }
 				if ( (int) $b->rebook_count ) { $state .= ' · ' . sprintf( /* translators: %d: count */ _n( '%d× umgebucht', '%d× umgebucht', (int) $b->rebook_count, 'pass-captain' ), (int) $b->rebook_count ); }
-				echo '<tr><td>#' . (int) $b->booking_id . '</td><td>' . esc_html( self::email( $b->customer_email ) ) . '</td><td>' . (int) $b->quantity . '</td><td>' . esc_html( $state ) . '</td><td>' . esc_html( (int) $b->amount_minor ? Forms::money( (int) $b->amount_minor, (string) $b->currency ) : '—' ) . '</td><td>' . ( (int) $b->order_id ? '#' . (int) $b->order_id : '—' ) . '</td><td>' . esc_html( Forms::datetime( $b->created_at, $tz, false ) ) . '</td><td>';
+				echo '<tr><td>#' . (int) $b->booking_id . '</td><td>' . esc_html( self::email( $b->customer_email ) ) . '</td><td>' . (int) $b->quantity . '</td><td>' . esc_html( $state ) . '</td><td>' . esc_html( (int) $b->amount_minor ? Forms::money( (int) $b->amount_minor, (string) $b->currency ) : '—' ) . '</td><td>' . self::order_cell( (int) $b->order_id ) . '</td><td>' . esc_html( Forms::datetime( $b->created_at, $tz, false ) ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- order_cell() returns escaped HTML.
 				$base = array( 'id' => (int) $b->booking_id, 'return_slot' => (int) $slot->slot_id );
 				if ( 'pending_confirmation' === $b->status ) {
 					FeatureScreens::button( self::ACTION, $base + array( 'do' => 'booking_confirm' ), __( 'Bestätigen', 'pass-captain' ), '', 'button button-small button-primary' );

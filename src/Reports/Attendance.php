@@ -60,6 +60,14 @@ final class Attendance {
 		return '(' . $sql . ')';
 	}
 
+	/**
+	 * PASS-FE-05: SQL condition (alias t) for "checked in" in the ticket list filter – the same rule as the
+	 * attendance figures (status checked_in, or more admissions than undos in the check-in log).
+	 */
+	public static function admitted_condition_sql() {
+		return self::ordinary_admitted_sql();
+	}
+
 	/** SQL expression (alias t): 1 when an ordinary ticket counts as admitted. */
 	private static function ordinary_admitted_sql() {
 		global $wpdb;

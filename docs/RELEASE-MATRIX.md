@@ -22,7 +22,7 @@ Alles, was der Kern ausliefert, bleibt dauerhaft frei (FREE-PREMIUM.md, Regel 1�
 |---|---|---|---|
 | Events, Termine, Serien, Ticketarten, Kontingente | vorhanden | – | Serien mit Preisregeln; Duplizieren (A426) |
 | Sitzplätze / Saalplan | teilweise, **experimentell** | – | Auswahl vorhanden; mobile Bedienung (Zoom/Pan, Legende mit Form) offen (A090). Entscheidung E-09 (25.11.2026): im ersten Release als „experimentell“ gekennzeichnet (Admin-Seite „Saalpläne“, Modulliste in den Einstellungen, `readme.txt`-FAQ; E09-1) |
-| Eigener Checkout (Stripe, PayPal, Mollie, Überweisung, Vor-Ort) | vorhanden | – | GiroCode (A601); Zahlungsarten je Land nur bei Mollie (A154 teilweise) |
+| Eigener Checkout (Stripe, PayPal, Mollie, Überweisung, Vor-Ort) | vorhanden | – | GiroCode (A601); Schweizer QR-Rechnung an Rechnungen (SET-PC-42); Zahlungsarten je Land nur bei Mollie (A154 teilweise) |
 | WooCommerce-Checkout inkl. Blocks, HPOS, Multi-Seller | vorhanden | – | `woocommerce*.php`, `tests/e2e/woocommerce-blocks.test.js` |
 | Gutscheine, Kampagnen, Codes, Preisregeln (Frühbucher/Nachfrage) | vorhanden | – | Gutscheine über Voucher Captain |
 | Vorverkaufs-/Servicegebühr als eigene Position | offen | – | A425 |

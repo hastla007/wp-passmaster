@@ -164,6 +164,10 @@ final class Page {
 			// Sales\Addons: units of add-on products (parking, merchandise …), not counted as tickets; their amounts are part of the gross sales.
 			$summary = array_slice( $summary, 0, 1, true ) + array( __( 'Verkaufte Zusatzprodukte', 'pass-captain' ) => (string) (int) $t['addons'] ) + $summary;
 		}
+		if ( (int) ( $t['packages'] ?? 0 ) > 0 ) {
+			// Sales\Packages: packages sold; their tickets and add-ons are counted above with their share of the package price.
+			$summary = array_slice( $summary, 0, 1, true ) + array( __( 'Verkaufte Pakete', 'pass-captain' ) => (string) (int) $t['packages'] ) + $summary;
+		}
 		foreach ( (array) ( $report['service_fees'] ?? array() ) as $fee_currency => $fee ) {
 			// A425: service fees are part of the gross sales above.
 			/* translators: %s: VAT amount */

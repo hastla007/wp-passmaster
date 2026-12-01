@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Mollie {
-	const CAP = 'manage_options';
+	/** SET-PC-27: settings page of the module (wpcap_manage_settings; administrators always). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
 	const PAGE = 'wpcap-mollie';
 
 	/**
@@ -179,7 +180,7 @@ final class Mollie {
 	/* ------------------------------------------------------------------ Admin */
 
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$methods = array_values( array_intersect( self::KNOWN_METHODS, array_map( 'sanitize_key', (array) ( $in['methods'] ?? array() ) ) ) );
 		$country = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) ( $in['billing_country'] ?? '' ) ) );
 		$update = array( 'mollie' => array( 'methods' => $methods, 'billing_country' => 2 === strlen( $country ) ? $country : '' ) );
@@ -193,6 +194,9 @@ final class Mollie {
 			}
 			$update['mollie_api_key'] = $key;
 		}
+		// SET-PC-27/-30: the API key only by administrators, nothing that is locked in the network defaults.
+		$allowed = \PassCaptain\SettingsAccess::check( $update );
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( $update );
 		return array( 'saved' => array_keys( $update ) );
 	}
@@ -203,7 +207,7 @@ final class Mollie {
 	}
 
 	public static function render_admin() {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		$c = MollieGateway::config();
 		echo '<div class="wrap wpcap-admin"><h1>Mollie</h1>';
 		// A299: no own menu entry; the page is part of Einstellungen → Zahlungsarten.

@@ -127,6 +127,7 @@ final class I18n {
 			'Heute nicht gültig' => __( 'Heute nicht gültig', 'pass-captain' ),
 			'Tageskontingent erreicht' => __( 'Tageskontingent erreicht', 'pass-captain' ),
 			'Einlasslimit erreicht' => __( 'Einlasslimit erreicht', 'pass-captain' ),
+			'Pass: alle wählbaren Termine genutzt' => __( 'Pass: alle wählbaren Termine genutzt', 'pass-captain' ),
 			'Außerhalb des Einlassfensters' => __( 'Außerhalb des Einlassfensters', 'pass-captain' ),
 			'Bereits drinnen' => __( 'Bereits drinnen', 'pass-captain' ),
 			'Kein Einlasszugriff' => __( 'Kein Einlasszugriff', 'pass-captain' ),

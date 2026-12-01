@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Installer {
-	const DB_VERSION = '3.18.5';
+	const DB_VERSION = '3.18.6';
 
 	public static function install() {
 		global $wpdb;
@@ -24,6 +24,8 @@ final class Installer {
 		// Older plugin code ran on this site since the highest schema (A464): state it did not maintain
 		// (capacity counters) is rebuilt below.
 		$rolled_back = self::rolled_back( (string) get_option( 'wpcap_db_version', '' ), (string) get_option( 'wpcap_db_version_max', '' ) );
+		// SET-PC-30: first installation on this site (no schema and no settings of an earlier copy yet).
+		$fresh_site = '' === $previous_version && false === get_option( Settings::OPTION, false );
 		// Marker of a running attempt (A466): only survives when the request dies mid-upgrade.
 		self::begin_attempt();
 		// Schema line of the site before the merged code wrote anything (see migration_previous()).
@@ -95,6 +97,9 @@ final class Installer {
 		} else {
 			add_action( 'init', array( __CLASS__, 'register_roles' ), 1 );
 		}
+
+		// SET-PC-30: a site that gets Pass Captain for the first time starts with the network defaults.
+		if ( $fresh_site ) { NetworkDefaults::apply_to_current_site(); }
 
 		// Encrypts provider secrets still stored in plaintext (idempotent, see Security\Vault).
 		Security\Vault::migrate();
@@ -219,6 +224,7 @@ final class Installer {
 				service_fee_minor bigint(20) unsigned NULL DEFAULT NULL,
 				kind varchar(10) NOT NULL DEFAULT 'ticket',
 				addon_max_per_ticket smallint(5) unsigned NOT NULL DEFAULT 0,
+				components text NULL,
 				PRIMARY KEY  (ticket_type_id),
 				KEY occurrence_id (occurrence_id),
 				KEY status (status)
@@ -2029,6 +2035,12 @@ final class Installer {
 		} elseif ( function_exists( 'add_action' ) ) {
 			add_action( 'init', array( __CLASS__, 'grant_split_capabilities' ), 1 );
 		}
+		// SET-PC-27: wpcap_manage_settings granted once to administrators and the ticket admin package.
+		if ( did_action( 'init' ) ) {
+			self::grant_settings_capability();
+		} elseif ( function_exists( 'add_action' ) ) {
+			add_action( 'init', array( __CLASS__, 'grant_settings_capability' ), 1 );
+		}
 		$fingerprint_ok = get_option( 'wpcap_schema_fingerprint' ) === self::fingerprint();
 		// A failing upgrade waits for its next attempt (A466); WP-CLI always tries.
 		$retry_at = 'cli' === $context ? 0 : self::retry_at();
@@ -2254,6 +2266,7 @@ final class Installer {
 			$split_done = function_exists( 'get_option' ) && get_option( self::SPLIT_CAPS_OPTION );
 			foreach ( $caps as $cap => $grant ) {
 				if ( $split_done && in_array( $cap, Capabilities::SPLIT_FROM_CHECKIN, true ) ) { continue; }
+				if ( Capabilities::MANAGE_SETTINGS === $cap && function_exists( 'get_option' ) && get_option( self::SETTINGS_CAP_OPTION ) ) { continue; } // Granted once (SET-PC-27).
 				$role->add_cap( $cap, $grant );
 			}
 		}
@@ -2285,5 +2298,31 @@ final class Installer {
 			}
 		}
 		update_option( self::SPLIT_CAPS_OPTION, 1, true );
+	}
+
+	/** Option marking that grant_settings_capability() ran on this site. */
+	const SETTINGS_CAP_OPTION = 'wpcap_settings_cap_granted';
+
+	/**
+	 * SET-PC-27: the settings screens need Capabilities::MANAGE_SETTINGS instead of manage_options. Once per
+	 * site, every role holding manage_options (administrators and roles an operator built like them) and the
+	 * ticket admin package receive it, so nobody loses access with the update. Runs only once (option
+	 * SETTINGS_CAP_OPTION): a later removal by the operator is not overruled. Fresh installs get it from
+	 * register_roles().
+	 *
+	 * @param \WP_Roles|object|null $wp_roles Roles registry (default wp_roles()).
+	 */
+	public static function grant_settings_capability( $wp_roles = null ): void {
+		if ( ! function_exists( 'get_option' ) || get_option( self::SETTINGS_CAP_OPTION ) ) { return; }
+		if ( null === $wp_roles ) {
+			if ( ! function_exists( 'wp_roles' ) ) { return; }
+			$wp_roles = wp_roles();
+		}
+		foreach ( array_keys( (array) ( $wp_roles->roles ?? array() ) ) as $slug ) {
+			$role = method_exists( $wp_roles, 'get_role' ) ? $wp_roles->get_role( (string) $slug ) : get_role( (string) $slug );
+			if ( ! is_object( $role ) || ( empty( $role->capabilities['manage_options'] ) && 'wpcap_ticket_admin' !== $slug ) ) { continue; }
+			if ( ! isset( $role->capabilities[ Capabilities::MANAGE_SETTINGS ] ) ) { $role->add_cap( Capabilities::MANAGE_SETTINGS, true ); }
+		}
+		update_option( self::SETTINGS_CAP_OPTION, 1, true );
 	}
 }

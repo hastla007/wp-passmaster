@@ -38,7 +38,7 @@ final class PortalSelfService {
 	/** wpcap_refund_rejected: tells the buyer that a portal request was not accepted (tickets stay valid). */
 	public static function on_refund_rejected( $refund_id, $order_id = 0 ) {
 		$refund = Refunds::get( $refund_id );
-		if ( ! $refund || self::SOURCE !== (string) ( $refund['source'] ?? '' ) ) { return false; }
+		if ( ! $refund || ! in_array( (string) ( $refund['source'] ?? '' ), Refunds::BUYER_SOURCES, true ) ) { return false; }
 		$order = Orders::get( (int) $refund['order_id'] );
 		if ( ! $order || ! is_email( (string) $order->customer_email ) ) { return false; }
 		Audit::record( 'refund_request_rejected_notified', 'order', (int) $order->order_id, array( 'refund_id' => (int) $refund_id ) );
@@ -115,7 +115,7 @@ final class PortalSelfService {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		return (array) $wpdb->get_results( $wpdb->prepare(
-			"SELECT t.ticket_id,t.public_id,t.status,t.refunded,t.transfer_count,t.attendee_email,t.ticket_type_id,tt.name AS ticket_name,e.name AS event_name,o.occurrence_id,o.starts_at,o.timezone,o.location,COALESCE(ta.attendee_name,'') AS attendee_name FROM {$p}wpcap_tickets t INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id LEFT JOIN {$p}wpcap_ticket_assignments ta ON ta.ticket_id=t.ticket_id WHERE t.order_id=%d ORDER BY t.ticket_id",
+			"SELECT t.ticket_id,t.public_id,t.status,t.refunded,t.transfer_count,t.attendee_email,t.ticket_type_id,tt.name AS ticket_name,e.event_id,e.name AS event_name,o.occurrence_id,o.starts_at,o.timezone,o.location,COALESCE(ta.attendee_name,'') AS attendee_name FROM {$p}wpcap_tickets t INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id LEFT JOIN {$p}wpcap_ticket_assignments ta ON ta.ticket_id=t.ticket_id WHERE t.order_id=%d ORDER BY t.ticket_id",
 			(int) $order->order_id
 		) );
 	}
@@ -665,6 +665,7 @@ final class PortalSelfService {
 		}
 		$html .= self::calendar_html( $order, $token );
 		$html .= self::refunds_html( $order );
+		$html .= BuyerCancellation::portal_html( $order, $token, $tickets ); // SET-PC-16: self-cancellation with fee.
 		$html .= self::refund_form_html( $order, $token, $tickets );
 		return $html;
 	}
@@ -723,7 +724,10 @@ final class PortalSelfService {
 		$open = self::open_refund_ticket_ids( (int) $order->order_id );
 		$options = '';
 		$count = 0;
+		$direct = 0;
 		foreach ( $tickets as $ticket ) {
+			// SET-PC-16: a ticket the buyer can cancel directly (card above) is not offered for a request.
+			if ( BuyerCancellation::offers( $ticket, $order, $open ) ) { ++$direct; continue; }
 			$why = self::refund_ticket_block( $ticket, $order, $open );
 			$label = $ticket->event_name . ' — ' . $ticket->ticket_name . ', ' . Frontend\Format::event_start( $ticket->starts_at, $ticket->timezone );
 			if ( '' === $why ) {
@@ -733,6 +737,7 @@ final class PortalSelfService {
 				$options .= '<p class="muted"><small>' . esc_html( $label ) . ': ' . esc_html( self::refund_block_message( $why ) ) . '</small></p>';
 			}
 		}
+		if ( ! $count && $direct ) { return ''; } // Everything can be cancelled directly (card "Tickets stornieren").
 		if ( ! $count ) {
 			return $html . $options . '<p class="muted">' . esc_html__( 'Derzeit kann für keines deiner Tickets eine Stornierung angefragt werden.', 'pass-captain' ) . '</p></section>';
 		}

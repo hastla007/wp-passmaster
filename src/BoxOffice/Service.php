@@ -54,20 +54,221 @@ final class Service {
 		return current_user_can( 'wpcap_approve_comps' );
 	}
 
-	/** Payment methods that need a certified fiscal solution (cash register law) in DE/AT. */
+	/** Payment methods that need a certified fiscal solution (cash register law) in the countries of fiscal_required_countries(). */
 	const FISCAL_METHODS = array( 'cash', 'card', self::DEVICE_METHOD );
 
+	/** Countries locked by default (behaviour before SET-PC-05: DE KassenSichV/TSE, AT RKSV). */
+	const FISCAL_DEFAULT_COUNTRIES = array( 'DE', 'AT' );
+
+	/** Option with the per-country confirmations (SET-PC-05): country => user, time, text, text hash, typed phrase. */
+	const FISCAL_CONFIRMATIONS_OPTION = 'wpcap_boxoffice_fiscal_confirmations';
+
 	/**
-	 * Whether cash and card sales are blocked: the platform is in Germany or Austria, where cash register law
-	 * (KassenSichV/TSE, RKSV) requires signed receipts, Pass Captain has no certified fiscal solution, and the
-	 * operator has not confirmed that these sales are recorded in a certified cash register of their own.
-	 * Filter `wpcap_boxoffice_fiscal_ready` (true = a fiscal integration signs the receipts); its default
-	 * is pos_fiscalization_ready().
+	 * Short names of the cash register rules named in the confirmation text (SET-PC-05). Only a hint for the
+	 * operator, not a legal assessment: every entry needs legal review ("Rechtsprüfung", docs/OPERATIONS.md).
+	 */
+	const FISCAL_REGIMES = array(
+		'DE' => 'KassenSichV/TSE',
+		'AT' => 'RKSV',
+		'IT' => 'Registratore Telematico (RT)',
+		'FR' => 'NF 525',
+		'HU' => 'NAV',
+	);
+
+	/**
+	 * Whether cash and card sales are blocked (SET-PC-05): the platform seller's country is in
+	 * fiscal_required_countries() (setting `boxoffice_fiscal_required_countries`, default DE, AT; filter
+	 * `wp_pass_captain_boxoffice_fiscal_required_v1`), no fiscal integration signs the receipts
+	 * (fiscal_ready(), filter `wpcap_boxoffice_fiscal_ready`, default pos_fiscalization_ready()) and the
+	 * operator has not confirmed for this country that the sales are recorded in a way that meets the local
+	 * rules (fiscal_confirmation()).
 	 */
 	public static function fiscal_block() {
-		$country = \PassCaptain\Partners\SalesModel::platform_seller()['country'];
-		if ( ! in_array( $country, array( 'DE', 'AT' ), true ) || Settings::get( 'boxoffice_cash_confirmed' ) ) { return false; }
+		$country = (string) \PassCaptain\Partners\SalesModel::platform_seller()['country'];
+		if ( ! in_array( $country, self::fiscal_required_countries( $country ), true ) || self::fiscal_confirmation( $country ) ) { return false; }
 		return ! self::fiscal_ready( $country );
+	}
+
+	/**
+	 * Normalised list of two-letter country codes (upper case, unique, in input order) from an array or
+	 * a comma/space separated string; invalid entries are dropped.
+	 *
+	 * @param mixed $value Array or string.
+	 * @return string[]
+	 */
+	public static function country_list( $value ) {
+		$parts = is_array( $value ) ? $value : preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' );
+		$out = array();
+		foreach ( (array) $parts as $part ) {
+			$code = is_scalar( $part ) ? strtoupper( trim( (string) $part ) ) : '';
+			if ( preg_match( '/^[A-Z]{2}$/', $code ) && ! in_array( $code, $out, true ) ) { $out[] = $code; }
+		}
+		return $out;
+	}
+
+	/**
+	 * Countries in which cash and card sales at the box office need a fiscal solution (SET-PC-05): setting
+	 * `boxoffice_fiscal_required_countries` (default DE, AT), adjusted by the filter
+	 * `wp_pass_captain_boxoffice_fiscal_required_v1( string[] $countries, string $country )`.
+	 *
+	 * @param string|null $country Platform seller country passed to the filter; null = read it.
+	 * @return string[]
+	 */
+	public static function fiscal_required_countries( $country = null ) {
+		$country = null === $country ? (string) \PassCaptain\Partners\SalesModel::platform_seller()['country'] : (string) $country;
+		$list = self::country_list( Settings::get( 'boxoffice_fiscal_required_countries', implode( ',', self::FISCAL_DEFAULT_COUNTRIES ) ) );
+		/**
+		 * Countries whose box office sales (cash, card, card terminal) are locked without a fiscal solution.
+		 *
+		 * @param string[] $list    Two-letter codes from the setting.
+		 * @param string   $country Platform seller country.
+		 */
+		$filtered = apply_filters( 'wp_pass_captain_boxoffice_fiscal_required_v1', $list, $country );
+		return is_array( $filtered ) ? self::country_list( $filtered ) : $list;
+	}
+
+	/**
+	 * Countries with a fiscal proposal (SET-PC-05): every country a built-in or registered fiscal adapter
+	 * supports (Fiscalization\Providers, filter `wpcap_fiscal_adapters`). Shown as proposal in the help of
+	 * `boxoffice_fiscal_required_countries`; not locked automatically.
+	 *
+	 * @return string[] Sorted codes.
+	 */
+	public static function fiscal_proposal_countries() {
+		$adapters = \PassCaptain\Fiscalization\Providers\ProviderAdapters::register( array() );
+		foreach ( \PassCaptain\Fiscalization\Registry::all() as $id => $adapter ) { $adapters[ $id ] = $adapter; }
+		$codes = array();
+		foreach ( $adapters as $adapter ) {
+			if ( $adapter instanceof \PassCaptain\Fiscalization\AdapterInterface ) { $codes = array_merge( $codes, self::country_list( (array) $adapter->countries() ) ); }
+		}
+		$codes = array_values( array_unique( $codes ) );
+		sort( $codes );
+		return $codes;
+	}
+
+	/** Country name for texts ("Italien"), else the code. */
+	public static function country_name( $country ) {
+		$country = strtoupper( (string) $country );
+		$names = \PassCaptain\Billing::builtin_countries();
+		return (string) ( $names[ $country ] ?? $country );
+	}
+
+	/**
+	 * Confirmation text the operator accepts for one country (SET-PC-05). Legal wording to be reviewed
+	 * ("Rechtsprüfung"); the text is stored with every confirmation (hash in the audit log).
+	 */
+	public static function fiscal_confirmation_text( $country ) {
+		$country = strtoupper( (string) $country );
+		$regime = self::FISCAL_REGIMES[ $country ] ?? '';
+		$rules = '' !== $regime
+			/* translators: 1: country name, 2: short name of the cash register rules, e.g. RKSV */
+			? sprintf( __( 'die in %1$s geltenden Pflichten für Kassen und Belege (Stichwort: %2$s)', 'pass-captain' ), self::country_name( $country ), $regime )
+			/* translators: %s: country name */
+			: sprintf( __( 'die in %s geltenden Pflichten für Kassen und Belege', 'pass-captain' ), self::country_name( $country ) );
+		/* translators: 1: country name, 2: country code, 3: description of the rules */
+		return sprintf( __( 'Ich bestätige für %1$s (%2$s): Pass Captain signiert keine Kassenbelege. Bar- und Kartenverkäufe dieser Kasse werden so erfasst, dass %3$s erfüllt sind, zum Beispiel zusätzlich in einer eigenen zertifizierten Kasse. Die Verantwortung dafür übernehme ich als Betreiber.', 'pass-captain' ), self::country_name( $country ), $country, $rules );
+	}
+
+	/** Phrase to type for a confirmation, e.g. "BESTÄTIGT IT" (SET-PC-05). */
+	public static function fiscal_confirmation_phrase( $country ) {
+		/* translators: %s: country code; the operator types this phrase to confirm. Keep it short and in capitals. */
+		return sprintf( __( 'BESTÄTIGT %s', 'pass-captain' ), strtoupper( (string) $country ) );
+	}
+
+	/** Whether the typed text matches the phrase (case and spacing ignored; German and English always accepted). */
+	public static function fiscal_phrase_matches( $country, $typed ) {
+		$country = strtoupper( (string) $country );
+		$norm = static function ( $text ) { return preg_replace( '/\s+/', ' ', trim( mb_strtoupper( (string) $text ) ) ); };
+		$typed = $norm( $typed );
+		if ( '' === $typed ) { return false; }
+		foreach ( array( self::fiscal_confirmation_phrase( $country ), 'BESTÄTIGT ' . $country, 'BESTAETIGT ' . $country, 'CONFIRMED ' . $country ) as $phrase ) {
+			if ( $norm( $phrase ) === $typed ) { return true; }
+		}
+		return false;
+	}
+
+	/** All stored per-country confirmations: country => record (see confirm_fiscal_country()). */
+	public static function fiscal_confirmations() {
+		$stored = get_option( self::FISCAL_CONFIRMATIONS_OPTION, array() );
+		$out = array();
+		foreach ( is_array( $stored ) ? $stored : array() as $country => $record ) {
+			if ( preg_match( '/^[A-Z]{2}$/', (string) $country ) && is_array( $record ) ) { $out[ (string) $country ] = $record; }
+		}
+		return $out;
+	}
+
+	/**
+	 * Confirmation of one country or null (SET-PC-05). The earlier global confirmation `boxoffice_cash_confirmed`
+	 * (text "zertifizierte Kasse (TSE/RKSV)") still counts for DE and AT only (source "legacy").
+	 *
+	 * @return array|null user_id, user_login, confirmed_at (UTC), text, text_hash, phrase, source.
+	 */
+	public static function fiscal_confirmation( $country ) {
+		$country = strtoupper( (string) $country );
+		$all = self::fiscal_confirmations();
+		if ( isset( $all[ $country ] ) ) { return $all[ $country ] + array( 'source' => 'country' ); }
+		if ( in_array( $country, self::FISCAL_DEFAULT_COUNTRIES, true ) && Settings::get( 'boxoffice_cash_confirmed' ) ) {
+			return array( 'user_id' => 0, 'user_login' => '', 'confirmed_at' => '', 'text' => '', 'text_hash' => '', 'phrase' => '', 'source' => 'legacy' );
+		}
+		return null;
+	}
+
+	/**
+	 * Stores the operator's confirmation for one country (SET-PC-05): needs the typed phrase
+	 * (fiscal_confirmation_phrase()); keeps user, time (UTC), the confirmation text and its hash; audit
+	 * `boxoffice_fiscal_confirmed`.
+	 *
+	 * @return array|\WP_Error The stored record.
+	 */
+	public static function confirm_fiscal_country( $country, $typed, $user_id = null ) {
+		$country = strtoupper( trim( (string) $country ) );
+		if ( ! preg_match( '/^[A-Z]{2}$/', $country ) ) {
+			return self::error( 'wpcap_pos_fiscal_country', __( 'Bitte einen Ländercode aus zwei Buchstaben angeben (z. B. IT).', 'pass-captain' ) );
+		}
+		if ( ! self::fiscal_phrase_matches( $country, $typed ) ) {
+			/* translators: %s: phrase to type, e.g. BESTÄTIGT IT */
+			return self::error( 'wpcap_pos_fiscal_phrase', sprintf( __( 'Zum Bestätigen bitte genau „%s“ eintippen.', 'pass-captain' ), self::fiscal_confirmation_phrase( $country ) ) );
+		}
+		$user_id = null === $user_id ? get_current_user_id() : absint( $user_id );
+		$user = $user_id ? get_userdata( $user_id ) : false;
+		$text = self::fiscal_confirmation_text( $country );
+		$record = array(
+			'user_id' => $user_id,
+			'user_login' => $user ? (string) ( $user->user_login ?? '' ) : '',
+			'confirmed_at' => \PassCaptain\Clock::real_mysql(),
+			'text' => $text,
+			'text_hash' => hash( 'sha256', $text ),
+			'phrase' => self::fiscal_confirmation_phrase( $country ),
+		);
+		$all = self::fiscal_confirmations();
+		$all[ $country ] = $record;
+		update_option( self::FISCAL_CONFIRMATIONS_OPTION, $all, false );
+		// Audit: the full text plus a short reference of its hash (a 64-hex value would be masked by the redactor).
+		Audit::record( 'boxoffice_fiscal_confirmed', 'settings', 0, array( 'country' => $country, 'confirmed_by' => $user_id, 'confirmed_at' => $record['confirmed_at'], 'text_ref' => substr( $record['text_hash'], 0, 16 ), 'text' => $text ) );
+		return $record;
+	}
+
+	/** Withdraws the confirmation of one country (audit `boxoffice_fiscal_revoked`); false when none was stored. */
+	public static function revoke_fiscal_country( $country ) {
+		$country = strtoupper( trim( (string) $country ) );
+		$all = self::fiscal_confirmations();
+		if ( ! isset( $all[ $country ] ) ) { return false; }
+		$previous = $all[ $country ];
+		unset( $all[ $country ] );
+		update_option( self::FISCAL_CONFIRMATIONS_OPTION, $all, false );
+		Audit::record( 'boxoffice_fiscal_revoked', 'settings', 0, array( 'country' => $country, 'confirmed_by' => (int) ( $previous['user_id'] ?? 0 ), 'confirmed_at' => (string) ( $previous['confirmed_at'] ?? '' ), 'text_ref' => substr( (string) ( $previous['text_hash'] ?? '' ), 0, 16 ) ) );
+		return true;
+	}
+
+	/**
+	 * State of the fiscal lock per required country for the settings screen (SET-PC-05):
+	 * country => 'fiscal' (integration signs), 'confirmed' (operator), 'legacy' (old DE/AT confirmation) or 'locked'.
+	 */
+	public static function fiscal_status( $country ) {
+		$country = strtoupper( (string) $country );
+		$confirmation = self::fiscal_confirmation( $country );
+		if ( $confirmation ) { return 'legacy' === $confirmation['source'] ? 'legacy' : 'confirmed'; }
+		return self::fiscal_ready( $country ) ? 'fiscal' : 'locked';
 	}
 
 	/**
@@ -467,7 +668,8 @@ final class Service {
 	 */
 	private static function sell_device( $method, array $methods, $session, array $input ) {
 		if ( in_array( $method, self::FISCAL_METHODS, true ) && self::fiscal_block() ) {
-			return self::error( 'wpcap_pos_fiscal_required', __( 'Bar- und Kartenzahlungen an der Kasse brauchen in Deutschland und Österreich eine zertifizierte Kassenlösung (TSE/RKSV). Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, oder in den Belegeinstellungen bestätigen, dass diese Verkäufe in einer zertifizierten Kasse erfasst werden.', 'pass-captain' ), 409 );
+			/* translators: %s: country name */
+			return self::error( 'wpcap_pos_fiscal_required', sprintf( __( 'Bar- und Kartenzahlungen an der Kasse brauchen in %s eine Kassenlösung, die die dortigen Pflichten erfüllt. Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, ein Fiskalisierungsprofil aktivieren oder in den Kassen- und Belegeinstellungen für dieses Land bestätigen, dass diese Verkäufe ordnungsgemäß erfasst werden.', 'pass-captain' ), self::country_name( (string) \PassCaptain\Partners\SalesModel::platform_seller()['country'] ) ), 409 );
 		}
 		if ( ! isset( $methods[ $method ] ) ) { return self::error( 'wpcap_pos_method', __( 'Bitte eine Zahlart wählen.', 'pass-captain' ) ); }
 		if ( 'free' === $method && ! self::can_give_free() ) {
@@ -1293,11 +1495,14 @@ final class Service {
 		$lines = array_values( (array) self::receipt_lines( (int) $sale->order_id ) );
 		$after = $order ? self::lines_after_discount( $order, $lines ) : array();
 		foreach ( $lines as $index => $item ) {
+			// Packages (Sales\Packages): the package line carries no amount; its components are listed with their share and VAT rate.
+			if ( \PassCaptain\Sales\Packages::is_package( $item ) && 0 === (int) $item->line_total_minor ) { continue; }
+			$package_mark = \PassCaptain\Sales\Packages::line_package( $item );
 			$gross = (int) $item->line_total_minor;
 			$tax = (int) $item->tax_minor;
 			$rate = (int) $item->tax_rate_bp;
 			$paid = (int) ( $after[ $index ] ?? $gross );
-			$items[] = array( 'name' => $item->name, 'event' => $item->event_name, 'quantity' => (int) $item->quantity, 'unit_minor' => (int) $item->unit_price_minor, 'total_minor' => $gross, 'tax_rate_bp' => $rate );
+			$items[] = array( 'name' => isset( $package_mark['package_id'] ) ? \PassCaptain\Sales\Packages::part_label( (string) $item->name, (string) ( $package_mark['name'] ?? '' ) ) : $item->name, 'event' => $item->event_name, 'quantity' => (int) $item->quantity, 'unit_minor' => (int) $item->unit_price_minor, 'total_minor' => $gross, 'tax_rate_bp' => $rate );
 			if ( ! isset( $vat[ $rate ] ) ) { $vat[ $rate ] = array( 'gross' => 0, 'tax' => 0, 'net' => 0 ); }
 			$vat[ $rate ]['gross'] += $paid;
 			$vat[ $rate ]['tax'] += $tax;
@@ -1338,7 +1543,7 @@ final class Service {
 	private static function receipt_lines( $order_id ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT oi.*,' . \PassCaptain\OrderLines::paid_columns() . ',tt.name,e.name AS event_name FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', $p . 'wpcap_events', absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT oi.*,' . \PassCaptain\OrderLines::paid_columns() . ',tt.name' . \PassCaptain\Sales\Addons::column_sql( 'tt' ) . ',e.name AS event_name FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id INNER JOIN %i e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', $p . 'wpcap_events', absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
 	}
 
 	/**

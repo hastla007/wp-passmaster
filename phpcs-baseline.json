@@ -56,7 +56,7 @@
     "src/Admin/Queries.php": {
         "Universal.NamingConventions.NoReservedKeywordParameterNames.includeFound": 1,
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 49,
-        "WordPress.DB.PreparedSQL.NotPrepared": 12,
+        "WordPress.DB.PreparedSQL.NotPrepared": 9,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 3
     },
     "src/Admin/ServiceSlotsPage.php": {

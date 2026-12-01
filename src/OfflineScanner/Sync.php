@@ -43,6 +43,11 @@ final class Sync {
 			if ( ! $rules['enabled'] ) { continue; }
 			$row['offline_rules'] = $rules['duplicate_policy'];
 
+			// An over-use of an N-of-M pass (Passes module) is no double scan: never auto-resolved.
+			if ( $conflict && 'pass_limit_reached' === (string) $conflict->result ) {
+				$row['double_admission'] = false;
+				$row['pass_limit_reached'] = true;
+			}
 			if ( $conflict && ! empty( $row['double_admission'] ) ) {
 				$same = Conflicts::same_origin( $conflict );
 				$row['cross_device'] = ! $same;

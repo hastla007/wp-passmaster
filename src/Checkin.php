@@ -836,13 +836,24 @@ final class Checkin {
 		// A638: a device restriction without events admits nothing (fail closed, as in scope_error()).
 		if ( isset( $context['event_ids'] ) && is_array( $context['event_ids'] ) && ! in_array( $event_id, array_map( 'intval', $context['event_ids'] ), true ) ) { return $error; }
 		$dedupe = $key ? get_current_user_id() . '|' . $key : 'scan|' . get_current_user_id() . '|' . $ticket_id . '|' . (string) ( $context['scanned_at'] ?? '' ) . '|' . (string) $checkin_id;
+		$occurrence_id = $found ? (int) $found['occurrence_id'] : absint( $data['occurrence_id'] ?? 0 );
+		/**
+		 * Result code stored with an offline admission conflict (shown in "Einlass-Konflikte"). Modules may
+		 * name the cause more precisely, e.g. the Passes module "pass_limit_reached" for an N-of-M pass used
+		 * up on other devices. The scan result returned to the device is not changed.
+		 *
+		 * @param string $result        Result code of the refused scan (e.g. entry_limit_reached).
+		 * @param int    $ticket_id     Ticket.
+		 * @param int    $occurrence_id Occurrence of the scan.
+		 */
+		$conflict_result = sanitize_key( (string) apply_filters( 'wpcap_offline_conflict_result', (string) ( $data['result'] ?? $error->get_error_code() ), $ticket_id, $occurrence_id ) );
 		$conflict_id = Conflicts::record( array(
 			'dedupe' => $dedupe,
 			'ticket_id' => $ticket_id,
 			'event_id' => $event_id,
-			'occurrence_id' => $found ? $found['occurrence_id'] : ( $data['occurrence_id'] ?? 0 ),
+			'occurrence_id' => $occurrence_id,
 			'area_id' => absint( $context['area_id'] ?? 0 ),
-			'result' => (string) ( $data['result'] ?? $error->get_error_code() ),
+			'result' => $conflict_result,
 			'source' => 'offline',
 			'device_id' => absint( $context['device_id'] ?? 0 ),
 			'user_id' => get_current_user_id(),

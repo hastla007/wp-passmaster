@@ -251,6 +251,13 @@ final class Orders {
 				}
 			}
 		}
+		// Packages (Sales\Packages): each package line brings its components as lines of their own types.
+		$expanded = Sales\Packages::expand( $s->clean_lines, $line_cap );
+		if ( is_wp_error( $expanded ) ) { return $expanded; }
+		list( $s->clean_lines, $s->packages ) = $expanded;
+		$s->package_of = Sales\Packages::component_map( $s->packages );
+		// The VAT of a package is that of its components (own rates); a channel's single VAT amount for it does not apply.
+		foreach ( array_keys( $s->packages ) as $package_id ) { unset( $s->line_taxes[ $package_id ] ); }
 		return null;
 	}
 
@@ -284,6 +291,7 @@ final class Orders {
 			array(
 				'defer_required' => ! empty( $s->internal['defer_attendees'] ),
 				'allow_missing' => $s->comp || ( $s->external && ! empty( $s->internal['attendees_deferred'] ) ),
+				'allow_missing_types' => array_keys( $s->package_of ),
 				'skip_required' => $s->comp,
 				'buyer' => $buyer,
 				'strict' => ! empty( $s->internal['strict_attendees'] ),
@@ -357,13 +365,16 @@ final class Orders {
 			if ( ! $type || 'active' !== $type->status ) {
 				throw new \RuntimeException( 'ticket_type_unavailable' );
 			}
-			if ( ! $s->comp && $quantity > (int) $type->max_per_order ) {
+			// Package components (Sales\Packages) follow the package's max_per_order, not their own.
+			if ( ! $s->comp && ! isset( $s->package_of[ $type_id ] ) && $quantity > (int) $type->max_per_order ) {
 				throw new \RuntimeException( 'quantity_limit' );
 			}
 			$s->types[ $type_id ] = $type;
 		}
+		$package_error = Sales\Packages::check_locked( $s->packages, $s->types );
+		if ( '' !== $package_error ) { throw new \RuntimeException( $package_error ); } // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 		// Add-on products (Sales\Addons) only with a main ticket of the same occurrence, at most n per ticket.
-		$addon_error = Sales\Addons::checkout_error( $s->clean_lines, $s->types );
+		$addon_error = Sales\Addons::checkout_error( $s->clean_lines, $s->types, array_keys( $s->package_of ) );
 		if ( '' !== $addon_error ) { throw new \RuntimeException( $addon_error ); } // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 		// Hidden / code-only ticket types (Sales\Visibility): the public checkout needs an unlock code; other
 		// channels are trusted. The type's own code list is checked here (no query in the lock phase); a
@@ -371,6 +382,7 @@ final class Orders {
 		$s->locked_types = array();
 		if ( $s->public_checkout ) {
 			foreach ( $s->types as $type_id => $type ) {
+				if ( isset( $s->package_of[ $type_id ] ) ) { continue; } // Components of a package may be hidden types (sold only in the package).
 				$visibility = Sales\Visibility::of( $type );
 				if ( 'hidden' === $visibility ) { throw new \RuntimeException( 'ticket_type_unavailable' ); }
 				if ( 'code' === $visibility && ! array_intersect( $s->entered_codes, Sales\Visibility::codes( $type ) ) ) { $s->locked_types[ $type_id ] = true; }
@@ -397,7 +409,8 @@ final class Orders {
 			if ( ! $occurrence || 'published' !== $occurrence->event_status || 'scheduled' !== $occurrence->status || $closed ) {
 				throw new \RuntimeException( 'occurrence_unavailable' );
 			}
-			if ( ! $s->door_sale && ( ( $type->sales_start && $type->sales_start > $s->now ) || ( $type->sales_end && $type->sales_end < $s->now ) ) ) {
+			// The sales window of a package applies to its components (their own window is for single sales).
+			if ( ! $s->door_sale && ! isset( $s->package_of[ $type_id ] ) && ( ( $type->sales_start && $type->sales_start > $s->now ) || ( $type->sales_end && $type->sales_end < $s->now ) ) ) {
 				throw new \RuntimeException( 'sales_closed' );
 			}
 			if ( isset( $s->shown_state[ $type_id ] ) ) {
@@ -446,11 +459,13 @@ final class Orders {
 			// Every statement is checked: after a deadlock or lock wait timeout MariaDB rolls the
 			// transaction back (releasing the capacity locks) and later statements would autocommit.
 			// Several ticket types of one occurrence: its capacity is checked for their sum (add-ons use no seats).
-			$occurrence_demand[ (int) $occurrence->occurrence_id ] = ( $occurrence_demand[ (int) $occurrence->occurrence_id ] ?? 0 ) + ( Sales\Addons::is_addon( $type ) ? 0 : $quantity );
+			$occurrence_demand[ (int) $occurrence->occurrence_id ] = ( $occurrence_demand[ (int) $occurrence->occurrence_id ] ?? 0 ) + ( Sales\Addons::admits( $type ) ? $quantity : 0 );
 			$capacity_error = self::capacity_error( $type, $occurrence, $quantity, 0, $occurrence_demand[ (int) $occurrence->occurrence_id ] );
 			if ( $capacity_error ) {
 				throw new \RuntimeException( $capacity_error ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 			}
+			// A package component is priced with its package (share of the package price, below).
+			if ( isset( $s->package_of[ $type_id ] ) ) { continue; }
 			// Price precedence: an explicit trusted unit price (adapters/staff, e.g. WooCommerce or
 			// free box office sales) wins; otherwise the stored price passes through the
 			// server-side `wpcap_ticket_unit_price` filter. Client input never reaches either.
@@ -477,12 +492,55 @@ final class Orders {
 			$type->price_minor = $unit_price;
 			$line_total = array_key_exists( $type_id, $s->line_totals ) ? (int) $s->line_totals[ $type_id ] : $unit_price * $quantity;
 			$s->total += $line_total;
+			if ( isset( $s->packages[ $type_id ] ) ) {
+				// The package line carries no amount: its price goes to the component lines (own VAT rates).
+				$s->selected[] = array( 'type' => $type, 'event_id' => (int) $occurrence->event_id, 'quantity' => $quantity, 'line_total' => 0, 'base_minor' => 0, 'price_rule' => $price_rule, 'tax_profile' => null, 'package' => array( 'components' => $s->packages[ $type_id ]['components'], 'unit_minor' => $unit_price, 'total_minor' => $line_total ) );
+				array_push( $s->selected, ...self::package_component_lines( $s, $type, $line_total ) );
+				continue;
+			}
 			$s->selected[] = array( 'type' => $type, 'event_id' => (int) $occurrence->event_id, 'quantity' => $quantity, 'line_total' => $line_total, 'base_minor' => $base_price, 'price_rule' => $price_rule, 'tax_profile' => $tax_profile );
 		}
 		if ( $s->changed_prices ) {
 			$s->custom_error = self::price_changed_error( $s->changed_prices );
 			throw new \RuntimeException( 'price_changed' );
 		}
+	}
+
+	/**
+	 * Component lines of a package line (Sales\Packages): the package total is allocated to the components
+	 * by their list prices; each line keeps the tax profile of its own type.
+	 *
+	 * @param object $package Locked package type row.
+	 * @param int    $total   Gross of all packages of the line (minor units).
+	 * @return array[] Lines for $s->selected.
+	 */
+	private static function package_component_lines( Orders\CheckoutState $s, $package, $total ) {
+		$package_id = (int) $package->ticket_type_id;
+		$units = array();
+		$prices = array();
+		foreach ( $s->packages[ $package_id ]['components'] as $component_id => $per_package ) {
+			$units[ $component_id ] = (int) $s->clean_lines[ $component_id ];
+			$prices[ $component_id ] = (int) $s->types[ $component_id ]->price_minor;
+		}
+		$shares = Sales\Packages::allocate( $total, $units, $prices );
+		$lines = array();
+		foreach ( $units as $component_id => $quantity ) {
+			$type = $s->types[ $component_id ];
+			$occurrence = $s->occurrences[ (int) $type->occurrence_id ];
+			$base_price = (int) $type->price_minor;
+			$type->price_minor = intdiv( (int) $shares[ $component_id ], max( 1, $quantity ) );
+			$lines[] = array(
+				'type' => $type,
+				'event_id' => (int) $occurrence->event_id,
+				'quantity' => $quantity,
+				'line_total' => (int) $shares[ $component_id ],
+				'base_minor' => $base_price,
+				'price_rule' => null,
+				'tax_profile' => ( $s->comp || array_key_exists( $component_id, $s->line_taxes ) ) ? null : Sales\TaxProfiles::for_line( $type, $occurrence, $s->now ),
+				'package' => array( 'package_id' => $package_id, 'name' => (string) $package->name, 'per_package' => (int) $s->packages[ $package_id ]['components'][ $component_id ] ),
+			);
+		}
+		return $lines;
 	}
 
 	/** A401: create_attempt() part (transaction): campaigns and unlock codes, discount, billing requirement, free-only and bank transfer hold limits. */
@@ -672,7 +730,7 @@ final class Orders {
 				'tax_minor' => (int) $line['tax_minor'],
 			);
 			// Line snapshot: applied tax profile version and price rule (written only when present).
-			$line_snapshot = array_filter( array( 'tax' => $line['tax_profile']['snapshot'] ?? null, 'price' => $line['price_rule'] ) );
+			$line_snapshot = array_filter( array( 'tax' => $line['tax_profile']['snapshot'] ?? null, 'price' => $line['price_rule'], 'package' => $line['package'] ?? null ) );
 			if ( $counted ) { $item['counted_qty'] = $pending_order ? 0 : (int) $line['quantity']; }
 			if ( OrderLines::ready() ) { $item['discount_minor'] = (int) ( $line['discount_minor'] ?? 0 ); }
 			$item += Tax\Profiles::line_columns( $line['tax_info'] );
@@ -1847,22 +1905,40 @@ final class Orders {
 		$p = $wpdb->prefix;
 		$order = self::get( $order_id );
 		if ( ! $order ) { return array(); }
-		$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT oi.item_id,oi.ticket_type_id,oi.unit_price_minor,' . ( ServiceFee::ready() ? 'oi.fee_kind,' : '' ) . OrderLines::paid_columns() . ",tt.name" . Sales\Addons::column_sql( 'tt' ) . ",e.name AS event_name,o.starts_at,o.timezone FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id", absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed column lists built from literals.
+		$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT oi.item_id,oi.ticket_type_id,oi.unit_price_minor,oi.line_snapshot,' . ( ServiceFee::ready() ? 'oi.fee_kind,' : '' ) . OrderLines::paid_columns() . ",tt.name" . Sales\Addons::column_sql( 'tt' ) . ",e.name AS event_name,o.starts_at,o.timezone FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE oi.order_id=%d ORDER BY oi.item_id", absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed column lists built from literals.
 		$lines = array_values( array_filter( (array) $lines, static function ( $l ) { return ! OrderLines::is_moved_in( $l ); } ) );
 		$after = OrderLines::after_discount( $lines, (int) $order->discount_minor );
+		// Packages (Sales\Packages): the package line shows the sum of its component lines, which follow as parts.
+		$package_gross = array();
+		foreach ( $lines as $i => $line ) {
+			$mark = ServiceFee::is_fee_line( $line ) ? null : Sales\Packages::line_package( $line );
+			if ( isset( $mark['package_id'] ) ) { $package_gross[ (int) $mark['package_id'] ] = ( $package_gross[ (int) $mark['package_id'] ] ?? 0 ) + (int) $after[ $i ]; }
+		}
 		$out = array();
 		foreach ( $lines as $i => $line ) {
 			if ( (int) $line->quantity < 1 && (int) $after[ $i ] < 1 ) { continue; }
 			$fee = ServiceFee::is_fee_line( $line );
+			$mark = $fee ? null : Sales\Packages::line_package( $line );
+			$package = Sales\Packages::is_package( $line );
+			if ( $fee ) {
+				$label = ServiceFee::label( $line, (string) $line->name ); // A425: named as such, counts the tickets it covers.
+			} elseif ( $package ) {
+				$label = Sales\Packages::line_label( (string) $line->name );
+			} elseif ( isset( $mark['package_id'] ) ) {
+				$label = Sales\Packages::part_label( (string) $line->name, (string) ( $mark['name'] ?? '' ) );
+			} else {
+				$label = Sales\Addons::is_addon( $line ) ? Sales\Addons::line_label( (string) $line->name ) : (string) $line->name;
+			}
 			$out[] = array(
 				'event' => (string) $line->event_name,
-				// A425: a service fee line is named as such and counts the tickets it covers.
-				'ticket' => $fee ? ServiceFee::label( $line, (string) $line->name ) : ( Sales\Addons::is_addon( $line ) ? Sales\Addons::line_label( (string) $line->name ) : (string) $line->name ),
+				'ticket' => $label,
 				'when' => self::format_start( $line->starts_at, $line->timezone ),
 				'quantity' => $fee ? ServiceFee::covered( $line ) : (int) $line->quantity,
-				'gross_minor' => (int) $after[ $i ],
+				'gross_minor' => $package ? (int) ( $package_gross[ (int) $line->ticket_type_id ] ?? 0 ) : (int) $after[ $i ],
 				'currency' => (string) $order->currency,
 				'fee' => $fee,
+				// Part of a package: its amount is contained in the package line above (shown as "darin …").
+				'package_part' => isset( $mark['package_id'] ),
 			);
 		}
 		return $out;

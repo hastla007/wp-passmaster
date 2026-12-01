@@ -479,6 +479,11 @@ final class Secrets {
 			echo '<p><strong>' . esc_html( self::status_text( $key ) ) . '</strong></p>';
 			return;
 		}
+		// SET-PC-27: secrets are administrator-only; others see the status without an input.
+		if ( ! current_user_can( SettingsAccess::ADMIN_CAP ) ) {
+			echo '<p id="' . esc_attr( $id ) . '"><strong>' . esc_html( self::status_text( $key ) ) . '</strong></p><p class="description wpcap-readonly-note">' . esc_html( SettingsAccess::note( 'admin_only' ) ) . '</p>';
+			return;
+		}
 		$stored = in_array( $source, array( 'vault', 'undecryptable' ), true );
 		$placeholder = $stored ? __( 'Leer lassen, um den gespeicherten Wert zu behalten', 'pass-captain' ) : __( 'Nicht gesetzt', 'pass-captain' );
 		if ( $multiline ) {

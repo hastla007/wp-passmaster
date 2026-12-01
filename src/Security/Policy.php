@@ -93,9 +93,9 @@ final class Policy {
 		$sections['scanner'] = array(
 			'title' => __( 'Einlass / Scanner-Geräte', 'pass-captain' ),
 			'fields' => array(
-				'checkout_roles' => array( 'type' => 'text', 'label' => __( 'Check-out nur für diese Rollen (Rollen-Slugs, kommagetrennt)', 'pass-captain' ), 'description' => __( 'Leer = alle Personen mit Einlassrecht für den Termin. Beispiel: wpcap_event_manager,wpcap_box_office. Administratoren dürfen immer.', 'pass-captain' ), 'sanitize' => array( __CLASS__, 'sanitize_roles' ) ),
+				'checkout_roles' => array( 'type' => 'roles', 'label' => __( 'Check-out nur für diese Rollen', 'pass-captain' ), 'description' => __( 'Keine Auswahl = alle Personen mit Einlassrecht für den Termin. Administratoren dürfen immer.', 'pass-captain' ), 'sanitize' => array( __CLASS__, 'sanitize_roles' ) ),
 				'undo_window_minutes' => array( 'type' => 'int', 'label' => __( 'Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)', 'pass-captain' ), 'description' => __( 'Personal ohne Bestellrechte darf nur eigene Scans (eigenes Konto oder eigenes Gerät) innerhalb dieses Zeitfensters zurücknehmen; 0 = gar nicht. Administratoren, Personal mit Bestellrechten und die Rollen unten dürfen immer.', 'pass-captain' ), 'min' => 0, 'max' => 1440 ),
-				'undo_roles' => array( 'type' => 'text', 'label' => __( 'Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen (Rollen-Slugs, kommagetrennt)', 'pass-captain' ), 'description' => __( 'Beispiel: wpcap_event_manager. Leer = nur Administratoren und Personal mit Bestellrechten.', 'pass-captain' ), 'sanitize' => array( __CLASS__, 'sanitize_roles' ) ),
+				'undo_roles' => array( 'type' => 'roles', 'label' => __( 'Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen', 'pass-captain' ), 'description' => __( 'Keine Auswahl = nur Administratoren und Personal mit Bestellrechten.', 'pass-captain' ), 'sanitize' => array( __CLASS__, 'sanitize_roles' ) ),
 				'reentry_after_checkout' => array( 'type' => 'bool', 'label' => __( 'Wiedereinlass nach Check-out erlauben (Ticketarten ohne eigene Einlassregel)', 'pass-captain' ), 'description' => __( 'Wer beim Verlassen ausgecheckt wurde, darf mit demselben Ticket wieder hinein. Ticketarten mit eigener Einlassregel folgen ihrer Regel.', 'pass-captain' ) ),
 				'max_reentries' => array( 'type' => 'int', 'label' => __( 'Maximale Wiedereinlässe je Ticket (0 = unbegrenzt)', 'pass-captain' ), 'min' => 0, 'max' => 1000, 'description' => __( 'Begrenzt, wie oft ein Ticket nach einem Check-out erneut eingelassen wird. 0 bedeutet ohne Begrenzung.', 'pass-captain' ) ),
 			),
@@ -132,9 +132,10 @@ final class Policy {
 		return $sections;
 	}
 
-	/** Comma separated role slugs. */
+	/** Comma separated role slugs (SET-PC-27: chosen from the site's roles; a list is accepted too). */
 	public static function sanitize_roles( $value ) {
-		$roles = array_filter( array_map( 'sanitize_key', array_map( 'trim', explode( ',', (string) $value ) ) ) );
+		$value = is_array( $value ) ? implode( ',', array_filter( $value, 'is_scalar' ) ) : (string) $value;
+		$roles = array_filter( array_map( 'sanitize_key', array_map( 'trim', explode( ',', $value ) ) ) );
 		return implode( ',', array_unique( $roles ) );
 	}
 

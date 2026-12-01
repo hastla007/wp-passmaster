@@ -3418,10 +3418,6 @@ msgstr "Hebdomadaire"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Nombre de dates (max. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Répétition hebdomadaire simple. Autres rythmes, exceptions, plus de 12 dates et modifications ultérieures de toute la série : après la création, utilisez « Dates de séries » dans l’événement."
-
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
 msgstr "Contingent par date"
@@ -10883,10 +10879,6 @@ msgstr "JavaScript est nécessaire pour les informations des participants."
 msgid "Summe:"
 msgstr "Total :"
 
-#: src/BoxOffice/Page.php:153
-msgid "Bar und Karte sind gesperrt: In Deutschland und Österreich brauchen diese Verkäufe eine zertifizierte Kassenlösung (TSE/RKSV), die Pass Captain nicht hat."
-msgstr "Espèces et carte bloquées : en Allemagne et en Autriche, ces ventes exigent une solution de caisse certifiée (TSE/RKSV), dont Pass Captain ne dispose pas."
-
 #: src/BoxOffice/Page.php:159 src/BoxOffice/ShiftPage.php:279
 #: src/BoxOffice/ZReport.php:396
 msgid "Kartenterminal"
@@ -10994,10 +10986,6 @@ msgstr "Initiales"
 #: src/BoxOffice/Page.php:240 src/Modules/BoxOffice.php:432
 msgid "Vollständiger Name"
 msgstr "Nom complet"
-
-#: src/BoxOffice/Page.php:240
-msgid "Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst – Bar und Karte hier freigeben"
-msgstr "Les ventes en espèces et par carte sont aussi enregistrées dans notre propre caisse certifiée (TSE/RKSV) – autoriser espèces et carte ici"
 
 #: src/BoxOffice/Page.php:248
 msgid "Zugelassene Kassenregister (eine Zeile je Register)"
@@ -11251,10 +11239,6 @@ msgstr "Ce poste de caisse n’est plus autorisé. Veuillez fermer la session et
 #: src/BoxOffice/Service.php:450
 msgid "Diese Kasse verkauft nur Tickets für ein anderes Event."
 msgstr "Cette caisse ne vend des tickets que pour un autre événement."
-
-#: src/BoxOffice/Service.php:461
-msgid "Bar- und Kartenzahlungen an der Kasse brauchen in Deutschland und Österreich eine zertifizierte Kassenlösung (TSE/RKSV). Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, oder in den Belegeinstellungen bestätigen, dass diese Verkäufe in einer zertifizierten Kasse erfasst werden."
-msgstr "Les paiements en espèces et par carte à la caisse exigent une solution de caisse certifiée en Allemagne et en Autriche (TSE/RKSV). Pass Captain ne signe pas les reçus. Veuillez choisir billet gratuit ou facture, ou confirmer dans les réglages des reçus que ces ventes sont enregistrées dans une caisse certifiée."
 
 #: src/BoxOffice/Service.php:463 src/BoxOffice/Service.php:470
 msgid "Bitte eine Zahlart wählen."
@@ -28318,14 +28302,6 @@ msgstr "Accès support : durée maximale (heures)"
 msgid "Zwei-Faktor-Anmeldung verlangen für: %s"
 msgstr "Exiger l’authentification à deux facteurs pour : %s"
 
-#: src/Security/Policy.php:97
-msgid "Check-out nur für diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Check-out uniquement pour ces rôles (slugs de rôle, séparés par des virgules)"
-
-#: src/Security/Policy.php:97
-msgid "Leer = alle Personen mit Einlassrecht für den Termin. Beispiel: wpcap_event_manager,wpcap_box_office. Administratoren dürfen immer."
-msgstr "Vide = toutes les personnes ayant un droit d’entrée pour la date. Exemple : wpcap_event_manager,wpcap_box_office. Les administrateurs sont toujours autorisés."
-
 #: src/Security/Policy.php:98
 msgid "Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)"
 msgstr "Annuler le check-in : délai pour le personnel d’entrée (minutes)"
@@ -28333,14 +28309,6 @@ msgstr "Annuler le check-in : délai pour le personnel d’entrée (minutes)"
 #: src/Security/Policy.php:98
 msgid "Personal ohne Bestellrechte darf nur eigene Scans (eigenes Konto oder eigenes Gerät) innerhalb dieses Zeitfensters zurücknehmen; 0 = gar nicht. Administratoren, Personal mit Bestellrechten und die Rollen unten dürfen immer."
 msgstr "Le personnel sans droits sur les commandes ne peut annuler que ses propres scans (son propre compte ou son propre appareil) dans ce délai ; 0 = jamais. Les administrateurs, le personnel disposant de droits sur les commandes et les rôles ci-dessous le peuvent toujours."
-
-#: src/Security/Policy.php:99
-msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Ces rôles peuvent annuler des check-ins sans délai (slugs de rôle, séparés par des virgules)"
-
-#: src/Security/Policy.php:99
-msgid "Beispiel: wpcap_event_manager. Leer = nur Administratoren und Personal mit Bestellrechten."
-msgstr "Exemple : wpcap_event_manager. Vide = uniquement les administrateurs et le personnel disposant de droits sur les commandes."
 
 #: src/Security/Policy.php:100
 msgid "Wiedereinlass nach Check-out erlauben (Ticketarten ohne eigene Einlassregel)"
@@ -34043,10 +34011,6 @@ msgstr "La nature du type de billet n’est pas valide."
 msgid "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 msgstr "Le maximum par billet doit être compris entre 0 et 100 (0 = sans limite)."
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr "Billet ou produit complémentaire ne peut plus être modifié après les premières commandes."
-
 #: src/Admin/EventsPage.php:2017 templates/event-card.php:94
 msgid "Zusatzprodukte"
 msgstr "Produits complémentaires"
@@ -35341,3 +35305,982 @@ msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich
 msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
 msgstr[0] "Pouvait être modifié par toi jusqu'à %d heure avant le début. En cas d'erreur, contacte l'organisateur."
 msgstr[1] "Pouvait être modifié par toi jusqu'à %d heures avant le début. En cas d'erreur, contacte l'organisateur."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:136
+msgid "— Kein Zeitfenster-Produkt —"
+msgstr "— Aucun produit de créneaux —"
+
+#. translators: %d: resource ID
+#: src/Integrations/WooCommerce/ServiceSlots.php:153
+#, php-format
+msgid "Unbekannte Ressource #%d"
+msgstr "Ressource inconnue n° %d"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:159
+msgid "Pass Captain Zeitfenster (Ressource)"
+msgstr "Créneaux Pass Captain (ressource)"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:160
+msgid "Verkauft Plätze in Zeitfenstern dieser Ressource. Die Kundschaft wählt auf der Produktseite Woche und Zeitfenster, die Menge ist die Zahl der Plätze. Kapazität, Buchungsregeln und Stornofristen kommen aus Pass Captain; der Preis kommt aus WooCommerce. Nur Ressourcen mit Preis (Ticketart) sind wählbar. Nicht zusammen mit einer Ticketart verwenden."
+msgstr "Vend des places dans les créneaux de cette ressource. La clientèle choisit la semaine et le créneau sur la page produit ; la quantité correspond au nombre de places. La capacité, les règles de réservation et les délais d’annulation viennent de Pass Captain ; le prix vient de WooCommerce. Seules les ressources avec un prix (type de billet) peuvent être choisies. Ne pas combiner avec un type de billet."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:190
+msgid "Die Ressource wurde nicht geändert: Du darfst nur Ressourcen verknüpfen, die du verwaltest."
+msgstr "La ressource n’a pas été modifiée : tu ne peux lier que des ressources que tu gères."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:196
+msgid "Ein Produkt verkauft entweder Tickets oder Zeitfenster. Die Ressource wurde nicht verknüpft."
+msgstr "Un produit vend soit des billets, soit des créneaux. La ressource n’a pas été liée."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:200
+msgid "Diese Ressource ist kostenlos (keine Ticketart) und kann nicht über WooCommerce verkauft werden."
+msgstr "Cette ressource est gratuite (sans type de billet) et ne peut pas être vendue via WooCommerce."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:301
+msgid "Zeitfenster wählen"
+msgstr "Choisis un créneau"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:304
+msgid "← Vorherige Woche"
+msgstr "← Semaine précédente"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:309
+msgid "Nächste Woche →"
+msgstr "Semaine suivante →"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:325
+msgid "E-Mail-Adresse für die Buchung"
+msgstr "Adresse e-mail pour la réservation"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:412
+msgid "Dieses Zeitfenster gehört nicht zu diesem Produkt."
+msgstr "Ce créneau n’appartient pas à ce produit."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:428
+#, php-format
+msgid "„%s“ liegt bereits in deinem Warenkorb."
+msgstr "« %s » est déjà dans ton panier."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:573
+#, php-format
+msgid "Die Zahl der Plätze für „%s“ kann im Warenkorb nicht geändert werden. Entferne das Zeitfenster und wähle es mit der gewünschten Anzahl neu."
+msgstr "Le nombre de places pour « %s » ne peut pas être modifié dans le panier. Retire le créneau et choisis-le à nouveau avec le nombre souhaité."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:635
+#, php-format
+msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
+msgstr "Le créneau « %s » n’est plus disponible. Retire-le du panier et choisis-en un autre."
+
+#. translators: %s: product name
+#: src/Integrations/WooCommerce/ServiceSlots.php:707
+#, php-format
+msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
+msgstr "Aucun créneau n’a été choisi pour « %s »."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:712
+msgid "Dieses Zeitfenster ist nicht mehr buchbar."
+msgstr "Ce créneau n’est plus réservable."
+
+#. translators: 1: booking id, 2: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:783
+#, php-format
+msgid "Buchung #%1$d (%2$s)"
+msgstr "Réservation n° %1$d (%2$s)"
+
+#. translators: %s: list of bookings
+#: src/Integrations/WooCommerce/ServiceSlots.php:787
+#, php-format
+msgid "Pass Captain: Zeitfenster reserviert: %s."
+msgstr "Pass Captain : créneaux réservés : %s."
+
+#. translators: 1: reason, 2: amount
+#: src/Integrations/WooCommerce/ServiceSlots.php:873
+#, php-format
+msgid "Pass Captain: Die Erstattung für „%1$s“ über %2$s wartet auf Freigabe (Freigabegrenze). Bitte prüfen und in WooCommerce erstatten."
+msgstr "Pass Captain : le remboursement pour « %1$s » de %2$s attend une validation (seuil de validation). Vérifie-le et rembourse dans WooCommerce."
+
+#. translators: 1: reason, 2: amount
+#: src/Integrations/WooCommerce/ServiceSlots.php:876
+#, php-format
+msgid "Pass Captain: „%1$s“ – die Zahlart erstattet nicht automatisch. Bitte %2$s in WooCommerce manuell erstatten (Position mit Menge, damit die Tickets widerrufen werden)."
+msgstr "Pass Captain : « %1$s » – le moyen de paiement ne rembourse pas automatiquement. Rembourse %2$s manuellement dans WooCommerce (article avec quantité, pour que les billets soient révoqués)."
+
+#. translators: 1: reason, 2: error message
+#: src/Integrations/WooCommerce/ServiceSlots.php:902
+#, php-format
+msgid "Pass Captain: Erstattung für „%1$s“ in WooCommerce fehlgeschlagen: %2$s. Sie wird automatisch wiederholt."
+msgstr "Pass Captain : le remboursement pour « %1$s » dans WooCommerce a échoué : %2$s. Il sera relancé automatiquement."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:903
+msgid "Die Erstattung in WooCommerce ist fehlgeschlagen."
+msgstr "Le remboursement dans WooCommerce a échoué."
+
+#. translators: %d: WooCommerce order id
+#: src/Integrations/WooCommerce/ServiceSlots.php:1056
+#, php-format
+msgid "WooCommerce #%d"
+msgstr "WooCommerce n° %d"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "La répétition hebdomadaire n’a pas pu être créée (%s). L’événement et la première date sont enregistrés ; créez les autres dates dans « Dates de séries » de l’événement."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Événement enregistré avec une série de dates. Vous pouvez modifier la série sous « Créer ou modifier des dates de séries »."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Hebdomadaire crée une série de dates : la première date sert de modèle, le module de séries crée et gère les autres dates (modifications ultérieures de toute la série, autres rythmes, exceptions et dates supplémentaires dans « Dates de séries » de l’événement)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Hebdomadaire crée des dates individuelles à une semaine d’intervalle (le module « Dates de séries » est désactivé)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pass « N sur M » dépassé (admis hors ligne)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pass : toutes les dates au choix utilisées"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "La vente en ligne se termine"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "au début de la dernière date incluse"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "au début de la première date incluse"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Jusqu’à la dernière date, le pass est vendu sur la prochaine date qui n’a pas encore commencé. Les dates annulées ne comptent pas. La billetterie sur place n’est pas concernée."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Réduire le prix au prorata dès que des dates incluses ont commencé"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Prix × dates pas encore commencées ÷ toutes les dates non annulées. Par défaut : désactivé (prix plein)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Vente en ligne : plus aucune date incluse"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Vente en ligne jusqu’au : %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(ensuite %1$d sur %2$d dates)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Vous pouvez maintenant l’utiliser pour %1$d dates sur %2$d ; la date annulée ne compte plus."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "La vente en ligne de ce pass s’est terminée au début de la première date incluse."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "La vente en ligne de ce pass s’est terminée au début de la dernière date incluse."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "Au prorata : %1$d dates sur %2$d"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Il est désormais valable pour la %d date restante."
+msgstr[1] "Il est désormais valable pour les %d dates restantes."
+
+#: src/Admin/OrdersPage.php:1505
+msgid "Käufer:in (Selbststornierung im Bestellportal)"
+msgstr "Acheteur·euse (auto-annulation dans le portail de commande)"
+
+#: src/Admin/SettingsPage.php:385 src/BuyerCancellation.php:575
+msgid "Storno durch Käufer"
+msgstr "Annulation par l’acheteur"
+
+#: src/Admin/SettingsPage.php:387
+msgid "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
+msgstr "Les acheteurs annulent eux-mêmes leurs billets valides et non utilisés dans le portail de commande et sont remboursés immédiatement du montant diminué des frais d’annulation (au-delà du seuil d’approbation, seulement après approbation). Le délai et les frais peuvent être définis par événement (modifier l’événement → Annulation par l’acheteur). Fais vérifier juridiquement les délais, les frais et le texte d’information (CGV, droit de la consommation)."
+
+#: src/Admin/SettingsPage.php:389
+msgid "Selbststornierung im Bestellportal erlauben"
+msgstr "Autoriser l’auto-annulation dans le portail de commande"
+
+#: src/Admin/SettingsPage.php:389
+msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
+msgstr "Désactivé par défaut. Pas pour les invitations, les commandes WooCommerce ni les billets transférés. Les billets qui ne peuvent plus être annulés par l’acheteur restent ouverts aux demandes d’annulation (ci-dessus)."
+
+#: src/Admin/SettingsPage.php:390 src/BuyerCancellation.php:586
+msgid "Stornofrist: Stunden vor Beginn"
+msgstr "Délai d’annulation : heures avant le début"
+
+#: src/Admin/SettingsPage.php:390
+msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+msgstr "L’auto-annulation est possible jusqu’à ce délai avant le début de la date. 0 = jusqu’au début."
+
+#: src/Admin/SettingsPage.php:393 src/BuyerCancellation.php:587
+msgid "Art der Stornogebühr"
+msgstr "Type de frais d’annulation"
+
+#: src/Admin/SettingsPage.php:395 src/BuyerCancellation.php:588
+msgid "fester Betrag je Ticket"
+msgstr "montant fixe par billet"
+
+#: src/Admin/SettingsPage.php:396 src/Admin/SettingsPage.php:419
+#: src/BuyerCancellation.php:588
+msgid "Prozent vom Ticketpreis"
+msgstr "pourcentage du prix du billet"
+
+#: src/Admin/SettingsPage.php:398
+msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+msgstr "Les frais sont retenus sur le remboursement et constituent un revenu ; la facture rectificative n’indique que le montant remboursé. Des frais de service suivent en outre le réglage « Frais de service en cas de remboursement à la demande de l’acheteur ». Les frais échelonnés selon le moment sont proposés par Pass Captain Pro."
+
+#: src/Admin/SettingsPage.php:400 src/BuyerCancellation.php:590
+msgid "Stornogebühr je Ticket (fester Betrag)"
+msgstr "Frais d’annulation par billet (montant fixe)"
+
+#: src/Admin/SettingsPage.php:400
+msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
+msgstr "Uniquement avec « montant fixe par billet », dans la devise par défaut ; 0 = aucun. Les commandes dans d’autres devises ne peuvent alors que demander une annulation. Au maximum le prix du billet."
+
+#: src/Admin/SettingsPage.php:403 src/BuyerCancellation.php:591
+msgid "Stornogebühr in Prozent vom Ticketpreis"
+msgstr "Frais d’annulation en pourcentage du prix du billet"
+
+#: src/Admin/SettingsPage.php:404
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
+msgstr "Uniquement avec « pourcentage du prix du billet », p. ex. 10 ou 7,5 ; vide = aucun. La base est le prix payé du billet hors frais de service."
+
+#: src/Admin/SettingsPage.php:407
+msgid "Hinweis vor der Stornierung"
+msgstr "Information avant l’annulation"
+
+#: src/Admin/SettingsPage.php:407
+msgid "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen."
+msgstr "S’affiche dans le portail de commande au-dessus du bouton d’annulation, avec le délai, les frais et le montant remboursé. Pas un conseil juridique – adapte-le à tes CGV."
+
+#: src/Admin/SettingsPage.php:416
+msgid "Servicegebühr je Ticket berechnen als"
+msgstr "Calculer les frais de service par billet comme"
+
+#: src/Admin/SettingsPage.php:418
+msgid "fester Betrag"
+msgstr "montant fixe"
+
+#: src/Admin/SettingsPage.php:421
+msgid "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
+msgstr "« Pourcentage du prix du billet » : part du prix par billet (après les règles de prix, avant les remises), arrondie commercialement, limitée par le montant minimum et maximum. Un montant propre au type de billet est prioritaire."
+
+#: src/Admin/SettingsPage.php:426
+msgid "Servicegebühr je Ticket in Prozent"
+msgstr "Frais de service par billet en pourcentage"
+
+#: src/Admin/SettingsPage.php:427
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
+msgstr "Uniquement avec « pourcentage du prix du billet », p. ex. 10 ou 7,5 ; vide = aucun."
+
+#: src/Admin/SettingsPage.php:430
+msgid "Mindestbetrag der prozentualen Servicegebühr"
+msgstr "Montant minimum des frais de service en pourcentage"
+
+#: src/Admin/SettingsPage.php:430
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+msgstr "Uniquement avec « pourcentage du prix du billet » ; 0 = pas de minimum. Les billets gratuits restent sans frais."
+
+#: src/Admin/SettingsPage.php:431
+msgid "Höchstbetrag der prozentualen Servicegebühr"
+msgstr "Montant maximum des frais de service en pourcentage"
+
+#: src/Admin/SettingsPage.php:431
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
+msgstr "Uniquement avec « pourcentage du prix du billet » ; 0 = pas de maximum."
+
+#: src/BuyerCancellation.php:81
+msgid "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "« Frais d’annulation en pourcentage » n’est pas valide. Exemple : 10 ou 7,5 (0 à 100)."
+
+#. translators: %s: percentage
+#: src/BuyerCancellation.php:119
+#, php-format
+msgid "%s %% vom Ticketpreis"
+msgstr "%s %% du prix du billet"
+
+#. translators: %s: fee amount
+#: src/BuyerCancellation.php:123
+#, php-format
+msgid "%s je Ticket"
+msgstr "%s par billet"
+
+#. translators: %d: hours
+#: src/BuyerCancellation.php:178
+#, php-format
+msgid "Selbst stornieren kannst du nur bis %d Stunde vor Beginn."
+msgid_plural "Selbst stornieren kannst du nur bis %d Stunden vor Beginn."
+msgstr[0] "Tu ne peux annuler toi-même que jusqu’à %d heure avant le début."
+msgstr[1] "Tu ne peux annuler toi-même que jusqu’à %d heures avant le début."
+
+#: src/BuyerCancellation.php:179
+msgid "Selbst stornieren kannst du nur bis zum Beginn."
+msgstr "Tu ne peux annuler toi-même que jusqu’au début."
+
+#: src/BuyerCancellation.php:181
+msgid "Dieses Ticket kann nicht selbst storniert werden; bitte frage die Stornierung an."
+msgstr "Ce billet ne peut pas être annulé par toi-même ; demande l’annulation."
+
+#: src/BuyerCancellation.php:183
+msgid "Für dieses Ticket läuft bereits eine Stornierung."
+msgstr "Une annulation est déjà en cours pour ce billet."
+
+#: src/BuyerCancellation.php:291
+msgid "Die Selbststornierung ist nicht verfügbar."
+msgstr "L’auto-annulation n’est pas disponible."
+
+#: src/BuyerCancellation.php:355
+msgid "Bitte bestätige den angezeigten Erstattungsbetrag."
+msgstr "Confirme le montant de remboursement affiché."
+
+#. translators: %s: cancellation fee
+#: src/BuyerCancellation.php:370
+#, php-format
+msgid "Selbststornierung im Bestellportal (Stornogebühr %s)"
+msgstr "Auto-annulation dans le portail de commande (frais d’annulation %s)"
+
+#: src/BuyerCancellation.php:371
+msgid "Selbststornierung im Bestellportal"
+msgstr "Auto-annulation dans le portail de commande"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:408
+#, php-format
+msgid "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätige erneut."
+msgstr "Le montant a changé : frais d’annulation %1$s, remboursement %2$s. Confirme à nouveau."
+
+#: src/BuyerCancellation.php:419
+msgid "Deine Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben deine Tickets gültig."
+msgstr "Ton annulation a bien été reçue. Le remboursement sera versé après vérification ; d’ici là, tes billets restent valables."
+
+#. translators: %s: refund amount
+#: src/BuyerCancellation.php:421
+#, php-format
+msgid "Deine Tickets sind storniert. Wir erstatten %s."
+msgstr "Tes billets sont annulés. Nous remboursons %s."
+
+#: src/BuyerCancellation.php:469
+msgid "Tickets stornieren"
+msgstr "Annuler des billets"
+
+#. translators: 1: deadline (date and time), 2: cancellation fee (e.g. "5,00 € je Ticket")
+#: src/BuyerCancellation.php:484
+#, php-format
+msgid "stornierbar bis %1$s · Stornogebühr: %2$s"
+msgstr "annulable jusqu’au %1$s · frais d’annulation : %2$s"
+
+#: src/BuyerCancellation.php:499
+msgid "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+msgstr "Les frais d’annulation sont retenus sur le remboursement ; le reste est remboursé par le moyen de paiement de la commande."
+
+#: src/BuyerCancellation.php:507
+msgid "Ausgewählte Tickets stornieren"
+msgstr "Annuler les billets sélectionnés"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:515
+#, php-format
+msgid "Stornogebühr: %1$s · Erstattung: %2$s"
+msgstr "Frais d’annulation : %1$s · remboursement : %2$s"
+
+#: src/BuyerCancellation.php:516
+msgid "Die Erstattung wird nach einer Prüfung ausgezahlt."
+msgstr "Le remboursement sera versé après vérification."
+
+#. translators: 1: number of tickets, 2: cancellation fee, 3: refund amount
+#: src/BuyerCancellation.php:518
+#, php-format
+msgid "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+msgstr "Annuler maintenant de manière définitive les billets sélectionnés (nombre : %1$s) ? Frais d’annulation : %2$s, remboursement : %3$s. Les billets deviennent invalides."
+
+#: src/BuyerCancellation.php:519
+msgid "Ja, verbindlich stornieren"
+msgstr "Oui, annuler définitivement"
+
+#: src/BuyerCancellation.php:520
+msgid "Die Stornierung konnte nicht ausgeführt werden."
+msgstr "L’annulation n’a pas pu être effectuée."
+
+#: src/BuyerCancellation.php:541
+msgid "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+msgstr "Le délai d’annulation doit être un nombre entier de 0 à 8760 heures (vide = réglage)."
+
+#: src/BuyerCancellation.php:548
+msgid "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+msgstr "Les frais d’annulation ne sont pas valides. Exemple : 5,00"
+
+#: src/BuyerCancellation.php:552
+msgid "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+msgstr "Les frais d’annulation en pourcentage ne sont pas valides. Exemple : 10 ou 7,5"
+
+#: src/BuyerCancellation.php:555
+msgid "Die Art der Stornogebühr ist ungültig."
+msgstr "Le type de frais d’annulation n’est pas valide."
+
+#: src/BuyerCancellation.php:565
+msgid "Stornoregeln gespeichert."
+msgstr "Règles d’annulation enregistrées."
+
+#. translators: 1: hours, 2: fee description
+#: src/BuyerCancellation.php:578
+#, php-format
+msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+msgstr "Réglage : auto-annulation jusqu’à %1$d heures avant le début, frais d’annulation %2$s. Les champs vides reprennent le réglage. Fais vérifier juridiquement les délais et frais différents."
+
+#: src/BuyerCancellation.php:588
+msgid "wie Einstellung"
+msgstr "comme le réglage"
+
+#: src/BuyerCancellation.php:592
+msgid "Stornoregeln speichern"
+msgstr "Enregistrer les règles d’annulation"
+
+#: src/Refunds.php:109
+msgid "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut."
+msgstr "Le montant du remboursement a changé entre-temps. Vérifie le nouveau montant et confirme à nouveau."
+
+#. translators: %s: minimum fee
+#: src/ServiceFee.php:114
+#, php-format
+msgid "mind. %s"
+msgstr "min. %s"
+
+#. translators: %s: maximum fee
+#: src/ServiceFee.php:116
+#, php-format
+msgid "höchstens %s"
+msgstr "au plus %s"
+
+#: src/ServiceFee.php:126
+msgid "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "« Frais de service en pourcentage » n’est pas valide. Exemple : 10 ou 7,5 (0 à 100)."
+
+#: src/Settings.php:173
+msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+msgstr "Avec l’annulation, les billets sélectionnés deviennent immédiatement invalides ; l’annulation ne peut pas être annulée."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Par heure de check-in (plus récents d’abord)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Veuillez d’abord choisir un filtre."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Dates du"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in : tous"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Liste en CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s billet trouvé"
+msgstr[1] "%s billets trouvés"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Aucune sélection = tous les événements ; maintenez Ctrl/Cmd pour en choisir plusieurs."
+
+#: src/Admin/SettingsPage.php:307
+msgid "QR-Rechnung (Schweiz)"
+msgstr "QR-facture (Suisse)"
+
+#: src/Admin/SettingsPage.php:307
+msgid "Hängt an Rechnungen in CHF oder EUR einen Zahlteil mit Swiss QR Code an, solange die Bestellung per Überweisung offen ist. Nur für Rechnungssteller in der Schweiz oder Liechtenstein mit IBAN aus CH/LI; die Adresse des Rechnungsstellers muss mit „PLZ Ort“ enden. Rechtsprüfung: Ob die QR-Rechnung so genügt, ist vom Betreiber zu prüfen."
+msgstr "Ajoute aux factures en CHF ou EUR une section paiement avec Swiss QR Code tant que la commande est ouverte par virement. Uniquement pour les émetteurs de factures en Suisse ou au Liechtenstein avec un IBAN CH/LI ; l’adresse de l’émetteur doit se terminer par « NPA localité ». Examen juridique : l’exploitant doit vérifier si la QR-facture suffit sous cette forme."
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-Rechnung: QR-IBAN (optional)"
+msgstr "QR-facture : QR-IBAN (facultatif)"
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-IBAN der Bank für Zahlungen mit QR-Referenz (die Referenz wird aus der Rechnung gebildet). Leer = IBAN der Überweisung mit Creditor Reference (RF) aus der Rechnungsnummer."
+msgstr "QR-IBAN de la banque pour les paiements avec référence QR (la référence est formée à partir de la facture). Vide = IBAN du virement avec Creditor Reference (RF) à partir du numéro de facture."
+
+#. translators: %s: country name
+#: src/BoxOffice/Page.php:154
+#, php-format
+msgid "Bar und Karte sind gesperrt: In %s brauchen diese Verkäufe eine Kassenlösung, die die dortigen Pflichten erfüllt (Fiskalisierung oder Bestätigung in den Kassen- und Belegeinstellungen)."
+msgstr "Espèces et carte sont bloquées : en %s, ces ventes nécessitent une solution de caisse conforme aux obligations locales (fiscalisation ou confirmation dans les réglages de caisse et de reçus)."
+
+#: src/BoxOffice/Page.php:243 src/Modules/BoxOffice.php:437
+msgid "Kassenpflicht: Länder mit Sperre für Bar und Karte"
+msgstr "Obligation de caisse : pays avec blocage des espèces et de la carte"
+
+#: src/BoxOffice/Page.php:246
+msgid "Frühere Bestätigung beibehalten: Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst (gilt nur für DE und AT)"
+msgstr "Conserver la confirmation antérieure : les ventes en espèces et par carte sont aussi enregistrées dans une caisse certifiée distincte (TSE/RKSV) (uniquement pour DE et AT)"
+
+#: src/BoxOffice/Page.php:267
+msgid "Kassenpflicht je Land"
+msgstr "Obligation de caisse par pays"
+
+#: src/BoxOffice/Page.php:269
+msgid "Für kein Land ist eine Sperre eingestellt."
+msgstr "Aucun pays n’est bloqué."
+
+#: src/BoxOffice/Page.php:273
+msgid "frei: Fiskalisierung aktiv"
+msgstr "débloqué : fiscalisation active"
+
+#: src/BoxOffice/Page.php:274
+msgid "frei: frühere Bestätigung (TSE/RKSV)"
+msgstr "débloqué : confirmation antérieure (TSE/RKSV)"
+
+#: src/BoxOffice/Page.php:275
+msgid "gesperrt"
+msgstr "bloqué"
+
+#. translators: 1: user name, 2: date and time
+#: src/BoxOffice/Page.php:284
+#, php-format
+msgid "frei: bestätigt von %1$s am %2$s"
+msgstr "débloqué : confirmé par %1$s le %2$s"
+
+#: src/BoxOffice/Page.php:291
+msgid "Bestätigung zurücknehmen"
+msgstr "Retirer la confirmation"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+#, php-format
+msgid "Zum Bestätigen „%s“ eintippen"
+msgstr "Saisir « %s » pour confirmer"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+msgid "Für dieses Land bestätigen"
+msgstr "Confirmer pour ce pays"
+
+#: src/BoxOffice/Page.php:304
+msgid "Die Bestätigung wird mit Benutzer, Zeitpunkt und Text gespeichert und im Audit-Log protokolliert. Rechtsprüfung: Texte und Länder sind nicht rechtlich geprüft."
+msgstr "La confirmation est enregistrée avec l’utilisateur, l’heure et le texte, et consignée dans le journal d’audit. Examen juridique : textes et pays n’ont pas été vérifiés juridiquement."
+
+#: src/BoxOffice/Page.php:697
+msgid "Bestätigung zurückgenommen."
+msgstr "Confirmation retirée."
+
+#: src/BoxOffice/Page.php:700
+msgid "Bestätigung gespeichert."
+msgstr "Confirmation enregistrée."
+
+#. translators: 1: country name, 2: short name of the cash register rules, e.g. RKSV
+#: src/BoxOffice/Service.php:165
+#, php-format
+msgid "die in %1$s geltenden Pflichten für Kassen und Belege (Stichwort: %2$s)"
+msgstr "les obligations applicables en %1$s aux caisses et aux reçus (mot-clé : %2$s)"
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:167
+#, php-format
+msgid "die in %s geltenden Pflichten für Kassen und Belege"
+msgstr "les obligations applicables en %s aux caisses et aux reçus"
+
+#. translators: 1: country name, 2: country code, 3: description of the rules
+#: src/BoxOffice/Service.php:169
+#, php-format
+msgid "Ich bestätige für %1$s (%2$s): Pass Captain signiert keine Kassenbelege. Bar- und Kartenverkäufe dieser Kasse werden so erfasst, dass %3$s erfüllt sind, zum Beispiel zusätzlich in einer eigenen zertifizierten Kasse. Die Verantwortung dafür übernehme ich als Betreiber."
+msgstr "Je confirme pour %1$s (%2$s) : Pass Captain ne signe pas les reçus de caisse. Les ventes en espèces et par carte de cette caisse sont enregistrées de sorte que %3$s soient respectées, par exemple en plus dans une caisse certifiée distincte. J’en assume la responsabilité en tant qu’exploitant."
+
+#. translators: %s: country code; the operator types this phrase to confirm. Keep it short and in capitals.
+#: src/BoxOffice/Service.php:175
+#, php-format
+msgid "BESTÄTIGT %s"
+msgstr "CONFIRMÉ %s"
+
+#: src/BoxOffice/Service.php:226
+msgid "Bitte einen Ländercode aus zwei Buchstaben angeben (z. B. IT)."
+msgstr "Veuillez indiquer un code pays à deux lettres (p. ex. IT)."
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Service.php:230
+#, php-format
+msgid "Zum Bestätigen bitte genau „%s“ eintippen."
+msgstr "Pour confirmer, saisissez exactement « %s »."
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:663
+#, php-format
+msgid "Bar- und Kartenzahlungen an der Kasse brauchen in %s eine Kassenlösung, die die dortigen Pflichten erfüllt. Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, ein Fiskalisierungsprofil aktivieren oder in den Kassen- und Belegeinstellungen für dieses Land bestätigen, dass diese Verkäufe ordnungsgemäß erfasst werden."
+msgstr "Les paiements en espèces et par carte à la caisse nécessitent en %s une solution de caisse conforme aux obligations locales. Pass Captain ne signe pas les reçus. Choisissez un billet gratuit ou une facture, activez un profil de fiscalisation ou confirmez pour ce pays dans les réglages de caisse et de reçus que ces ventes sont correctement enregistrées."
+
+#. translators: %s: comma separated country codes
+#: src/Modules/BoxOffice.php:449
+#, php-format
+msgid "Ländercodes, durch Komma getrennt (Standard: DE, AT). Ist das Land des Rechnungsstellers aufgeführt, sind Bar und Karte an der Kasse gesperrt, bis ein Fiskalisierungsprofil aktiv ist oder ein Administrator für dieses Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden. Vorschlag (Länder mit Fiskal-Anbieter im Modul Fiskalisierung): %s. Rechtsprüfung: Ob und ab wann eine Kassenpflicht gilt, ist je Land zu prüfen."
+msgstr "Codes pays séparés par des virgules (par défaut : DE, AT). Si le pays de l’émetteur de factures figure dans la liste, espèces et carte sont bloquées à la caisse jusqu’à ce qu’un profil de fiscalisation soit actif ou qu’un administrateur confirme pour ce pays que les ventes sont correctement enregistrées. Suggestion (pays avec un fournisseur fiscal dans le module de fiscalisation) : %s. Examen juridique : l’existence et le début d’une obligation de caisse sont à vérifier pour chaque pays."
+
+#: src/Payments/SwissQrBill.php:168
+msgid "Für die QR-Rechnung ist eine gültige IBAN oder QR-IBAN aus der Schweiz oder Liechtenstein nötig."
+msgstr "La QR-facture nécessite un IBAN ou QR-IBAN valide de Suisse ou du Liechtenstein."
+
+#: src/Payments/SwissQrBill.php:170
+msgid "Die QR-Rechnung gibt es nur in CHF oder EUR."
+msgstr "La QR-facture n’existe qu’en CHF ou en EUR."
+
+#: src/Payments/SwissQrBill.php:172
+msgid "Der Betrag der QR-Rechnung muss zwischen 0.01 und 999 999 999.99 liegen."
+msgstr "Le montant de la QR-facture doit être compris entre 0.01 et 999 999 999.99."
+
+#: src/Payments/SwissQrBill.php:175 src/Payments/SwissQrBill.php:177
+msgid "Für die QR-Rechnung braucht der Rechnungssteller Name, Postleitzahl, Ort und Land (strukturierte Adresse)."
+msgstr "Pour la QR-facture, l’émetteur a besoin d’un nom, d’un NPA, d’une localité et d’un pays (adresse structurée)."
+
+#: src/Payments/SwissQrBill.php:186
+msgid "Mit einer QR-IBAN ist eine QR-Referenz Pflicht."
+msgstr "Avec un QR-IBAN, une référence QR est obligatoire."
+
+#: src/Payments/SwissQrBill.php:187
+msgid "Eine QR-Referenz ist nur mit einer QR-IBAN zulässig."
+msgstr "Une référence QR n’est autorisée qu’avec un QR-IBAN."
+
+#: src/Payments/SwissQrBill.php:188
+msgid "Die QR-Referenz ist ungültig (27 Ziffern mit Prüfziffer)."
+msgstr "La référence QR n’est pas valide (27 chiffres avec chiffre de contrôle)."
+
+#: src/Payments/SwissQrBill.php:189
+msgid "Die Creditor Reference (ISO 11649) ist ungültig."
+msgstr "La Creditor Reference (ISO 11649) n’est pas valide."
+
+#: src/Payments/SwissQrBill.php:190
+msgid "Unbekannte Referenzart der QR-Rechnung."
+msgstr "Type de référence de la QR-facture inconnu."
+
+#. translators: 1: invoice number, 2: short order number
+#: src/Payments/SwissQrBill.php:268
+#, php-format
+msgid "Rechnung %1$s, Bestellung %2$s"
+msgstr "Facture %1$s, commande %2$s"
+
+#: src/Payments/SwissQrBill.php:344
+msgid "Swiss QR Code"
+msgstr "Swiss QR Code"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:401
+#: src/Printing/InvoicePdf.php:441
+msgid "Zahlbar durch"
+msgstr "Payable par"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:403
+#: src/Printing/InvoicePdf.php:443
+msgid "Zahlbar durch (Name/Adresse)"
+msgstr "Payable par (nom/adresse)"
+
+#: src/Payments/SwissQrBill.php:391
+msgid "Zahlteil mit QR-Code (QR-Rechnung)"
+msgstr "Section paiement avec code QR (QR-facture)"
+
+#: src/Payments/SwissQrBill.php:392 src/Printing/InvoicePdf.php:361
+msgid "Vor der Einzahlung abzutrennen"
+msgstr "A détacher avant le versement"
+
+#: src/Payments/SwissQrBill.php:393 src/Printing/InvoicePdf.php:397
+msgid "Empfangsschein"
+msgstr "Récépissé"
+
+#: src/Payments/SwissQrBill.php:394 src/Payments/SwissQrBill.php:400
+#: src/Printing/InvoicePdf.php:398 src/Printing/InvoicePdf.php:437
+msgid "Konto / Zahlbar an"
+msgstr "Compte / Payable à"
+
+#: src/Payments/SwissQrBill.php:395 src/Payments/SwissQrBill.php:401
+#: src/Printing/InvoicePdf.php:399 src/Printing/InvoicePdf.php:438
+msgid "Referenz"
+msgstr "Référence"
+
+#: src/Payments/SwissQrBill.php:397 src/Printing/InvoicePdf.php:410
+msgid "Annahmestelle"
+msgstr "Point de dépôt"
+
+#: src/Payments/SwissQrBill.php:398 src/Printing/InvoicePdf.php:413
+msgid "Zahlteil"
+msgstr "Section paiement"
+
+#: src/Payments/SwissQrBill.php:402 src/Printing/InvoicePdf.php:439
+msgid "Zusätzliche Informationen"
+msgstr "Informations supplémentaires"
+
+#: src/Admin/NetworkSettingsPage.php:39 src/Admin/NetworkSettingsPage.php:106
+msgid "Pass Captain – Netzwerk-Vorgaben"
+msgstr "Pass Captain – Valeurs par défaut du réseau"
+
+#: src/Admin/NetworkSettingsPage.php:39 src/SettingsManager.php:181
+msgid "Netzwerk-Vorgaben"
+msgstr "Valeurs par défaut du réseau"
+
+#: src/Admin/NetworkSettingsPage.php:108
+msgid "Netzwerk-Vorgaben gespeichert."
+msgstr "Valeurs par défaut du réseau enregistrées."
+
+#: src/Admin/NetworkSettingsPage.php:113
+msgid "Lege hier Werte fest, mit denen Pass Captain auf neuen Websites des Netzwerks startet. Sie werden einmal übernommen, wenn Pass Captain auf einer Website zum ersten Mal eingerichtet wird (auch bei später angelegten Websites). Bestehende Websites behalten ihre Werte."
+msgstr "Définissez ici les valeurs avec lesquelles Pass Captain démarre sur les nouveaux sites du réseau. Elles sont reprises une seule fois, lorsque Pass Captain est configuré pour la première fois sur un site (y compris les sites créés plus tard). Les sites existants conservent leurs valeurs."
+
+#: src/Admin/NetworkSettingsPage.php:114
+msgid "„Sperren“ legt einen Wert netzwerkweit fest: Er gilt sofort auf allen Websites, dort sehen ihn die Administrator:innen nur lesend, und Speichern, Import, Zurücksetzen, Länderprofile und WP-CLI auf der Website ändern ihn nicht. Geheimnisse (Zugangsdaten), Listen und die Wahl „Daten beim Löschen entfernen“ lassen sich hier nicht vorgeben."
+msgstr "« Verrouiller » fixe une valeur pour tout le réseau : elle s’applique immédiatement sur tous les sites, les administrateurs du site la voient en lecture seule, et l’enregistrement, l’import, la réinitialisation, les profils de pays et WP-CLI sur le site ne la modifient pas. Les secrets (identifiants), les listes et le choix « Supprimer les données à la suppression » ne peuvent pas être prédéfinis ici."
+
+#: src/Admin/NetworkSettingsPage.php:115
+msgid "Die Vorgaben auf bestehende Websites zu verteilen ist nicht Teil von Pass Captain; eine Erweiterung kann das anbieten."
+msgstr "La distribution des valeurs par défaut aux sites existants ne fait pas partie de Pass Captain ; une extension peut la proposer."
+
+#. translators: 1: settings tab, 2: number of preset values
+#: src/Admin/NetworkSettingsPage.php:124
+#, php-format
+msgid "%1$s (%2$d vorgegeben)"
+msgstr "%1$s (%2$d prédéfinies)"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Vorgeben"
+msgstr "Prédéfinir"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Wert für neue Websites"
+msgstr "Valeur pour les nouveaux sites"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:133
+#, php-format
+msgid "„%s“ vorgeben"
+msgstr "Prédéfinir « %s »"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:136
+#, php-format
+msgid "„%s“ netzwerkweit sperren"
+msgstr "Verrouiller « %s » pour tout le réseau"
+
+#: src/Admin/NetworkSettingsPage.php:140
+msgid "Netzwerk-Vorgaben speichern"
+msgstr "Enregistrer les valeurs par défaut du réseau"
+
+#. translators: %s: role slug
+#: src/Admin/SettingsPage.php:1506
+#, php-format
+msgid "%s (Rolle nicht vorhanden)"
+msgstr "%s (rôle inexistant)"
+
+#: src/Admin/SettingsTools.php:354
+msgid "Übersprungen (nur Administrator:innen dürfen sie ändern):"
+msgstr "Ignorées (seuls les administrateurs peuvent les modifier) :"
+
+#: src/Admin/SettingsTools.php:355
+msgid "Übersprungen (in den Netzwerk-Vorgaben gesperrt):"
+msgstr "Ignorées (verrouillées dans les valeurs par défaut du réseau) :"
+
+#: src/Admin/TranslationStatus.php:169
+msgid "Texte anpassen"
+msgstr "Adapter les textes"
+
+#: src/Admin/TranslationStatus.php:170
+msgid "Pass Captain hat keinen eigenen Übersetzungs-Editor. Einzelne Texte änderst du mit dem Plugin Loco Translate (Speicherort „Benutzerdefiniert“, damit Updates nichts überschreiben) oder mit Poedit und einer eigenen Sprachdatei (Textdomain pass-captain) in wp-content/languages/plugins/. Einzelne Begriffe wie „Ticket“ lassen sich auch unter Einstellungen → Allgemein → Begriffe ersetzen."
+msgstr "Pass Captain n’a pas d’éditeur de traductions propre. Modifiez des textes avec l’extension Loco Translate (emplacement « Personnalisé », afin que les mises à jour n’écrasent rien) ou avec Poedit et votre propre fichier de langue (domaine de texte pass-captain) dans wp-content/languages/plugins/. Des termes isolés comme « Ticket » peuvent aussi être remplacés sous Réglages → Général → Termes."
+
+#: src/Admin/TranslationStatus.php:171
+msgid "Anleitung: Texte mit Loco Translate oder Poedit anpassen"
+msgstr "Guide : adapter les textes avec Loco Translate ou Poedit"
+
+#: src/NetworkDefaults.php:107
+msgid "Netzwerk-Vorgaben gibt es nur in einer Multisite-Installation."
+msgstr "Les valeurs par défaut du réseau n’existent que dans une installation multisite."
+
+#: src/Security/Policy.php:97
+msgid "Check-out nur für diese Rollen"
+msgstr "Check-out uniquement pour ces rôles"
+
+#: src/Security/Policy.php:97
+msgid "Keine Auswahl = alle Personen mit Einlassrecht für den Termin. Administratoren dürfen immer."
+msgstr "Aucune sélection = toutes les personnes ayant le droit d’entrée pour la date. Les administrateurs le peuvent toujours."
+
+#: src/Security/Policy.php:99
+msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen"
+msgstr "Ces rôles peuvent annuler des check-ins sans fenêtre de temps"
+
+#: src/Security/Policy.php:99
+msgid "Keine Auswahl = nur Administratoren und Personal mit Bestellrechten."
+msgstr "Aucune sélection = uniquement les administrateurs et le personnel ayant des droits sur les commandes."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:68
+#, php-format
+msgid "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden."
+msgstr "« %s » est verrouillé dans les valeurs par défaut du réseau et ne peut pas être modifié sur ce site."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:71
+#, php-format
+msgid "„%s“ dürfen nur Administrator:innen ändern."
+msgstr "Seuls les administrateurs peuvent modifier « %s »."
+
+#: src/SettingsAccess.php:77
+msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
+msgstr "Fixé pour tout le réseau : cette valeur est définie par l’administration du réseau."
+
+#: src/SettingsAccess.php:78
+msgid "Nur Administrator:innen können diesen Wert ändern."
+msgstr "Seuls les administrateurs peuvent modifier cette valeur."
+
+#: src/SettingsAccess.php:124
+msgid "Administrator"
+msgstr "Administrateur"
+
+#. translators: 1: field label, 2: role slug
+#: src/SettingsSchema.php:362
+#, php-format
+msgid "„%1$s“: Die Rolle „%2$s“ gibt es auf dieser Website nicht."
+msgstr "« %1$s » : le rôle « %2$s » n’existe pas sur ce site."
+
+#: src/Admin/EventsPage.php:666 src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr "Un forfait doit contenir au moins un élément (quantité supérieure à 0)."
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr "Le type (billet, produit complémentaire ou forfait) ne peut plus être modifié après les premières commandes."
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr "Forfaits / billets combinés"
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr "Forfait / billet combiné (plusieurs types de billets et produits complémentaires à un prix unique)"
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr "Éléments (forfaits uniquement)"
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr "Créez d’abord les types de billets et les produits complémentaires que le forfait doit contenir."
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr "Type de billet / produit complémentaire"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr "Prix catalogue"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr "Quantité par forfait"
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr "Produit complémentaire"
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr "Un forfait est vendu au prix de forfait ci-dessus et contient les types de billets et produits complémentaires sélectionnés de cet événement (y compris d’autres dates) dans la quantité indiquée. Chaque élément utilise son propre contingent et les places de sa date ; si un élément est épuisé, le forfait est épuisé. Les éléments de type billet deviennent de vrais billets d’entrée. Le prix du forfait est réparti entre les éléments selon leurs prix catalogue et facturé à leur taux de TVA (le taux et la classe fiscale du forfait lui-même ne sont pas utilisés). Les éléments peuvent être des types de billets masqués, disponibles uniquement dans le forfait. Au moins un élément doit être un billet."
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr "%1$s – dans le forfait « %2$s »"
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136 src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr "(dont %s)"
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr "Forfaits vendus"
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr "La quantité par élément doit être comprise entre 0 et %d."
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr "Un forfait peut contenir au maximum %d éléments."
+
+#: src/Sales/Packages.php:123 src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr "Les éléments d’un forfait doivent être des types de billets ou des produits complémentaires du même événement dans la même devise (pas de forfaits)."
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr "Un forfait doit contenir au moins un billet (entrée)."
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr "comprend %s"
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr "%s (forfait)"
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr "%1$s (dans le forfait « %2$s »)"
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr "Un type de billet a été choisi à la fois seul et dans un forfait (ou dans deux forfaits). Veuillez les commander séparément."
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr "Forfaits et billets combinés"
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
+msgstr "TVA incl."

@@ -261,6 +261,22 @@ final class Generator {
 		return $linked;
 	}
 
+	/**
+	 * Makes an existing occurrence of the series' event a member of the series (A299: the first date
+	 * of a weekly repetition from the event form, which is also the series template). Idempotent; an
+	 * occurrence that already belongs to a series stays there.
+	 *
+	 * @return bool Whether the occurrence is a member of $series_id afterwards.
+	 */
+	public static function link_occurrence( $series_id, $occurrence_id ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT o.occurrence_id,o.starts_at FROM %i o INNER JOIN %i s ON s.event_id=o.event_id WHERE s.series_id=%d AND o.occurrence_id=%d', $p . 'wpcap_occurrences', $p . 'wpcap_series', absint( $series_id ), absint( $occurrence_id ) ) );
+		if ( ! $row ) { return false; }
+		$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (series_id,occurrence_id,starts_at,created_at) VALUES (%d,%d,%s,%s)', $p . 'wpcap_series_occurrences', absint( $series_id ), absint( $occurrence_id ), (string) $row->starts_at, \PassCaptain\Clock::mysql() ) );
+		return absint( $series_id ) === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT series_id FROM %i WHERE occurrence_id=%d', $p . 'wpcap_series_occurrences', absint( $occurrence_id ) ) );
+	}
+
 	/** Hash identifying a definition per event (the name is not part of it). */
 	public static function definition_hash( array $definition ) {
 		unset( $definition['name'] );

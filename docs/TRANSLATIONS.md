@@ -18,6 +18,43 @@ Die mitgelieferten Übersetzungen bleiben damit wirksam, auch solange das Plugin
 translate.wordpress.org ausgeliefert wird: Das Just-in-time-Laden von WordPress (ab 6.1) sucht zuerst in
 `WP_LANG_DIR/plugins/` und fällt danach auf den eingetragenen Pfad `languages/` zurück.
 
+## Texte anpassen (Loco Translate, Poedit, Sprachdateien)
+
+**Entscheidung der Inhaberin 30.11.2026:** Pass Captain hat keinen eigenen Übersetzungs-Editor im Admin.
+Wer einzelne Texte anders haben möchte (z. B. „Ticket“ statt „Eintrittskarte“, eine andere Anrede, ein
+fehlender Text in einer Sprache), nutzt die üblichen WordPress-Werkzeuge. Die Übersicht unter
+**Systemstatus → Übersicht → Übersetzungen** zeigt je Sprache, was übersetzt, ungeprüft oder fehlend ist
+und welche Datei gerade geladen wird, und verweist auf diesen Abschnitt.
+
+Textdomain: `pass-captain`. Vorlage: `languages/pass-captain.pot`. Quellsprache der Texte ist Deutsch („du“);
+`de_DE_formal` ist die „Sie“-Fassung.
+
+**Mit Loco Translate (Plugin, im Admin):**
+
+1. Loco Translate installieren, dann **Loco Translate → Plugins → Pass Captain**.
+2. Die Sprache wählen (oder „Neue Sprache“ anlegen) und als Speicherort **„Benutzerdefiniert“**
+   (`wp-content/languages/loco/plugins/`) nehmen. Dort überschreibt kein Plugin-Update und kein Sprachpaket
+   deine Änderungen.
+3. Texte ändern und speichern; Loco erzeugt die `.mo`-Datei. Wirkt sofort.
+
+Für deutsche Websites, deren Texte nur angepasst werden sollen: eine Übersetzung für `de_DE` (bzw.
+`de_DE_formal`) anlegen und nur die gewünschten Texte eintragen; alle anderen bleiben beim Quelltext.
+
+**Mit Poedit (am Rechner):**
+
+1. `languages/pass-captain.pot` (neue Sprache) oder die mitgelieferte `languages/pass-captain-<locale>.po`
+   (bestehende Sprache) in Poedit öffnen, Texte ändern, speichern – Poedit schreibt die `.mo` dazu.
+2. Beide Dateien als `pass-captain-<locale>.po`/`.mo` nach `wp-content/languages/plugins/` hochladen. Diese
+   Dateien haben Vorrang vor den mitgelieferten (siehe oben). Achtung: Ein späteres Sprachpaket von
+   translate.wordpress.org kann Dateien in diesem Ordner ersetzen – Änderungen also aufheben oder Loco
+   Translate mit dem benutzerdefinierten Speicherort nutzen.
+
+**Nur ein paar Begriffe:** Die Einstellung „Begriffe ersetzen“ (`term_replacements`, Reiter Allgemein)
+tauscht häufige Wörter wie „Ticket“ oder „Event“ in Käuferansichten aus, ohne Sprachdatei.
+
+**Verbesserungen für alle:** Fehler in den mitgelieferten Übersetzungen bitte als Änderung an der
+jeweiligen `.po` im Repository einreichen (Ablauf unten).
+
 ## Ablauf bei neuen oder geänderten Texten
 
 ```bash

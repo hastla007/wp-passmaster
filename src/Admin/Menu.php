@@ -57,6 +57,7 @@ final class Menu {
 			'wpcap_change_holder' => array( TicketsPage::class, 'handle_change_holder' ),
 			'wpcap_checkin_ticket' => array( TicketsPage::class, 'handle_checkin_ticket' ),
 			'wpcap_bulk_checkin' => array( TicketsPage::class, 'handle_bulk_checkin' ),
+			TicketsPage::CSV_ACTION => array( TicketsPage::class, 'handle_csv' ), // PASS-FE-05: CSV of the filtered list.
 			ScannerPage::ACTION_CREATE => array( ScannerPage::class, 'handle_create' ),
 			'wpcap_save_settings' => array( SettingsPage::class, 'handle_save' ),
 			SettingsPage::TEST_ACTION => array( SettingsPage::class, 'handle_test_connection' ),
@@ -94,7 +95,7 @@ final class Menu {
 			'wpcap_assignment_remove' => array( AssignmentsPage::class, 'handle_remove' ),
 			'wpcap_assignment_area_add' => array( AssignmentsPage::class, 'handle_add_area' ),
 			'wpcap_assignment_area_remove' => array( AssignmentsPage::class, 'handle_remove_area' ),
-		) + OrganizerTools::handlers() + FeatureScreens::handlers() + StatusPage::handlers() + SecurityScreens::handlers() + \PassCaptain\Modules::admin_handlers();
+		) + OrganizerTools::handlers() + \PassCaptain\BuyerCancellation::handlers() + FeatureScreens::handlers() + StatusPage::handlers() + SecurityScreens::handlers() + \PassCaptain\Modules::admin_handlers();
 	}
 
 	/**
@@ -654,6 +655,9 @@ final class Menu {
 	public static function linked_pages() {
 		return array(
 			\PassCaptain\Modules\Mollie::PAGE => SettingsPage::SLUG,
+			// A299 (decision 30.11.2026): series are created from the event form (weekly repetition) and
+			// edited from the event screen ("Serientermine anlegen oder bearbeiten"), no own menu entry.
+			\PassCaptain\Series\AdminPage::SLUG => EventsPage::SLUG,
 		);
 	}
 

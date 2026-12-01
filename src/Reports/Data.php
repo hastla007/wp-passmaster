@@ -121,7 +121,7 @@ final class Data {
 
 	private static function empty_bucket( $label ) {
 		// addons: units of add-on products (Sales\Addons) – counted apart from tickets, amounts in gross/revenue as usual.
-		return array( 'label' => $label, 'tickets' => 0, 'addons' => 0, 'gross' => 0, 'tax' => 0, 'net' => 0, 'refunded_tickets' => 0, 'refunded' => 0, 'refunded_tax' => 0, 'revenue' => 0, 'revenue_tax' => 0, 'revenue_net' => 0 );
+		return array( 'label' => $label, 'tickets' => 0, 'addons' => 0, 'packages' => 0, 'gross' => 0, 'tax' => 0, 'net' => 0, 'refunded_tickets' => 0, 'refunded' => 0, 'refunded_tax' => 0, 'revenue' => 0, 'revenue_tax' => 0, 'revenue_net' => 0 );
 	}
 
 	/**
@@ -247,7 +247,7 @@ final class Data {
 				$in_scope = false;
 				foreach ( $lines as $line ) {
 					if ( ! $line_in_scope( $line ) ) { continue; }
-					$comps['tickets'] += \PassCaptain\Sales\Addons::is_addon( $line ) ? 0 : (int) $line->quantity;
+					$comps['tickets'] += \PassCaptain\Sales\Addons::admits( $line ) ? (int) $line->quantity : 0;
 					$in_scope = true;
 				}
 				if ( $in_scope ) { ++$comps['orders']; }
@@ -265,10 +265,13 @@ final class Data {
 				$gross = $gross_lines[ $i ];
 				$tax = (int) $line->tax_minor;
 				$addon = \PassCaptain\Sales\Addons::is_addon( $line );
-				$share[0] += $supplement || $addon ? 0 : (int) $line->quantity;
+				// Packages (Sales\Packages): the package line counts packages; its components count as tickets/add-ons with their share.
+				$package = \PassCaptain\Sales\Packages::is_package( $line );
+				$admits = ! $addon && ! $package;
+				$share[0] += $supplement || ! $admits ? 0 : (int) $line->quantity;
 				$share[1] += $gross;
 				$share[2] += (int) $line->line_total_minor;
-				$add( $keys_for( $line, $order->payment_provider, $day, $order->currency ), array( 'tickets' => $supplement || $addon ? 0 : (int) $line->quantity, 'addons' => $addon && ! $supplement ? (int) $line->quantity : 0, 'gross' => $gross, 'tax' => $tax, 'net' => $gross - $tax, 'revenue' => $gross, 'revenue_tax' => $tax, 'revenue_net' => $gross - $tax ) );
+				$add( $keys_for( $line, $order->payment_provider, $day, $order->currency ), array( 'tickets' => $supplement || ! $admits ? 0 : (int) $line->quantity, 'addons' => $addon && ! $supplement ? (int) $line->quantity : 0, 'packages' => $package && ! $supplement ? (int) $line->quantity : 0, 'gross' => $gross, 'tax' => $tax, 'net' => $gross - $tax, 'revenue' => $gross, 'revenue_tax' => $tax, 'revenue_net' => $gross - $tax ) );
 			}
 			if ( $share[0] ) { $order_scope[ $order_id ] = $share; }
 		}
@@ -298,7 +301,7 @@ final class Data {
 						$fee_refunds[ (string) $refund->currency ]['refunded'] = ( $fee_refunds[ (string) $refund->currency ]['refunded'] ?? 0 ) + $part['amount'];
 						$fee_refunds[ (string) $refund->currency ]['refunded_tax'] = ( $fee_refunds[ (string) $refund->currency ]['refunded_tax'] ?? 0 ) + $part['tax'];
 					}
-					$add( $keys_for( $line, $refund->payment_provider, $day, $refund->currency ), array( 'refunded_tickets' => \PassCaptain\Sales\Addons::is_addon( $line ) ? 0 : $part['tickets'], 'refunded' => $part['amount'], 'refunded_tax' => $part['tax'], 'revenue' => -$part['amount'], 'revenue_tax' => -$part['tax'], 'revenue_net' => $part['tax'] - $part['amount'] ) );
+					$add( $keys_for( $line, $refund->payment_provider, $day, $refund->currency ), array( 'refunded_tickets' => \PassCaptain\Sales\Addons::admits( $line ) ? $part['tickets'] : 0, 'refunded' => $part['amount'], 'refunded_tax' => $part['tax'], 'revenue' => -$part['amount'], 'revenue_tax' => -$part['tax'], 'revenue_net' => $part['tax'] - $part['amount'] ) );
 				}
 			}
 		}

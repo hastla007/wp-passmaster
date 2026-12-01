@@ -22,6 +22,12 @@ final class TicketsPage {
 	const VIEW_CAPS = array( 'wpcap_manage_orders', 'wpcap_checkin' );
 	const STATUSES = array( 'valid', 'checked_in', 'revoked' );
 
+	/** PASS-FE-05: statuses of the status filter – the ticket statuses plus "refunded" (refunded flag, any status). */
+	const LIST_STATUSES = array( 'valid', 'checked_in', 'revoked', 'refunded' );
+
+	/** PASS-FE-05: check-in states of the filter (admitted per Reports\Attendance or not). */
+	const CHECKIN_STATES = array( 'yes', 'no' );
+
 	/** Menu capability for the current user (first matching view capability). */
 	public static function menu_cap() {
 		foreach ( self::VIEW_CAPS as $cap ) {
@@ -123,11 +129,14 @@ final class TicketsPage {
 		return array( 'ticket_id' => (int) $ticket->ticket_id, 'public_id' => $ticket->public_id, 'replayed' => ! empty( $result['replayed'] ) );
 	}
 
-	/** Active entrance areas the current user may admit to for an event (empty without the admission module). */
+	/** Active entrance areas the current user may admit to for an event (empty without the admission module); once per event of a page (PASS-FE-05). */
 	private static function checkin_areas( $event_id ) {
+		$event_id = (int) $event_id;
+		if ( isset( self::$areas[ $event_id ] ) ) { return self::$areas[ $event_id ]; }
 		if ( ! \PassCaptain\Modules::enabled( \PassCaptain\Modules\Admission::class ) || ! \PassCaptain\Privacy::has_table( 'wpcap_admission_areas' ) ) { return array(); }
 		$areas = array();
-		foreach ( \PassCaptain\Admission\Areas::selectable( array( (int) $event_id ) ) as $area ) { $areas[ (int) $area->area_id ] = (string) $area->name; }
+		foreach ( \PassCaptain\Admission\Areas::selectable( array( $event_id ) ) as $area ) { $areas[ (int) $area->area_id ] = (string) $area->name; }
+		self::$areas[ $event_id ] = $areas;
 		return $areas;
 	}
 
@@ -299,15 +308,22 @@ final class TicketsPage {
 	 * dates/types only together with their event, unknown values dropped. A411: "order" (asc/desc) of a
 	 * sorted column header.
 	 *
-	 * PASS-FE-05: "type_name" filters by the name of a ticket type over all dates of the event (only together
-	 * with an event and without a single ticket type).
+	 * PASS-FE-05: "type_name" filters by the name of a ticket type over all dates of the chosen events (only
+	 * together with at least one event and without a single ticket type). Several events come as
+	 * "event_ids" (array or comma list, at most Queries::TICKET_FILTER_MAX_EVENTS) and/or "event_id" (also an
+	 * array from the multiple select); "event_id" stays the one event when exactly one is chosen (date and
+	 * ticket type of one date need it). date_from/date_to: local dates Y-m-d (invalid ones dropped), status
+	 * also "refunded", checkin yes|no.
 	 *
-	 * @param array $q Raw values (s, event_id, occurrence_id, ticket_type_id, type_name, status, orderby, order).
-	 * @return array{search:string,event_id:int,occurrence_id:int,ticket_type_id:int,type_name:string,status:string,orderby:string,order:string}
+	 * @param array $q Raw values (s, event_id, event_ids, occurrence_id, ticket_type_id, type_name, date_from, date_to,
+	 *                 status, checkin, orderby, order).
+	 * @return array{search:string,event_id:int,event_ids:int[],occurrence_id:int,ticket_type_id:int,type_name:string,date_from:string,date_to:string,status:string,checkin:string,orderby:string,order:string}
 	 */
 	public static function filters( array $q ) {
-		$event = absint( $q['event_id'] ?? 0 );
+		$events = self::event_id_list( $q['event_ids'] ?? array(), $q['event_id'] ?? 0 );
+		$event = 1 === count( $events ) ? $events[0] : 0;
 		$status = (string) ( $q['status'] ?? '' );
+		$checkin = (string) ( $q['checkin'] ?? '' );
 		$orderby = (string) ( $q['orderby'] ?? '' );
 		$order = strtolower( (string) ( $q['order'] ?? '' ) );
 		// A411: the sortable ticket column links orderby=ticket with a direction (newest/oldest).
@@ -319,12 +335,41 @@ final class TicketsPage {
 			'event_id' => $event,
 			'occurrence_id' => $event ? absint( $q['occurrence_id'] ?? 0 ) : 0,
 			'ticket_type_id' => $type_id,
-			'type_name' => $event && ! $type_id ? mb_substr( trim( sanitize_text_field( (string) ( $q['type_name'] ?? '' ) ) ), 0, 190 ) : '',
-			'status' => in_array( $status, self::STATUSES, true ) ? $status : '',
+			'type_name' => $events && ! $type_id && is_scalar( $q['type_name'] ?? '' ) ? mb_substr( trim( sanitize_text_field( (string) ( $q['type_name'] ?? '' ) ) ), 0, 190 ) : '',
+			'event_ids' => $events,
+			'date_from' => self::filter_date( $q['date_from'] ?? '' ),
+			'date_to' => self::filter_date( $q['date_to'] ?? '' ),
+			'status' => in_array( $status, self::LIST_STATUSES, true ) ? $status : '',
+			'checkin' => in_array( $checkin, self::CHECKIN_STATES, true ) ? $checkin : '',
 			'orderby' => $orderby,
 			// Only the date order has a second direction (sortable date column); "" = the order's default.
 			'order' => 'date' === $orderby && 'desc' === $order ? 'desc' : '',
 		);
+	}
+
+	/**
+	 * PASS-FE-05: event ids of the filter from "event_ids" (array or comma list) and "event_id" (number or
+	 * array), unique, positive, at most Queries::TICKET_FILTER_MAX_EVENTS, in the given order.
+	 *
+	 * @param mixed $ids    event_ids value.
+	 * @param mixed $single event_id value.
+	 * @return int[]
+	 */
+	public static function event_id_list( $ids, $single = 0 ) {
+		$raw = array();
+		foreach ( array( $single, $ids ) as $value ) {
+			foreach ( is_array( $value ) ? $value : array( $value ) as $item ) {
+				if ( ! is_scalar( $item ) ) { continue; }
+				foreach ( explode( ',', (string) $item ) as $id ) { $raw[] = absint( trim( $id ) ); }
+			}
+		}
+		return array_slice( array_values( array_unique( array_filter( $raw ) ) ), 0, Queries::TICKET_FILTER_MAX_EVENTS );
+	}
+
+	/** PASS-FE-05: a filter date (Y-m-d, a real calendar day) or ''. */
+	private static function filter_date( $value ) {
+		$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+		return preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? $value : '';
 	}
 
 	/** Dates of an event for the filter (id => local start). */
@@ -358,7 +403,10 @@ final class TicketsPage {
 	public static function type_name_options( $event_id ) {
 		global $wpdb;
 		$out = array();
-		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT tt.name FROM %i tt INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id WHERE o.event_id=%d ORDER BY tt.name LIMIT 300', $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_occurrences', absint( $event_id ) ) ) as $name ) {
+		// PASS-FE-05: also for several events (the names of all their dates).
+		$ids = self::event_id_list( $event_id );
+		if ( ! $ids ) { return $out; }
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT tt.name FROM %i tt INNER JOIN %i o ON o.occurrence_id=tt.occurrence_id WHERE o.event_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY tt.name LIMIT 300', array_merge( array( $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_occurrences' ), $ids ) ) ) as $name ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only.
 			/* translators: %s: ticket type name */
 			$out[ (string) $name ] = sprintf( __( '%s (alle Termine)', 'pass-captain' ), (string) $name );
 		}
@@ -389,13 +437,20 @@ final class TicketsPage {
 	private static function back_url( array $in ) {
 		$status = Forms::text( $in, 'return_status', 32 );
 		$orderby = Forms::text( $in, 'return_orderby', 16 );
+		$checkin = Forms::text( $in, 'return_checkin', 8 );
+		$events = self::event_id_list( Forms::text( $in, 'return_event_ids', 600 ) );
 		$args = array(
 			's' => Forms::text( $in, 'return_search', 190 ),
 			'event_id' => Forms::int( $in, 'return_event' ),
+			// PASS-FE-05: several events, date range and check-in state of the list.
+			'event_ids' => count( $events ) > 1 ? implode( ',', $events ) : '',
+			'date_from' => self::filter_date( Forms::text( $in, 'return_date_from', 10 ) ),
+			'date_to' => self::filter_date( Forms::text( $in, 'return_date_to', 10 ) ),
+			'checkin' => in_array( $checkin, self::CHECKIN_STATES, true ) ? $checkin : '',
 			'occurrence_id' => Forms::int( $in, 'return_occurrence' ),
 			'ticket_type_id' => Forms::int( $in, 'return_type' ),
 			'type_name' => Forms::text( $in, 'return_type_name', 190 ),
-			'status' => in_array( $status, self::STATUSES, true ) ? $status : '',
+			'status' => in_array( $status, self::LIST_STATUSES, true ) ? $status : '',
 			'orderby' => array_key_exists( $orderby, Queries::ticket_orders() ) && 'newest' !== $orderby ? $orderby : '',
 			'order' => 'date' === $orderby && 'desc' === Forms::text( $in, 'return_order', 4 ) ? 'desc' : '',
 			'paged' => max( 0, Forms::int( $in, 'return_paged' ) ),
@@ -408,6 +463,10 @@ final class TicketsPage {
 	private static function return_fields( array $filters, $page ) {
 		Forms::hidden( 'return_search', (string) $filters['search'] );
 		Forms::hidden( 'return_event', (int) $filters['event_id'] );
+		Forms::hidden( 'return_event_ids', implode( ',', array_map( 'intval', (array) ( $filters['event_ids'] ?? array() ) ) ) );
+		Forms::hidden( 'return_date_from', (string) ( $filters['date_from'] ?? '' ) );
+		Forms::hidden( 'return_date_to', (string) ( $filters['date_to'] ?? '' ) );
+		Forms::hidden( 'return_checkin', (string) ( $filters['checkin'] ?? '' ) );
 		Forms::hidden( 'return_status', (string) $filters['status'] );
 		Forms::hidden( 'return_occurrence', (int) ( $filters['occurrence_id'] ?? 0 ) );
 		Forms::hidden( 'return_type', (int) ( $filters['ticket_type_id'] ?? 0 ) );
@@ -656,9 +715,129 @@ final class TicketsPage {
 	 * @return array{rows: object[], total: int}
 	 */
 	public static function search( array $filters, $page = 1, $per_page = 30 ) {
-		$scope = Queries::event_ids_for( self::VIEW_CAPS );
-		$dates = null === $scope ? array() : Queries::occurrence_ids_for( self::VIEW_CAPS );
+		list( $scope, $dates ) = self::scope();
 		return Queries::search_tickets( $filters, $scope, $page, $per_page, $dates );
+	}
+
+	/**
+	 * Scope of the list (and its CSV export): event ids of the user (null = all) and the single dates of
+	 * date-level staff.
+	 *
+	 * @return array{0:int[]|null,1:int[]}
+	 */
+	private static function scope() {
+		$scope = Queries::event_ids_for( self::VIEW_CAPS );
+		return array( $scope, null === $scope ? array() : Queries::occurrence_ids_for( self::VIEW_CAPS ) );
+	}
+
+	/* ------------------------------------------------------------------ PASS-FE-05: CSV of the list */
+
+	/** admin-post action and nonce of the CSV export of the filtered list. */
+	const CSV_ACTION = 'wpcap_tickets_csv';
+
+	/**
+	 * Access level of the CSV export for the dates of the list (the two levels of Printing\AttendeeList):
+	 * "full" only when the user has the full attendee list (wpcap_manage_events) for every date in the
+	 * result, otherwise "basic" – the lower level applies to the whole file, like the export over all dates
+	 * of an event. More dates than $limit count as "basic" (no unbounded rights check).
+	 *
+	 * @param int[] $occurrence_ids Dates of the list (Queries::ticket_list_occurrences()).
+	 */
+	public static function csv_level( array $occurrence_ids, $limit = 5000 ) {
+		if ( ! $occurrence_ids || count( $occurrence_ids ) > $limit ) { return 'basic'; }
+		foreach ( $occurrence_ids as $occurrence_id ) {
+			if ( 'full' !== \PassCaptain\Printing\AttendeeList::access_level( (int) $occurrence_id ) ) { return 'basic'; }
+		}
+		return 'full';
+	}
+
+	/**
+	 * Header of the CSV export: "basic" without contact data (ticket, event, date, ticket type, status, name
+	 * per PII matrix, check-in time); "full" adds attendee and buyer e-mail and the order.
+	 *
+	 * @param string $level 'full' or 'basic'.
+	 * @return string[]
+	 */
+	public static function csv_header( $level ) {
+		$header = array( __( 'Ticket', 'pass-captain' ), __( 'Event', 'pass-captain' ), __( 'Termin', 'pass-captain' ), __( 'Ticketart', 'pass-captain' ), __( 'Status', 'pass-captain' ), __( 'Name', 'pass-captain' ) );
+		if ( 'full' === $level ) {
+			$header = array_merge( $header, array( __( 'E-Mail Teilnehmer', 'pass-captain' ), __( 'E-Mail Besteller', 'pass-captain' ), __( 'Bestellung', 'pass-captain' ) ) );
+		}
+		$header[] = __( 'Eingecheckt um', 'pass-captain' );
+		return $header;
+	}
+
+	/**
+	 * One CSV row of a list row (after DataPolicy::ticket_view()): the values the list shows, the personal
+	 * fields through the PII matrix (Pii::show()); "basic" leaves e-mail addresses and order out.
+	 *
+	 * @param object $ticket Row of Queries::ticket_rows().
+	 * @param string $level  'full' or 'basic'.
+	 * @return string[]
+	 */
+	public static function csv_row( $ticket, $level ) {
+		$status = Forms::status_label( (string) $ticket->status, 'ticket' ) . ( (int) $ticket->refunded ? ' (' . __( 'erstattet', 'pass-captain' ) . ')' : '' );
+		$row = array( (string) $ticket->public_id, (string) $ticket->event_name, Forms::datetime( $ticket->starts_at, $ticket->timezone, false ), (string) $ticket->ticket_name, $status, \PassCaptain\Pii::show( 'attendee_name', (string) ( $ticket->attendee_name ?? '' ) ) );
+		if ( 'full' === $level ) {
+			$email = '' !== (string) ( $ticket->assigned_email ?? '' ) ? (string) $ticket->assigned_email : (string) ( $ticket->attendee_email ?? '' );
+			$buyer = (string) ( $ticket->customer_email ?? '' );
+			$row[] = \PassCaptain\Pii::show( 'attendee_email', $email );
+			$row[] = \PassCaptain\Pii::show( 'buyer_email', false !== strpos( $buyer, '@invalid.example' ) ? '' : $buyer );
+			$row[] = \PassCaptain\Frontend\Format::order_reference( (string) $ticket->order_public_id );
+		}
+		$row[] = $ticket->last_checkin_at ? Forms::datetime( $ticket->last_checkin_at, $ticket->timezone, false ) : '';
+		return $row;
+	}
+
+	/**
+	 * The CSV export of the filtered list: the same query as the list (filters, sort order, scope of the
+	 * user), every page instead of one, read block by block (AttendeeList::chunk_size(), two queries per
+	 * block), rows minimised like the list (DataPolicy::ticket_view()).
+	 *
+	 * @param array $filters List filters (filters()).
+	 * @return array{level:string,header:string[],rows:\Generator<int,string[]>,total:int}
+	 */
+	public static function csv_export( array $filters ) {
+		global $wpdb;
+		list( $scope, $dates ) = self::scope();
+		$query = Queries::ticket_list_query( $filters, $scope, $dates );
+		$count_sql = "SELECT COUNT(*) {$query['from']} WHERE {$query['where']}";
+		$total = (int) $wpdb->get_var( $query['args'] ? $wpdb->prepare( $count_sql, $query['args'] ) : $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed fragments with placeholders (Queries::ticket_list_query()).
+		$level = $total ? self::csv_level( Queries::ticket_list_occurrences( $query ) ) : 'basic';
+		return array( 'level' => $level, 'header' => self::csv_header( $level ), 'rows' => self::csv_rows( $query, $level, $total ), 'total' => $total );
+	}
+
+	/**
+	 * Rows of the CSV export, block by block in list order.
+	 *
+	 * @return \Generator<int,string[]>
+	 */
+	private static function csv_rows( array $query, $level, $total ) {
+		$chunk = \PassCaptain\Printing\AttendeeList::chunk_size();
+		for ( $offset = 0; $offset < $total; $offset += $chunk ) {
+			$ids = Queries::ticket_list_ids( $query, $chunk, $offset );
+			if ( ! $ids ) { return; }
+			foreach ( Queries::ticket_rows( $ids ) as $ticket ) {
+				yield self::csv_row( \PassCaptain\Security\DataPolicy::ticket_view( $ticket ), $level );
+			}
+		}
+	}
+
+	/** URL of the CSV export of the list with the current filters (nonce of CSV_ACTION). */
+	public static function csv_url( array $filters ) {
+		return wp_nonce_url( add_query_arg( array( 'action' => self::CSV_ACTION ) + self::list_args( $filters ), admin_url( 'admin-post.php' ) ), self::CSV_ACTION );
+	}
+
+	/** admin-post wpcap_tickets_csv: CSV of the filtered list (GET filters as in the list), logged as an export. */
+	public static function handle_csv() {
+		Forms::require_any_cap( self::VIEW_CAPS );
+		check_admin_referer( self::CSV_ACTION );
+		$filters = self::list_filters();
+		if ( ! self::has_filter( $filters ) ) { wp_die( esc_html__( 'Bitte zuerst einen Filter wählen.', 'pass-captain' ), 400 ); }
+		$export = self::csv_export( $filters );
+		// Every file that leaves the system is logged (filters masked, no search terms).
+		AccessLog::export( 'ticket_list_csv', 'event', (int) $filters['event_id'], array( 'level' => $export['level'], 'rows' => $export['total'], 'filters' => array_diff_key( $filters, array( 'search' => 1 ) ) + array( 'searched' => '' !== $filters['search'] ) ) );
+		\PassCaptain\Reports\Scope::stream_csv( \PassCaptain\Printing\Page::with_header( $export['header'], $export['rows'] ), 'tickets-' . gmdate( 'Y-m-d', \PassCaptain\Clock::now() ) . '.csv', \PassCaptain\Printing\AttendeeList::chunk_size() );
 	}
 
 	/* ------------------------------------------------------------------ A411: list table */
@@ -673,11 +852,22 @@ final class TicketsPage {
 	/** @var array<int,array> Visible values and permissions per ticket of the rendered page. */
 	private static $row_context = array();
 
+	/** @var array<string,bool> PASS-FE-05: rights per event/date of the rendered page ("orders:<event>", "checkin:<occurrence>"). */
+	private static $rights = array();
+
+	/** @var array<int,array<int,string>> PASS-FE-05: entrance areas per event of the rendered page. */
+	private static $areas = array();
+
 	/** List filters from the query string (A684 filters plus the header sort direction, A411). */
 	public static function list_filters() {
 		return self::filters( array(
 			's' => Forms::query_arg( 's' ),
+			// PASS-FE-05: the multiple event select sends event_ids[] (list_args() writes a comma list).
 			'event_id' => Forms::query_arg( 'event_id', 0 ),
+			'event_ids' => self::query_list( 'event_ids' ),
+			'date_from' => Forms::query_arg( 'date_from' ),
+			'date_to' => Forms::query_arg( 'date_to' ),
+			'checkin' => Forms::query_arg( 'checkin' ),
 			'status' => Forms::query_arg( 'status' ),
 			'occurrence_id' => Forms::query_arg( 'occurrence_id', 0 ),
 			'ticket_type_id' => Forms::query_arg( 'ticket_type_id', 0 ),
@@ -687,11 +877,27 @@ final class TicketsPage {
 		) );
 	}
 
-	/** Query arguments of the list state (views, pagination, page-number form). */
+	/** PASS-FE-05: a query value that may be an array (event_ids[]) or a comma list, as sanitised strings. */
+	private static function query_list( $key ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only view parameter, each value sanitised below.
+		$value = isset( $_GET[ $key ] ) ? wp_unslash( $_GET[ $key ] ) : array();
+		$value = is_array( $value ) ? $value : array( $value );
+		return array_map( static function ( $v ) { return sanitize_text_field( (string) $v ); }, array_filter( $value, 'is_scalar' ) );
+	}
+
+	/**
+	 * Query arguments of the list state (views, pagination, page-number form, CSV link). PASS-FE-05: one event
+	 * stays "event_id", several are a comma list "event_ids" (scalar, so the hidden fields can carry it).
+	 */
 	public static function list_args( array $filters ) {
+		$events = array_map( 'intval', (array) ( $filters['event_ids'] ?? array() ) );
 		return array_filter( array(
 			's' => (string) ( $filters['search'] ?? '' ),
 			'event_id' => (int) ( $filters['event_id'] ?? 0 ),
+			'event_ids' => count( $events ) > 1 ? implode( ',', $events ) : '',
+			'date_from' => (string) ( $filters['date_from'] ?? '' ),
+			'date_to' => (string) ( $filters['date_to'] ?? '' ),
+			'checkin' => (string) ( $filters['checkin'] ?? '' ),
 			'occurrence_id' => (int) ( $filters['occurrence_id'] ?? 0 ),
 			'ticket_type_id' => (int) ( $filters['ticket_type_id'] ?? 0 ),
 			'type_name' => (string) ( $filters['type_name'] ?? '' ),
@@ -754,7 +960,9 @@ final class TicketsPage {
 
 	/** Whether the list has a filter (without one it asks for a search instead of listing every ticket). */
 	public static function has_filter( array $filters ) {
-		return '' !== $filters['search'] || $filters['event_id'] || '' !== $filters['status'];
+		// PASS-FE-05: several events, a date range or the check-in state also count as a filter.
+		return '' !== $filters['search'] || $filters['event_id'] || '' !== $filters['status'] || ! empty( $filters['event_ids'] )
+			|| '' !== (string) ( $filters['date_from'] ?? '' ) || '' !== (string) ( $filters['date_to'] ?? '' ) || '' !== (string) ( $filters['checkin'] ?? '' );
 	}
 
 	/**
@@ -771,6 +979,8 @@ final class TicketsPage {
 		\PassCaptain\Security\AuditTrail::read( 'ticket_search', 'event', (int) $filters['event_id'], array( 'results' => count( $data['rows'] ), 'page' => $page, 'scope' => md5( (string) $filters['search'] ) . $page ) );
 		\PassCaptain\Privacy\AccessLog::list_view( 'ticket_list', $filters + array( 'paged' => $page ), count( $data['rows'] ) );
 		self::$row_context = array();
+		self::$rights = array();
+		self::$areas = array();
 		return $data;
 	}
 
@@ -783,12 +993,19 @@ final class TicketsPage {
 				'email' => \PassCaptain\Pii::show( 'attendee_email', '' !== (string) ( $ticket->assigned_email ?? '' ) ? (string) $ticket->assigned_email : (string) ( $ticket->attendee_email ?? '' ) ),
 				'buyer_email' => \PassCaptain\Pii::show( 'buyer_email', (string) ( $ticket->customer_email ?? '' ) ),
 				'attendee_name' => \PassCaptain\Pii::show( 'attendee_name', (string) ( $ticket->attendee_name ?? '' ) ),
-				'can_orders' => Access::can_access_event( $ticket->event_id, 'wpcap_manage_orders' ),
+				// PASS-FE-05: rights are decided once per event/date of the page, not per ticket (no N+1).
+				'can_orders' => self::right( 'orders:' . (int) $ticket->event_id, static function () use ( $ticket ) { return Access::can_access_event( $ticket->event_id, 'wpcap_manage_orders' ); } ),
 				'can_holder' => self::can_change_holder( (int) ( $ticket->order_id ?? 0 ) ),
-				'can_checkin' => Access::can_access_occurrence( (int) $ticket->occurrence_id, 'wpcap_checkin', (int) $ticket->event_id ),
+				'can_checkin' => self::right( 'checkin:' . (int) $ticket->occurrence_id, static function () use ( $ticket ) { return Access::can_access_occurrence( (int) $ticket->occurrence_id, 'wpcap_checkin', (int) $ticket->event_id ); } ),
 			);
 		}
 		return self::$row_context[ $id ];
+	}
+
+	/** PASS-FE-05: a right of the rendered page, decided once per key. */
+	private static function right( $key, callable $decide ) {
+		if ( ! isset( self::$rights[ $key ] ) ) { self::$rights[ $key ] = (bool) $decide(); }
+		return self::$rights[ $key ];
 	}
 
 	/** Checkbox of a row for the bulk check-in/out (A688; belongs to its form through form="…"), or ''. */
@@ -920,7 +1137,7 @@ final class TicketsPage {
 		// A339: rebooking to another date/ticket type straight from the list (exchange module).
 		$exchange = class_exists( \PassCaptain\Exchange\AdminPage::class ) && \PassCaptain\Modules::enabled( \PassCaptain\Modules\Exchange::class );
 		$status_options = array( '' => __( 'Alle Status', 'pass-captain' ) );
-		foreach ( self::STATUSES as $s ) { $status_options[ $s ] = Forms::status_label( $s ); }
+		foreach ( self::LIST_STATUSES as $s ) { $status_options[ $s ] = Forms::status_label( $s ); }
 		?>
 		<div class="wrap wpcap-admin">
 		<h1 class="wp-heading-inline"><?php esc_html_e( 'Tickets', 'pass-captain' ); ?></h1>
@@ -931,16 +1148,25 @@ final class TicketsPage {
 		<form method="get">
 			<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>">
 			<input type="search" name="s" class="regular-text" value="<?php echo esc_attr( $filters['search'] ); ?>" placeholder="<?php esc_attr_e( 'Ticket-ID, Bestellnummer, Hilfscode, E-Mail oder Name', 'pass-captain' ); ?>" aria-label="<?php esc_attr_e( 'Ticket-ID, Bestellnummer, Hilfscode, E-Mail oder Name', 'pass-captain' ); ?>">
-			<?php Forms::select( 'event_id', array( 0 => __( 'Alle Events', 'pass-captain' ) ) + Queries::event_options( $option_scope, array( (int) $filters['event_id'] ) ), $filters['event_id'], '', Forms::aria_label( __( 'Event', 'pass-captain' ) ) ); ?>
+			<?php self::render_event_select( $filters, $option_scope ); // PASS-FE-05: one or several events. ?>
 			<?php if ( $filters['event_id'] ) : // A684: date and ticket type of the chosen event. ?>
 				<?php Forms::select( 'occurrence_id', array( 0 => __( 'Alle Termine', 'pass-captain' ) ) + self::occurrence_options( (int) $filters['event_id'] ), $filters['occurrence_id'], '', Forms::aria_label( __( 'Termin', 'pass-captain' ) ) ); ?>
 				<?php Forms::select( 'ticket_type_id', array( 0 => __( 'Alle Ticketarten', 'pass-captain' ) ) + self::type_options( (int) $filters['event_id'], (int) $filters['occurrence_id'] ), $filters['ticket_type_id'], '', Forms::aria_label( __( 'Ticketart', 'pass-captain' ) ) ); ?>
-				<?php if ( ! $filters['occurrence_id'] ) { Forms::select( 'type_name', array( '' => __( 'Ticketart über alle Termine', 'pass-captain' ) ) + self::type_name_options( (int) $filters['event_id'] ), $filters['type_name'], '', Forms::aria_label( __( 'Ticketart über alle Termine', 'pass-captain' ) ) ); } // PASS-FE-05. ?>
 			<?php endif; ?>
+			<?php if ( $filters['event_ids'] && ! $filters['occurrence_id'] ) { Forms::select( 'type_name', array( '' => __( 'Ticketart über alle Termine', 'pass-captain' ) ) + self::type_name_options( $filters['event_ids'] ), $filters['type_name'], '', Forms::aria_label( __( 'Ticketart über alle Termine', 'pass-captain' ) ) ); } // PASS-FE-05: also over several events. ?>
+			<label><?php esc_html_e( 'Termine von', 'pass-captain' ); ?> <input type="date" name="date_from" value="<?php echo esc_attr( $filters['date_from'] ); ?>"></label>
+			<label><?php esc_html_e( 'bis', 'pass-captain' ); ?> <input type="date" name="date_to" value="<?php echo esc_attr( $filters['date_to'] ); ?>"></label>
 			<?php Forms::select( 'status', $status_options, $filters['status'], '', Forms::aria_label( __( 'Status', 'pass-captain' ) ) ); ?>
+			<?php Forms::select( 'checkin', array( '' => __( 'Check-in: alle', 'pass-captain' ), 'yes' => __( 'Eingecheckt', 'pass-captain' ), 'no' => __( 'Nicht eingecheckt', 'pass-captain' ) ), $filters['checkin'], '', Forms::aria_label( __( 'Check-in', 'pass-captain' ) ) ); // PASS-FE-05. ?>
 			<?php Forms::select( 'orderby', Queries::ticket_orders(), $filters['orderby'], '', Forms::aria_label( __( 'Sortierung', 'pass-captain' ) ) ); ?>
 			<?php if ( '' !== $filters['order'] ) { Forms::hidden( 'order', $filters['order'] ); } // A411: direction of the sorted column. ?>
 			<button class="button" type="submit"><?php esc_html_e( 'Suchen', 'pass-captain' ); ?></button>
+			<?php if ( $has_filter ) : // PASS-FE-05: back to the empty list (the filters live in the URL only). ?>
+				<a class="button-link" href="<?php echo esc_url( Forms::page_url( self::SLUG ) ); ?>"><?php esc_html_e( 'Filter zurücksetzen', 'pass-captain' ); ?></a>
+			<?php endif; ?>
+			<?php if ( $has_filter && $data['total'] ) : // PASS-FE-05: CSV of exactly this list (same filters, sort order and scope). ?>
+				<a class="button" href="<?php echo esc_url( self::csv_url( $filters ) ); ?>"><?php esc_html_e( 'Liste als CSV', 'pass-captain' ); ?></a>
+			<?php endif; ?>
 			<?php if ( $filters['occurrence_id'] && '' !== \PassCaptain\Printing\AttendeeList::access_level( (int) $filters['occurrence_id'] ) ) : ?>
 				<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'wpcap_attendee_list', 'occurrence_id' => (int) $filters['occurrence_id'], 'format' => 'csv' ) + self::csv_filter_args( $filters ), admin_url( 'admin-post.php' ) ), 'wpcap_attendee_list' ) ); ?>"><?php esc_html_e( 'Teilnehmerliste als CSV', 'pass-captain' ); ?></a>
 			<?php endif; ?>
@@ -953,6 +1179,7 @@ final class TicketsPage {
 		<?php if ( ! $has_filter ) : ?>
 			<p><?php esc_html_e( 'Bitte nach Ticket, Käufer oder Teilnehmer suchen oder ein Event wählen.', 'pass-captain' ); ?></p>
 		<?php else : ?>
+			<p class="wpcap-result-count" role="status" aria-live="polite"><?php echo esc_html( self::result_count_text( (int) $data['total'] ) ); // PASS-FE-05: announced to screen readers. ?></p>
 			<?php self::render_bulk_selection( $filters, $page ); ?>
 			<?php
 			if ( $table ) {
@@ -969,6 +1196,29 @@ final class TicketsPage {
 		<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/** PASS-FE-05: text of the result count above the list. */
+	public static function result_count_text( $total ) {
+		/* translators: %s: number of tickets */
+		return sprintf( _n( '%s Ticket gefunden', '%s Tickets gefunden', (int) $total, 'pass-captain' ), number_format_i18n( (int) $total ) );
+	}
+
+	/**
+	 * PASS-FE-05: event filter as a labelled multiple select (event_ids[]); no selection = every event in the
+	 * user's scope. The chosen events stay offered even beyond the option limit (Queries::event_options()).
+	 *
+	 * @param int[]|null $option_scope Events offered.
+	 */
+	private static function render_event_select( array $filters, $option_scope ) {
+		$chosen = array_map( 'intval', (array) $filters['event_ids'] );
+		$options = Queries::event_options( $option_scope, $chosen );
+		echo '<label for="wpcap-ticket-events">' . esc_html__( 'Events', 'pass-captain' ) . '</label> ';
+		echo '<select name="event_ids[]" id="wpcap-ticket-events" multiple size="' . esc_attr( (string) min( 6, max( 2, count( $options ) ) ) ) . '" aria-describedby="wpcap-ticket-events-hint">';
+		foreach ( $options as $id => $label ) {
+			echo '<option value="' . esc_attr( (string) (int) $id ) . '"' . ( in_array( (int) $id, $chosen, true ) ? ' selected' : '' ) . '>' . esc_html( (string) $label ) . '</option>';
+		}
+		echo '</select> <span id="wpcap-ticket-events-hint" class="description">' . esc_html__( 'Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen.', 'pass-captain' ) . '</span>';
 	}
 
 	/** Ticket list without WP_List_Table: the former plain table with the same cells. */

@@ -31,7 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Reminders {
-	const CAP = 'manage_options';
+	/** SET-PC-27: settings page of the module (wpcap_manage_settings; administrators always). */
+	const CAP = \PassCaptain\SettingsAccess::CAP;
 	const PAGE = 'wpcap-reminders';
 	const TEMPLATE = 'wpcap_reminder';
 
@@ -479,7 +480,7 @@ final class Reminders {
 	/* ------------------------------------------------------------------ Admin */
 
 	public static function save( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		// SET-PC-01: every point in time is checked by the settings register (reported, not dropped).
 		$offsets = array_values( array_unique( preg_split( '/[\s,;]+/', trim( (string) ( is_scalar( $in['offsets'] ?? null ) ? $in['offsets'] : '' ) ), -1, PREG_SPLIT_NO_EMPTY ) ) );
 		$checked = \PassCaptain\SettingsSchema::check_group( 'reminders', array( 'offsets' => $offsets ) );
@@ -509,6 +510,8 @@ final class Reminders {
 			$own = array( 'subject' => Forms::text( $text, 'subject', 190 ), 'body' => Forms::textarea( $text, 'body', 5000 ) );
 			if ( '' !== $own['subject'] || '' !== $own['body'] ) { $values['translations'][ $locale ] = $own; }
 		}
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'reminders' => $values ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'reminders' => $values ) );
 		return array( 'saved' => $values );
 	}
@@ -520,7 +523,7 @@ final class Reminders {
 	 * @return array|\WP_Error ['saved' => stored values]
 	 */
 	public static function save_event( array $in ) {
-		if ( ! current_user_can( self::CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$event_id = absint( $in['event_id'] ?? 0 );
 		$values = array();
 		$enabled = is_scalar( $in['enabled'] ?? null ) ? (string) $in['enabled'] : '';
@@ -577,7 +580,7 @@ final class Reminders {
 	}
 
 	public static function render_admin() {
-		if ( ! current_user_can( self::CAP ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		$c = self::config();
 		echo '<div class="wrap wpcap-admin"><h1>' . esc_html__( 'Erinnerungen', 'pass-captain' ) . '</h1>';
 		Forms::render_notices();

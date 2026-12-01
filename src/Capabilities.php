@@ -16,7 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 final class Capabilities {
 	/** Capabilities of the role packages (Installer::CAPABILITIES). */
-	const CORE = array( 'wpcap_manage_events', 'wpcap_manage_orders', 'wpcap_checkin', 'wpcap_view_reports', 'wpcap_refund', 'wpcap_approve_refunds', 'wpcap_view_finance', 'wpcap_service_bookings', self::UNDO_CHECKIN, self::REDEEM_PASSES );
+	const CORE = array( 'wpcap_manage_events', 'wpcap_manage_orders', 'wpcap_checkin', 'wpcap_view_reports', 'wpcap_refund', 'wpcap_approve_refunds', 'wpcap_view_finance', 'wpcap_service_bookings', self::UNDO_CHECKIN, self::REDEEM_PASSES, self::MANAGE_SETTINGS );
+
+	/**
+	 * SET-PC-27 (owner decision E6, 30.11.2026): the Pass Captain settings screens (core settings, tools,
+	 * module settings pages) need this capability instead of manage_options. Dangerous values stay
+	 * administrator-only (register attribute 'capability' => 'manage_options', SettingsSchema). Granted to
+	 * administrators and the ticket admin package; operators can give it to further roles (e.g. event managers).
+	 */
+	const MANAGE_SETTINGS = 'wpcap_manage_settings';
 
 	/**
 	 * Taking back a check-in (admin ticket list, web scanner, app). Split off wpcap_checkin: every role

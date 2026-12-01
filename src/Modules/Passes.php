@@ -12,7 +12,10 @@
  * - offline packages: `wpcap_offline_live_tickets`, `wpcap_offline_package_types`;
  * - display: `wpcap_ticket_seat_label`, `wpcap_ticket_mail`, `wpcap_ticket_code_mail_section`,
  *   `wpcap_event_card_html`, shortcode [wpcap_passes];
- * - cancellation: `wpcap_occurrence_cancelled` (priority 5 re-anchors, priority 20 refunds per day).
+ * - cancellation: `wpcap_occurrence_cancelled` (priority 5 re-anchors, priority 20 refunds per day);
+ * - online sale end / pro-rata price: `wpcap_reserve_capacity` (priority 1001), `wpcap_ticket_unit_price`,
+ *   `wpcap_ticket_price_label`, anchor follow-up on `wpcap_process_jobs` (Passes\Sales);
+ * - offline N of M: `wpcap_offline_package_extra`, `wpcap_offline_conflict_result`.
  *
  * @package PassCaptain
  */
@@ -26,6 +29,7 @@ use PassCaptain\Passes\Capacity;
 use PassCaptain\Passes\Definitions;
 use PassCaptain\Passes\Display;
 use PassCaptain\Passes\Offline;
+use PassCaptain\Passes\Sales as PassSales;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -68,6 +72,14 @@ final class Passes {
 		add_filter( 'wpcap_occurrence_cancellation_preview', array( Cancellation::class, 'preview' ), 10, 2 );
 		add_filter( 'wpcap_occurrence_sold', array( Capacity::class, 'sold_display' ), 10, 2 );
 		add_action( 'wpcap_availability_flushed', array( Definitions::class, 'flush' ), 10, 0 );
+		// Online sale end and pro-rata price (decision 30.11.2026, docs/PASSES.md "Online-Verkauf").
+		add_filter( 'wpcap_reserve_capacity', array( PassSales::class, 'reserve_check' ), 1001, 3 );
+		add_filter( 'wpcap_ticket_unit_price', array( PassSales::class, 'unit_price' ), 30, 3 );
+		add_filter( 'wpcap_ticket_price_label', array( PassSales::class, 'price_label' ), 30, 3 );
+		add_action( 'wpcap_process_jobs', array( PassSales::class, 'advance_anchors' ), 6, 0 );
+		// Offline N of M: dates already used elsewhere per pass ticket in the package (device-side check).
+		add_filter( 'wpcap_offline_package_extra', array( Offline::class, 'package_extra' ), 10, 3 );
+		add_filter( 'wpcap_offline_conflict_result', array( Offline::class, 'conflict_result' ), 10, 3 );
 	}
 
 	public static function schema( $prefix, $charset ) {
@@ -80,6 +92,8 @@ final class Passes {
 				area_ids text NULL,
 				refund_per_day_minor bigint(20) unsigned NOT NULL DEFAULT 0,
 				on_cancel varchar(10) NOT NULL DEFAULT 'keep',
+				sale_end varchar(10) NOT NULL DEFAULT '',
+				prorate tinyint(1) unsigned NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
 				PRIMARY KEY  (type_id)

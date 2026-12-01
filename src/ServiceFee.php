@@ -14,6 +14,10 @@
  * rate, reports and the accounting export include it without special cases. Campaign discounts never
  * reduce it. The amounts that applied are frozen in the order's price_snapshot ("service_fee").
  *
+ * SET-PC-35 (owner decision 30.11.2026): the per-ticket fee may be a percentage of the ticket price with
+ * a minimum and maximum (config(), per_ticket()); everything after the computation (fee lines, tax,
+ * refunds, settlements) works on the stored lines and needs no special case.
+ *
  * Owner decisions of 23.11.2026: shown prices include the per-ticket fee and name the per-order fee
  * (shown(), shown_unit()); the fee is taxed like its ticket line or with an own tax profile (own_tax());
  * an organizer cancellation always refunds it, a refund on the buyer's wish keeps it unless the setting
@@ -42,25 +46,86 @@ final class ServiceFee {
 		return Log::has_column( 'wpcap_order_items', 'fee_kind' ) && Log::has_column( 'wpcap_ticket_types', 'service_fee_minor' );
 	}
 
-	/** Configured default fees (gross, minor units of the ticket currency). */
+	/**
+	 * Configured default fees (gross, minor units of the ticket currency).
+	 *
+	 * SET-PC-35 (owner decision 30.11.2026): the per-ticket fee is either a fixed amount (ticket_mode
+	 * 'fixed', default, ticket_minor) or a percentage of the ticket price (ticket_mode 'percent',
+	 * ticket_bp in basis points) bounded by ticket_min_minor / ticket_max_minor (0 = no bound).
+	 *
+	 * @return array{ticket_minor:int, order_minor:int, ticket_mode:string, ticket_bp:int, ticket_min_minor:int, ticket_max_minor:int}
+	 */
 	public static function config() {
+		$percent = 'percent' === (string) Settings::get( 'service_fee_ticket_mode' );
+		$bp = $percent ? Admin\Forms::parse_percent_bp( (string) Settings::get( 'service_fee_ticket_percent' ) ) : 0;
 		return array(
 			'ticket_minor' => max( 0, (int) Settings::get( 'service_fee_ticket_minor' ) ),
 			'order_minor' => max( 0, (int) Settings::get( 'service_fee_order_minor' ) ),
+			'ticket_mode' => $percent ? 'percent' : 'fixed',
+			'ticket_bp' => max( 0, (int) $bp ),
+			'ticket_min_minor' => $percent ? max( 0, (int) Settings::get( 'service_fee_ticket_min_minor' ) ) : 0,
+			'ticket_max_minor' => $percent ? max( 0, (int) Settings::get( 'service_fee_ticket_max_minor' ) ) : 0,
 		);
 	}
 
 	/**
-	 * Per-ticket fee of a ticket type (gross, minor units): its own value, else the setting; 0 for free
-	 * types and before the schema upgrade.
+	 * Percentage fee of one ticket (SET-PC-35): price × rate, rounded half up to the minor unit, then at
+	 * least the minimum and at most the maximum (0 = no bound). Free tickets carry no fee.
 	 *
-	 * @param object $type Ticket type row (service_fee_minor may be missing or NULL).
+	 * @param int   $price_minor Ticket price (gross, minor units; the unit price after price rules, before
+	 *                           campaign discounts – discounts never reduce the fee).
+	 * @param array $config      config().
+	 */
+	public static function percent_fee( $price_minor, array $config ) {
+		$price_minor = (int) $price_minor;
+		if ( $price_minor <= 0 ) { return 0; }
+		$fee = intdiv( $price_minor * (int) $config['ticket_bp'] + 5000, 10000 );
+		$fee = max( $fee, (int) $config['ticket_min_minor'] );
+		if ( (int) $config['ticket_max_minor'] > 0 ) { $fee = min( $fee, (int) $config['ticket_max_minor'] ); }
+		return max( 0, $fee );
+	}
+
+	/**
+	 * Per-ticket fee of a ticket type (gross, minor units): its own value, else the setting (fixed amount or
+	 * percentage of $type->price_minor, SET-PC-35); 0 for free types and before the schema upgrade.
+	 *
+	 * @param object $type Ticket type row (service_fee_minor may be missing or NULL; price_minor is the
+	 *                     current unit price – Orders::create() and shown_unit() set it).
 	 */
 	public static function per_ticket( $type ) {
 		// Add-on products (Sales\Addons) are no tickets and carry no per-ticket fee.
-		if ( ! is_object( $type ) || (int) ( $type->price_minor ?? 0 ) <= 0 || Sales\Addons::is_addon( $type ) ) { return 0; }
+		if ( ! is_object( $type ) || (int) ( $type->price_minor ?? 0 ) <= 0 || ! Sales\Addons::admits( $type ) ) { return 0; }
 		$own = property_exists( $type, 'service_fee_minor' ) ? $type->service_fee_minor : null;
-		return max( 0, null === $own || '' === $own ? self::config()['ticket_minor'] : (int) $own );
+		if ( null !== $own && '' !== $own ) { return max( 0, (int) $own ); } // An own fixed fee of the type wins.
+		$config = self::config();
+		return 'percent' === $config['ticket_mode'] ? self::percent_fee( (int) $type->price_minor, $config ) : $config['ticket_minor'];
+	}
+
+	/**
+	 * Short description of the configured per-ticket fee for admin screens ("1,50 €" or "10 % (mind.
+	 * 1,00 €, höchstens 5,00 €)"), amounts in $currency.
+	 */
+	public static function setting_label( $currency ) {
+		$config = self::config();
+		if ( 'percent' !== $config['ticket_mode'] ) { return Admin\Forms::money( $config['ticket_minor'], (string) $currency ); }
+		$label = Admin\Forms::percent_input( $config['ticket_bp'] ) . ' %';
+		$bounds = array();
+		/* translators: %s: minimum fee */
+		if ( $config['ticket_min_minor'] > 0 ) { $bounds[] = sprintf( __( 'mind. %s', 'pass-captain' ), Admin\Forms::money( $config['ticket_min_minor'], (string) $currency ) ); }
+		/* translators: %s: maximum fee */
+		if ( $config['ticket_max_minor'] > 0 ) { $bounds[] = sprintf( __( 'höchstens %s', 'pass-captain' ), Admin\Forms::money( $config['ticket_max_minor'], (string) $currency ) ); }
+		return $bounds ? $label . ' (' . implode( ', ', $bounds ) . ')' : $label;
+	}
+
+	/** Settings sanitizer of service_fee_ticket_percent: '' or a percent 0–100 ("10", "7,5"); invalid input is refused. */
+	public static function sanitize_percent( $value ) {
+		$value = trim( (string) $value );
+		if ( '' === $value ) { return ''; }
+		$bp = Admin\Forms::parse_percent_bp( $value );
+		if ( null === $bp ) {
+			return new \WP_Error( 'wpcap_service_fee_percent', __( '„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100).', 'pass-captain' ) );
+		}
+		return Admin\Forms::percent_input( $bp );
 	}
 
 	/**
@@ -214,7 +279,7 @@ final class ServiceFee {
 			$quantity = (int) $line['quantity'];
 			// A line that is free after its discount carries no fee.
 			if ( $quantity < 1 || (int) $line['line_total'] - (int) ( $line['discount_minor'] ?? 0 ) <= 0 ) { continue; }
-			if ( null === $first && ! Sales\Addons::is_addon( $line['type'] ) ) { $first = $index; } // The per-order fee goes with a ticket line.
+			if ( null === $first && Sales\Addons::admits( $line['type'] ) ) { $first = $index; } // The per-order fee goes with a ticket line.
 			$unit = max( 0, (int) ( $fee['ticket'][ (int) $line['type']->ticket_type_id ] ?? 0 ) );
 			if ( $unit > 0 ) {
 				$lines[] = array( 'index' => $index, 'kind' => self::KIND_TICKET, 'unit_minor' => $unit, 'total_minor' => $unit * $quantity, 'rate_bp' => (int) $line['tax_rate_bp'] );

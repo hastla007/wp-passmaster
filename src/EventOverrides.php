@@ -1,6 +1,7 @@
 <?php
 /**
- * Per-event overrides of module settings (SET-PC-33 ticket PDF, SET-PC-34 reminders).
+ * Per-event overrides of module settings (SET-PC-33 ticket PDF, SET-PC-34 reminders, SET-PC-16 buyer
+ * self-cancellation deadline and fee).
  *
  * One option (not autoloaded) holds event_id => [area => values]; an area without stored values
  * means "use the global setting". Callers validate the values (settings register) before save();
@@ -22,7 +23,7 @@ final class EventOverrides {
 	const OPTION = 'wpcap_event_overrides';
 
 	/** Areas that may be overridden per event. */
-	const AREAS = array( 'ticket_pdf', 'reminders' );
+	const AREAS = array( 'ticket_pdf', 'reminders', 'cancellation' );
 
 	/** All stored overrides: event_id => [area => values]. */
 	public static function all() {

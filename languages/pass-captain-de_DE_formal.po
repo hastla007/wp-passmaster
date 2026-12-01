@@ -3419,10 +3419,6 @@ msgstr "Wöchentlich"
 msgid "Anzahl Termine (max. 12)"
 msgstr "Anzahl Termine (max. 12)"
 
-#: src/Admin/EventsPage.php:1718
-msgid "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-msgstr "Einfache wöchentliche Wiederholung. Andere Rhythmen, Ausnahmen, mehr als 12 Termine und spätere Änderungen der ganzen Serie: nach dem Anlegen im Event „Serientermine“ verwenden."
-
 #: src/Admin/EventsPage.php:1720
 msgid "Kontingent pro Termin"
 msgstr "Kontingent pro Termin"
@@ -10884,10 +10880,6 @@ msgstr "Für Teilnehmerangaben wird JavaScript benötigt."
 msgid "Summe:"
 msgstr "Summe:"
 
-#: src/BoxOffice/Page.php:153
-msgid "Bar und Karte sind gesperrt: In Deutschland und Österreich brauchen diese Verkäufe eine zertifizierte Kassenlösung (TSE/RKSV), die Pass Captain nicht hat."
-msgstr "Bar und Karte sind gesperrt: In Deutschland und Österreich brauchen diese Verkäufe eine zertifizierte Kassenlösung (TSE/RKSV), die Pass Captain nicht hat."
-
 #: src/BoxOffice/Page.php:159 src/BoxOffice/ShiftPage.php:279
 #: src/BoxOffice/ZReport.php:396
 msgid "Kartenterminal"
@@ -10995,10 +10987,6 @@ msgstr "Initialen"
 #: src/BoxOffice/Page.php:240 src/Modules/BoxOffice.php:432
 msgid "Vollständiger Name"
 msgstr "Vollständiger Name"
-
-#: src/BoxOffice/Page.php:240
-msgid "Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst – Bar und Karte hier freigeben"
-msgstr "Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst – Bar und Karte hier freigeben"
 
 #: src/BoxOffice/Page.php:248
 msgid "Zugelassene Kassenregister (eine Zeile je Register)"
@@ -11252,10 +11240,6 @@ msgstr "Dieses Kassenregister ist nicht mehr freigegeben. Bitte Sitzung schließ
 #: src/BoxOffice/Service.php:450
 msgid "Diese Kasse verkauft nur Tickets für ein anderes Event."
 msgstr "Diese Kasse verkauft nur Tickets für ein anderes Event."
-
-#: src/BoxOffice/Service.php:461
-msgid "Bar- und Kartenzahlungen an der Kasse brauchen in Deutschland und Österreich eine zertifizierte Kassenlösung (TSE/RKSV). Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, oder in den Belegeinstellungen bestätigen, dass diese Verkäufe in einer zertifizierten Kasse erfasst werden."
-msgstr "Bar- und Kartenzahlungen an der Kasse brauchen in Deutschland und Österreich eine zertifizierte Kassenlösung (TSE/RKSV). Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, oder in den Belegeinstellungen bestätigen, dass diese Verkäufe in einer zertifizierten Kasse erfasst werden."
 
 #: src/BoxOffice/Service.php:463 src/BoxOffice/Service.php:470
 msgid "Bitte eine Zahlart wählen."
@@ -28319,14 +28303,6 @@ msgstr "Supportzugriff: maximale Dauer (Stunden)"
 msgid "Zwei-Faktor-Anmeldung verlangen für: %s"
 msgstr "Zwei-Faktor-Anmeldung verlangen für: %s"
 
-#: src/Security/Policy.php:97
-msgid "Check-out nur für diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Check-out nur für diese Rollen (Rollen-Slugs, kommagetrennt)"
-
-#: src/Security/Policy.php:97
-msgid "Leer = alle Personen mit Einlassrecht für den Termin. Beispiel: wpcap_event_manager,wpcap_box_office. Administratoren dürfen immer."
-msgstr "Leer = alle Personen mit Einlassrecht für den Termin. Beispiel: wpcap_event_manager,wpcap_box_office. Administratoren dürfen immer."
-
 #: src/Security/Policy.php:98
 msgid "Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)"
 msgstr "Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)"
@@ -28334,14 +28310,6 @@ msgstr "Check-in zurücknehmen: Zeitfenster für Einlasspersonal (Minuten)"
 #: src/Security/Policy.php:98
 msgid "Personal ohne Bestellrechte darf nur eigene Scans (eigenes Konto oder eigenes Gerät) innerhalb dieses Zeitfensters zurücknehmen; 0 = gar nicht. Administratoren, Personal mit Bestellrechten und die Rollen unten dürfen immer."
 msgstr "Personal ohne Bestellrechte darf nur eigene Scans (eigenes Konto oder eigenes Gerät) innerhalb dieses Zeitfensters zurücknehmen; 0 = gar nicht. Administratoren, Personal mit Bestellrechten und die Rollen unten dürfen immer."
-
-#: src/Security/Policy.php:99
-msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen (Rollen-Slugs, kommagetrennt)"
-msgstr "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen (Rollen-Slugs, kommagetrennt)"
-
-#: src/Security/Policy.php:99
-msgid "Beispiel: wpcap_event_manager. Leer = nur Administratoren und Personal mit Bestellrechten."
-msgstr "Beispiel: wpcap_event_manager. Leer = nur Administratoren und Personal mit Bestellrechten."
 
 #: src/Security/Policy.php:100
 msgid "Wiedereinlass nach Check-out erlauben (Ticketarten ohne eigene Einlassregel)"
@@ -34044,10 +34012,6 @@ msgstr "Die Art der Ticketart ist ungültig."
 msgid "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 msgstr "Die Höchstmenge je Ticket muss zwischen 0 und 100 liegen (0 = ohne Grenze)."
 
-#: src/Admin/EventsPage.php:686
-msgid "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-msgstr "Ob Ticket oder Zusatzprodukt, kann nach den ersten Bestellungen nicht mehr geändert werden."
-
 #: src/Admin/EventsPage.php:2017 templates/event-card.php:94
 msgid "Zusatzprodukte"
 msgstr "Zusatzprodukte"
@@ -35342,3 +35306,982 @@ msgid "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wende dich
 msgid_plural "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wende dich bei Fehlern an den Veranstalter."
 msgstr[0] "Konnte bis %d Stunde vor Beginn selbst geändert werden. Bitte wenden Sie sich bei Fehlern an den Veranstalter."
 msgstr[1] "Konnte bis %d Stunden vor Beginn selbst geändert werden. Bitte wenden Sie sich bei Fehlern an den Veranstalter."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:136
+msgid "— Kein Zeitfenster-Produkt —"
+msgstr "— Kein Zeitfenster-Produkt —"
+
+#. translators: %d: resource ID
+#: src/Integrations/WooCommerce/ServiceSlots.php:153
+#, php-format
+msgid "Unbekannte Ressource #%d"
+msgstr "Unbekannte Ressource #%d"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:159
+msgid "Pass Captain Zeitfenster (Ressource)"
+msgstr "Pass Captain Zeitfenster (Ressource)"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:160
+msgid "Verkauft Plätze in Zeitfenstern dieser Ressource. Die Kundschaft wählt auf der Produktseite Woche und Zeitfenster, die Menge ist die Zahl der Plätze. Kapazität, Buchungsregeln und Stornofristen kommen aus Pass Captain; der Preis kommt aus WooCommerce. Nur Ressourcen mit Preis (Ticketart) sind wählbar. Nicht zusammen mit einer Ticketart verwenden."
+msgstr "Verkauft Plätze in Zeitfenstern dieser Ressource. Die Kundschaft wählt auf der Produktseite Woche und Zeitfenster, die Menge ist die Zahl der Plätze. Kapazität, Buchungsregeln und Stornofristen kommen aus Pass Captain; der Preis kommt aus WooCommerce. Nur Ressourcen mit Preis (Ticketart) sind wählbar. Nicht zusammen mit einer Ticketart verwenden."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:190
+msgid "Die Ressource wurde nicht geändert: Du darfst nur Ressourcen verknüpfen, die du verwaltest."
+msgstr "Die Ressource wurde nicht geändert: Sie dürfen nur Ressourcen verknüpfen, die Sie verwalten."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:196
+msgid "Ein Produkt verkauft entweder Tickets oder Zeitfenster. Die Ressource wurde nicht verknüpft."
+msgstr "Ein Produkt verkauft entweder Tickets oder Zeitfenster. Die Ressource wurde nicht verknüpft."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:200
+msgid "Diese Ressource ist kostenlos (keine Ticketart) und kann nicht über WooCommerce verkauft werden."
+msgstr "Diese Ressource ist kostenlos (keine Ticketart) und kann nicht über WooCommerce verkauft werden."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:301
+msgid "Zeitfenster wählen"
+msgstr "Zeitfenster wählen"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:304
+msgid "← Vorherige Woche"
+msgstr "← Vorherige Woche"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:309
+msgid "Nächste Woche →"
+msgstr "Nächste Woche →"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:325
+msgid "E-Mail-Adresse für die Buchung"
+msgstr "E-Mail-Adresse für die Buchung"
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:412
+msgid "Dieses Zeitfenster gehört nicht zu diesem Produkt."
+msgstr "Dieses Zeitfenster gehört nicht zu diesem Produkt."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:428
+#, php-format
+msgid "„%s“ liegt bereits in deinem Warenkorb."
+msgstr "„%s“ liegt bereits in Ihrem Warenkorb."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:573
+#, php-format
+msgid "Die Zahl der Plätze für „%s“ kann im Warenkorb nicht geändert werden. Entferne das Zeitfenster und wähle es mit der gewünschten Anzahl neu."
+msgstr "Die Zahl der Plätze für „%s“ kann im Warenkorb nicht geändert werden. Entfernen Sie das Zeitfenster und wählen Sie es mit der gewünschten Anzahl neu."
+
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:635
+#, php-format
+msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
+msgstr "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entfernen Sie es aus dem Warenkorb und wählen Sie ein anderes."
+
+#. translators: %s: product name
+#: src/Integrations/WooCommerce/ServiceSlots.php:707
+#, php-format
+msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
+msgstr "Für „%s“ fehlt die Auswahl des Zeitfensters."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:712
+msgid "Dieses Zeitfenster ist nicht mehr buchbar."
+msgstr "Dieses Zeitfenster ist nicht mehr buchbar."
+
+#. translators: 1: booking id, 2: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:783
+#, php-format
+msgid "Buchung #%1$d (%2$s)"
+msgstr "Buchung #%1$d (%2$s)"
+
+#. translators: %s: list of bookings
+#: src/Integrations/WooCommerce/ServiceSlots.php:787
+#, php-format
+msgid "Pass Captain: Zeitfenster reserviert: %s."
+msgstr "Pass Captain: Zeitfenster reserviert: %s."
+
+#. translators: 1: reason, 2: amount
+#: src/Integrations/WooCommerce/ServiceSlots.php:873
+#, php-format
+msgid "Pass Captain: Die Erstattung für „%1$s“ über %2$s wartet auf Freigabe (Freigabegrenze). Bitte prüfen und in WooCommerce erstatten."
+msgstr "Pass Captain: Die Erstattung für „%1$s“ über %2$s wartet auf Freigabe (Freigabegrenze). Bitte prüfen und in WooCommerce erstatten."
+
+#. translators: 1: reason, 2: amount
+#: src/Integrations/WooCommerce/ServiceSlots.php:876
+#, php-format
+msgid "Pass Captain: „%1$s“ – die Zahlart erstattet nicht automatisch. Bitte %2$s in WooCommerce manuell erstatten (Position mit Menge, damit die Tickets widerrufen werden)."
+msgstr "Pass Captain: „%1$s“ – die Zahlart erstattet nicht automatisch. Bitte %2$s in WooCommerce manuell erstatten (Position mit Menge, damit die Tickets widerrufen werden)."
+
+#. translators: 1: reason, 2: error message
+#: src/Integrations/WooCommerce/ServiceSlots.php:902
+#, php-format
+msgid "Pass Captain: Erstattung für „%1$s“ in WooCommerce fehlgeschlagen: %2$s. Sie wird automatisch wiederholt."
+msgstr "Pass Captain: Erstattung für „%1$s“ in WooCommerce fehlgeschlagen: %2$s. Sie wird automatisch wiederholt."
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:903
+msgid "Die Erstattung in WooCommerce ist fehlgeschlagen."
+msgstr "Die Erstattung in WooCommerce ist fehlgeschlagen."
+
+#. translators: %d: WooCommerce order id
+#: src/Integrations/WooCommerce/ServiceSlots.php:1056
+#, php-format
+msgid "WooCommerce #%d"
+msgstr "WooCommerce #%d"
+
+#. translators: %s: error message
+#: src/Admin/EventsPage.php:167
+#, php-format
+msgid "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+msgstr "Die wöchentliche Wiederholung konnte nicht angelegt werden (%s). Das Event und der erste Termin sind gespeichert; die weiteren Termine bitte unter „Serientermine“ des Events anlegen."
+
+#: src/Admin/EventsPage.php:1313
+msgid "Event mit Terminserie gespeichert. Die Serie bearbeitest du unter „Serientermine anlegen oder bearbeiten“."
+msgstr "Event mit Terminserie gespeichert. Die Serie bearbeiten Sie unter „Serientermine anlegen oder bearbeiten“."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+msgstr "Wöchentlich legt eine Terminserie an: Der erste Termin ist die Vorlage, die weiteren Termine erzeugt und verwaltet das Serienmodul (spätere Änderungen der ganzen Serie, andere Rhythmen, Ausnahmen und mehr Termine unter „Serientermine“ des Events)."
+
+#: src/Admin/EventsPage.php:1792
+msgid "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+msgstr "Wöchentlich legt einzelne Termine im Wochenabstand an (Modul „Serientermine“ ist abgeschaltet)."
+
+#: src/Admission/ConflictsPage.php:54
+msgid "Pass „N aus M“ überschritten (offline eingelassen)"
+msgstr "Pass „N aus M“ überschritten (offline eingelassen)"
+
+#: src/OfflineScanner/I18n.php:130
+msgid "Pass: alle wählbaren Termine genutzt"
+msgstr "Pass: alle wählbaren Termine genutzt"
+
+#: src/Passes/AdminPage.php:234
+msgid "Online-Verkauf endet"
+msgstr "Online-Verkauf endet"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des letzten enthaltenen Termins"
+msgstr "mit Beginn des letzten enthaltenen Termins"
+
+#: src/Passes/AdminPage.php:235
+msgid "mit Beginn des ersten enthaltenen Termins"
+msgstr "mit Beginn des ersten enthaltenen Termins"
+
+#: src/Passes/AdminPage.php:236
+msgid "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+msgstr "Bis zum letzten Termin wird der Pass jeweils beim nächsten noch nicht begonnenen Termin verkauft. Abgesagte Termine zählen nicht. Die Abendkasse ist davon nicht betroffen."
+
+#: src/Passes/AdminPage.php:237
+msgid "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+msgstr "Preis anteilig senken, sobald enthaltene Termine begonnen haben"
+
+#: src/Passes/AdminPage.php:238
+msgid "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+msgstr "Preis × noch nicht begonnene Termine ÷ alle nicht abgesagten Termine. Standard: aus (voller Preis)."
+
+#: src/Passes/AdminPage.php:250
+msgid "Online-Verkauf: kein enthaltener Termin mehr"
+msgstr "Online-Verkauf: kein enthaltener Termin mehr"
+
+#. translators: %s: date and time
+#: src/Passes/AdminPage.php:250
+#, php-format
+msgid "Online-Verkauf bis: %s"
+msgstr "Online-Verkauf bis: %s"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:78
+#, php-format
+msgid "(danach %1$d aus %2$d Terminen)"
+msgstr "(danach %1$d aus %2$d Terminen)"
+
+#. translators: 1: usable dates, 2: dates that still take place
+#: src/Passes/Cancellation.php:353
+#, php-format
+msgid "Du kannst ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+msgstr "Sie können ihn jetzt an %1$d von %2$d Terminen nutzen; der abgesagte Termin zählt nicht mehr mit."
+
+#: src/Passes/Sales.php:69
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+msgstr "Der Online-Verkauf dieses Passes ist mit Beginn des ersten enthaltenen Termins beendet."
+
+#: src/Passes/Sales.php:70
+msgid "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+msgstr "Der Online-Verkauf dieses Passes ist mit Beginn des letzten enthaltenen Termins beendet."
+
+#. translators: 1: remaining dates, 2: included dates
+#: src/Passes/Sales.php:108
+#, php-format
+msgid "Anteilig: %1$d von %2$d Terminen"
+msgstr "Anteilig: %1$d von %2$d Terminen"
+
+#. translators: %d: dates that still take place
+#: src/Passes/Cancellation.php:356
+#, php-format
+msgid "Er gilt jetzt für den verbleibenden %d Termin."
+msgid_plural "Er gilt jetzt für alle %d verbleibenden Termine."
+msgstr[0] "Er gilt jetzt für den verbleibenden %d Termin."
+msgstr[1] "Er gilt jetzt für alle %d verbleibenden Termine."
+
+#: src/Admin/OrdersPage.php:1505
+msgid "Käufer:in (Selbststornierung im Bestellportal)"
+msgstr "Käufer:in (Selbststornierung im Bestellportal)"
+
+#: src/Admin/SettingsPage.php:385 src/BuyerCancellation.php:575
+msgid "Storno durch Käufer"
+msgstr "Storno durch Käufer"
+
+#: src/Admin/SettingsPage.php:387
+msgid "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
+msgstr "Käufer:innen stornieren gültige, unbenutzte Tickets selbst im Bestellportal und erhalten den Betrag abzüglich der Stornogebühr sofort erstattet (über der Freigabegrenze erst nach der Freigabe). Frist und Gebühr lassen sich je Event abweichend einstellen (Event bearbeiten → Storno durch Käufer). Fristen, Gebühr und Hinweistext bitte rechtlich prüfen lassen (AGB, Verbraucherrecht)."
+
+#: src/Admin/SettingsPage.php:389
+msgid "Selbststornierung im Bestellportal erlauben"
+msgstr "Selbststornierung im Bestellportal erlauben"
+
+#: src/Admin/SettingsPage.php:389
+msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
+msgstr "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertragenen Tickets. Tickets, die nicht mehr selbst storniert werden können, bleiben für Stornierungsanfragen (oben) offen."
+
+#: src/Admin/SettingsPage.php:390 src/BuyerCancellation.php:586
+msgid "Stornofrist: Stunden vor Beginn"
+msgstr "Stornofrist: Stunden vor Beginn"
+
+#: src/Admin/SettingsPage.php:390
+msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+msgstr "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung möglich. 0 = bis zum Beginn."
+
+#: src/Admin/SettingsPage.php:393 src/BuyerCancellation.php:587
+msgid "Art der Stornogebühr"
+msgstr "Art der Stornogebühr"
+
+#: src/Admin/SettingsPage.php:395 src/BuyerCancellation.php:588
+msgid "fester Betrag je Ticket"
+msgstr "fester Betrag je Ticket"
+
+#: src/Admin/SettingsPage.php:396 src/Admin/SettingsPage.php:419
+#: src/BuyerCancellation.php:588
+msgid "Prozent vom Ticketpreis"
+msgstr "Prozent vom Ticketpreis"
+
+#: src/Admin/SettingsPage.php:398
+msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+msgstr "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechnungskorrektur weist nur den erstatteten Betrag aus. Eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei Erstattung auf Käuferwunsch“. Gestaffelte Gebühren nach Zeitpunkt bietet Pass Captain Pro."
+
+#: src/Admin/SettingsPage.php:400 src/BuyerCancellation.php:590
+msgid "Stornogebühr je Ticket (fester Betrag)"
+msgstr "Stornogebühr je Ticket (fester Betrag)"
+
+#: src/Admin/SettingsPage.php:400
+msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
+msgstr "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine. Bestellungen in anderen Währungen können dann nur eine Stornierung anfragen. Höchstens der Ticketpreis."
+
+#: src/Admin/SettingsPage.php:403 src/BuyerCancellation.php:591
+msgid "Stornogebühr in Prozent vom Ticketpreis"
+msgstr "Stornogebühr in Prozent vom Ticketpreis"
+
+#: src/Admin/SettingsPage.php:404
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
+msgstr "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine. Grundlage ist der bezahlte Ticketpreis ohne Servicegebühr."
+
+#: src/Admin/SettingsPage.php:407
+msgid "Hinweis vor der Stornierung"
+msgstr "Hinweis vor der Stornierung"
+
+#: src/Admin/SettingsPage.php:407
+msgid "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an deine AGB anpassen."
+msgstr "Steht im Bestellportal über dem Stornobutton, zusammen mit Frist, Gebühr und Erstattungsbetrag. Kein Rechtsrat – bitte an Ihre AGB anpassen."
+
+#: src/Admin/SettingsPage.php:416
+msgid "Servicegebühr je Ticket berechnen als"
+msgstr "Servicegebühr je Ticket berechnen als"
+
+#: src/Admin/SettingsPage.php:418
+msgid "fester Betrag"
+msgstr "fester Betrag"
+
+#: src/Admin/SettingsPage.php:421
+msgid "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
+msgstr "„Prozent vom Ticketpreis“: Anteil am Preis je Ticket (nach Preisregeln, vor Rabatten), kaufmännisch gerundet, begrenzt durch Mindest- und Höchstbetrag. Ein eigener Betrag in der Ticketart geht vor."
+
+#: src/Admin/SettingsPage.php:426
+msgid "Servicegebühr je Ticket in Prozent"
+msgstr "Servicegebühr je Ticket in Prozent"
+
+#: src/Admin/SettingsPage.php:427
+msgid "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
+msgstr "Nur bei „Prozent vom Ticketpreis“, z. B. 10 oder 7,5; leer = keine."
+
+#: src/Admin/SettingsPage.php:430
+msgid "Mindestbetrag der prozentualen Servicegebühr"
+msgstr "Mindestbetrag der prozentualen Servicegebühr"
+
+#: src/Admin/SettingsPage.php:430
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+msgstr "Nur bei „Prozent vom Ticketpreis“; 0 = kein Mindestbetrag. Kostenlose Tickets bleiben ohne Gebühr."
+
+#: src/Admin/SettingsPage.php:431
+msgid "Höchstbetrag der prozentualen Servicegebühr"
+msgstr "Höchstbetrag der prozentualen Servicegebühr"
+
+#: src/Admin/SettingsPage.php:431
+msgid "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
+msgstr "Nur bei „Prozent vom Ticketpreis“; 0 = kein Höchstbetrag."
+
+#: src/BuyerCancellation.php:81
+msgid "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "„Stornogebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+
+#. translators: %s: percentage
+#: src/BuyerCancellation.php:119
+#, php-format
+msgid "%s %% vom Ticketpreis"
+msgstr "%s %% vom Ticketpreis"
+
+#. translators: %s: fee amount
+#: src/BuyerCancellation.php:123
+#, php-format
+msgid "%s je Ticket"
+msgstr "%s je Ticket"
+
+#. translators: %d: hours
+#: src/BuyerCancellation.php:178
+#, php-format
+msgid "Selbst stornieren kannst du nur bis %d Stunde vor Beginn."
+msgid_plural "Selbst stornieren kannst du nur bis %d Stunden vor Beginn."
+msgstr[0] "Selbst stornieren können Sie nur bis %d Stunde vor Beginn."
+msgstr[1] "Selbst stornieren können Sie nur bis %d Stunden vor Beginn."
+
+#: src/BuyerCancellation.php:179
+msgid "Selbst stornieren kannst du nur bis zum Beginn."
+msgstr "Selbst stornieren können Sie nur bis zum Beginn."
+
+#: src/BuyerCancellation.php:181
+msgid "Dieses Ticket kann nicht selbst storniert werden; bitte frage die Stornierung an."
+msgstr "Dieses Ticket kann nicht selbst storniert werden; bitte fragen Sie die Stornierung an."
+
+#: src/BuyerCancellation.php:183
+msgid "Für dieses Ticket läuft bereits eine Stornierung."
+msgstr "Für dieses Ticket läuft bereits eine Stornierung."
+
+#: src/BuyerCancellation.php:291
+msgid "Die Selbststornierung ist nicht verfügbar."
+msgstr "Die Selbststornierung ist nicht verfügbar."
+
+#: src/BuyerCancellation.php:355
+msgid "Bitte bestätige den angezeigten Erstattungsbetrag."
+msgstr "Bitte bestätigen Sie den angezeigten Erstattungsbetrag."
+
+#. translators: %s: cancellation fee
+#: src/BuyerCancellation.php:370
+#, php-format
+msgid "Selbststornierung im Bestellportal (Stornogebühr %s)"
+msgstr "Selbststornierung im Bestellportal (Stornogebühr %s)"
+
+#: src/BuyerCancellation.php:371
+msgid "Selbststornierung im Bestellportal"
+msgstr "Selbststornierung im Bestellportal"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:408
+#, php-format
+msgid "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätige erneut."
+msgstr "Der Betrag hat sich geändert: Stornogebühr %1$s, Erstattung %2$s. Bitte bestätigen Sie erneut."
+
+#: src/BuyerCancellation.php:419
+msgid "Deine Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben deine Tickets gültig."
+msgstr "Ihre Stornierung ist eingegangen. Die Erstattung wird nach einer Prüfung ausgezahlt; bis dahin bleiben Ihre Tickets gültig."
+
+#. translators: %s: refund amount
+#: src/BuyerCancellation.php:421
+#, php-format
+msgid "Deine Tickets sind storniert. Wir erstatten %s."
+msgstr "Ihre Tickets sind storniert. Wir erstatten %s."
+
+#: src/BuyerCancellation.php:469
+msgid "Tickets stornieren"
+msgstr "Tickets stornieren"
+
+#. translators: 1: deadline (date and time), 2: cancellation fee (e.g. "5,00 € je Ticket")
+#: src/BuyerCancellation.php:484
+#, php-format
+msgid "stornierbar bis %1$s · Stornogebühr: %2$s"
+msgstr "stornierbar bis %1$s · Stornogebühr: %2$s"
+
+#: src/BuyerCancellation.php:499
+msgid "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+msgstr "Die Stornogebühr wird von der Erstattung einbehalten; der Rest wird auf dem Zahlungsweg der Bestellung erstattet."
+
+#: src/BuyerCancellation.php:507
+msgid "Ausgewählte Tickets stornieren"
+msgstr "Ausgewählte Tickets stornieren"
+
+#. translators: 1: cancellation fee, 2: refund amount
+#: src/BuyerCancellation.php:515
+#, php-format
+msgid "Stornogebühr: %1$s · Erstattung: %2$s"
+msgstr "Stornogebühr: %1$s · Erstattung: %2$s"
+
+#: src/BuyerCancellation.php:516
+msgid "Die Erstattung wird nach einer Prüfung ausgezahlt."
+msgstr "Die Erstattung wird nach einer Prüfung ausgezahlt."
+
+#. translators: 1: number of tickets, 2: cancellation fee, 3: refund amount
+#: src/BuyerCancellation.php:518
+#, php-format
+msgid "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+msgstr "Ausgewählte Tickets (Anzahl: %1$s) jetzt verbindlich stornieren? Stornogebühr: %2$s, Erstattung: %3$s. Die Tickets werden ungültig."
+
+#: src/BuyerCancellation.php:519
+msgid "Ja, verbindlich stornieren"
+msgstr "Ja, verbindlich stornieren"
+
+#: src/BuyerCancellation.php:520
+msgid "Die Stornierung konnte nicht ausgeführt werden."
+msgstr "Die Stornierung konnte nicht ausgeführt werden."
+
+#: src/BuyerCancellation.php:541
+msgid "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+msgstr "Die Stornofrist muss eine ganze Zahl von 0 bis 8760 Stunden sein (leer = Einstellung)."
+
+#: src/BuyerCancellation.php:548
+msgid "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+msgstr "Die Stornogebühr ist ungültig. Beispiel: 5,00"
+
+#: src/BuyerCancellation.php:552
+msgid "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+msgstr "Die Stornogebühr in Prozent ist ungültig. Beispiel: 10 oder 7,5"
+
+#: src/BuyerCancellation.php:555
+msgid "Die Art der Stornogebühr ist ungültig."
+msgstr "Die Art der Stornogebühr ist ungültig."
+
+#: src/BuyerCancellation.php:565
+msgid "Stornoregeln gespeichert."
+msgstr "Stornoregeln gespeichert."
+
+#. translators: 1: hours, 2: fee description
+#: src/BuyerCancellation.php:578
+#, php-format
+msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+msgstr "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
+
+#: src/BuyerCancellation.php:588
+msgid "wie Einstellung"
+msgstr "wie Einstellung"
+
+#: src/BuyerCancellation.php:592
+msgid "Stornoregeln speichern"
+msgstr "Stornoregeln speichern"
+
+#: src/Refunds.php:109
+msgid "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfe den neuen Betrag und bestätige erneut."
+msgstr "Der Erstattungsbetrag hat sich inzwischen geändert. Bitte prüfen Sie den neuen Betrag und bestätigen Sie erneut."
+
+#. translators: %s: minimum fee
+#: src/ServiceFee.php:114
+#, php-format
+msgid "mind. %s"
+msgstr "mind. %s"
+
+#. translators: %s: maximum fee
+#: src/ServiceFee.php:116
+#, php-format
+msgid "höchstens %s"
+msgstr "höchstens %s"
+
+#: src/ServiceFee.php:126
+msgid "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+msgstr "„Servicegebühr in Prozent“ ist ungültig. Beispiel: 10 oder 7,5 (0 bis 100)."
+
+#: src/Settings.php:173
+msgid "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+msgstr "Mit der Stornierung werden die gewählten Tickets sofort ungültig; die Stornierung kann nicht rückgängig gemacht werden."
+
+#: src/Admin/Queries.php:927
+msgid "Nach Check-in-Zeit (neueste zuerst)"
+msgstr "Nach Check-in-Zeit (neueste zuerst)"
+
+#: src/Admin/TicketsPage.php:836
+msgid "Bitte zuerst einen Filter wählen."
+msgstr "Bitte wählen Sie zuerst einen Filter."
+
+#: src/Admin/TicketsPage.php:1157
+msgid "Termine von"
+msgstr "Termine von"
+
+#: src/Admin/TicketsPage.php:1160
+msgid "Check-in: alle"
+msgstr "Check-in: alle"
+
+#: src/Admin/TicketsPage.php:1168
+msgid "Liste als CSV"
+msgstr "Liste als CSV"
+
+#. translators: %s: number of tickets
+#: src/Admin/TicketsPage.php:1204
+#, php-format
+msgid "%s Ticket gefunden"
+msgid_plural "%s Tickets gefunden"
+msgstr[0] "%s Ticket gefunden"
+msgstr[1] "%s Tickets gefunden"
+
+#: src/Admin/TicketsPage.php:1221
+msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
+msgstr "Keine Auswahl = alle Events; mehrere mit Strg/Cmd auswählen."
+
+#: src/Admin/SettingsPage.php:307
+msgid "QR-Rechnung (Schweiz)"
+msgstr "QR-Rechnung (Schweiz)"
+
+#: src/Admin/SettingsPage.php:307
+msgid "Hängt an Rechnungen in CHF oder EUR einen Zahlteil mit Swiss QR Code an, solange die Bestellung per Überweisung offen ist. Nur für Rechnungssteller in der Schweiz oder Liechtenstein mit IBAN aus CH/LI; die Adresse des Rechnungsstellers muss mit „PLZ Ort“ enden. Rechtsprüfung: Ob die QR-Rechnung so genügt, ist vom Betreiber zu prüfen."
+msgstr "Hängt an Rechnungen in CHF oder EUR einen Zahlteil mit Swiss QR Code an, solange die Bestellung per Überweisung offen ist. Nur für Rechnungssteller in der Schweiz oder Liechtenstein mit IBAN aus CH/LI; die Adresse des Rechnungsstellers muss mit „PLZ Ort“ enden. Rechtsprüfung: Ob die QR-Rechnung so genügt, ist vom Betreiber zu prüfen."
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-Rechnung: QR-IBAN (optional)"
+msgstr "QR-Rechnung: QR-IBAN (optional)"
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-IBAN der Bank für Zahlungen mit QR-Referenz (die Referenz wird aus der Rechnung gebildet). Leer = IBAN der Überweisung mit Creditor Reference (RF) aus der Rechnungsnummer."
+msgstr "QR-IBAN der Bank für Zahlungen mit QR-Referenz (die Referenz wird aus der Rechnung gebildet). Leer = IBAN der Überweisung mit Creditor Reference (RF) aus der Rechnungsnummer."
+
+#. translators: %s: country name
+#: src/BoxOffice/Page.php:154
+#, php-format
+msgid "Bar und Karte sind gesperrt: In %s brauchen diese Verkäufe eine Kassenlösung, die die dortigen Pflichten erfüllt (Fiskalisierung oder Bestätigung in den Kassen- und Belegeinstellungen)."
+msgstr "Bar und Karte sind gesperrt: In %s brauchen diese Verkäufe eine Kassenlösung, die die dortigen Pflichten erfüllt (Fiskalisierung oder Bestätigung in den Kassen- und Belegeinstellungen)."
+
+#: src/BoxOffice/Page.php:243 src/Modules/BoxOffice.php:437
+msgid "Kassenpflicht: Länder mit Sperre für Bar und Karte"
+msgstr "Kassenpflicht: Länder mit Sperre für Bar und Karte"
+
+#: src/BoxOffice/Page.php:246
+msgid "Frühere Bestätigung beibehalten: Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst (gilt nur für DE und AT)"
+msgstr "Frühere Bestätigung beibehalten: Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst (gilt nur für DE und AT)"
+
+#: src/BoxOffice/Page.php:267
+msgid "Kassenpflicht je Land"
+msgstr "Kassenpflicht je Land"
+
+#: src/BoxOffice/Page.php:269
+msgid "Für kein Land ist eine Sperre eingestellt."
+msgstr "Für kein Land ist eine Sperre eingestellt."
+
+#: src/BoxOffice/Page.php:273
+msgid "frei: Fiskalisierung aktiv"
+msgstr "frei: Fiskalisierung aktiv"
+
+#: src/BoxOffice/Page.php:274
+msgid "frei: frühere Bestätigung (TSE/RKSV)"
+msgstr "frei: frühere Bestätigung (TSE/RKSV)"
+
+#: src/BoxOffice/Page.php:275
+msgid "gesperrt"
+msgstr "gesperrt"
+
+#. translators: 1: user name, 2: date and time
+#: src/BoxOffice/Page.php:284
+#, php-format
+msgid "frei: bestätigt von %1$s am %2$s"
+msgstr "frei: bestätigt von %1$s am %2$s"
+
+#: src/BoxOffice/Page.php:291
+msgid "Bestätigung zurücknehmen"
+msgstr "Bestätigung zurücknehmen"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+#, php-format
+msgid "Zum Bestätigen „%s“ eintippen"
+msgstr "Zum Bestätigen „%s“ eintippen"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+msgid "Für dieses Land bestätigen"
+msgstr "Für dieses Land bestätigen"
+
+#: src/BoxOffice/Page.php:304
+msgid "Die Bestätigung wird mit Benutzer, Zeitpunkt und Text gespeichert und im Audit-Log protokolliert. Rechtsprüfung: Texte und Länder sind nicht rechtlich geprüft."
+msgstr "Die Bestätigung wird mit Benutzer, Zeitpunkt und Text gespeichert und im Audit-Log protokolliert. Rechtsprüfung: Texte und Länder sind nicht rechtlich geprüft."
+
+#: src/BoxOffice/Page.php:697
+msgid "Bestätigung zurückgenommen."
+msgstr "Bestätigung zurückgenommen."
+
+#: src/BoxOffice/Page.php:700
+msgid "Bestätigung gespeichert."
+msgstr "Bestätigung gespeichert."
+
+#. translators: 1: country name, 2: short name of the cash register rules, e.g. RKSV
+#: src/BoxOffice/Service.php:165
+#, php-format
+msgid "die in %1$s geltenden Pflichten für Kassen und Belege (Stichwort: %2$s)"
+msgstr "die in %1$s geltenden Pflichten für Kassen und Belege (Stichwort: %2$s)"
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:167
+#, php-format
+msgid "die in %s geltenden Pflichten für Kassen und Belege"
+msgstr "die in %s geltenden Pflichten für Kassen und Belege"
+
+#. translators: 1: country name, 2: country code, 3: description of the rules
+#: src/BoxOffice/Service.php:169
+#, php-format
+msgid "Ich bestätige für %1$s (%2$s): Pass Captain signiert keine Kassenbelege. Bar- und Kartenverkäufe dieser Kasse werden so erfasst, dass %3$s erfüllt sind, zum Beispiel zusätzlich in einer eigenen zertifizierten Kasse. Die Verantwortung dafür übernehme ich als Betreiber."
+msgstr "Ich bestätige für %1$s (%2$s): Pass Captain signiert keine Kassenbelege. Bar- und Kartenverkäufe dieser Kasse werden so erfasst, dass %3$s erfüllt sind, zum Beispiel zusätzlich in einer eigenen zertifizierten Kasse. Die Verantwortung dafür übernehme ich als Betreiber."
+
+#. translators: %s: country code; the operator types this phrase to confirm. Keep it short and in capitals.
+#: src/BoxOffice/Service.php:175
+#, php-format
+msgid "BESTÄTIGT %s"
+msgstr "BESTÄTIGT %s"
+
+#: src/BoxOffice/Service.php:226
+msgid "Bitte einen Ländercode aus zwei Buchstaben angeben (z. B. IT)."
+msgstr "Bitte einen Ländercode aus zwei Buchstaben angeben (z. B. IT)."
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Service.php:230
+#, php-format
+msgid "Zum Bestätigen bitte genau „%s“ eintippen."
+msgstr "Zum Bestätigen bitte genau „%s“ eintippen."
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:663
+#, php-format
+msgid "Bar- und Kartenzahlungen an der Kasse brauchen in %s eine Kassenlösung, die die dortigen Pflichten erfüllt. Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, ein Fiskalisierungsprofil aktivieren oder in den Kassen- und Belegeinstellungen für dieses Land bestätigen, dass diese Verkäufe ordnungsgemäß erfasst werden."
+msgstr "Bar- und Kartenzahlungen an der Kasse brauchen in %s eine Kassenlösung, die die dortigen Pflichten erfüllt. Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, ein Fiskalisierungsprofil aktivieren oder in den Kassen- und Belegeinstellungen für dieses Land bestätigen, dass diese Verkäufe ordnungsgemäß erfasst werden."
+
+#. translators: %s: comma separated country codes
+#: src/Modules/BoxOffice.php:449
+#, php-format
+msgid "Ländercodes, durch Komma getrennt (Standard: DE, AT). Ist das Land des Rechnungsstellers aufgeführt, sind Bar und Karte an der Kasse gesperrt, bis ein Fiskalisierungsprofil aktiv ist oder ein Administrator für dieses Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden. Vorschlag (Länder mit Fiskal-Anbieter im Modul Fiskalisierung): %s. Rechtsprüfung: Ob und ab wann eine Kassenpflicht gilt, ist je Land zu prüfen."
+msgstr "Ländercodes, durch Komma getrennt (Standard: DE, AT). Ist das Land des Rechnungsstellers aufgeführt, sind Bar und Karte an der Kasse gesperrt, bis ein Fiskalisierungsprofil aktiv ist oder ein Administrator für dieses Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden. Vorschlag (Länder mit Fiskal-Anbieter im Modul Fiskalisierung): %s. Rechtsprüfung: Ob und ab wann eine Kassenpflicht gilt, ist je Land zu prüfen."
+
+#: src/Payments/SwissQrBill.php:168
+msgid "Für die QR-Rechnung ist eine gültige IBAN oder QR-IBAN aus der Schweiz oder Liechtenstein nötig."
+msgstr "Für die QR-Rechnung ist eine gültige IBAN oder QR-IBAN aus der Schweiz oder Liechtenstein nötig."
+
+#: src/Payments/SwissQrBill.php:170
+msgid "Die QR-Rechnung gibt es nur in CHF oder EUR."
+msgstr "Die QR-Rechnung gibt es nur in CHF oder EUR."
+
+#: src/Payments/SwissQrBill.php:172
+msgid "Der Betrag der QR-Rechnung muss zwischen 0.01 und 999 999 999.99 liegen."
+msgstr "Der Betrag der QR-Rechnung muss zwischen 0.01 und 999 999 999.99 liegen."
+
+#: src/Payments/SwissQrBill.php:175 src/Payments/SwissQrBill.php:177
+msgid "Für die QR-Rechnung braucht der Rechnungssteller Name, Postleitzahl, Ort und Land (strukturierte Adresse)."
+msgstr "Für die QR-Rechnung braucht der Rechnungssteller Name, Postleitzahl, Ort und Land (strukturierte Adresse)."
+
+#: src/Payments/SwissQrBill.php:186
+msgid "Mit einer QR-IBAN ist eine QR-Referenz Pflicht."
+msgstr "Mit einer QR-IBAN ist eine QR-Referenz Pflicht."
+
+#: src/Payments/SwissQrBill.php:187
+msgid "Eine QR-Referenz ist nur mit einer QR-IBAN zulässig."
+msgstr "Eine QR-Referenz ist nur mit einer QR-IBAN zulässig."
+
+#: src/Payments/SwissQrBill.php:188
+msgid "Die QR-Referenz ist ungültig (27 Ziffern mit Prüfziffer)."
+msgstr "Die QR-Referenz ist ungültig (27 Ziffern mit Prüfziffer)."
+
+#: src/Payments/SwissQrBill.php:189
+msgid "Die Creditor Reference (ISO 11649) ist ungültig."
+msgstr "Die Creditor Reference (ISO 11649) ist ungültig."
+
+#: src/Payments/SwissQrBill.php:190
+msgid "Unbekannte Referenzart der QR-Rechnung."
+msgstr "Unbekannte Referenzart der QR-Rechnung."
+
+#. translators: 1: invoice number, 2: short order number
+#: src/Payments/SwissQrBill.php:268
+#, php-format
+msgid "Rechnung %1$s, Bestellung %2$s"
+msgstr "Rechnung %1$s, Bestellung %2$s"
+
+#: src/Payments/SwissQrBill.php:344
+msgid "Swiss QR Code"
+msgstr "Swiss QR Code"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:401
+#: src/Printing/InvoicePdf.php:441
+msgid "Zahlbar durch"
+msgstr "Zahlbar durch"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:403
+#: src/Printing/InvoicePdf.php:443
+msgid "Zahlbar durch (Name/Adresse)"
+msgstr "Zahlbar durch (Name/Adresse)"
+
+#: src/Payments/SwissQrBill.php:391
+msgid "Zahlteil mit QR-Code (QR-Rechnung)"
+msgstr "Zahlteil mit QR-Code (QR-Rechnung)"
+
+#: src/Payments/SwissQrBill.php:392 src/Printing/InvoicePdf.php:361
+msgid "Vor der Einzahlung abzutrennen"
+msgstr "Vor der Einzahlung abzutrennen"
+
+#: src/Payments/SwissQrBill.php:393 src/Printing/InvoicePdf.php:397
+msgid "Empfangsschein"
+msgstr "Empfangsschein"
+
+#: src/Payments/SwissQrBill.php:394 src/Payments/SwissQrBill.php:400
+#: src/Printing/InvoicePdf.php:398 src/Printing/InvoicePdf.php:437
+msgid "Konto / Zahlbar an"
+msgstr "Konto / Zahlbar an"
+
+#: src/Payments/SwissQrBill.php:395 src/Payments/SwissQrBill.php:401
+#: src/Printing/InvoicePdf.php:399 src/Printing/InvoicePdf.php:438
+msgid "Referenz"
+msgstr "Referenz"
+
+#: src/Payments/SwissQrBill.php:397 src/Printing/InvoicePdf.php:410
+msgid "Annahmestelle"
+msgstr "Annahmestelle"
+
+#: src/Payments/SwissQrBill.php:398 src/Printing/InvoicePdf.php:413
+msgid "Zahlteil"
+msgstr "Zahlteil"
+
+#: src/Payments/SwissQrBill.php:402 src/Printing/InvoicePdf.php:439
+msgid "Zusätzliche Informationen"
+msgstr "Zusätzliche Informationen"
+
+#: src/Admin/NetworkSettingsPage.php:39 src/Admin/NetworkSettingsPage.php:106
+msgid "Pass Captain – Netzwerk-Vorgaben"
+msgstr "Pass Captain – Netzwerk-Vorgaben"
+
+#: src/Admin/NetworkSettingsPage.php:39 src/SettingsManager.php:181
+msgid "Netzwerk-Vorgaben"
+msgstr "Netzwerk-Vorgaben"
+
+#: src/Admin/NetworkSettingsPage.php:108
+msgid "Netzwerk-Vorgaben gespeichert."
+msgstr "Netzwerk-Vorgaben gespeichert."
+
+#: src/Admin/NetworkSettingsPage.php:113
+msgid "Lege hier Werte fest, mit denen Pass Captain auf neuen Websites des Netzwerks startet. Sie werden einmal übernommen, wenn Pass Captain auf einer Website zum ersten Mal eingerichtet wird (auch bei später angelegten Websites). Bestehende Websites behalten ihre Werte."
+msgstr "Legen Sie hier Werte fest, mit denen Pass Captain auf neuen Websites des Netzwerks startet. Sie werden einmal übernommen, wenn Pass Captain auf einer Website zum ersten Mal eingerichtet wird (auch bei später angelegten Websites). Bestehende Websites behalten ihre Werte."
+
+#: src/Admin/NetworkSettingsPage.php:114
+msgid "„Sperren“ legt einen Wert netzwerkweit fest: Er gilt sofort auf allen Websites, dort sehen ihn die Administrator:innen nur lesend, und Speichern, Import, Zurücksetzen, Länderprofile und WP-CLI auf der Website ändern ihn nicht. Geheimnisse (Zugangsdaten), Listen und die Wahl „Daten beim Löschen entfernen“ lassen sich hier nicht vorgeben."
+msgstr "„Sperren“ legt einen Wert netzwerkweit fest: Er gilt sofort auf allen Websites, dort sehen ihn die Administrator:innen nur lesend, und Speichern, Import, Zurücksetzen, Länderprofile und WP-CLI auf der Website ändern ihn nicht. Geheimnisse (Zugangsdaten), Listen und die Wahl „Daten beim Löschen entfernen“ lassen sich hier nicht vorgeben."
+
+#: src/Admin/NetworkSettingsPage.php:115
+msgid "Die Vorgaben auf bestehende Websites zu verteilen ist nicht Teil von Pass Captain; eine Erweiterung kann das anbieten."
+msgstr "Die Vorgaben auf bestehende Websites zu verteilen ist nicht Teil von Pass Captain; eine Erweiterung kann das anbieten."
+
+#. translators: 1: settings tab, 2: number of preset values
+#: src/Admin/NetworkSettingsPage.php:124
+#, php-format
+msgid "%1$s (%2$d vorgegeben)"
+msgstr "%1$s (%2$d vorgegeben)"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Vorgeben"
+msgstr "Vorgeben"
+
+#: src/Admin/NetworkSettingsPage.php:125
+msgid "Wert für neue Websites"
+msgstr "Wert für neue Websites"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:133
+#, php-format
+msgid "„%s“ vorgeben"
+msgstr "„%s“ vorgeben"
+
+#. translators: %s: setting label
+#: src/Admin/NetworkSettingsPage.php:136
+#, php-format
+msgid "„%s“ netzwerkweit sperren"
+msgstr "„%s“ netzwerkweit sperren"
+
+#: src/Admin/NetworkSettingsPage.php:140
+msgid "Netzwerk-Vorgaben speichern"
+msgstr "Netzwerk-Vorgaben speichern"
+
+#. translators: %s: role slug
+#: src/Admin/SettingsPage.php:1506
+#, php-format
+msgid "%s (Rolle nicht vorhanden)"
+msgstr "%s (Rolle nicht vorhanden)"
+
+#: src/Admin/SettingsTools.php:354
+msgid "Übersprungen (nur Administrator:innen dürfen sie ändern):"
+msgstr "Übersprungen (nur Administrator:innen dürfen sie ändern):"
+
+#: src/Admin/SettingsTools.php:355
+msgid "Übersprungen (in den Netzwerk-Vorgaben gesperrt):"
+msgstr "Übersprungen (in den Netzwerk-Vorgaben gesperrt):"
+
+#: src/Admin/TranslationStatus.php:169
+msgid "Texte anpassen"
+msgstr "Texte anpassen"
+
+#: src/Admin/TranslationStatus.php:170
+msgid "Pass Captain hat keinen eigenen Übersetzungs-Editor. Einzelne Texte änderst du mit dem Plugin Loco Translate (Speicherort „Benutzerdefiniert“, damit Updates nichts überschreiben) oder mit Poedit und einer eigenen Sprachdatei (Textdomain pass-captain) in wp-content/languages/plugins/. Einzelne Begriffe wie „Ticket“ lassen sich auch unter Einstellungen → Allgemein → Begriffe ersetzen."
+msgstr "Pass Captain hat keinen eigenen Übersetzungs-Editor. Einzelne Texte ändern Sie mit dem Plugin Loco Translate (Speicherort „Benutzerdefiniert“, damit Updates nichts überschreiben) oder mit Poedit und einer eigenen Sprachdatei (Textdomain pass-captain) in wp-content/languages/plugins/. Einzelne Begriffe wie „Ticket“ lassen sich auch unter Einstellungen → Allgemein → Begriffe ersetzen."
+
+#: src/Admin/TranslationStatus.php:171
+msgid "Anleitung: Texte mit Loco Translate oder Poedit anpassen"
+msgstr "Anleitung: Texte mit Loco Translate oder Poedit anpassen"
+
+#: src/NetworkDefaults.php:107
+msgid "Netzwerk-Vorgaben gibt es nur in einer Multisite-Installation."
+msgstr "Netzwerk-Vorgaben gibt es nur in einer Multisite-Installation."
+
+#: src/Security/Policy.php:97
+msgid "Check-out nur für diese Rollen"
+msgstr "Check-out nur für diese Rollen"
+
+#: src/Security/Policy.php:97
+msgid "Keine Auswahl = alle Personen mit Einlassrecht für den Termin. Administratoren dürfen immer."
+msgstr "Keine Auswahl = alle Personen mit Einlassrecht für den Termin. Administratoren dürfen immer."
+
+#: src/Security/Policy.php:99
+msgid "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen"
+msgstr "Check-ins ohne Zeitfenster zurücknehmen dürfen diese Rollen"
+
+#: src/Security/Policy.php:99
+msgid "Keine Auswahl = nur Administratoren und Personal mit Bestellrechten."
+msgstr "Keine Auswahl = nur Administratoren und Personal mit Bestellrechten."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:68
+#, php-format
+msgid "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden."
+msgstr "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:71
+#, php-format
+msgid "„%s“ dürfen nur Administrator:innen ändern."
+msgstr "„%s“ dürfen nur Administrator:innen ändern."
+
+#: src/SettingsAccess.php:77
+msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
+msgstr "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
+
+#: src/SettingsAccess.php:78
+msgid "Nur Administrator:innen können diesen Wert ändern."
+msgstr "Nur Administrator:innen können diesen Wert ändern."
+
+#: src/SettingsAccess.php:124
+msgid "Administrator"
+msgstr "Administrator"
+
+#. translators: 1: field label, 2: role slug
+#: src/SettingsSchema.php:362
+#, php-format
+msgid "„%1$s“: Die Rolle „%2$s“ gibt es auf dieser Website nicht."
+msgstr "„%1$s“: Die Rolle „%2$s“ gibt es auf dieser Website nicht."
+
+#: src/Admin/EventsPage.php:666 src/Sales/Packages.php:108
+msgid "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+msgstr "Ein Paket braucht mindestens einen Bestandteil (Anzahl größer als 0)."
+
+#: src/Admin/EventsPage.php:698
+msgid "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+msgstr "Ob Ticket, Zusatzprodukt oder Paket, kann nach den ersten Bestellungen nicht mehr geändert werden."
+
+#: src/Admin/EventsPage.php:2040
+msgid "Pakete / Kombi-Tickets"
+msgstr "Pakete / Kombi-Tickets"
+
+#: src/Admin/EventsPage.php:2106
+msgid "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+msgstr "Paket / Kombi-Ticket (mehrere Ticketarten und Zusatzprodukte zu einem Preis)"
+
+#: src/Admin/EventsPage.php:2179
+msgid "Bestandteile (nur Pakete)"
+msgstr "Bestandteile (nur Pakete)"
+
+#: src/Admin/EventsPage.php:2180
+msgid "Lege zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+msgstr "Legen Sie zuerst die Ticketarten und Zusatzprodukte an, die das Paket enthalten soll."
+
+#: src/Admin/EventsPage.php:2181
+msgid "Ticketart / Zusatzprodukt"
+msgstr "Ticketart / Zusatzprodukt"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Listenpreis"
+msgstr "Listenpreis"
+
+#: src/Admin/EventsPage.php:2181
+msgid "Anzahl je Paket"
+msgstr "Anzahl je Paket"
+
+#: src/Admin/EventsPage.php:2183
+msgid "Zusatzprodukt"
+msgstr "Zusatzprodukt"
+
+#: src/Admin/EventsPage.php:2187
+msgid "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+msgstr "Ein Paket wird zum Paketpreis oben verkauft und enthält die gewählten Ticketarten und Zusatzprodukte dieses Events (auch anderer Termine) in der angegebenen Anzahl. Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze seines Termins; ist ein Bestandteil ausverkauft, ist das Paket ausverkauft. Ticket-Bestandteile werden echte Tickets zum Einlass. Der Paketpreis wird nach den Listenpreisen auf die Bestandteile verteilt und mit deren Steuersatz abgerechnet (Steuersatz und Steuerklasse des Pakets selbst werden nicht verwendet). Bestandteile können versteckte Ticketarten sein, die es nur im Paket gibt. Mindestens ein Bestandteil muss ein Ticket sein."
+
+#. translators: 1: invoice line description, 2: package name
+#: src/Invoices.php:117
+#, php-format
+msgid "%1$s – im Paket „%2$s“"
+msgstr "%1$s – im Paket „%2$s“"
+
+#. translators: %s: amount of a package component that is contained in the package price
+#: src/Mail/Blocks.php:136 src/OrderPortal.php:190
+#, php-format
+msgid "(darin %s)"
+msgstr "(darin %s)"
+
+#: src/Reports/Page.php:169
+msgid "Verkaufte Pakete"
+msgstr "Verkaufte Pakete"
+
+#. translators: %d: most units of one component per package
+#: src/Sales/Packages.php:103
+#, php-format
+msgid "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+msgstr "Die Anzahl je Bestandteil muss zwischen 0 und %d liegen."
+
+#. translators: %d: most components per package
+#: src/Sales/Packages.php:112
+#, php-format
+msgid "Ein Paket kann höchstens %d Bestandteile haben."
+msgstr "Ein Paket kann höchstens %d Bestandteile haben."
+
+#: src/Sales/Packages.php:123 src/Sales/Packages.php:128
+msgid "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+msgstr "Bestandteile eines Pakets müssen Ticketarten oder Zusatzprodukte desselben Events in derselben Währung sein (keine Pakete)."
+
+#: src/Sales/Packages.php:131
+msgid "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+msgstr "Ein Paket muss mindestens ein Ticket (Einlass) enthalten."
+
+#. translators: %s: list of the package components, e.g. "1 × Tagesticket, 1 × Parkplatz"
+#: src/Sales/Packages.php:302
+#, php-format
+msgid "enthält %s"
+msgstr "enthält %s"
+
+#. translators: %s: name of the package, e.g. "Festival-Kombi"
+#: src/Sales/Packages.php:308
+#, php-format
+msgid "%s (Paket)"
+msgstr "%s (Paket)"
+
+#. translators: 1: ticket type or add-on product, 2: package name
+#: src/Sales/Packages.php:314
+#, php-format
+msgid "%1$s (im Paket „%2$s“)"
+msgstr "%1$s (im Paket „%2$s“)"
+
+#: src/Sales/Packages.php:346
+msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
+msgstr "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestellen Sie sie in getrennten Bestellungen."
+
+#: templates/event-card.php:103
+msgid "Pakete & Kombi-Tickets"
+msgstr "Pakete & Kombi-Tickets"
+
+#. translators: %s: regular price
+#: templates/event-card.php:127
+msgid "inkl. USt."
+msgstr "inkl. USt."

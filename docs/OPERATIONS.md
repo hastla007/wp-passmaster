@@ -359,6 +359,14 @@ Fehlgeschlagene Webhook-Zustellungen sind nur eine Warnung (externes Zielsystem)
 - **Netzwerkbericht für einen Zeitraum (A162):** Von/Bis (höchstens 366 Tage, Standard die letzten 30 Tage) je Site und Währung: bezahlte Bestellungen und Tickets nach Bestelldatum, Brutto, abgeschlossene Erstattungen nach Abschlussdatum und Netto – jeweils in der Zeitzone der Site, ohne Freikarten (`wpcap_comp_payment_providers`). Summen nur je Währung (nie gemischt). Die Seite zeigt die Sites der aktuellen Übersichtsseite, die CSV (`edit.php?action=wpcap_network_report&from=…&to=…`, protokolliert mit Zeitraum) alle Sites inklusive Summenzeilen. Abweichungen zum Umsatzbericht einer Site: dieser verteilt Rabatte und Erstattungen auf Positionen und filtert nach Event-Berechtigungen; der Netzwerkbericht summiert Bestellbeträge.
 - Isolation: jede Zahl wird innerhalb von `switch_to_blog()` mit dem Präfix der Site gelesen; Tabellen verschiedener Sites werden nie gemeinsam abgefragt. Sites ohne Plugin-Tabellen erscheinen als „nicht installiert“. Große Netzwerke können die Site-Liste mit dem Filter `wpcap_network_site_ids` begrenzen.
 
+### Netzwerk-Vorgaben (SET-PC-30)
+
+- **Wo:** Netzwerkverwaltung → Pass Captain → *Netzwerk-Vorgaben* (bei Aktivierung je Site: Netzwerkverwaltung → Einstellungen → *Netzwerk-Vorgaben*); Recht `manage_network_options`. Gespeichert in der Netzwerk-Option `wpcap_network_settings`, protokolliert auf der Hauptsite (`network_settings_changed`).
+- **Vorgabe:** Je Einstellung ein Wert, mit dem neue Sites starten. Übernommen wird er einmal, wenn Pass Captain auf einer Site zum ersten Mal eingerichtet wird – bei der Aktivierung, in den Hintergrundläufen der Netzwerkaktivierung, beim ersten Aufruf einer noch nicht eingerichteten Site und bei später angelegten Sites. Im Verlauf der Site steht die Quelle „Netzwerk-Vorgaben“. Bestehende Sites werden **nicht** geändert.
+- **Sperre:** Ein gesperrter Wert gilt sofort auf allen Sites (er überlagert den Wert der Site). Site-Administrator:innen sehen ihn lesend mit dem Hinweis „Netzwerkweit festgelegt“; Speichern, Import (übersprungen, Grund „gesperrt“), Zurücksetzen, Länderprofile und `wp pass-captain settings set` ändern ihn nicht. Hebt das Netzwerk die Sperre auf, gilt wieder der eigene Wert der Site.
+- **Nicht vorgeb- oder sperrbar:** Geheimnisse (Zugangsdaten), Listen und Gruppen (z. B. Zahlungsarten, Modul-Gruppen), interne und von Add-ons selbst gespeicherte Felder, „Daten beim Löschen entfernen“ und die Startnummern der Nummernkreise.
+- **Auf bestehende Sites verteilen** gehört nicht zum Kern (Entscheidung der Inhaberin 30.11.2026, Pro); Erweiterungen docken an `wp_pass_captain_network_settings_saved_v1` an ([EXTENSIONS.md](EXTENSIONS.md#recht-für-einstellungen-und-netzwerk-vorgaben-set-pc-27-set-pc-30-30112026)).
+
 Prüfen, ob der externe Cronjob greift: Unter **Werkzeuge → Website-Zustand** meldet die Prüfung „geplante Aufgaben“ den letzten Lauf der Warteschlangen; mit `wp cron event list --fields=hook,next_run_relative | grep wpcap_` sind überfällige Ereignisse sofort zu sehen.
 
 ### Garantien bei Worker-Fehlern und Neustarts (A188)
@@ -722,11 +730,60 @@ Installationen von vor Schema 3.10.9, die die Zahlungsarten nie gespeichert hatt
 Bankverbindung, zeigt der Zahlungen-Tab „(nicht vollständig konfiguriert)“ und Administratoren sehen auf
 dem Dashboard und den Plugin-Seiten einen Hinweis mit Link zur Einrichtung.
 
+### Schweizer QR-Rechnung (SET-PC-42)
+
+*Entscheidung der Inhaberin vom 30.11.2026 (E4): QR-Rechnung frei im Kern, wie der GiroCode.* Weitere
+E-Rechnungsformate (Peppol, FatturaPA, ebInterface) sind Pro (`pass.e_invoicing`) und nicht Teil des Kerns.
+
+- **Einschalten:** Einstellungen → Zahlungen → Überweisung → „QR-Rechnung (Schweiz)“ (`swiss_qr_bill`, Standard aus;
+  im Einstellungsregister mit **Rechtsprüfung** markiert). Optional „QR-Rechnung: QR-IBAN“ (`swiss_qr_iban`).
+- **Wann sie erscheint:** an der Rechnung (Druckansicht und PDF, jeweils auf einer eigenen Seite unten) nur, wenn
+  der Rechnungssteller der Rechnung in **CH oder LI** sitzt, die Rechnung in **CHF oder EUR** ist, die Bestellung
+  per **Überweisung offen** ist (Zahlungsart `manual`, Zahlung ausstehend) und eine Bankverbindung (Empfänger + IBAN)
+  hinterlegt ist. Bezahlte Bestellungen und andere Zahlungsarten bekommen keinen Zahlteil.
+- **Konto und Referenz:** Ist eine QR-IBAN hinterlegt (Institutsidentifikation 30000–31999), wird sie mit einer
+  **QR-Referenz** (QRR, 27 Ziffern aus der Rechnungs-ID, Prüfziffer Modulo 10 rekursiv) verwendet. Sonst die IBAN
+  der Überweisung (nur CH/LI) mit einer **Creditor Reference** (SCOR, ISO 11649 „RF“, aus der Rechnungsnummer);
+  ohne verwertbare Rechnungsnummer ohne Referenz (NON). Zusätzliche Informationen: „Rechnung …, Bestellung …“.
+- **Adresse:** nur strukturierte Adressen (Typ S). Die Adresse des Rechnungsstellers wird zerlegt: die letzte
+  Zeile mit „PLZ Ort“ (auch „CH-8001 Zürich“, „FL-9490 Vaduz“) ergibt Postleitzahl und Ort, die Zeile davor Strasse
+  und Hausnummer; eine Länderzeile am Ende wird übergangen. Fehlt „PLZ Ort“, gibt es keine QR-Rechnung. Name =
+  Empfänger der Überweisung (sonst Rechnungssteller). „Zahlbar durch“ kommt aus der Rechnungsadresse (Strasse,
+  PLZ, Ort, Land); fehlt sie, erscheint das leere Feld mit Eckmarken.
+- **Swiss QR Code:** Payload nach den Swiss Implementation Guidelines QR-bill (QR-Typ `SPC`, Version `0200`,
+  Codierung `1`, 31 Elemente mit Trailer `EPD`, Zeilentrenner CR LF, Endgültiger Zahlungsempfänger leer, keine
+  alternativen Verfahren), Fehlerkorrektur M über die mitgelieferte Bibliothek bacon/bacon-qr-code
+  (namespace-präfixiert, A103), 46 × 46 mm mit Schweizerkreuz 7 × 7 mm. Zahlteil A6 quer (210 × 105 mm):
+  Empfangsschein 62 mm (Konto / Zahlbar an, Referenz, Zahlbar durch, Währung, Betrag, Annahmestelle) und Zahlteil
+  148 mm (QR-Code, Währung, Betrag, Konto / Zahlbar an, Referenz, Zusätzliche Informationen, Zahlbar durch).
+  Überschriften in der Sprache der Rechnung (Übersetzungen de/fr/it/en; es/nl englisch).
+- **Prüfungen:** IBAN/QR-IBAN (ISO 13616, Modulo 97, nur CH/LI), QR-IBAN nur mit QR-Referenz, IBAN nie mit
+  QR-Referenz, Prüfziffer der QR-Referenz, Creditor Reference (Modulo 97), Betrag 0.01–999 999 999.99, Längen
+  (Name 70, Strasse 70, Hausnummer 16, PLZ 16, Ort 35, Zusatzinformation 140). Ungültige Daten → keine QR-Rechnung.
+- **Filter:** `wpcap_swiss_qr_bill_data` ändert die Daten (oder blendet die QR-Rechnung mit `null` aus); das
+  Ergebnis wird erneut geprüft.
+- **Rechtsprüfung:** Layout und Payload folgen dem Style Guide bzw. den Implementation Guidelines, sind aber nicht
+  von SIX zertifiziert. Ob die QR-Rechnung den Anforderungen des Betreibers (Bank, Rechnungsstellung) genügt, ist vom
+  Betreiber zu prüfen; vor dem Livebetrieb mit einer Testzahlung bzw. dem Validierungsportal der Bank prüfen.
+
 ## Vorverkaufs-/Servicegebühr (A425)
 
 Standardmäßig aus. Unter **Einstellungen → Allgemein → Servicegebühr** gibt es eine Gebühr **je Ticket** und
 eine **je Bestellung** (Bruttobeträge); im Ticketart-Formular lässt sich die Gebühr je Ticket abweichend
 festlegen (leer = Einstellung, 0 = keine; Spalte `wpcap_ticket_types.service_fee_minor`, Schema 3.18.3).
+
+- **Fest oder prozentual (SET-PC-35, Entscheidung der Inhaberin vom 30.11.2026):** „Servicegebühr je Ticket
+  berechnen als“ **fester Betrag** (Standard, bisheriges Verhalten) oder **Prozent vom Ticketpreis**
+  (`service_fee_ticket_mode` = `percent`, Satz `service_fee_ticket_percent`, z. B. „10“ oder „7,5“) mit
+  **Mindest-** und **Höchstbetrag** (`service_fee_ticket_min_minor` / `service_fee_ticket_max_minor`, 0 = ohne
+  Grenze). Grundlage ist der Preis je Ticket nach Preisregeln (Frühbucher, Staffeln) und vor Rabatten (Rabatte
+  mindern die Gebühr wie bisher nicht); kaufmännisch auf die Kleinsteinheit gerundet. Kostenlose Tickets bleiben
+  ohne Gebühr, auch mit Mindestbetrag. Ein eigener Betrag in der Ticketart geht vor (fest). Die Gebühr je
+  Bestellung bleibt ein fester Betrag. Die berechnete Gebühr steht wie bisher als Gebührenzeile in der
+  Bestellung (`unit_price_minor` = Gebühr je Ticket); Anzeige („inkl. … Servicegebühr“, REST
+  `display_price_minor`/`service_fee_minor`, JSON-LD), Steuer, Rechnung, Erstattung, Bericht und
+  Partnerabrechnung folgen ihr ohne Sonderfall. Beträge der Servicegebühr werden in den Dezimalstellen der
+  Standardwährung eingegeben (`Localization::currency_decimals()`, z. B. JPY ohne Nachkommastellen).
 
 - **Wo sie gilt:** nur im eigenen Online-Checkout und nur für kostenpflichtige Positionen. Keine Gebühr bei
   kostenlosen Bestellungen, Positionen, die nach Rabatt nichts kosten, Kasse, WooCommerce, Partner-API,
@@ -810,6 +867,59 @@ festlegen (leer = Einstellung, 0 = keine; Spalte `wpcap_ticket_types.service_fee
   Zurechnung zum Betreiber) ist **keine Rechts- oder Steuerberatung** und sollte vor dem Einsatz von einer
   Steuerberaterin bzw. einem Steuerberater (und für die Preisangabe ggf. rechtlich) bestätigt werden.
 
+## Storno durch Käufer (SET-PC-16)
+
+Entscheidung der Inhaberin vom 30.11.2026 (E5): **„Frist + ein Wert frei, Staffeln Pro“.** Standardmäßig aus
+(bisheriges Verhalten: Käufer:innen können höchstens eine Stornierung **anfragen**, siehe
+`portal_refund_request_hours`). Einstellungen unter **Einstellungen → Allgemein → Storno durch Käufer**:
+
+- **Selbststornierung im Bestellportal erlauben** (`portal_self_cancel`): Käufer:innen wählen gültige,
+  unbenutzte Tickets bezahlter Bestellungen und stornieren sie selbst. Nicht für Freikarten, kostenlose
+  Bestellungen, WooCommerce-Bestellungen und übertragene Tickets (wie bei der Anfrage; Filter
+  `wpcap_portal_refund_request_allowed` gilt für beide).
+- **Stornofrist** (`portal_cancel_hours`, Standard 48): bis so viele Stunden vor Beginn des Termins; 0 = bis
+  zum Beginn. Danach bietet das Portal für das Ticket nur noch die Stornierungsanfrage an (falls eingeschaltet).
+- **Eine Stornogebühr** (`portal_cancel_fee_type`): **fester Betrag je Ticket** (`portal_cancel_fee_minor`, in
+  der Standardwährung und ihren Dezimalstellen) oder **Prozent vom Ticketpreis** (`portal_cancel_fee_percent`).
+  Grundlage der Prozente ist der bezahlte Ticketpreis (nach Rabatten) **ohne** Servicegebühr; die Gebühr ist
+  höchstens dieser Ticketpreis. Bestellungen in einer anderen Währung als der Standardwährung können bei einem
+  festen Betrag nicht selbst storniert werden (keine Umrechnung) – sie können weiter eine Stornierung anfragen.
+- **Hinweis vor der Stornierung** (`portal_cancel_note`): Text über dem Button (Standardtext: Tickets werden
+  sofort ungültig, nicht rückgängig zu machen).
+- **Je Event** (Event bearbeiten → Abschnitt „Storno durch Käufer“, nur bei eingeschalteter Selbststornierung):
+  eigene Frist und/oder eigene Gebühr (Art und Wert); leere Felder übernehmen die Einstellung. Gespeichert in
+  der Option `wpcap_event_overrides` (Bereich `cancellation`), Audit `event_override_saved`.
+- **Gestaffelte Gebühren nach Zeitpunkt** sind **Pass Captain Pro**: Filter `wpcap_cancellation_fee`
+  ([HOOKS.md](HOOKS.md), [EXTENSIONS.md](EXTENSIONS.md#gestaffelte-stornogebühren-storno-durch-käufer-set-pc-16)).
+
+**Ablauf im Bestellportal:** Karte „Tickets stornieren“ mit den stornierbaren Tickets (je Ticket „stornierbar
+bis …“ und die Gebühr). Bei jeder Auswahl zeigt das Portal **Stornogebühr und Erstattungsbetrag**
+(`POST /pass-captain/v1/orders/{id}/cancel-quote`); vor dem Absenden folgt eine Bestätigung mit beiden Beträgen.
+Die Stornierung (`POST …/cancel`, Zugangstoken im Header `X-WPCAP-Access-Token`, Formularnachweis wie bei der
+Anfrage, Felder `ticket_public_ids`, `idempotency_key`, `expected_refund_minor`) läuft über die bestehende
+Erstattung (`Refunds::request()`, Quelle `portal_cancel`):
+
+- **Erstattung = bezahlt − Stornogebühr**, eine Servicegebühr folgt zusätzlich der Einstellung „Servicegebühr bei
+  Erstattung auf Käuferwunsch“ (Standard: einbehalten). Die Stornogebühr ist **einbehaltener Erlös**: Sie wird
+  wie ein Abzug gebucht (`wpcap_refunds.deducted_minor` = Stornogebühr + einbehaltene Servicegebühr), von
+  späteren Erstattungen nie zurückgegeben, und die **Rechnungskorrektur weist nur den erstatteten Betrag aus**
+  (USt auf den erstatteten Betrag neu berechnet). Grund der Erstattung: „Selbststornierung im Bestellportal
+  (Stornogebühr …)“; Audit `tickets_self_cancelled` mit Gebühr und Erstattungsbetrag.
+- **Freigaberegeln gelten:** Liegt die Erstattung über der Freigabegrenze (`refund_approval_threshold`, kumuliert
+  je Bestellung), wartet sie unter „Erstattungen zur Freigabe“ (Käufer:innen erhalten die Eingangsbestätigung
+  `refund_request_received`, die Tickets bleiben bis zur Freigabe gültig, eine Ablehnung wird gemeldet). Darunter
+  wird sofort erstattet, die Tickets werden widerrufen und das Kontingent freigegeben (Erstattungsmail).
+- **Doppelklick/erneutes Absenden** mit demselben Formular liefert dieselbe Stornierung (Idempotenzschlüssel
+  `portal_cancel|…`), nichts wird zweimal storniert. Hat sich der Betrag seit der Anzeige geändert (andere
+  Erstattung dazwischen, geänderte Einstellung), lehnt der Kern mit 409 `wpcap_cancel_amount_changed` und der
+  neuen Vorschau ab (`Refunds::request()`-Option `expect_minor`, geprüft unter der Bestellsperre).
+- Ein Ticket, das selbst storniert werden kann, erscheint nicht zusätzlich im Formular „Stornierung anfragen“
+  (weder bei `portal_refund_request_hours` noch bei der Stornoanfrage nach Eventregel, `Sales\SelfService`).
+
+**Rechtsprüfung:** Frist, Gebühr (Höhe, Angemessenheit, AGB-Einbeziehung, Verbraucherrecht) und der Hinweistext
+sind im Einstellungsregister als „Rechtsprüfung“ markiert. Die Umsetzung ist **keine Rechtsberatung**; die
+Werte und Texte legt der Betreiber nach rechtlicher Prüfung fest.
+
 ## Zusatzprodukte: Parken, Merch, Garderobe (Schema 3.18.5)
 
 Eine Ticketart hat eine **Art**: „Ticket (Einlass)“ (Standard, alle bestehenden Ticketarten) oder
@@ -850,8 +960,94 @@ hat eigenen Preis, Steuersatz bzw. Steuerklasse und eigenes Kontingent.
 - **WooCommerce:** Ein WooCommerce-Produkt kann auf ein Zusatzprodukt verweisen; die Kaufregel gilt auch
   dort (ohne passendes Ticket im Warenkorb scheitert die Reservierung). Eine eigene Prüfung im Warenkorb
   gibt es nicht.
-- **Kombi-/Paket-Tickets** (mehrere Termine/Ticketarten zu einem Preis) sind nicht Teil dieser Funktion
-  (Entscheidung E-05 offen).
+- **Kombi-/Paket-Tickets** (mehrere Termine/Ticketarten zu einem Preis): siehe
+  [Pakete und Kombi-Tickets](#pakete-und-kombi-tickets). Ein Zusatzprodukt kann Bestandteil eines Pakets sein;
+  dann gilt die Kaufregel oben nicht (das Paket legt fest, was dazugehört).
+
+## Pakete und Kombi-Tickets
+
+Entscheidung der Inhaberin 30.11.2026: Pakete gehören in den Kern („Paket = mehrere Ticketarten/Zusatzprodukte
+zu einem Paketpreis, Kapazität je Bestandteil, Steuer je Bestandteil aufgeteilt“). Schema 3.18.6,
+`src/Sales/Packages.php`.
+
+Ein Paket ist eine **Ticketart der Art „Paket / Kombi-Ticket“** (`wpcap_ticket_types.kind` = `package`) mit
+einer Liste von **Bestandteilen** (`wpcap_ticket_types.components`, JSON `[{ticket_type_id, quantity}]`):
+Ticketarten und Zusatzprodukte **desselben Events**, auch anderer Termine (z. B. „Wochenende“ = Tagesticket
+Samstag + Tagesticket Sonntag + Parkplatz Samstag). Angelegt wird es im Formular der Ticketart eines Termins
+(*Events → Termin → Ticketart → Art „Paket / Kombi-Ticket“*, Tabelle „Bestandteile“: Anzahl je Paket, 0 = nicht
+enthalten, höchstens 10 Bestandteile zu je 1–20 Stück, mindestens ein Ticket, keine Pakete im Paket, gleiche
+Währung). Der Termin zeigt Pakete in einer eigenen Tabelle „Pakete / Kombi-Tickets“ mit ihrem Inhalt.
+
+Entscheidungen (Design):
+
+- **Ticketart statt eigener Tabelle:** Das Paket hat Preis (Paketpreis brutto), Verkaufsfenster, „Max. pro
+  Bestellung“, Sichtbarkeit, Status und optional ein eigenes Kontingent wie jede Ticketart. Dadurch wird es
+  über alle bestehenden Wege verkauft: Online-Checkout, Kasse, REST (`POST /checkout` mit der Ticketart-ID des
+  Pakets), Freikarten, Partner-API und die **WooCommerce-Produktverknüpfung** (Produkt → Paket wie Produkt →
+  Ticketart; der WooCommerce-Preis wird wie unten verteilt).
+- **Bestellzeilen:** Eine Paketposition (N Pakete) wird im Checkout aufgelöst in die **Paketzeile** (Menge N,
+  Betrag 0, Stückpreis = Paketpreis; hält das eigene Kontingent des Pakets, kein Ticket, keine Plätze) und je
+  Bestandteil eine **Zeile der Bestandteil-Ticketart** (Menge N × Anzahl je Paket) mit ihrem Anteil am
+  Paketpreis und ihrem eigenen Steuersatz. Die Zeilen tragen im Zeilen-Snapshot (`line_snapshot.package`)
+  den Bezug zum Paket.
+- **Kapazität, alles oder nichts:** Jeder Bestandteil verbraucht sein eigenes Kontingent und die Plätze
+  seines Termins (Zusatzprodukte keine Plätze). Alle Zeilen werden in derselben Bestelltransaktion unter den
+  Zeilensperren geprüft und reserviert: ist ein Bestandteil ausverkauft, pausiert oder sein Termin nicht im
+  Verkauf, wird die ganze Bestellung abgelehnt (`sold_out`, `occurrence_sold_out`, `ticket_type_unavailable`,
+  `occurrence_unavailable`) und nichts reserviert. Die angezeigte Verfügbarkeit eines Pakets ist das Minimum
+  aus eigenem Kontingent und (Rest des Bestandteils ÷ Anzahl je Paket).
+- **Bestandteile im Paket:** Für Bestandteile gelten Verkaufsfenster, „Max. pro Bestellung“ und Sichtbarkeit
+  des **Pakets**, nicht die eigenen (so kann ein Bestandteil eine versteckte Ticketart sein, die es nur im
+  Paket gibt). Die Kaufregel der Zusatzprodukte gilt für Paket-Bestandteile nicht; Tickets eines Pakets
+  zählen als Tickets des Termins für einzeln gekaufte Zusatzprodukte.
+- **Einschränkung:** Eine Ticketart kann in einer Bestellung **entweder** einzeln **oder** als Bestandteil
+  genau eines Pakets gekauft werden (sonst 409 `wpcap_package_component_conflict`, `reason`
+  `package_component_conflict`: getrennt bestellen). Grund: Bestellzeilen, Rabatt-Snapshot und Erstattung
+  sind je Ticketart einer Bestellung geführt.
+- **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
+  Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
+  Teilnehmerdaten für Paket-Tickets fragt der Checkout nicht ab (auch nicht als Pflicht); sie können im
+  Bestellportal ergänzt werden.
+- **Preisaufteilung (Rechtsprüfung):** Der Paketpreis (bzw. der WooCommerce-Zeilenbetrag) wird **im
+  Verhältnis der Listenpreise** der Bestandteile (gespeicherter Preis × Menge) aufgeteilt, nach dem
+  Größte-Reste-Verfahren in kleinsten Währungseinheiten; jede Zeile bekommt zuerst ganze Cent je Stück (der
+  Stückpreis bleibt exakt), ein Rest kleiner als jede Stückzahl geht an die Zeile mit den wenigsten Stück.
+  Ohne Listenpreise wird nach Stückzahl geteilt. Jede Zeile wird mit dem Steuersatz bzw. Steuerprofil ihrer
+  eigenen Ticketart besteuert; Steuersatz und Steuerklasse der Paket-Ticketart selbst werden nicht
+  verwendet. **Rechtsprüfung:** ob die Aufteilung nach Listenpreisen für die Umsatzsteuer bei
+  gemischten Sätzen (z. B. 19 % Eintritt, 7 % Parken/Speisen) die richtige Bemessung ist (Alternativen:
+  Einzelveräußerungspreise, Kostenmethode), ist steuerlich zu prüfen; bis dahin gilt diese Aufteilung.
+- **Rechnung, Kassenbon, Bestellübersicht:** Rechnung und Kassenbon führen je Bestandteil eine Zeile mit
+  eigenem Steuersatz und dem Zusatz „im Paket „Name““ (keine 0-Zeile für das Paket); die Umsatzsteuer je
+  Satz ist die Summe der Bestandteile. Bestellmail und Bestellportal zeigen das Paket als eine Zeile
+  („Name (Paket)“, Summe) mit den Bestandteilen darunter („(darin 19,23 €)“).
+- **Servicegebühr:** wie bei einzelnen Tickets **je einlassberechtigtem Ticket** (Gebühr der
+  Bestandteil-Ticketart bzw. Einstellung), nicht je Paket; keine Gebühr für Zusatzprodukte und die Paketzeile.
+- **Rabattcodes:** gelten für Paket-Bestandteile wie für andere Zeilen ihres Geltungsbereichs (anteilig).
+- **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
+  Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
+  Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
+  Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
+  erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
+  Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
+- **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
+  Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
+  „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
+- **REST:** `GET /events` liefert je Ticketart `kind` (`ticket`, `addon`, `package`) und `components`
+  (für Pakete `[{ticket_type_id, name, kind, quantity}]`, sonst `[]`); öffentlicher Vertrag `public` 1.4.
+- **Berichte:** „Verkaufte Pakete“ (Feld `packages`, Anzahl der Pakete); Tickets und Zusatzprodukte der
+  Pakete zählen als Tickets bzw. Zusatzprodukte mit ihrem Anteil am Umsatz.
+- **Art ändern:** nur solange die Ticketart keine Bestellungen hat; die Bestandteile eines Pakets lassen sich
+  jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
+  übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
+
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
+Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
+Einzeltickets, ohne Paketbezug); Teilnehmerfelder je Paket-Ticket im Checkout-Formular; WooCommerce-Steuer
+eines Paketprodukts mit gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der
+Pass-Captain-Beleg teilt nach Bestandteilen auf); Kontingentpools von Serien/Pässen und Zuteilungen zählen
+Paketzeilen wie Zusatzprodukte noch mit.
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 
@@ -1273,11 +1469,46 @@ Die Kasse (Menü **Pass Captain → Kasse**) bucht Verkäufe vor Ort als Bestell
 - **Österreich (RKSV):** Bareinnahmen (dazu zählen auch Karten- und Wallet-Zahlungen vor Ort) erfordern ab den gesetzlichen Umsatzgrenzen eine Registrierkasse mit Sicherheitseinrichtung (Signaturerstellungseinheit), registriert bei FinanzOnline, inkl. Start-, Monats- und Jahresbeleg.
 - **Deutschland (KassenSichV, § 146a AO):** Elektronische Aufzeichnungssysteme mit Kassenfunktion benötigen eine zertifizierte technische Sicherheitseinrichtung (TSE, BSI TR-03153) und sind dem Finanzamt zu melden; Belege müssen die TSE-Daten enthalten.
 
-Die Kasse des Plugins signiert keine Belege und hat keine TSE-/Signaturkarten-Anbindung. Ist das Land des Rechnungsstellers DE oder AT, sind **Bar und Karte deshalb gesperrt** (Fehler `wpcap_pos_fiscal_required`); Freikarte und Rechnung bleiben möglich. Werden diese Verkäufe nachweislich zusätzlich in einer eigenen zertifizierten Kasse erfasst, kann ein Administrator Bar/Karte in den Belegeinstellungen der Kasse freigeben (Einstellung `boxoffice_cash_confirmed`, wird im Audit-Log protokolliert). Eine Fiskal-Anbindung meldet sich über den Filter `wpcap_boxoffice_fiscal_ready`; Standard ist das Modul Fiskalisierung mit einem aktiven Produktiv-Profil für den Kanal Kasse (`BoxOffice\Service::fiscal_ready()`). Sobald das zutrifft, sind Bar und Karte frei und der Hinweis „keine Registrierkasse“ wird nicht mehr angezeigt (A257).
+Die Kasse des Plugins signiert keine Belege und hat keine TSE-/Signaturkarten-Anbindung. Ist das Land des Rechnungsstellers in der Liste „Kassenpflicht: Länder mit Sperre für Bar und Karte“ (Standard DE, AT; siehe [Kassenpflicht je Land](#kassenpflicht-je-land-set-pc-05)), sind **Bar und Karte deshalb gesperrt** (Fehler `wpcap_pos_fiscal_required`); Freikarte und Rechnung bleiben möglich. Werden diese Verkäufe nachweislich ordnungsgemäß erfasst (z. B. zusätzlich in einer eigenen zertifizierten Kasse), kann ein Administrator Bar/Karte für das Land in den Kassen- und Belegeinstellungen freigeben (Bestätigung je Land, wird im Audit-Log protokolliert). Eine Fiskal-Anbindung meldet sich über den Filter `wpcap_boxoffice_fiscal_ready`; Standard ist das Modul Fiskalisierung mit einem aktiven Produktiv-Profil für den Kanal Kasse (`BoxOffice\Service::fiscal_ready()`). Sobald das zutrifft, sind Bar und Karte frei und der Hinweis „keine Registrierkasse“ wird nicht mehr angezeigt (A257).
 
 Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden und das Plugin nur für Ticketausgabe und Einlass nutzen, oder die Rechtslage mit der Steuerberatung klären. Der Hinweis auf der Kassenseite kann pro Benutzer ausgeblendet werden; der Link lässt sich über den Filter `wpcap_boxoffice_fiscal_docs_url` ändern.
 
 Die Kasse des Plugins signiert selbst keine Belege und hat keine eigene TSE-/Signaturkarten-Anbindung. Optional kann das Modul **Fiskalisierung** (Pass Captain → Fiskalisierung, [fiscalization-adapters.md](fiscalization-adapters.md)) jeden Verkauf vor der Ticketausgabe über einen vom Betreiber gewählten Anbieter (fiskaly, efsta, fiskaltrust) belegen lassen: je Rechtsträger ein Länder-/Kanalprofil mit Prüfvermerk, Kassenregister unter „Kassen- und Belegeinstellungen“ (`Standort-ID|Kassen-ID|Anzeigename`); solange der Anbieter den Beleg nicht bestätigt, bleibt der Verkauf offen (keine Bonnummer, keine Tickets, „Nachbuchen“ nach Behebung). Das Modul ist kein zertifiziertes Produkt; Anbietervertrag, Sandbox-Abnahme und rechtliche Prüfung liegen beim Betreiber. Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden und das Plugin nur für Ticketausgabe und Einlass nutzen, oder die Rechtslage mit der Steuerberatung klären. Der Hinweis auf der Kassenseite kann pro Benutzer ausgeblendet werden; der Link lässt sich über den Filter `wpcap_boxoffice_fiscal_docs_url` ändern.
+
+### Kassenpflicht je Land (SET-PC-05)
+
+*Entscheidung der Inhaberin vom 30.11.2026 (E3): Sperre mit Bestätigungs-Ausweg je Land.* Bisher war die Sperre fest
+auf DE und AT eingestellt. Jetzt gilt:
+
+- **Einstellung** „Kassenpflicht: Länder mit Sperre für Bar und Karte“ (`boxoffice_fiscal_required_countries`,
+  Kasse → Kassen- und Belegeinstellungen; Ländercodes ISO 3166-1 alpha-2, durch Komma getrennt). **Standard: DE, AT**
+  (bisheriges Verhalten). Eine leere Liste sperrt kein Land. Die Einstellung steht im Einstellungsregister mit
+  dem Hinweis **Rechtsprüfung**.
+- **Vorschlagsliste** in der Hilfe der Einstellung: alle Länder, für die ein eingebauter oder registrierter
+  Fiskal-Anbieter im Modul Fiskalisierung einen Adapter hat (derzeit AT, BE, CZ, DE, DK, ES, FR, GR, HR, HU, IT, LT,
+  NO, PL, PT, SE, SI, SK; `BoxOffice\Service::fiscal_proposal_countries()`). Diese Länder werden **nicht**
+  automatisch gesperrt; der Betreiber trägt sie nach Prüfung selbst ein.
+- **Freigabe** eines aufgeführten Landes (Land des Rechnungsstellers) durch
+  1. ein **aktives Fiskalisierungsprofil** (Modul Fiskalisierung, aktives Produktiv-Profil Kanal Kasse; oder eine
+     Integration über `wpcap_boxoffice_fiscal_ready`), oder
+  2. die **Bestätigung je Land**: Unter „Kassenpflicht je Land“ steht für jedes gesperrte Land ein eigener
+     Bestätigungstext („Ich bestätige für Italien (IT): Pass Captain signiert keine Kassenbelege. Bar- und
+     Kartenverkäufe dieser Kasse werden so erfasst, dass die in Italien geltenden Pflichten für Kassen und Belege
+     … erfüllt sind … Die Verantwortung dafür übernehme ich als Betreiber.“). Bestätigt wird durch **Eintippen**
+     von „BESTÄTIGT IT“ (Groß-/Kleinschreibung egal; „CONFIRMED IT“ geht auch). Gespeichert werden Benutzer,
+     Zeitpunkt (UTC), Text und dessen SHA-256 (Option `wpcap_boxoffice_fiscal_confirmations`); das Audit-Log
+     erhält `boxoffice_fiscal_confirmed` (Land, Benutzer, Zeitpunkt, Text, Kurzreferenz des Hashes). Die
+     Bestätigung kann zurückgenommen werden (`boxoffice_fiscal_revoked`). Recht: `manage_options`, mit
+     Step-up wie die übrigen Kasseneinstellungen.
+- Die **frühere Bestätigung** `boxoffice_cash_confirmed` („eigene zertifizierte Kasse (TSE/RKSV)“) gilt weiter,
+  aber nur für DE und AT. Sie erscheint nur noch, solange sie aktiv ist, und kann dort zurückgenommen, aber
+  nicht neu gesetzt werden.
+- **Filter** `wp_pass_captain_boxoffice_fiscal_required_v1( string[] $countries, string $country )` ändert die
+  Länderliste (z. B. ein Add-on, das eine eigene Prüfung je Land mitbringt).
+- Die im Bestätigungstext genannten Stichworte (DE KassenSichV/TSE, AT RKSV, IT Registratore Telematico (RT),
+  FR NF 525, HU NAV) sind nur Hinweise. **Rechtsprüfung:** Ob, ab wann und für welche Zahlarten in einem Land eine
+  Kassenpflicht gilt, und ob der Bestätigungstext genügt, ist je Land vom Betreiber zu prüfen; das Plugin
+  entscheidet das nicht.
 
 ### Kasse ohne Netz (Entscheidung E-13)
 
@@ -1639,6 +1870,41 @@ Teilnehmerliste verwenden dieselbe Regel (`Reports\Attendance`):
   werden über ihren Schlüssel zusammengeführt. Es zählen nur Termine, deren Liste du exportieren darfst; ist es nur
   für einen davon die Basisliste, gilt die Basisliste für die ganze Datei. Gleicher Schutz gegen Formeln in Zellen
   (`Scope::csv_cell()`), Audit `attendee_list_csv` am Event. Die Einzelliste je Termin bleibt unverändert.
+
+### Ticketliste über mehrere Events und Termine filtern, sortieren und exportieren (PASS-FE-05)
+
+Die Ticketliste (**Tickets**) filtert nicht nur innerhalb eines Events, sondern über mehrere Events und Termine:
+
+- **Events:** Mehrfachauswahl (Strg/Cmd); keine Auswahl = alle Events deines Zugriffsbereichs (höchstens 50 auf einmal).
+  Mit genau einem Event erscheinen wie bisher Termin und Ticketart eines Termins.
+- **Termine von … bis …:** Beginn des Termins, ganze Tage in der Zeitzone der Website (beide Grenzen eingeschlossen).
+- **Ticketart über alle Termine:** nach dem Namen der Ticketart über alle Termine der gewählten Events (auch über mehrere
+  Events, z. B. „Standard“); eine gewählte Ticketart eines Termins hat Vorrang.
+- **Status:** Gültig, Eingecheckt, Widerrufen und **Erstattet** (Kennzeichen „erstattet“, unabhängig vom Status – ein
+  erstattetes Ticket ist meist widerrufen, ein eingechecktes bleibt eingecheckt).
+- **Check-in:** eingecheckt / nicht eingecheckt nach derselben Regel wie Bericht und No-Show-Liste (Status
+  „Eingecheckt“ oder mehr Einlässe als Rücknahmen im Check-in-Protokoll, `Reports\Attendance`).
+- **Sortierung:** neueste/älteste, Event, Termin (beide Richtungen über die Spaltenüberschrift), Ticketart, Name,
+  Status und neu **Check-in-Zeit** (letzter Einlass zuerst, Tickets ohne Einlass danach). Blättern und „Tickets pro
+  Seite“ wie bisher.
+
+Alle Filter stehen in der Adresse (GET, geprüft und bereinigt; mehrere Events als `event_ids=12,15`), bleiben nach
+jeder Aktion der Liste erhalten und lassen sich mit **Filter zurücksetzen** auf einmal leeren. Über der Liste steht die
+Trefferzahl („N Tickets gefunden“, `role="status"` für Screenreader).
+
+**Liste als CSV** exportiert genau diese Liste: dieselben Filter, dieselbe Reihenfolge und derselbe Zugriffsbereich
+(`Queries::ticket_list_query()` für Liste und Export; Tickets fremder Events und Termine sind nie enthalten). Die Datei
+wird blockweise gelesen und gestreamt (Filter `wpcap_attendee_list_chunk`, zwei Abfragen je Block). Spalten:
+Ticket, Event, Termin, Ticketart, Status, Name, Eingecheckt um; mit der **vollen Stufe** zusätzlich E-Mail Teilnehmer,
+E-Mail Besteller und Bestellung. Es gelten die beiden Stufen der Teilnehmerliste: voll nur, wenn du für **jeden** Termin
+der Treffer die volle Teilnehmerliste hast (`wpcap_manage_events`), sonst die Basisstufe ohne Kontaktdaten für die ganze
+Datei. Name und E-Mails folgen der PII-Matrix und der Maskierung deines Profils wie in der Liste; Antworten auf
+Teilnehmerfelder enthält nur das Teilnehmer-CSV je Termin bzw. Event. Jeder Export wird protokolliert
+(`pii_exported`, Art `ticket_list_csv`, Stufe, Zeilenzahl, Filter ohne Suchbegriff) und verlangt wie die anderen
+Exporte die erneute Anmeldung, wenn sie für Exporte eingeschaltet ist. Ohne Filter gibt es keinen Export.
+
+Offen (braucht Entscheidung): Rechte je einzelnem personenbezogenem Feld über eine Admin-Oberfläche. Heute gelten die
+zwei Stufen, die PII-Matrix je Profil und der Filter `wpcap_pii_can_view_answer` je Teilnehmerfeld.
 
 ### Berichts-Caches und Invalidierung (A201)
 
@@ -2146,10 +2412,13 @@ scheitert eine, wird der Termin übersprungen und in der Warnung genannt („Nic
 haben dieselbe Option; die Felder der anderen Termine werden über ihren Schlüssel gefunden (sonst angelegt).
 Vergangene und abgesagte Termine bleiben unverändert.
 
-Wiederkehrende Termine: Das Formular „Event anlegen“ behält die einfache wöchentliche Wiederholung (bis 12
-Termine). Ist das Modul „Serientermine“ aktiv, weisen das Formular und die Eventseite („Serientermine anlegen
-oder bearbeiten“) darauf hin – für andere Rhythmen, Ausnahmen, mehr Termine, Vorlagen mit Teilnehmerfeldern und
-Einlassregeln (A332) und spätere Änderungen der ganzen Serie.
+Wiederkehrende Termine (A299, Entscheidung 30.11.2026 „Serien-Modul ist der Weg“): Die wöchentliche
+Wiederholung im Formular „Event anlegen“ (bis 12 Termine) legt bei aktivem Modul „Serientermine“ eine **Serie**
+an – der erste Termin ist Vorlage und Mitglied, die weiteren Termine erzeugt und verwaltet das Serienmodul.
+Andere Rhythmen, Ausnahmen, mehr Termine und spätere Änderungen der ganzen Serie: auf der Eventseite
+„Serientermine anlegen oder bearbeiten“ (die Serienseite hat keinen eigenen Menüpunkt mehr). Ist das Modul
+abgeschaltet, entstehen wie bisher einzelne Termine im Wochenabstand. Bestehende Termine werden nicht
+migriert. Details: [SERIES.md](SERIES.md#ein-weg-für-wiederkehrende-termine-a299-entscheidung-der-inhaberin-30112026).
 
 ### Termin- und Eventabsage (A266, A267, A356)
 
