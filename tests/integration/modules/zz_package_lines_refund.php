@@ -36,8 +36,8 @@ $plr_no_col = ! PassCaptain\Log::has_column( 'wpcap_refunds', 'line_units' ) || 
 $plr_cols_before = Refunds::fee_columns();
 $plr_create = '';
 foreach ( Installer::schema_statements() as $plr_sql ) { if ( false !== strpos( $plr_sql, "CREATE TABLE {$p}wpcap_refunds " ) ) { $plr_create = $plr_sql; } }
-require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-if ( function_exists( 'dbDelta' ) ) { dbDelta( $plr_create ); }
+// No dbDelta() here: the test harness stub drops and recreates the table, which empties wpcap_refunds
+// and restarts its ids, so later modules' refunds collide with credit notes of earlier refund ids.
 if ( null === $wpdb->get_row( "SHOW COLUMNS FROM {$p}wpcap_refunds LIKE 'line_units'" ) && preg_match( '/^\s*(line_units text NULL)/m', $plr_create, $plr_m ) ) { $wpdb->query( "ALTER TABLE {$p}wpcap_refunds ADD COLUMN {$plr_m[1]}" ); }
 check( 'PLR upgrade: CREATE TABLE wpcap_refunds declares line_units text NULL; re-adding it after a drop works; old rows decode to no line units', $plr_no_col && 1 === preg_match( '/^\s*line_units text NULL,$/m', $plr_create ) && null !== $wpdb->get_row( "SHOW COLUMNS FROM {$p}wpcap_refunds LIKE 'line_units'" ) && array() === $plr_old && false !== strpos( Refunds::fee_columns(), 'line_units' ) );
 $plr_legacy = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_refunds WHERE line_units IS NOT NULL" );
