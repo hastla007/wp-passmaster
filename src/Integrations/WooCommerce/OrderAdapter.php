@@ -711,6 +711,8 @@ final class OrderAdapter {
 		foreach ( $allocation['sellers'] as $key => $seller ) {
 			$lines  = $seller['lines'];
 			$types  = array_keys( $lines );
+			// Attendee entries of package tickets carry the component's type (Sales\Packages).
+			$attendee_types = $split ? \PassCaptain\Sales\Packages::with_components( $types ) : $types;
 			$result = Orders::create(
 				array(
 					'email'           => $email,
@@ -718,8 +720,8 @@ final class OrderAdapter {
 						return array( 'ticket_type_id' => $line['ticket_type_id'], 'quantity' => $line['quantity'] );
 					}, $lines ) ),
 					'idempotency_key' => $wc_order->get_id() . '-' . $attempt . ( $split ? '-' . $key : '' ),
-					'attendees'       => $split ? array_values( array_filter( $attendees, static function ( $a ) use ( $types ) {
-						return is_array( $a ) && in_array( absint( $a['ticket_type_id'] ?? 0 ), $types, true );
+					'attendees'       => $split ? array_values( array_filter( $attendees, static function ( $a ) use ( $attendee_types ) {
+						return is_array( $a ) && in_array( absint( $a['ticket_type_id'] ?? 0 ), $attendee_types, true );
 					} ) ) : $attendees,
 				),
 				array(

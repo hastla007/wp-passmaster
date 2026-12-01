@@ -50,16 +50,21 @@ final class Capacity {
 		return (int) $sold + self::pass_used( $occurrence_id, 0, '9999-12-31 00:00:00', true );
 	}
 
-	/** Units of all ticket types anchored at an occurrence (core usage). */
+	/**
+	 * Units of all ticket types anchored at an occurrence that use a place (core usage): add-on products and
+	 * package lines (Sales\Addons::NON_ADMISSION) are left out like in the core occurrence check; the ticket
+	 * components of a package are lines of their own ticket type and count.
+	 */
 	public static function core_used( $occurrence_id, $exclude_order_id, $now ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
+		$no_addon = \PassCaptain\Sales\Addons::not_addon_sql( 'tt' );
 		if ( \PassCaptain\CapacityCounters::enabled() ) {
-			$types = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ticket_type_id FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", absint( $occurrence_id ) ) ) );
+			$types = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT tt.ticket_type_id FROM {$p}wpcap_ticket_types tt WHERE tt.occurrence_id=%d$no_addon", absint( $occurrence_id ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind fragment.
 			return (int) \PassCaptain\CapacityCounters::used_for_types( $types, $exclude_order_id, $now );
 		}
-		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d", absint( $occurrence_id ), absint( $exclude_order_id ) ) );
-		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d", absint( $occurrence_id ), $now, absint( $exclude_order_id ) ) );
+		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d$no_addon", absint( $occurrence_id ), absint( $exclude_order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind fragment.
+		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d$no_addon", absint( $occurrence_id ), $now, absint( $exclude_order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind fragment.
 		return $sold + $held;
 	}
 
@@ -111,13 +116,18 @@ final class Capacity {
 		$type_ids = array_map( 'absint', array_keys( $demand ) );
 		$types = (array) ( $context['types'] ?? array() );
 		$anchor = array();
+		$seated = array();
 		foreach ( $type_ids as $type_id ) {
 			$type = $types[ $type_id ] ?? null;
 			if ( ! $type ) {
 				// Not passed by the caller: the core already holds this row's exclusive lock.
-				$type = $wpdb->get_row( $wpdb->prepare( "SELECT ticket_type_id,occurrence_id FROM {$p}wpcap_ticket_types WHERE ticket_type_id=%d LOCK IN SHARE MODE", $type_id ) );
+				$type = $wpdb->get_row( $wpdb->prepare( 'SELECT ticket_type_id,occurrence_id' . \PassCaptain\Sales\Addons::column_sql( '' ) . " FROM {$p}wpcap_ticket_types WHERE ticket_type_id=%d LOCK IN SHARE MODE", $type_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column.
 			}
-			if ( $type ) { $anchor[ $type_id ] = (int) $type->occurrence_id; }
+			if ( $type ) {
+				$anchor[ $type_id ] = (int) $type->occurrence_id;
+				// Add-on products and package lines use no place at their occurrence (core rule).
+				$seated[ $type_id ] = \PassCaptain\Sales\Addons::admits( $type );
+			}
 		}
 		$links_table = Definitions::table( 'occurrences' );
 		$links = array();
@@ -141,6 +151,7 @@ final class Capacity {
 		self::$pending = array(
 			'demand' => $demand,
 			'anchor' => $anchor,
+			'seated' => $seated,
 			'links' => $links,
 			'gates' => $gates,
 			'order_id' => absint( $context['order_id'] ?? 0 ),
@@ -163,6 +174,7 @@ final class Capacity {
 			foreach ( $state['demand'] as $type_id => $quantity ) {
 				$linked = in_array( $occurrence_id, $state['links'][ $type_id ] ?? array(), true );
 				if ( ( $state['anchor'][ $type_id ] ?? 0 ) === $occurrence_id ) {
+					if ( empty( $state['seated'][ $type_id ] ) ) { continue; }
 					$need += $quantity;
 				} elseif ( $linked ) {
 					$need += $quantity;
@@ -226,6 +238,9 @@ final class Capacity {
 	/** Filter callback for `wpcap_ticket_availability` (only ever lowers the value). */
 	public static function availability( $remaining, $type, $occurrence = null ) {
 		if ( ! $type || empty( $type->ticket_type_id ) ) { return $remaining; }
+		// Add-on products and packages use no place of their occurrence: its free places do not limit them
+		// (a package's components are limited through their own availability, Sales\Packages::availability()).
+		if ( ! \PassCaptain\Sales\Addons::admits( $type ) ) { return $remaining; }
 		global $wpdb;
 		$config = Definitions::get( (int) $type->ticket_type_id );
 		$anchor_id = (int) $type->occurrence_id;

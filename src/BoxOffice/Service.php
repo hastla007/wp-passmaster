@@ -450,7 +450,9 @@ final class Service {
 	 */
 	public static function ticket_types( $occurrence_id ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) );
+		// kind/components (Sales\Addons, Sales\Packages) only where the schema has them.
+		$extra = \PassCaptain\Sales\Addons::column_sql( '' ) . ( \PassCaptain\Sales\Packages::ready() ? ',components' : '' );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end' . $extra . " FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
 		$seated = self::seated_types( $occurrence_id );
 		$occurrence = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id=%d", absint( $occurrence_id ) ) );
 		// Display batch: capacity, holds, pools and rules of all types in grouped queries (PERF-1).
@@ -474,10 +476,16 @@ final class Service {
 				$fields_by_type[ (int) $f['ticket_type_id'] ][] = $f;
 			}
 		}
+		// Packages (Sales\Packages): own entry with their contents and the attendee fields per component ticket.
+		$packages = \PassCaptain\Sales\Packages::describe( $rows );
 		foreach ( $rows as $r ) {
+			$kind = \PassCaptain\Sales\Addons::kind( $r );
 			$out[] = array(
 				'ticket_type_id' => (int) $r->ticket_type_id,
 				'name' => $r->name,
+				'kind' => $kind,
+				'contents' => isset( $packages[ (int) $r->ticket_type_id ] ) ? \PassCaptain\Sales\Packages::contents_label( $packages[ (int) $r->ticket_type_id ] ) : '',
+				'components' => isset( $packages[ (int) $r->ticket_type_id ] ) ? self::package_attendee_components( $packages[ (int) $r->ticket_type_id ] ) : array(),
 				// Effective server-side price (series price tiers); sales without a price override charge it.
 				'price_minor' => Orders::unit_price( (int) $r->ticket_type_id, null, 1, array( 'source' => 'pos' ) ),
 				'currency' => $r->currency,
@@ -489,6 +497,27 @@ final class Service {
 				'seated' => isset( $seated[ (int) $r->ticket_type_id ] ),
 				// Why this price applies (automatic price rule, same explanation as the online checkout); '' = stored price.
 				'price_rule' => class_exists( \PassCaptain\Sales\PriceRules::class ) ? \PassCaptain\Sales\PriceRules::explanation_for( $r, $occurrence, array( 'source' => 'pos' ) ) : '',
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Ticket components of a package with the attendee fields of their type (box office format), for one
+	 * attendee block per component ticket (posted as attendees[component type][n]).
+	 *
+	 * @param array $components Sales\Packages::describe() list of one package.
+	 * @return array list of {type, name, quantity, fields}.
+	 */
+	public static function package_attendee_components( array $components ) {
+		$out = array();
+		foreach ( $components as $component ) {
+			if ( \PassCaptain\Sales\Addons::TICKET !== ( $component['kind'] ?? '' ) ) { continue; }
+			$out[] = array(
+				'type' => (int) $component['ticket_type_id'],
+				'name' => (string) $component['name'],
+				'quantity' => (int) $component['quantity'],
+				'fields' => self::participant_fields( (int) $component['ticket_type_id'] ),
 			);
 		}
 		return $out;
@@ -695,7 +724,7 @@ final class Service {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$types = array();
-		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,currency,price_minor FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", $occurrence_id ) ) as $t ) { $types[ (int) $t->ticket_type_id ] = $t; }
+		foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,currency,price_minor' . \PassCaptain\Sales\Addons::column_sql( '' ) . ( \PassCaptain\Sales\Packages::ready() ? ',components' : '' ) . " FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", $occurrence_id ) ) as $t ) { $types[ (int) $t->ticket_type_id ] = $t; } // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
 		$items = array();
 		$attendees = array();
 		$names_in = is_array( $input['names'] ?? null ) ? $input['names'] : array();
@@ -707,6 +736,14 @@ final class Service {
 			if ( ! isset( $types[ $type_id ] ) ) { return self::error( 'wpcap_pos_item', __( 'Eine Ticketart gehört nicht zu diesem Termin.', 'pass-captain' ) ); }
 			if ( strtoupper( $types[ $type_id ]->currency ) !== $session->currency ) { return self::error( 'wpcap_pos_currency', __( 'Die Währung der Ticketart passt nicht zur Kassensitzung.', 'pass-captain' ) ); }
 			$items[] = array( 'ticket_type_id' => $type_id, 'quantity' => $qty );
+			if ( \PassCaptain\Sales\Packages::is_package( $types[ $type_id ] ) ) {
+				// A package is one item (Orders::create() expands it like the online checkout); its tickets carry
+				// the attendee data of their component type (attendees[component type][n]).
+				foreach ( \PassCaptain\Sales\Packages::components( $types[ $type_id ] ) as $component_id => $per ) {
+					$attendees = array_merge( $attendees, self::build_attendees( (int) $component_id, $qty * (int) $per, $attendees_in, array() ) );
+				}
+				continue;
+			}
 			$attendees = array_merge( $attendees, self::build_attendees( $type_id, $qty, $attendees_in, $names_in ) );
 		}
 		if ( ! $items ) { return self::error( 'wpcap_pos_empty', __( 'Bitte mindestens ein Ticket wählen.', 'pass-captain' ) ); }

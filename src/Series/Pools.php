@@ -112,10 +112,15 @@ final class Pools {
 	 * Usage.
 	 * ------------------------------------------------------------------------------------------- */
 
-	/** All ticket type ids of a pool (every occurrence of the series, filtered by type name). */
+	/**
+	 * All ticket type ids of a pool (every occurrence of the series, filtered by type name). Only types
+	 * that admit (kind ticket): add-on products and package lines (Sales\Addons, Sales\Packages) use no
+	 * place, so they are never pool members; the ticket components of a package are lines of their own
+	 * (ticket) type and count like single tickets of that type.
+	 */
 	public static function member_type_ids( $pool ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT tt.ticket_type_id,tt.name FROM %i tt INNER JOIN %i so ON so.occurrence_id=tt.occurrence_id WHERE so.series_id=%d', $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_series_occurrences', (int) $pool->series_id ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT tt.ticket_type_id,tt.name FROM %i tt INNER JOIN %i so ON so.occurrence_id=tt.occurrence_id WHERE so.series_id=%d' . \PassCaptain\Sales\Addons::not_addon_sql( 'tt' ), $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_series_occurrences', (int) $pool->series_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal kind fragment.
 		$ids = array();
 		foreach ( $rows as $row ) {
 			if ( Pricing::name_matches( $pool->type_name, $row->name ) ) { $ids[] = (int) $row->ticket_type_id; }
@@ -153,7 +158,8 @@ final class Pools {
 	}
 
 	/**
-	 * Pools that contain at least one of the given ticket types, keyed by pool id (ascending).
+	 * Pools that contain at least one of the given ticket types, keyed by pool id (ascending). Add-on and
+	 * package types are never members (see member_type_ids()).
 	 * With $lock, uses locking reads only and locks the pool rows FOR UPDATE.
 	 *
 	 * @param object[] $types Ticket type rows (occurrence_id, name).
@@ -183,7 +189,7 @@ final class Pools {
 		foreach ( $pools as $pool ) {
 			$member = array();
 			foreach ( $types as $type ) {
-				if ( ( $series_of[ (int) $type->occurrence_id ] ?? 0 ) === (int) $pool->series_id && Pricing::name_matches( $pool->type_name, $type->name ) ) {
+				if ( ( $series_of[ (int) $type->occurrence_id ] ?? 0 ) === (int) $pool->series_id && \PassCaptain\Sales\Addons::admits( $type ) && Pricing::name_matches( $pool->type_name, $type->name ) ) {
 					$member[] = (int) $type->ticket_type_id;
 				}
 			}
