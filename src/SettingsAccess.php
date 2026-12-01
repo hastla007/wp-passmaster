@@ -133,7 +133,7 @@ final class SettingsAccess {
 		$roles = array();
 		if ( function_exists( 'wp_roles' ) ) {
 			$registry = wp_roles();
-			$names = is_object( $registry ) && method_exists( $registry, 'get_names' ) ? (array) $registry->get_names() : array();
+			$names = $registry instanceof \WP_Roles ? (array) $registry->get_names() : array();
 			foreach ( $names as $slug => $name ) {
 				$roles[ (string) $slug ] = function_exists( 'translate_user_role' ) ? translate_user_role( (string) $name ) : (string) $name;
 			}
