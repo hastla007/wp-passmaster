@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Behoben:** Kasse: Ein ausgewählter Termin wird auch angezeigt, wenn er außerhalb der ersten 300 Termine der Auswahlliste liegt (vorher wurde stillschweigend der erste Termin gezeigt).
 - **Leistung (R3-02, R3-03):** Öffentliche Zeitfenster-Liste (REST `service-slots`, Buchungsseite, WooCommerce-Picker) und Umbuchungsoptionen laden ohne eine Abfrage je Zeitfenster. Wallet: Änderungen an Event/Termin/Ticketart mit mehr als 20 Wallet-Tickets werden per Job `wallet_scope_sync` in Stapeln abgeglichen statt in der Admin-Anfrage; neuer Filter `wpcap_wallet_scope_inline_limit`.
 - **Behoben (R1-01):** Mollie: Ein erneuter Webhook mit Status `paid` nach einer Vollerstattung (auch nach Ablauf der 90-Tage-Aufräumfrist) öffnet keinen Fall „Zahlung für geschlossene Bestellung“ mehr, verschickt keine Admin-Mail und startet keine zweite Erstattung.
 - **Pakete/Kombi-Tickets, Folgeaufgaben (2), (3), (7), (8):** Ein oder mehrere ganze Pakete lassen sich in einem Schritt erstatten (Tickets, Anteil der Zusatzprodukte und Paketzeile; Rechnungskorrektur nach Steuersätzen der Bestandteile; Schema 3.18.8, Bestellseite „Ganzes Paket erstatten“). Teilnehmerangaben je Paket-Ticket im eigenen Checkout, an der Kasse und im WooCommerce-Checkout – Pflichtangaben werden jetzt wie bei Einzeltickets verlangt (auch über REST `POST /checkout`). Kontingentpools von Serien, Pässe und Zuteilungen (inkl. Käuferlimits) zählen nur Tickets. Kasse: Pakete in eigener Tabelle. WooCommerce: Namensmodus „Pflicht“ der Ticketart wird im Checkout abgefragt.
