@@ -153,7 +153,7 @@
 		form.querySelectorAll('.wpcap-qty').forEach(function (qty) {
 			const n = Math.max(0, Number(qty.value) || 0);
 			if (qty.dataset.kind === 'package') {
-				let components = [];
+				let components;
 				try { components = JSON.parse(qty.dataset.components || '[]'); } catch (e) { components = []; }
 				if (!Array.isArray(components)) components = [];
 				for (let i = 0; i < n; i++) {

@@ -247,7 +247,7 @@
 			state.busy = true;
 			if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
 			announce(live, t.adding || '');
-			let result = { ok: false, data: {} };
+			let result;
 			try {
 				const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
 				if (config.nonce) headers.Nonce = config.nonce;
