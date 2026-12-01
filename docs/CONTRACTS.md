@@ -165,7 +165,10 @@ vorübergehende Fehler (503) nennen `retry_after` ([unten](#retry_after-wann-ein
 ### Ergebniscodes von wpcap_check_in_code()
 
 Feste Liste (`PassCaptain\Api\Actions::SCAN_RESULTS`); neue Codes kommen nur mit einer neuen Minor-Version von
-`actions`. `retry_later` = true heißt: derselbe Scan kann später gelingen; false: dauerhaft abgewiesen.
+`actions`. `retry_later` = true heißt: derselbe Scan kann später gelingen; false: dauerhaft abgewiesen. Die Ergebnisse
+in `Actions::SCAN_RESULTS_MAY_BE_FINAL` (`outside_entry_window`, `not_valid_today`, `daily_limit_reached`) stehen in
+`SCAN_RESULTS` als `later`, sind aber dauerhaft, wenn der Kern keine spätere Gelegenheit kennt – maßgeblich ist immer
+`retry_later` der Antwort.
 
 | `result` | `status` | `retry_later` | Bedeutung |
 |---|---|---|---|
@@ -179,8 +182,8 @@ Feste Liste (`PassCaptain\Api\Actions::SCAN_RESULTS`); neue Codes kommen nur mit
 | `wrong_area` | `refused` | false | Ticket gilt nicht für diesen Einlassbereich |
 | `not_valid` | `refused` | false | sonst nicht gültig (jede andere Ablehnung des Scan-Dienstes) |
 | `outside_entry_window` | `refused` | true / false | Einlass zu dieser Uhrzeit nicht möglich (Einlassfenster). `retry_later` = true nur, solange das Fenster noch öffnet (vor dem Einlass, tägliche Einlasszeiten); ist es für diesen Termin geschlossen (`closes_after_minutes` bzw. `entry_closes_after_minutes` vorbei), ist die Ablehnung dauerhaft: `retry_later` = false, `retry_after` = `null` (Pro-Prüfung Runde 3) |
-| `not_valid_today` | `refused` | true | heute nicht gültig (an einem anderen Tag) |
-| `daily_limit_reached` | `refused` | true | Tageskontingent erreicht |
+| `not_valid_today` | `refused` | true / false | heute nicht gültig (an einem anderen Tag). Folgt kein gültiger Tag mehr, ist die Ablehnung dauerhaft: `retry_later` = false, `retry_after` = `null` (seit Vertrag 1.13.0) |
+| `daily_limit_reached` | `refused` | true / false | Tageskontingent erreicht. Gilt das Ticket an keinem weiteren Tag, ist die Ablehnung dauerhaft: `retry_later` = false, `retry_after` = `null` (seit Vertrag 1.13.0) |
 | `already_inside` | `refused` | true | bereits drinnen; Wiedereinlass erst nach dem Auslass |
 | `area_full` | `refused` | true | Einlassbereich voll |
 
@@ -198,7 +201,7 @@ demselben Idempotency-Key liefert die gespeicherte Antwort mit dem damaligen Wer
 | `daily_limit_reached` | Sekunden bis zum Beginn des nächsten Einlasstags, an dem das Ticket gilt: Mitternacht in der Zeitzone des Termins, verschoben um die Tagesgrenze `admission_day_cutoff_hour` (wie die Prüfung selbst); `null`, wenn kein weiterer Tag gilt |
 | `area_full` | 30 (`Actions::RETRY_AFTER_AREA_FULL`): der Kern weiß nicht, wann jemand den Bereich verlässt |
 | `already_inside` | 60 (`Actions::RETRY_AFTER_INSIDE`): Wiedereinlass erst nach dem Auslass |
-| alle anderen (`retry_later` = false, auch `outside_entry_window` nach geschlossenem Fenster) | `null` |
+| alle anderen (`retry_later` = false, auch `outside_entry_window` nach geschlossenem Fenster und `not_valid_today`/`daily_limit_reached` ohne weiteren gültigen Tag) | `null` |
 
 Fehler mit Status 503 (`wpcap_action_unavailable` und durchgereichte 503 der Dienste, z. B. `wpcap_db_busy` beim
 Widerruf) tragen `data.retryable` = true und `data.retry_after` = 30 (`Actions::RETRY_AFTER_UNAVAILABLE`);

@@ -190,8 +190,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.10.0 = plugin 1.7.0 plus the account tickets of PASS-FE-04 (shortcode wpcap_my_tickets, filter wpcap_account_tickets_endpoint, no-store context account_tickets) and the self-service rules for attendee name and e-mail.
  * 1.11.0 = plugin 1.7.0 plus the Pro review round 3 behaviour (access codes on trusted channels, attendee field data in wpcap_create_order errors, permanent outside_entry_window after the window, retry_after on help-code 429, informational min_age).
  * 1.12.0 = plugin 1.7.0 plus the owner decisions of 30.11. (cancellation fee and self-cancellation REST, packages with public REST contract 1.4, offline contract 1.2 with passes, cash-register lock and Swiss QR-bill hooks, settings capability and network defaults, service refund and ticket CSV hooks)
+ * 1.13.0 = plugin 1.7.0 plus permanent not_valid_today/daily_limit_reached without a later valid day and Actions::SCAN_RESULTS_MAY_BE_FINAL
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.12.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.13.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );
