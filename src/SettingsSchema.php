@@ -653,11 +653,13 @@ final class SettingsSchema {
 
 	/**
 	 * Capability needed to change a setting (SET-PC-27): the entry's own 'capability', else manage_options
-	 * for secrets, retention periods (keys starting with "retention_") and ADMIN_ONLY, else
-	 * wpcap_manage_settings.
+	 * for secrets, retention periods (keys starting with "retention_"), ADMIN_ONLY and settings registered
+	 * by add-ons (source 'addon': owner decision of 01.12.2026, all Pass Captain Pro fields including the
+	 * waiting room stay administrator-only), else wpcap_manage_settings.
 	 */
 	private static function capability_of( $key, array $def, $type ) {
 		if ( isset( $def['capability'] ) && is_string( $def['capability'] ) && '' !== $def['capability'] ) { return $def['capability']; }
+		if ( 'addon' === (string) ( $def['source'] ?? '' ) ) { return SettingsAccess::ADMIN_CAP; }
 		$key = (string) $key;
 		// Same secret test as the entry's 'secret' flag (declared list only: Settings::is_secret() reads the register).
 		if ( 'secret' === $type || ! empty( $def['secret'] ) || in_array( $key, Settings::declared_secret_keys(), true ) || 0 === strpos( $key, 'retention_' ) || in_array( $key, self::ADMIN_ONLY, true ) ) {

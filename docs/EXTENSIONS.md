@@ -342,8 +342,9 @@ sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stil
 `wpcap_manage_settings` statt `manage_options` (Administrator:innen dürfen immer). Gefährliche Werte bleiben
 `manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
 `wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
-Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_` und `SettingsSchema::ADMIN_ONLY`,
-sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_`, `SettingsSchema::ADMIN_ONLY` und
+alle von Add-ons angemeldeten Felder (Quelle `addon`; Entscheidung der Inhaberin vom 01.12.2026: alle Felder von
+Pass Captain Pro einschließlich Warteraum bleiben bei Administrator:innen), sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
 Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
 `manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
 `roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
