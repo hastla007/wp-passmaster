@@ -110,6 +110,9 @@ final class Settings {
 			'bank_recipient'            => '',
 			'bank_iban'                 => '',
 			'bank_bic'                  => '',
+			// SET-PC-42: Swiss QR-bill on invoices of CH/LI sellers (off by default); optional QR-IBAN (QR reference).
+			'swiss_qr_bill'             => 0,
+			'swiss_qr_iban'             => '',
 			'stripe_mode'               => 'test',
 			'stripe_secret_key'         => '',
 			'stripe_webhook_secret'     => '',

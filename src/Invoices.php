@@ -970,6 +970,8 @@ final class Invoices {
 		<?php if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) : ?><p><strong><?php echo esc_html( sprintf( /* translators: 1: reversal document number, 2: date */ __( 'Storniert durch Beleg %1$s vom %2$s (Erstattung beim Zahlungsanbieter gescheitert)', 'pass-captain' ), $credit->reversal_number, Frontend\Format::local( $credit->reversed_at, null, 'date' ) ) ); ?></strong></p><?php echo self::reversal_html( $credit, $invoice, $money ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in reversal_html(). ?><?php endif; ?><?php endforeach; ?>
 		<?php $extra_links = Api\Invoices::links_html( (int) $invoice->invoice_id, 'invoice', array_merge( array( 'audience' => 'admin', 'order_id' => (int) $invoice->order_id ), $link_context, array( 'location' => 'invoice_view' ) ) ); ?>
 		<?php if ( '' !== $extra_links ) : ?><p class="wpcap-invoice-extra"><?php echo $extra_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in links_html(). ?></p><?php endif; ?>
+		<?php $qr_bill = Payments\SwissQrBill::for_invoice( $invoice, $seller, $snapshot ); // SET-PC-42: payment part for open bank transfers (CH/LI). ?>
+		<?php if ( $qr_bill ) { echo Payments\SwissQrBill::html( $qr_bill ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in SwissQrBill::html(). ?>
 		<?php echo Frontend\PrintButton::html( __( 'Drucken oder als PDF speichern', 'pass-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html(). ?>
 		</body></html><?php
 		return (string) ob_get_clean();

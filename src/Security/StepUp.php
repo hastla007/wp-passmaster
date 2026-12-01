@@ -30,6 +30,7 @@ final class StepUp {
 		'wpcap_mail_template_reset'     => array( 'settings' ),
 		'wpcap_mail_layout_save'        => array( 'settings' ),
 		'wpcap_pos_settings'            => array( 'settings' ),
+		'wpcap_pos_fiscal_confirm'      => array( 'settings' ),
 		'wpcap_print_settings'          => array( 'settings' ),
 		'wpcap_reminders_save'          => array( 'settings' ),
 		'wpcap_admission_save_settings' => array( 'settings' ),

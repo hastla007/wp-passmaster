@@ -150,7 +150,8 @@ final class Page {
 				echo '<label style="margin-right:1em"><input type="radio" name="method" value="' . esc_attr( $key ) . '"' . ( $first === $key ? ' checked' : '' ) . '> ' . esc_html( $def['label'] ) . '</label>';
 			}
 			if ( Service::fiscal_block() ) {
-				echo '<br><span class="description">' . esc_html__( 'Bar und Karte sind gesperrt: In Deutschland und Österreich brauchen diese Verkäufe eine zertifizierte Kassenlösung (TSE/RKSV), die Pass Captain nicht hat.', 'pass-captain' ) . '</span>';
+				/* translators: %s: country name */
+				echo '<br><span class="description">' . esc_html( sprintf( __( 'Bar und Karte sind gesperrt: In %s brauchen diese Verkäufe eine Kassenlösung, die die dortigen Pflichten erfüllt (Fiskalisierung oder Bestätigung in den Kassen- und Belegeinstellungen).', 'pass-captain' ), Service::country_name( (string) \PassCaptain\Partners\SalesModel::platform_seller()['country'] ) ) ) . '</span>';
 			}
 			// Card terminals of an add-on (DeviceGatewayInterface): only when at least one is registered for this register.
 			$devices = Service::fiscal_block() ? array() : Devices::for_session( $session );
@@ -237,7 +238,13 @@ final class Page {
 	private static function render_admin_settings() {
 		echo '<details class="wpcap-boxoffice-admin-settings"><summary>' . esc_html__( 'Kassen- und Belegeinstellungen', 'pass-captain' ) . '</summary>';
 		Forms::open_form( 'wpcap_pos_settings' );
-		echo '<p><label>' . esc_html__( 'Präfix Belegnummer', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_prefix" size="6" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_prefix' ) ) . '"></label> <label>' . esc_html__( 'Fußzeile', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_footer" size="50" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_footer' ) ) . '"></label> <label>' . esc_html__( 'Bediener auf Kundenbelegen', 'pass-captain' ) . ' <select name="boxoffice_receipt_cashier">' . implode( '', array_map( static function ( $value, $label ) { return '<option value="' . esc_attr( $value ) . '"' . selected( (string) Settings::get( 'boxoffice_receipt_cashier' ), $value, false ) . '>' . esc_html( $label ) . '</option>'; }, array( 'id', 'initials', 'name' ), array( __( 'Bedienernummer', 'pass-captain' ), __( 'Initialen', 'pass-captain' ), __( 'Vollständiger Name', 'pass-captain' ) ) ) ) . '</select></label></p><p><label><input type="checkbox" name="boxoffice_cash_confirmed" value="1"' . checked( (bool) Settings::get( 'boxoffice_cash_confirmed' ), true, false ) . '> ' . esc_html__( 'Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst – Bar und Karte hier freigeben', 'pass-captain' ) . '</label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- option values and labels are escaped inside the closure.
+		echo '<p><label>' . esc_html__( 'Präfix Belegnummer', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_prefix" size="6" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_prefix' ) ) . '"></label> <label>' . esc_html__( 'Fußzeile', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_footer" size="50" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_footer' ) ) . '"></label> <label>' . esc_html__( 'Bediener auf Kundenbelegen', 'pass-captain' ) . ' <select name="boxoffice_receipt_cashier">' . implode( '', array_map( static function ( $value, $label ) { return '<option value="' . esc_attr( $value ) . '"' . selected( (string) Settings::get( 'boxoffice_receipt_cashier' ), $value, false ) . '>' . esc_html( $label ) . '</option>'; }, array( 'id', 'initials', 'name' ), array( __( 'Bedienernummer', 'pass-captain' ), __( 'Initialen', 'pass-captain' ), __( 'Vollständiger Name', 'pass-captain' ) ) ) ) . '</select></label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- option values and labels are escaped inside the closure.
+		// SET-PC-05: countries with a fiscal lock (confirmations per country in a separate form below).
+		echo '<p><label>' . esc_html__( 'Kassenpflicht: Länder mit Sperre für Bar und Karte', 'pass-captain' ) . ' <input type="text" name="boxoffice_fiscal_required_countries" size="30" value="' . esc_attr( implode( ', ', Service::country_list( Settings::get( 'boxoffice_fiscal_required_countries', 'DE,AT' ) ) ) ) . '"></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::fiscal_countries_help() ) . '</span></p>';
+		if ( Settings::get( 'boxoffice_cash_confirmed' ) ) {
+			// Earlier global confirmation (before SET-PC-05): still valid for DE and AT until it is withdrawn here.
+			echo '<p><input type="hidden" name="boxoffice_cash_confirmed_shown" value="1"><label><input type="checkbox" name="boxoffice_cash_confirmed" value="1" checked> ' . esc_html__( 'Frühere Bestätigung beibehalten: Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst (gilt nur für DE und AT)', 'pass-captain' ) . '</label></p>';
+		}
 		// SET-PC-39: shift rules.
 		echo '<fieldset><legend><strong>' . esc_html__( 'Schichtregeln', 'pass-captain' ) . '</strong></legend><p><label>' . esc_html__( 'Kassendifferenz ohne Begründung bis', 'pass-captain' ) . ' <input type="text" inputmode="decimal" name="boxoffice_difference_tolerance_minor" size="8" value="' . esc_attr( \PassCaptain\Money::number( (int) Settings::get( 'boxoffice_difference_tolerance_minor', 0 ), \PassCaptain\Localization::default_currency() ) ) . '"></label> <label>' . esc_html__( 'Zählpflicht', 'pass-captain' ) . ' ';
 		Forms::select( 'boxoffice_count_mode', array( 'amount' => __( 'Betrag oder Stückelung', 'pass-captain' ), 'denominations' => __( 'Stückelung Pflicht', 'pass-captain' ) ), (string) Settings::get( 'boxoffice_count_mode', 'amount' ) );
@@ -246,7 +253,55 @@ final class Page {
 		echo '<p><label><input type="checkbox" name="boxoffice_fiscal_closing" value="1"' . checked( (bool) Settings::get( 'boxoffice_fiscal_closing', 0 ), true, false ) . '> ' . esc_html__( 'Schichtabschluss an den Fiskal-Anbieter melden', 'pass-captain' ) . '</label><br><span class="description">' . esc_html__( 'Beim Kassenabschluss wird der Abschluss je Rechtsträger an den Fiskal-Anbieter übermittelt, sofern dessen Adapter das unterstützt. Ergebnis, Referenz und Signatur stehen im Z-Bericht und im Fiskal-Ereignisprotokoll. Nur mit aktivem Modul Fiskalisierung.', 'pass-captain' ) . '</span></p>';
 		echo '<p class="description">' . esc_html__( 'Differenzen bis zum genannten Betrag brauchen beim Abschluss und bei der Übergabe keinen Grund (0 = jede Differenz). „Stückelung Pflicht“: Anfangsbestand, Zählung und Übergabe nach Scheinen und Münzen. Sprache leer = Sprache der Kassenoberfläche.', 'pass-captain' ) . '</p></fieldset>';
 		echo '<p><label>' . esc_html__( 'Zugelassene Kassenregister (eine Zeile je Register)', 'pass-captain' ) . '<br><textarea name="boxoffice_terminals" rows="5" cols="70" maxlength="10000">' . esc_textarea( TerminalRegistry::raw() ) . '</textarea></label><br><span class="description">' . esc_html__( 'Format: Standort-ID|Kassen-ID|Anzeigename. Beispiel: 23|BOX-01|Abendkassa Haupteingang. Sobald Einträge gespeichert sind, können Kassierer nur noch ein freigegebenes Register wählen.', 'pass-captain' ) . '</span></p>';
-		echo '<p><button class="button">' . esc_html__( 'Kassen- und Belegeinstellungen speichern', 'pass-captain' ) . '</button></p></form></details>';
+		echo '<p><button class="button">' . esc_html__( 'Kassen- und Belegeinstellungen speichern', 'pass-captain' ) . '</button></p></form>';
+		self::render_fiscal_confirmations();
+		echo '</details>';
+	}
+
+	/**
+	 * SET-PC-05: state of the fiscal lock per country and the confirmation form (typed phrase, text per
+	 * country, stored with user and time, audited).
+	 */
+	private static function render_fiscal_confirmations() {
+		$countries = Service::fiscal_required_countries();
+		echo '<fieldset class="wpcap-pos-fiscal-countries"><legend><strong>' . esc_html__( 'Kassenpflicht je Land', 'pass-captain' ) . '</strong></legend>';
+		if ( ! $countries ) {
+			echo '<p class="description">' . esc_html__( 'Für kein Land ist eine Sperre eingestellt.', 'pass-captain' ) . '</p></fieldset>';
+			return;
+		}
+		$labels = array(
+			'fiscal' => __( 'frei: Fiskalisierung aktiv', 'pass-captain' ),
+			'legacy' => __( 'frei: frühere Bestätigung (TSE/RKSV)', 'pass-captain' ),
+			'locked' => __( 'gesperrt', 'pass-captain' ),
+		);
+		echo '<ul>';
+		foreach ( $countries as $country ) {
+			$status = Service::fiscal_status( $country );
+			$confirmation = Service::fiscal_confirmation( $country );
+			if ( 'confirmed' === $status && $confirmation ) {
+				$user = get_userdata( (int) $confirmation['user_id'] );
+				/* translators: 1: user name, 2: date and time */
+				$label = sprintf( __( 'frei: bestätigt von %1$s am %2$s', 'pass-captain' ), $user ? $user->display_name : (string) $confirmation['user_login'], \PassCaptain\Frontend\Format::local( (string) $confirmation['confirmed_at'] ) );
+			} else {
+				$label = $labels[ $status ] ?? $status;
+			}
+			echo '<li><strong>' . esc_html( Service::country_name( $country ) . ' (' . $country . ')' ) . ':</strong> ' . esc_html( $label );
+			if ( 'confirmed' === $status ) {
+				Forms::open_form( 'wpcap_pos_fiscal_confirm', null, 'style="display:inline"' );
+				echo '<input type="hidden" name="country" value="' . esc_attr( $country ) . '"><input type="hidden" name="revoke" value="1"> <button class="button-link">' . esc_html__( 'Bestätigung zurücknehmen', 'pass-captain' ) . '</button></form>';
+			}
+			echo '</li>';
+		}
+		echo '</ul>';
+		$open = array_values( array_filter( $countries, static function ( $country ) { return 'locked' === Service::fiscal_status( $country ); } ) );
+		foreach ( $open as $country ) {
+			Forms::open_form( 'wpcap_pos_fiscal_confirm' );
+			echo '<input type="hidden" name="country" value="' . esc_attr( $country ) . '">';
+			echo '<p class="wpcap-pos-fiscal-text">' . esc_html( Service::fiscal_confirmation_text( $country ) ) . '</p>';
+			/* translators: %s: phrase to type, e.g. BESTÄTIGT IT */
+			echo '<p><label>' . esc_html( sprintf( __( 'Zum Bestätigen „%s“ eintippen', 'pass-captain' ), Service::fiscal_confirmation_phrase( $country ) ) ) . ' <input type="text" name="phrase" size="20" autocomplete="off" spellcheck="false"></label> <button class="button">' . esc_html__( 'Für dieses Land bestätigen', 'pass-captain' ) . '</button></p></form>';
+		}
+		echo '<p class="description">' . esc_html__( 'Die Bestätigung wird mit Benutzer, Zeitpunkt und Text gespeichert und im Audit-Log protokolliert. Rechtsprüfung: Texte und Länder sind nicht rechtlich geprüft.', 'pass-captain' ) . '</p></fieldset>';
 	}
 
 	/**
@@ -617,15 +672,33 @@ final class Page {
 		if ( is_wp_error( $cashier ) ) { Forms::finish( $cashier, '', self::back() ); }
 		$rules = self::check_shift_rules( $in );
 		if ( is_wp_error( $rules ) ) { Forms::finish( $rules, '', self::back() ); }
+		$fiscal_countries = \PassCaptain\SettingsSchema::validate( 'boxoffice_fiscal_required_countries', $in['boxoffice_fiscal_required_countries'] ?? '' ); // SET-PC-05
+		if ( is_wp_error( $fiscal_countries ) ) { Forms::finish( $fiscal_countries, '', self::back() ); }
+		// The earlier global confirmation is only shown (and can only be withdrawn) while it is on; it is never set again here.
+		$legacy = Forms::flag( $in, 'boxoffice_cash_confirmed_shown' ) && ! Forms::flag( $in, 'boxoffice_cash_confirmed' ) ? array( 'boxoffice_cash_confirmed' => 0 ) : array();
 		Settings::update( $rules + array(
 			'boxoffice_receipt_prefix' => Service::clean_receipt_prefix( Forms::text( $in, 'boxoffice_receipt_prefix', 190 ) ),
 			'boxoffice_receipt_footer' => $footer,
 			'boxoffice_terminals' => $terminals,
 			'boxoffice_receipt_cashier' => $cashier,
-			'boxoffice_cash_confirmed' => Forms::flag( $in, 'boxoffice_cash_confirmed' ) ? 1 : 0,
 			'boxoffice_fiscal_closing' => Forms::flag( $in, 'boxoffice_fiscal_closing' ) ? 1 : 0,
-		) );
-		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ) ) );
+			'boxoffice_fiscal_required_countries' => $fiscal_countries,
+		) + $legacy );
+		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ), 'fiscal_required_countries' => (string) Settings::get( 'boxoffice_fiscal_required_countries' ) ) );
 		Forms::finish( true, __( 'Einstellungen gespeichert.', 'pass-captain' ), self::back() );
+	}
+
+	/** admin-post wpcap_pos_fiscal_confirm (SET-PC-05): confirms or withdraws the fiscal confirmation of one country. */
+	public static function handle_fiscal_confirm() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		Forms::verify( 'wpcap_pos_fiscal_confirm' );
+		$in = Forms::post();
+		$country = strtoupper( Forms::text( $in, 'country', 2 ) );
+		if ( Forms::flag( $in, 'revoke' ) ) {
+			Service::revoke_fiscal_country( $country );
+			Forms::finish( true, __( 'Bestätigung zurückgenommen.', 'pass-captain' ), self::back() );
+		}
+		$result = Service::confirm_fiscal_country( $country, Forms::text( $in, 'phrase', 60 ) );
+		Forms::finish( is_wp_error( $result ) ? $result : true, __( 'Bestätigung gespeichert.', 'pass-captain' ), self::back() );
 	}
 }

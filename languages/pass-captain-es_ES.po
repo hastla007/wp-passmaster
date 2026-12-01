@@ -10879,10 +10879,6 @@ msgstr "Se necesita JavaScript para los datos de los asistentes."
 msgid "Summe:"
 msgstr "Total:"
 
-#: src/BoxOffice/Page.php:153
-msgid "Bar und Karte sind gesperrt: In Deutschland und Österreich brauchen diese Verkäufe eine zertifizierte Kassenlösung (TSE/RKSV), die Pass Captain nicht hat."
-msgstr "Efectivo y tarjeta bloqueados: en Alemania y Austria estas ventas requieren una solución de caja certificada (TSE/RKSV), que Pass Captain no tiene."
-
 #: src/BoxOffice/Page.php:159 src/BoxOffice/ShiftPage.php:279
 #: src/BoxOffice/ZReport.php:396
 msgid "Kartenterminal"
@@ -10990,10 +10986,6 @@ msgstr "Iniciales"
 #: src/BoxOffice/Page.php:240 src/Modules/BoxOffice.php:432
 msgid "Vollständiger Name"
 msgstr "Nombre completo"
-
-#: src/BoxOffice/Page.php:240
-msgid "Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst – Bar und Karte hier freigeben"
-msgstr "Las ventas en efectivo y con tarjeta también se registran en nuestra propia caja certificada (TSE/RKSV): permitir aquí efectivo y tarjeta"
 
 #: src/BoxOffice/Page.php:248
 msgid "Zugelassene Kassenregister (eine Zeile je Register)"
@@ -11247,10 +11239,6 @@ msgstr "Este terminal de caja ya no está autorizado. Cierra la sesión y abre u
 #: src/BoxOffice/Service.php:450
 msgid "Diese Kasse verkauft nur Tickets für ein anderes Event."
 msgstr "Esta caja solo vende entradas para otro evento."
-
-#: src/BoxOffice/Service.php:461
-msgid "Bar- und Kartenzahlungen an der Kasse brauchen in Deutschland und Österreich eine zertifizierte Kassenlösung (TSE/RKSV). Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, oder in den Belegeinstellungen bestätigen, dass diese Verkäufe in einer zertifizierten Kasse erfasst werden."
-msgstr "Los pagos en efectivo y con tarjeta en taquilla requieren en Alemania y Austria una solución de caja certificada (TSE/RKSV). Pass Captain no firma los recibos. Elige entrada gratuita o factura, o confirma en los ajustes de recibos que estas ventas se registran en una caja certificada."
 
 #: src/BoxOffice/Service.php:463 src/BoxOffice/Service.php:470
 msgid "Bitte eine Zahlart wählen."
@@ -35856,3 +35844,222 @@ msgstr[1] "%s entradas encontradas"
 #: src/Admin/TicketsPage.php:1221
 msgid "Keine Auswahl = alle Events; mehrere mit Strg/Cmd wählen."
 msgstr "Sin selección = todos los eventos; mantén Ctrl/Cmd para elegir varios."
+
+#: src/Admin/SettingsPage.php:307
+msgid "QR-Rechnung (Schweiz)"
+msgstr "Factura QR (Suiza)"
+
+#: src/Admin/SettingsPage.php:307
+msgid "Hängt an Rechnungen in CHF oder EUR einen Zahlteil mit Swiss QR Code an, solange die Bestellung per Überweisung offen ist. Nur für Rechnungssteller in der Schweiz oder Liechtenstein mit IBAN aus CH/LI; die Adresse des Rechnungsstellers muss mit „PLZ Ort“ enden. Rechtsprüfung: Ob die QR-Rechnung so genügt, ist vom Betreiber zu prüfen."
+msgstr "Añade a las facturas en CHF o EUR una sección de pago con Swiss QR Code mientras el pedido esté pendiente por transferencia. Solo para emisores de facturas en Suiza o Liechtenstein con un IBAN de CH/LI; la dirección del emisor debe terminar con «código postal localidad». Revisión legal: el operador debe comprobar si la factura QR es suficiente así."
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-Rechnung: QR-IBAN (optional)"
+msgstr "Factura QR: QR-IBAN (opcional)"
+
+#: src/Admin/SettingsPage.php:308
+msgid "QR-IBAN der Bank für Zahlungen mit QR-Referenz (die Referenz wird aus der Rechnung gebildet). Leer = IBAN der Überweisung mit Creditor Reference (RF) aus der Rechnungsnummer."
+msgstr "QR-IBAN del banco para pagos con referencia QR (la referencia se genera a partir de la factura). Vacío = IBAN de la transferencia con Creditor Reference (RF) a partir del número de factura."
+
+#. translators: %s: country name
+#: src/BoxOffice/Page.php:154
+#, php-format
+msgid "Bar und Karte sind gesperrt: In %s brauchen diese Verkäufe eine Kassenlösung, die die dortigen Pflichten erfüllt (Fiskalisierung oder Bestätigung in den Kassen- und Belegeinstellungen)."
+msgstr "Efectivo y tarjeta están bloqueados: en %s estas ventas requieren una solución de caja que cumpla las obligaciones locales (fiscalización o confirmación en los ajustes de caja y recibos)."
+
+#: src/BoxOffice/Page.php:243 src/Modules/BoxOffice.php:437
+msgid "Kassenpflicht: Länder mit Sperre für Bar und Karte"
+msgstr "Obligación de caja: países con bloqueo de efectivo y tarjeta"
+
+#: src/BoxOffice/Page.php:246
+msgid "Frühere Bestätigung beibehalten: Bar- und Kartenverkäufe werden zusätzlich in einer eigenen zertifizierten Kasse (TSE/RKSV) erfasst (gilt nur für DE und AT)"
+msgstr "Mantener la confirmación anterior: las ventas en efectivo y con tarjeta también se registran en una caja certificada propia (TSE/RKSV) (solo para DE y AT)"
+
+#: src/BoxOffice/Page.php:267
+msgid "Kassenpflicht je Land"
+msgstr "Obligación de caja por país"
+
+#: src/BoxOffice/Page.php:269
+msgid "Für kein Land ist eine Sperre eingestellt."
+msgstr "Ningún país tiene bloqueo."
+
+#: src/BoxOffice/Page.php:273
+msgid "frei: Fiskalisierung aktiv"
+msgstr "desbloqueado: fiscalización activa"
+
+#: src/BoxOffice/Page.php:274
+msgid "frei: frühere Bestätigung (TSE/RKSV)"
+msgstr "desbloqueado: confirmación anterior (TSE/RKSV)"
+
+#: src/BoxOffice/Page.php:275
+msgid "gesperrt"
+msgstr "bloqueado"
+
+#. translators: 1: user name, 2: date and time
+#: src/BoxOffice/Page.php:284
+#, php-format
+msgid "frei: bestätigt von %1$s am %2$s"
+msgstr "desbloqueado: confirmado por %1$s el %2$s"
+
+#: src/BoxOffice/Page.php:291
+msgid "Bestätigung zurücknehmen"
+msgstr "Retirar la confirmación"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+#, php-format
+msgid "Zum Bestätigen „%s“ eintippen"
+msgstr "Escribe «%s» para confirmar"
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Page.php:302
+msgid "Für dieses Land bestätigen"
+msgstr "Confirmar para este país"
+
+#: src/BoxOffice/Page.php:304
+msgid "Die Bestätigung wird mit Benutzer, Zeitpunkt und Text gespeichert und im Audit-Log protokolliert. Rechtsprüfung: Texte und Länder sind nicht rechtlich geprüft."
+msgstr "La confirmación se guarda con usuario, hora y texto y se registra en el registro de auditoría. Revisión legal: los textos y países no se han revisado legalmente."
+
+#: src/BoxOffice/Page.php:697
+msgid "Bestätigung zurückgenommen."
+msgstr "Confirmación retirada."
+
+#: src/BoxOffice/Page.php:700
+msgid "Bestätigung gespeichert."
+msgstr "Confirmación guardada."
+
+#. translators: 1: country name, 2: short name of the cash register rules, e.g. RKSV
+#: src/BoxOffice/Service.php:165
+#, php-format
+msgid "die in %1$s geltenden Pflichten für Kassen und Belege (Stichwort: %2$s)"
+msgstr "las obligaciones para cajas y recibos vigentes en %1$s (palabra clave: %2$s)"
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:167
+#, php-format
+msgid "die in %s geltenden Pflichten für Kassen und Belege"
+msgstr "las obligaciones para cajas y recibos vigentes en %s"
+
+#. translators: 1: country name, 2: country code, 3: description of the rules
+#: src/BoxOffice/Service.php:169
+#, php-format
+msgid "Ich bestätige für %1$s (%2$s): Pass Captain signiert keine Kassenbelege. Bar- und Kartenverkäufe dieser Kasse werden so erfasst, dass %3$s erfüllt sind, zum Beispiel zusätzlich in einer eigenen zertifizierten Kasse. Die Verantwortung dafür übernehme ich als Betreiber."
+msgstr "Confirmo para %1$s (%2$s): Pass Captain no firma recibos de caja. Las ventas en efectivo y con tarjeta de esta caja se registran de forma que se cumplan %3$s, por ejemplo además en una caja certificada propia. Asumo la responsabilidad como operador."
+
+#. translators: %s: country code; the operator types this phrase to confirm. Keep it short and in capitals.
+#: src/BoxOffice/Service.php:175
+#, php-format
+msgid "BESTÄTIGT %s"
+msgstr "CONFIRMADO %s"
+
+#: src/BoxOffice/Service.php:226
+msgid "Bitte einen Ländercode aus zwei Buchstaben angeben (z. B. IT)."
+msgstr "Indica un código de país de dos letras (p. ej. IT)."
+
+#. translators: %s: phrase to type, e.g. BESTÄTIGT IT
+#: src/BoxOffice/Service.php:230
+#, php-format
+msgid "Zum Bestätigen bitte genau „%s“ eintippen."
+msgstr "Para confirmar, escribe exactamente «%s»."
+
+#. translators: %s: country name
+#: src/BoxOffice/Service.php:663
+#, php-format
+msgid "Bar- und Kartenzahlungen an der Kasse brauchen in %s eine Kassenlösung, die die dortigen Pflichten erfüllt. Pass Captain signiert keine Belege. Bitte Freikarte oder Rechnung wählen, ein Fiskalisierungsprofil aktivieren oder in den Kassen- und Belegeinstellungen für dieses Land bestätigen, dass diese Verkäufe ordnungsgemäß erfasst werden."
+msgstr "Los pagos en efectivo y con tarjeta en la caja requieren en %s una solución de caja que cumpla las obligaciones locales. Pass Captain no firma recibos. Elige entrada gratuita o factura, activa un perfil de fiscalización o confirma para este país en los ajustes de caja y recibos que estas ventas se registran correctamente."
+
+#. translators: %s: comma separated country codes
+#: src/Modules/BoxOffice.php:449
+#, php-format
+msgid "Ländercodes, durch Komma getrennt (Standard: DE, AT). Ist das Land des Rechnungsstellers aufgeführt, sind Bar und Karte an der Kasse gesperrt, bis ein Fiskalisierungsprofil aktiv ist oder ein Administrator für dieses Land bestätigt, dass die Verkäufe ordnungsgemäß erfasst werden. Vorschlag (Länder mit Fiskal-Anbieter im Modul Fiskalisierung): %s. Rechtsprüfung: Ob und ab wann eine Kassenpflicht gilt, ist je Land zu prüfen."
+msgstr "Códigos de país separados por comas (por defecto: DE, AT). Si el país del emisor de facturas está en la lista, efectivo y tarjeta quedan bloqueados en la caja hasta que haya un perfil de fiscalización activo o un administrador confirme para ese país que las ventas se registran correctamente. Propuesta (países con proveedor fiscal en el módulo de fiscalización): %s. Revisión legal: si existe una obligación de caja y desde cuándo debe comprobarse por país."
+
+#: src/Payments/SwissQrBill.php:168
+msgid "Für die QR-Rechnung ist eine gültige IBAN oder QR-IBAN aus der Schweiz oder Liechtenstein nötig."
+msgstr "La factura QR necesita un IBAN o QR-IBAN válido de Suiza o Liechtenstein."
+
+#: src/Payments/SwissQrBill.php:170
+msgid "Die QR-Rechnung gibt es nur in CHF oder EUR."
+msgstr "La factura QR solo existe en CHF o EUR."
+
+#: src/Payments/SwissQrBill.php:172
+msgid "Der Betrag der QR-Rechnung muss zwischen 0.01 und 999 999 999.99 liegen."
+msgstr "El importe de la factura QR debe estar entre 0.01 y 999 999 999.99."
+
+#: src/Payments/SwissQrBill.php:175 src/Payments/SwissQrBill.php:177
+msgid "Für die QR-Rechnung braucht der Rechnungssteller Name, Postleitzahl, Ort und Land (strukturierte Adresse)."
+msgstr "Para la factura QR el emisor necesita nombre, código postal, localidad y país (dirección estructurada)."
+
+#: src/Payments/SwissQrBill.php:186
+msgid "Mit einer QR-IBAN ist eine QR-Referenz Pflicht."
+msgstr "Con un QR-IBAN la referencia QR es obligatoria."
+
+#: src/Payments/SwissQrBill.php:187
+msgid "Eine QR-Referenz ist nur mit einer QR-IBAN zulässig."
+msgstr "Una referencia QR solo se permite con un QR-IBAN."
+
+#: src/Payments/SwissQrBill.php:188
+msgid "Die QR-Referenz ist ungültig (27 Ziffern mit Prüfziffer)."
+msgstr "La referencia QR no es válida (27 dígitos con dígito de control)."
+
+#: src/Payments/SwissQrBill.php:189
+msgid "Die Creditor Reference (ISO 11649) ist ungültig."
+msgstr "La Creditor Reference (ISO 11649) no es válida."
+
+#: src/Payments/SwissQrBill.php:190
+msgid "Unbekannte Referenzart der QR-Rechnung."
+msgstr "Tipo de referencia de la factura QR desconocido."
+
+#. translators: 1: invoice number, 2: short order number
+#: src/Payments/SwissQrBill.php:268
+#, php-format
+msgid "Rechnung %1$s, Bestellung %2$s"
+msgstr "Factura %1$s, pedido %2$s"
+
+#: src/Payments/SwissQrBill.php:344
+msgid "Swiss QR Code"
+msgstr "Swiss QR Code"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:401
+#: src/Printing/InvoicePdf.php:441
+msgid "Zahlbar durch"
+msgstr "Payable by"
+
+#: src/Payments/SwissQrBill.php:380 src/Printing/InvoicePdf.php:403
+#: src/Printing/InvoicePdf.php:443
+msgid "Zahlbar durch (Name/Adresse)"
+msgstr "Payable by (name/address)"
+
+#: src/Payments/SwissQrBill.php:391
+msgid "Zahlteil mit QR-Code (QR-Rechnung)"
+msgstr "Sección de pago con código QR (factura QR)"
+
+#: src/Payments/SwissQrBill.php:392 src/Printing/InvoicePdf.php:361
+msgid "Vor der Einzahlung abzutrennen"
+msgstr "Separate before paying in"
+
+#: src/Payments/SwissQrBill.php:393 src/Printing/InvoicePdf.php:397
+msgid "Empfangsschein"
+msgstr "Receipt"
+
+#: src/Payments/SwissQrBill.php:394 src/Payments/SwissQrBill.php:400
+#: src/Printing/InvoicePdf.php:398 src/Printing/InvoicePdf.php:437
+msgid "Konto / Zahlbar an"
+msgstr "Account / Payable to"
+
+#: src/Payments/SwissQrBill.php:395 src/Payments/SwissQrBill.php:401
+#: src/Printing/InvoicePdf.php:399 src/Printing/InvoicePdf.php:438
+msgid "Referenz"
+msgstr "Reference"
+
+#: src/Payments/SwissQrBill.php:397 src/Printing/InvoicePdf.php:410
+msgid "Annahmestelle"
+msgstr "Acceptance point"
+
+#: src/Payments/SwissQrBill.php:398 src/Printing/InvoicePdf.php:413
+msgid "Zahlteil"
+msgstr "Payment part"
+
+#: src/Payments/SwissQrBill.php:402 src/Printing/InvoicePdf.php:439
+msgid "Zusätzliche Informationen"
+msgstr "Additional information"
