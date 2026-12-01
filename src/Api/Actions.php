@@ -752,7 +752,7 @@ final class Actions {
 		if ( is_wp_error( $found ) ) {
 			$data = (array) $found->get_error_data();
 			$status = (int) ( $data['status'] ?? 404 );
-			if ( 429 === $status ) { return self::error( 'wpcap_action_rate_limited', $found->get_error_message(), 429, array( 'retryable' => true ) ); }
+			if ( 429 === $status ) { return self::error( 'wpcap_action_rate_limited', $found->get_error_message(), 429, array( 'retryable' => true ) + self::retry_after_of( $data ) ); }
 			if ( $status >= 500 ) { return self::unavailable(); }
 			// A replaced code (reissue, transfer …) or a superseded QR code of a ticket of this event is a scan
 			// result ("show the newest ticket"); everything else is "not found", without details.
@@ -778,7 +778,7 @@ final class Actions {
 		}
 		$data = (array) $r->get_error_data();
 		$status = (int) ( $data['status'] ?? 409 );
-		if ( 429 === $status ) { return self::error( 'wpcap_action_rate_limited', $r->get_error_message(), 429, array( 'retryable' => true ) ); }
+		if ( 429 === $status ) { return self::error( 'wpcap_action_rate_limited', $r->get_error_message(), 429, array( 'retryable' => true ) + self::retry_after_of( $data ) ); }
 		if ( $status >= 500 ) { return self::unavailable(); }
 		if ( 404 === $status ) { return self::not_found(); }
 		if ( 403 === $status ) { return self::error( 'wpcap_action_forbidden', __( 'Für dieses Event ist kein Einlasszugriff zugewiesen.', 'pass-captain' ), 403 ); }
@@ -800,6 +800,9 @@ final class Actions {
 	private static function scan_result( array $found, $result, $message, $reentry = false ) {
 		$ok = 'checked_in' === $result;
 		$later = ! $ok && 'later' === self::SCAN_RESULTS[ $result ];
+		$retry_after = $later ? self::retry_after( $result, $found ) : null;
+		// outside_entry_window after the window has closed (no later opening): a permanent refusal, not "retry later".
+		if ( 'outside_entry_window' === $result && null === $retry_after ) { $later = false; }
 		return array(
 			'ticket_id' => (string) $found['public_id'],
 			'ticket_type_id' => (int) $found['ticket_type_id'],
@@ -811,10 +814,16 @@ final class Actions {
 			'status' => $ok ? 'checked_in' : ( 'already_checked_in' === $result ? 'already' : 'refused' ),
 			'result' => $result,
 			'retry_later' => $later,
-			'retry_after' => $later ? self::retry_after( $result, $found ) : null,
+			'retry_after' => $retry_after,
 			'reentry' => $ok && (bool) $reentry,
 			'message' => wp_strip_all_tags( (string) $message ),
 		);
+	}
+
+	/** retry_after (seconds until the limiter window resets) of a rate-limit error, when the core knows it. */
+	private static function retry_after_of( array $data ) {
+		$seconds = (int) ( $data['retry_after'] ?? 0 );
+		return $seconds > 0 ? array( 'retry_after' => $seconds ) : array();
 	}
 
 	private static function unavailable() {
@@ -1056,6 +1065,12 @@ final class Actions {
 		// The list is closed: an unknown reason (module, add-on veto …) becomes the catch-all of its kind.
 		$reason = isset( self::ORDER_REASONS[ $raw ] ) ? $raw : ( 409 === $status ? 'not_allowed' : 'invalid' );
 		$extra = array_intersect_key( $data, array_flip( array( 'field', 'min_age', 'terms_version' ) ) );
+		// Attendee data: the checkout names the field (field_key, "__name"/"__email" for the built-in ones), the
+		// ticket type, the n-th ticket of that type (position) and the entry of the sent attendee list (index,
+		// only when one was sent), so the caller can mark the exact field.
+		if ( in_array( $reason, array( 'attendees_invalid', 'attendee_field_required', 'attendee_field_invalid' ), true ) ) {
+			$extra += array_intersect_key( $data, array_flip( array( 'field_key', 'index', 'ticket_type_id', 'position' ) ) );
+		}
 		if ( 'rejected' === self::ORDER_REASONS[ $reason ] ) {
 			return self::error( 'wpcap_action_order_rejected', $error->get_error_message(), 409, array( 'reason' => $reason ) + $extra );
 		}
