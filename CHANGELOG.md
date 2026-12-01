@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **WooCommerce-Zeitfenster: Teilnehmerfelder und Bestellungen ohne Checkout (FE17-W2/W3):** Der Checkout fragt die Teilnehmerfelder der Preis-Ticketart je Platz ab (vorher scheiterte er bei Pflichtfeldern). Im Bestelleditor lässt sich das Zeitfenster je Position wählen (Recht `edit_shop_orders`, Kapazitätsprüfung, gesperrt nach Buchung); REST-Bestellungen übergeben es als Positionsmeta `_wpcap_service_slot_id` (Prüfung, HTTP 400). Danach werden Tickets wie bei Checkout-Bestellungen ausgestellt.
 - **WooCommerce-Zeitfenster auf Block-Produktseiten (FE17-W1):** Die Zeitfenster-Auswahl erscheint auch vor Warenkorb-Blöcken ohne klassisches Formular und legt über die Store API in den Warenkorb; Wochenwechsel ohne Neuladen; Store-API-Produktdaten `extensions.wpcap.service` für Headless-Frontends.
 - **No-Show-Gebühren gekennzeichnet (E18-3):** Webhook `order.paid` (Schema 1.1) und Connector-Ereignis `order_paid` (Connector-Vertrag 1.3.0) enthalten `order_type` (`tickets` oder `noshow_fee`). Der Umsatzbericht weist No-Show-Gebühren in einer eigenen Zeile und im CSV aus; Summen unverändert.
 - **Erweiterungsvertrag 1.13.0:** zusätzlich (Pro-Prüfung zu 1.11.0): `not_valid_today` und `daily_limit_reached` ohne weiteren gültigen Tag dauerhaft (`retry_later` false, `retry_after` null); Konstante `Actions::SCAN_RESULTS_MAY_BE_FINAL` nennt die `later`-Ergebnisse, die dauerhaft werden können

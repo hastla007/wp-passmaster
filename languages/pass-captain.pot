@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T10:09:25+00:00\n"
+"POT-Creation-Date: 2026-12-01T10:12:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pass-captain\n"
@@ -198,8 +198,11 @@ msgstr ""
 #: src/GuestLists/Page.php:253
 #: src/GuestLists/Page.php:323
 #: src/GuestLists/Service.php:670
-#: src/Integrations/WooCommerce/ServiceSlots.php:464
-#: src/Integrations/WooCommerce/ServiceSlots.php:625
+#: src/Integrations/WooCommerce/ServiceSlots.php:477
+#: src/Integrations/WooCommerce/ServiceSlots.php:638
+#: src/Integrations/WooCommerce/ServiceSlots.php:960
+#: src/Integrations/WooCommerce/ServiceSlots.php:1000
+#: src/Integrations/WooCommerce/ServiceSlots.php:1001
 #: src/OfflineScanner/AdminPage.php:173
 #: src/OfflineScanner/AdminPage.php:190
 #: src/OfflineScanner/I18n.php:105
@@ -652,8 +655,8 @@ msgstr ""
 #: src/Integrations/ConnectorsPage.php:171
 #: src/Integrations/FormCaptain/Connector.php:111
 #: src/Integrations/FormCaptain/EventRequests.php:517
-#: src/Integrations/WooCommerce/Attendees.php:333
-#: src/Integrations/WooCommerce/Attendees.php:525
+#: src/Integrations/WooCommerce/Attendees.php:345
+#: src/Integrations/WooCommerce/Attendees.php:537
 #: src/Modules/GuestLists.php:96
 #: src/ParticipantFields.php:327
 #: src/Partners/AdminPage.php:273
@@ -3987,8 +3990,8 @@ msgstr ""
 #: src/GuestLists/Service.php:670
 #: src/Integrations/FormCaptain/Connector.php:117
 #: src/Integrations/FormCaptain/EventRequests.php:517
-#: src/Integrations/WooCommerce/Attendees.php:334
-#: src/Integrations/WooCommerce/Attendees.php:526
+#: src/Integrations/WooCommerce/Attendees.php:346
+#: src/Integrations/WooCommerce/Attendees.php:538
 #: src/Mail/Admin.php:208
 #: src/Modules/GuestLists.php:97
 #: src/Waitlists/AdminPage.php:173
@@ -5891,7 +5894,7 @@ msgstr ""
 
 #: src/Admin/MembershipsPage.php:164
 #: src/Admin/SettingsPage.php:933
-#: src/Integrations/WooCommerce/Attendees.php:532
+#: src/Integrations/WooCommerce/Attendees.php:544
 #: src/MarketingConsent.php:327
 msgid "Bitte eine gültige E-Mail-Adresse angeben."
 msgstr ""
@@ -7180,7 +7183,7 @@ msgid "Keine Berechtigung für Erstattungen."
 msgstr ""
 
 #: src/Admin/OrdersPage.php:267
-#: src/Integrations/WooCommerce/ServiceSlots.php:847
+#: src/Integrations/WooCommerce/ServiceSlots.php:1103
 #: src/Orders/Refunding.php:119
 #: src/Refunds.php:76
 #: src/Refunds.php:259
@@ -14245,7 +14248,7 @@ msgstr ""
 #: src/Billing.php:288
 #: src/Frontend/ServiceBooking.php:548
 #: src/Frontend/ServiceBooking.php:556
-#: src/Integrations/WooCommerce/Attendees.php:527
+#: src/Integrations/WooCommerce/Attendees.php:539
 #: src/OrderPortal.php:294
 #: templates/event-card.php:151
 #: templates/event-card.php:184
@@ -14446,8 +14449,8 @@ msgstr ""
 #. translators: 1: running ticket number, 2: ticket type
 #. translators: 1: ticket number, 2: event and ticket name
 #: src/BoxOffice/Page.php:177
-#: src/Integrations/WooCommerce/Attendees.php:332
-#: src/Integrations/WooCommerce/Attendees.php:524
+#: src/Integrations/WooCommerce/Attendees.php:344
+#: src/Integrations/WooCommerce/Attendees.php:536
 #, php-format
 msgid "Ticket %1$d · %2$s"
 msgstr ""
@@ -15745,8 +15748,8 @@ msgid "Kassenregister (Fiskal/Terminal)"
 msgstr ""
 
 #: src/BoxOffice/ShiftPage.php:505
-#: src/Integrations/WooCommerce/Attendees.php:352
-#: src/Integrations/WooCommerce/Attendees.php:529
+#: src/Integrations/WooCommerce/Attendees.php:364
+#: src/Integrations/WooCommerce/Attendees.php:541
 #: src/ParticipantFields.php:251
 #: src/PublicEvents.php:199
 msgid "Bitte wählen"
@@ -18386,8 +18389,8 @@ msgstr ""
 
 #: src/Frontend/ServiceBooking.php:92
 #: src/Integrations/WooCommerce/ServiceSlotPicker.php:99
-#: src/Integrations/WooCommerce/ServiceSlots.php:365
-#: src/Integrations/WooCommerce/ServiceSlots.php:571
+#: src/Integrations/WooCommerce/ServiceSlots.php:375
+#: src/Integrations/WooCommerce/ServiceSlots.php:584
 msgid "Bitte wähle ein Zeitfenster."
 msgstr ""
 
@@ -18400,7 +18403,7 @@ msgstr ""
 
 #: src/Frontend/ServiceBooking.php:95
 #: src/Integrations/WooCommerce/ServiceSlotPicker.php:100
-#: src/Integrations/WooCommerce/ServiceSlots.php:368
+#: src/Integrations/WooCommerce/ServiceSlots.php:378
 msgid "Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@example.com."
 msgstr ""
 
@@ -20283,57 +20286,57 @@ msgstr[1] ""
 msgid "Teilnehmerangaben (Pass Captain, noch keinen Tickets zugeordnet)"
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:242
+#: src/Integrations/WooCommerce/Attendees.php:254
 #: src/Orders/Attendees.php:140
 msgid "Es wurden mehr Teilnehmende angegeben als Tickets bestellt."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:267
+#: src/Integrations/WooCommerce/Attendees.php:279
 msgid "Bitte eine gültige E-Mail-Adresse für die teilnehmende Person angeben oder das Feld leer lassen."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:284
+#: src/Integrations/WooCommerce/Attendees.php:296
 msgid "Angaben zu Teilnehmenden passen nicht zu den bestellten Tickets. Bitte lade die Seite neu und prüfe die Angaben."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:318
-#: src/Integrations/WooCommerce/Attendees.php:522
+#: src/Integrations/WooCommerce/Attendees.php:330
+#: src/Integrations/WooCommerce/Attendees.php:534
 #: src/Waitlists.php:1915
 msgid "Angaben zu den Teilnehmenden"
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:339
-#: src/Integrations/WooCommerce/Attendees.php:528
+#: src/Integrations/WooCommerce/Attendees.php:351
+#: src/Integrations/WooCommerce/Attendees.php:540
 #: src/PublicEvents.php:198
 msgid "(für die ganze Bestellung)"
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:366
+#: src/Integrations/WooCommerce/Attendees.php:378
 msgid "erforderlich"
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:449
+#: src/Integrations/WooCommerce/Attendees.php:461
 msgid "Ticketarten, für die Angaben zu den Teilnehmenden nötig sind."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:455
+#: src/Integrations/WooCommerce/Attendees.php:467
 msgid "Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten)."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:467
+#: src/Integrations/WooCommerce/Attendees.php:479
 msgid "Angaben zu den Teilnehmenden je Ticket (JSON)."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:473
+#: src/Integrations/WooCommerce/Attendees.php:485
 msgid "Freiwillige Werbe-Einwilligung angekreuzt."
 msgstr ""
 
-#: src/Integrations/WooCommerce/Attendees.php:478
+#: src/Integrations/WooCommerce/Attendees.php:490
 msgid "Textversion der angezeigten Werbe-Einwilligung."
 msgstr ""
 
 #. translators: %s: field label
-#: src/Integrations/WooCommerce/Attendees.php:531
+#: src/Integrations/WooCommerce/Attendees.php:543
 #, php-format
 msgid "Bitte „%s“ ausfüllen."
 msgstr ""
@@ -20378,12 +20381,12 @@ msgid "— Kein Ticketprodukt —"
 msgstr ""
 
 #: src/Integrations/WooCommerce/OrderAdapter.php:194
-#: src/Integrations/WooCommerce/ServiceSlots.php:145
+#: src/Integrations/WooCommerce/ServiceSlots.php:155
 msgid "nicht im Verkauf"
 msgstr ""
 
 #: src/Integrations/WooCommerce/OrderAdapter.php:202
-#: src/Integrations/WooCommerce/ServiceSlots.php:152
+#: src/Integrations/WooCommerce/ServiceSlots.php:162
 msgid "keine Berechtigung für diese Veranstaltung – nicht änderbar"
 msgstr ""
 
@@ -20844,115 +20847,194 @@ msgstr ""
 msgid "Zeitfenster-Produkt: Ressource und Adresse der freien Zeitfenster. Beim Hinzufügen zum Warenkorb ist wpcap_service (slot_id, email, form) nötig."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:138
+#: src/Integrations/WooCommerce/ServiceSlots.php:148
 msgid "— Kein Zeitfenster-Produkt —"
 msgstr ""
 
 #. translators: %d: resource ID
-#: src/Integrations/WooCommerce/ServiceSlots.php:155
+#: src/Integrations/WooCommerce/ServiceSlots.php:165
 #, php-format
 msgid "Unbekannte Ressource #%d"
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:161
+#: src/Integrations/WooCommerce/ServiceSlots.php:171
 msgid "Pass Captain Zeitfenster (Ressource)"
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:162
+#: src/Integrations/WooCommerce/ServiceSlots.php:172
 msgid "Verkauft Plätze in Zeitfenstern dieser Ressource. Die Kundschaft wählt auf der Produktseite Woche und Zeitfenster, die Menge ist die Zahl der Plätze. Kapazität, Buchungsregeln und Stornofristen kommen aus Pass Captain; der Preis kommt aus WooCommerce. Nur Ressourcen mit Preis (Ticketart) sind wählbar. Nicht zusammen mit einer Ticketart verwenden."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:192
+#: src/Integrations/WooCommerce/ServiceSlots.php:202
 msgid "Die Ressource wurde nicht geändert: Du darfst nur Ressourcen verknüpfen, die du verwaltest."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:198
+#: src/Integrations/WooCommerce/ServiceSlots.php:208
 msgid "Ein Produkt verkauft entweder Tickets oder Zeitfenster. Die Ressource wurde nicht verknüpft."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:202
+#: src/Integrations/WooCommerce/ServiceSlots.php:212
 msgid "Diese Ressource ist kostenlos (keine Ticketart) und kann nicht über WooCommerce verkauft werden."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:307
+#: src/Integrations/WooCommerce/ServiceSlots.php:317
 #: src/PublicEvents.php:939
 msgid "Termin wählen"
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:372
+#: src/Integrations/WooCommerce/ServiceSlots.php:382
+#: src/Integrations/WooCommerce/ServiceSlots.php:813
 msgid "Dieses Zeitfenster gehört nicht zu diesem Produkt."
 msgstr ""
 
 #. translators: %s: resource and start
-#: src/Integrations/WooCommerce/ServiceSlots.php:388
+#: src/Integrations/WooCommerce/ServiceSlots.php:398
 #, php-format
 msgid "„%s“ liegt bereits in deinem Warenkorb."
 msgstr ""
 
 #. translators: %s: resource and start
-#: src/Integrations/WooCommerce/ServiceSlots.php:533
+#: src/Integrations/WooCommerce/ServiceSlots.php:546
 #, php-format
 msgid "Die Zahl der Plätze für „%s“ kann im Warenkorb nicht geändert werden. Entferne das Zeitfenster und wähle es mit der gewünschten Anzahl neu."
 msgstr ""
 
 #. translators: %s: resource and start
-#: src/Integrations/WooCommerce/ServiceSlots.php:595
+#: src/Integrations/WooCommerce/ServiceSlots.php:608
 #, php-format
 msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
 msgstr ""
 
 #. translators: %s: product name
-#: src/Integrations/WooCommerce/ServiceSlots.php:667
+#: src/Integrations/WooCommerce/ServiceSlots.php:680
 #, php-format
 msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:672
+#: src/Integrations/WooCommerce/ServiceSlots.php:685
 msgid "Dieses Zeitfenster ist nicht mehr buchbar."
 msgstr ""
 
+#. translators: %s: product name
+#: src/Integrations/WooCommerce/ServiceSlots.php:693
+#, php-format
+msgid "Das Zeitfenster von „%s“ gehört nicht zu diesem Produkt."
+msgstr ""
+
 #. translators: 1: booking id, 2: resource and start
-#: src/Integrations/WooCommerce/ServiceSlots.php:743
+#: src/Integrations/WooCommerce/ServiceSlots.php:764
 #, php-format
 msgid "Buchung #%1$d (%2$s)"
 msgstr ""
 
 #. translators: %s: list of bookings
-#: src/Integrations/WooCommerce/ServiceSlots.php:747
+#: src/Integrations/WooCommerce/ServiceSlots.php:768
 #, php-format
 msgid "Pass Captain: Zeitfenster reserviert: %s."
 msgstr ""
 
+#. translators: %s: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:818
+#, php-format
+msgid "Das Zeitfenster „%s“ ist nicht buchbar (geschlossen oder bereits begonnen)."
+msgstr ""
+
+#. translators: 1: resource and start, 2: free places, 3: places of the order line
+#: src/Integrations/WooCommerce/ServiceSlots.php:827
+#, php-format
+msgid "Im Zeitfenster „%1$s“ sind nur noch %2$d Plätze frei, die Position braucht %3$d."
+msgstr ""
+
+#. translators: %d: booking id
+#: src/Integrations/WooCommerce/ServiceSlots.php:857
+#, php-format
+msgid "Zeitfenster gebucht (Buchung #%d). Umbuchen kannst du unter „Ressourcen & Zeitfenster“."
+msgstr ""
+
+#. translators: 1: resource and start, 2: free places
+#: src/Integrations/WooCommerce/ServiceSlots.php:869
+#, php-format
+msgid "%1$s (%2$d frei)"
+msgstr ""
+
+#. translators: %d: slot id
+#: src/Integrations/WooCommerce/ServiceSlots.php:873
+#, php-format
+msgid "Zeitfenster #%d (nicht mehr vorhanden)"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:876
+msgid "Zeitfenster (Pass Captain)"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:878
+msgid "— Zeitfenster wählen —"
+msgstr ""
+
+#. translators: %d: places of the order line
+#: src/Integrations/WooCommerce/ServiceSlots.php:884
+#, php-format
+msgid "Die Position bucht %d Platz. Gebucht wird, sobald die Bestellung bezahlt ist; die Kapazität wird beim Speichern geprüft."
+msgid_plural "Die Position bucht %d Plätze. Gebucht wird, sobald die Bestellung bezahlt ist; die Kapazität wird beim Speichern geprüft."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:916
+msgid "Du darfst Zeitfenster von Bestellungen nicht ändern."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlots.php:921
+msgid "Die Sitzung ist abgelaufen. Bitte lade die Bestellung neu und wähle das Zeitfenster erneut."
+msgstr ""
+
+#. translators: %s: product name
+#: src/Integrations/WooCommerce/ServiceSlots.php:944
+#, php-format
+msgid "Das Zeitfenster von „%s“ ist bereits gebucht und kann hier nicht geändert werden. Umbuchen kannst du unter „Ressourcen & Zeitfenster“."
+msgstr ""
+
+#. translators: 1: product name, 2: reason
+#: src/Integrations/WooCommerce/ServiceSlots.php:951
+#, php-format
+msgid "Zeitfenster für „%1$s“ nicht gespeichert: %2$s"
+msgstr ""
+
+#. translators: 1: product name, 2: resource and start
+#: src/Integrations/WooCommerce/ServiceSlots.php:965
+#, php-format
+msgid "Pass Captain: Zeitfenster für „%1$s“ gewählt: %2$s."
+msgstr ""
+
 #. translators: 1: reason, 2: amount
-#: src/Integrations/WooCommerce/ServiceSlots.php:833
+#: src/Integrations/WooCommerce/ServiceSlots.php:1089
 #, php-format
 msgid "Pass Captain: Die Erstattung für „%1$s“ über %2$s wartet auf Freigabe (Freigabegrenze). Bitte prüfen und in WooCommerce erstatten."
 msgstr ""
 
 #. translators: 1: reason, 2: amount
-#: src/Integrations/WooCommerce/ServiceSlots.php:836
+#: src/Integrations/WooCommerce/ServiceSlots.php:1092
 #, php-format
 msgid "Pass Captain: „%1$s“ – die Zahlart erstattet nicht automatisch. Bitte %2$s in WooCommerce manuell erstatten (Position mit Menge, damit die Tickets widerrufen werden)."
 msgstr ""
 
 #. translators: 1: reason, 2: error message
-#: src/Integrations/WooCommerce/ServiceSlots.php:862
+#: src/Integrations/WooCommerce/ServiceSlots.php:1118
 #, php-format
 msgid "Pass Captain: Erstattung für „%1$s“ in WooCommerce fehlgeschlagen: %2$s. Sie wird automatisch wiederholt."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:863
+#: src/Integrations/WooCommerce/ServiceSlots.php:1119
 msgid "Die Erstattung in WooCommerce ist fehlgeschlagen."
 msgstr ""
 
-#: src/Integrations/WooCommerce/ServiceSlots.php:964
+#: src/Integrations/WooCommerce/ServiceSlots.php:1220
 #: src/Services/Refunder.php:49
 #: src/Services/Refunder.php:94
 msgid "Für diese Buchung gibt es nichts zu erstatten."
 msgstr ""
 
 #. translators: %d: WooCommerce order id
-#: src/Integrations/WooCommerce/ServiceSlots.php:1016
+#: src/Integrations/WooCommerce/ServiceSlots.php:1272
 #, php-format
 msgid "WooCommerce #%d"
 msgstr ""
