@@ -99,7 +99,7 @@ msgstr "Attivazione rifiutata"
 #: src/BoxOffice/Service.php:573
 #: src/BoxOffice/Service.php:658
 #: src/BuyerCancellation.php:533
-#: src/Consents.php:699
+#: src/Consents.php:1044
 #: src/DeveloperKeys.php:121
 #: src/Exchange/Service.php:1276
 #: src/GuestLists/Service.php:83
@@ -114,10 +114,10 @@ msgstr "Attivazione rifiutata"
 #: src/Passes/Definitions.php:367
 #: src/Reports/Page.php:97
 #: src/Reports/Page.php:393
-#: src/Rest/Controller.php:1263
-#: src/Rest/Controller.php:1325
-#: src/Rest/Controller.php:1377
-#: src/Rest/Controller.php:1424
+#: src/Rest/Controller.php:1278
+#: src/Rest/Controller.php:1340
+#: src/Rest/Controller.php:1392
+#: src/Rest/Controller.php:1439
 #: src/Sales/AdminSections.php:53
 #: src/Sales/BuyerLimits.php:108
 #: src/Sales/BuyerLimits.php:136
@@ -141,7 +141,7 @@ msgstr "Non hai l'autorizzazione per questo evento."
 #: src/Admin/ApiKeysPage.php:53
 #: src/Admin/DeveloperKeysPage.php:49
 #: src/DeveloperKeys.php:91
-#: src/Rest/Controller.php:1378
+#: src/Rest/Controller.php:1393
 msgid "Ablaufdatum muss in der Zukunft liegen."
 msgstr "La data di scadenza deve essere nel futuro."
 
@@ -423,7 +423,7 @@ msgstr "Nome"
 #: src/Exchange/AdminPage.php:309
 #: src/GuestLists/Page.php:188
 #: src/Integrations/ConnectorsPage.php:250
-#: src/Integrations/WooCommerce/OrderAdapter.php:2474
+#: src/Integrations/WooCommerce/OrderAdapter.php:2488
 #: src/Mail/Types.php:100
 #: src/Mail/Types.php:201
 #: src/Mail/Types.php:592
@@ -592,7 +592,7 @@ msgstr "Valido fino al"
 #: src/Integrations/ConnectorsPage.php:210
 #: src/Integrations/ConnectorsPage.php:230
 #: src/Integrations/FormCaptain/EventRequests.php:517
-#: src/Integrations/WooCommerce/OrderAdapter.php:2474
+#: src/Integrations/WooCommerce/OrderAdapter.php:2488
 #: src/Modules/Fiscalization.php:1368
 #: src/Modules/Fiscalization.php:1377
 #: src/Modules/Fiscalization.php:1433
@@ -737,8 +737,7 @@ msgstr "illimitato"
 #: src/Admin/SecurityScreens.php:96
 #: src/Admin/SecurityScreens.php:122
 #: src/Admin/TicketsPage.php:1063
-#: src/Consents.php:576
-#: src/Consents.php:601
+#: src/Consents.php:956
 #: src/Integrations/ConnectorsPage.php:238
 #: src/OfflineScanner/I18n.php:120
 #: src/Partners/AdminPage.php:627
@@ -960,8 +959,8 @@ msgstr "Data"
 #: src/Admin/StatusPage.php:407
 #: src/Admin/TicketsPage.php:918
 #: src/BulkRuns.php:720
-#: src/Consents.php:569
-#: src/Consents.php:707
+#: src/Consents.php:949
+#: src/Consents.php:1052
 #: src/Exchange/AdminPage.php:226
 #: src/Integrations/FormCaptain/EventRequests.php:517
 #: src/MarketingConsent.php:447
@@ -1393,7 +1392,7 @@ msgstr "Aggiornamento del database non riuscito"
 #: src/Admin/StatusPage.php:407
 #: src/Admin/TicketsPage.php:764
 #: src/Allocations/AdminPage.php:351
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/MarketingConsent.php:453
 #: src/Modules/Fiscalization.php:1433
 #: src/Partners/Settlements.php:840
@@ -1415,10 +1414,10 @@ msgstr "Ordine"
 #: src/Admin/TicketsPage.php:913
 #: src/Admission/ConflictsPage.php:92
 #: src/Admission/ConflictsPage.php:100
-#: src/Consents.php:569
-#: src/Consents.php:707
+#: src/Consents.php:949
+#: src/Consents.php:1052
 #: src/Exchange/AdminPage.php:226
-#: src/Integrations/WooCommerce/OrderAdapter.php:2474
+#: src/Integrations/WooCommerce/OrderAdapter.php:2488
 #: src/Printing/AttendeeList.php:45
 #: src/Printing/NoShowList.php:59
 #: src/TicketPage.php:106
@@ -1632,7 +1631,7 @@ msgstr "La fine del periodo di validità deve essere successiva all'inizio."
 
 #: src/Admin/CampaignsPage.php:61
 #: src/Allocations/BuyerLimits.php:96
-#: src/Rest/Controller.php:1276
+#: src/Rest/Controller.php:1291
 msgid "Die Ticketart gehört nicht zu diesem Event."
 msgstr "Il tipo di biglietto non appartiene a questo evento."
 
@@ -2451,7 +2450,7 @@ msgstr "Etichetta"
 #: src/Allocations/AdminPage.php:320
 #: src/Allocations/AdminPage.php:351
 #: src/BoxOffice/Page.php:125
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/GuestLists/Page.php:167
 #: src/GuestLists/Page.php:271
 #: src/GuestLists/Page.php:301
@@ -2863,7 +2862,7 @@ msgstr "Regole e aree di ingresso"
 
 #: src/Admin/Dashboard.php:131
 #: src/Allocations/AdminPage.php:252
-#: src/Consents.php:643
+#: src/Consents.php:985
 msgid "Abendkasse"
 msgstr "Cassa"
 
@@ -3352,10 +3351,9 @@ msgstr[1] "%d scansioni"
 #. translators: %d: number of scans
 #: src/Admin/DevicesPage.php:99
 #: src/Admin/MembershipsPage.php:57
-#: src/Consents.php:578
-#: src/Consents.php:603
+#: src/Consents.php:958
 #: src/Integrations/ConnectorsPage.php:235
-#: src/Integrations/WooCommerce/OrderAdapter.php:2472
+#: src/Integrations/WooCommerce/OrderAdapter.php:2486
 #: src/MarketingConsent.php:447
 #: src/OfflineScanner/AdminPage.php:182
 #: src/Partners/AdminPage.php:625
@@ -3569,7 +3567,7 @@ msgstr "L'evento è pubblicato, ma non è ancora prenotabile:"
 #: src/OfflineScanner/AdminPage.php:39
 #: src/OfflineScanner/AdminPage.php:57
 #: src/Partners/Api.php:183
-#: src/Rest/Controller.php:1397
+#: src/Rest/Controller.php:1412
 #: src/Sales/BuyerLimits.php:107
 #: src/Sales/PriceRules.php:114
 #: src/Seating/Layouts.php:497
@@ -4693,7 +4691,7 @@ msgstr "Obbligatorio"
 
 #: src/Admin/EventsPage.php:2293
 #: src/Admin/EventsPage.php:2346
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/Modules/Sms.php:460
 msgid "Zweck"
 msgstr "Scopo"
@@ -4709,8 +4707,8 @@ msgstr "Nessun campo partecipante."
 
 #: src/Admin/EventsPage.php:2304
 #: src/Admin/EventsPage.php:2341
-#: src/Consents.php:569
-#: src/Sales/Consents.php:463
+#: src/Consents.php:949
+#: src/Sales/Consents.php:453
 msgid "Einwilligung"
 msgstr "Consenso"
 
@@ -4792,9 +4790,9 @@ msgid "Nur für Checkboxen. Jede Erteilung und jeder Widerruf wird mit Textfassu
 msgstr "Solo per caselle di controllo. Ogni consenso prestato e ogni revoca vengono registrati con versione del testo, data e ora e fonte; i partecipanti possono revocarlo nel riepilogo dell'ordine e nella pagina del biglietto. La finalità è obbligatoria. Una modifica dell'etichetta o della finalità vale come nuova versione del testo."
 
 #: src/Admin/EventsPage.php:2344
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/MarketingConsent.php:449
-#: src/Sales/Consents.php:464
+#: src/Sales/Consents.php:454
 msgid "Einwilligungstext"
 msgstr "Testo del consenso"
 
@@ -5380,7 +5378,7 @@ msgstr "L’importazione non è riuscita; non è stato salvato nulla."
 #: src/Memberships.php:484
 #: src/Memberships.php:502
 #: src/Passes/Definitions.php:350
-#: src/Rest/Controller.php:1240
+#: src/Rest/Controller.php:1255
 msgid "Pass nicht gefunden."
 msgstr "Pass non trovato."
 
@@ -5517,8 +5515,8 @@ msgstr "Inserisci un periodo valido: «Valido fino al» deve essere successivo a
 #: src/Admin/MembershipsPage.php:155
 #: src/Memberships.php:246
 #: src/Memberships.php:261
-#: src/Rest/Controller.php:1243
-#: src/Rest/Controller.php:1244
+#: src/Rest/Controller.php:1258
+#: src/Rest/Controller.php:1259
 msgid "Keine Berechtigung für diesen Pass."
 msgstr "Non hai l'autorizzazione per questo pass."
 
@@ -6534,7 +6532,7 @@ msgstr "Registro"
 #: src/Admin/OrderHistory.php:137
 #: src/Admin/SettingsTools.php:188
 #: src/Admin/SettingsTools.php:342
-#: src/Consents.php:569
+#: src/Consents.php:949
 msgid "Verlauf"
 msgstr "Cronologia"
 
@@ -6548,7 +6546,7 @@ msgstr "Nessuna voce ancora."
 
 #: src/Admin/OrderHistory.php:144
 #: src/Admin/SettingsTools.php:486
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/MarketingConsent.php:452
 msgid "Quelle"
 msgstr "Fonte"
@@ -6581,8 +6579,8 @@ msgstr "Seleziona ordine %s"
 #: src/ParticipantFields.php:351
 #: src/Partners/Sales.php:450
 #: src/Payments/PayPalGateway.php:221
-#: src/Rest/Controller.php:935
-#: src/Rest/Controller.php:1088
+#: src/Rest/Controller.php:950
+#: src/Rest/Controller.php:1103
 msgid "Bestellung nicht gefunden."
 msgstr "Ordine non trovato."
 
@@ -6592,10 +6590,10 @@ msgstr "Ordine non trovato."
 #: src/Api/Actions.php:207
 #: src/Api/Actions.php:975
 #: src/Api/Actions.php:1121
-#: src/Consents.php:666
-#: src/Rest/Controller.php:1091
-#: src/Rest/Controller.php:1092
-#: src/Rest/Controller.php:1093
+#: src/Consents.php:1009
+#: src/Rest/Controller.php:1106
+#: src/Rest/Controller.php:1107
+#: src/Rest/Controller.php:1108
 #: src/Security/DataPolicy.php:136
 msgid "Keine Berechtigung für diese Bestellung."
 msgstr "Non hai l'autorizzazione per questo ordine."
@@ -9748,7 +9746,7 @@ msgid "Überweisung wird im Checkout erst angeboten, wenn Empfänger (oder Rechn
 msgstr "Il bonifico viene offerto al checkout solo quando sono inseriti il beneficiario (o l'emittente della fattura) e l'IBAN oppure le istruzioni di pagamento."
 
 #: src/Admin/SettingsPage.php:1495
-#: src/SettingsSchema.php:683
+#: src/SettingsSchema.php:685
 msgid "Rechtstexte je Sprache"
 msgstr "Testi legali per lingua"
 
@@ -9782,7 +9780,7 @@ msgstr "Versione"
 
 #: src/Admin/SettingsPage.php:1536
 #: src/Admin/TranslationStatus.php:145
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/Mail/Admin.php:240
 #: src/MarketingConsent.php:451
 msgid "Sprache"
@@ -10361,9 +10359,9 @@ msgstr "nessuno – vale l'aliquota del tipo di biglietto"
 #. translators: %s: profile version
 #. translators: %s: consent text version
 #: src/Admin/TaxPage.php:93
-#: src/Sales/Consents.php:227
-#: src/Sales/Consents.php:384
-#: src/Sales/Consents.php:394
+#: src/Sales/Consents.php:214
+#: src/Sales/Consents.php:383
+#: src/Sales/Consents.php:393
 #: src/TicketPage.php:244
 #, php-format
 msgid "Version %s"
@@ -10490,7 +10488,7 @@ msgstr "Crea bozza"
 #: src/PortalSelfService.php:784
 #: src/ScannerAdapters.php:91
 #: src/ScannerDesk.php:79
-#: src/TicketAssignments.php:366
+#: src/TicketAssignments.php:369
 msgid "Ticket nicht gefunden."
 msgstr "Biglietto non trovato."
 
@@ -10891,7 +10889,7 @@ msgid "Angebot abgelaufen"
 msgstr "Offerta scaduta"
 
 #: src/Admin/WaitlistsPage.php:68
-#: src/Rest/Controller.php:1306
+#: src/Rest/Controller.php:1321
 msgid "Keine Berechtigung für diese Ticketart."
 msgstr "Non hai l'autorizzazione per questo tipo di biglietto."
 
@@ -11231,7 +11229,7 @@ msgid "Zu viele Tage (höchstens 366)."
 msgstr "Troppi giorni (massimo 366)."
 
 #: src/Admission/Rest.php:67
-#: src/Rest/Controller.php:1159
+#: src/Rest/Controller.php:1174
 msgid "Der Offline-Scanbatch muss 1 bis 100 Codes enthalten."
 msgstr "Il batch di scansioni offline deve contenere da 1 a 100 codici."
 
@@ -12502,7 +12500,7 @@ msgid "Nur einzelne Tickets stornieren"
 msgstr "Annulla solo singoli biglietti"
 
 #: src/BoxOffice/Page.php:389
-#: src/Integrations/WooCommerce/OrderAdapter.php:2471
+#: src/Integrations/WooCommerce/OrderAdapter.php:2485
 msgid "eingecheckt"
 msgstr "check-in effettuato"
 
@@ -13943,7 +13941,7 @@ msgid "Vorgang"
 msgstr "Operazione"
 
 #: src/BulkRuns.php:720
-#: src/Consents.php:569
+#: src/Consents.php:949
 msgid "Stand"
 msgstr "Stato"
 
@@ -14116,7 +14114,7 @@ msgstr "Seleziona almeno un biglietto."
 
 #: src/Campaigns.php:702
 #: src/PublicEvents.php:165
-#: src/Rest/Controller.php:658
+#: src/Rest/Controller.php:660
 #: src/Waitlists/Discounts.php:123
 msgid "Der Rabattcode ist ungültig oder passt nicht zu den ausgewählten Tickets."
 msgstr "Il codice sconto non è valido o non corrisponde ai biglietti selezionati."
@@ -14329,49 +14327,50 @@ msgstr "wp_mail ha rifiutato l'invio senza messaggio di errore (valore restituit
 msgid "Für die Vorlage %s gibt es keinen Betreff oder Text (Vorlage fehlt oder Modul deaktiviert)."
 msgstr "Per il modello %s non esiste oggetto o testo (modello mancante o modulo disattivato)."
 
-#: src/Consents.php:266
-#: src/Consents.php:285
-#: src/Consents.php:451
-#: src/Consents.php:671
-#: src/Consents.php:676
+#: src/Consents.php:455
+#: src/Consents.php:474
+#: src/Consents.php:826
+#: src/Consents.php:1015
+#: src/Consents.php:1021
 msgid "Diese Einwilligung gibt es für dieses Ticket nicht."
 msgstr "Questo consenso non esiste per questo biglietto."
 
-#: src/Consents.php:269
+#: src/Consents.php:458
 msgid "Diese Einwilligung kann für dieses Ticket nicht mehr erteilt werden."
 msgstr "Questo consenso non può più essere prestato per questo biglietto."
 
-#: src/Consents.php:317
+#: src/Consents.php:506
 msgid "Diese Einwilligung ist bereits erteilt."
 msgstr "Questo consenso è già stato prestato."
 
-#: src/Consents.php:318
+#: src/Consents.php:507
+#: src/Consents.php:1016
 msgid "Diese Einwilligung ist nicht erteilt und kann daher nicht widerrufen werden."
 msgstr "Questo consenso non è stato prestato e quindi non può essere revocato."
 
-#: src/Consents.php:446
+#: src/Consents.php:821
 #: src/MarketingConsent.php:382
 #: src/ServiceBookingFlow.php:482
 #: src/Waitlists.php:1627
 msgid "Die Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es erneut."
 msgstr "La sessione è scaduta. Ricarica la pagina e riprova."
 
-#: src/Consents.php:472
+#: src/Consents.php:847
 msgid "Deine Einwilligung wurde widerrufen. Der Widerruf gilt ab jetzt."
 msgstr "Il tuo consenso è stato revocato. La revoca ha effetto da adesso."
 
-#: src/Consents.php:473
+#: src/Consents.php:848
 msgid "Deine Einwilligung wurde gespeichert. Du kannst sie hier jederzeit widerrufen."
 msgstr "Il tuo consenso è stato salvato. Puoi revocarlo qui in qualsiasi momento."
 
-#: src/Consents.php:474
+#: src/Consents.php:849
 msgid "Die Einwilligung konnte nicht geändert werden. Bitte lade die Seite neu und versuche es erneut."
 msgstr "Impossibile modificare il consenso. Ricarica la pagina e riprova."
 
 #. translators: %s: date and time
 #. translators: %s: date/time
-#: src/Consents.php:533
-#: src/Sales/Consents.php:397
+#: src/Consents.php:909
+#: src/Sales/Consents.php:396
 #: src/TicketPage.php:234
 #, php-format
 msgid "Erteilt am %s"
@@ -14379,150 +14378,146 @@ msgstr "Prestato il %s"
 
 #. translators: %s: date and time
 #. translators: %s: date/time
-#: src/Consents.php:536
-#: src/Sales/Consents.php:400
+#: src/Consents.php:912
+#: src/Sales/Consents.php:399
 #: src/TicketPage.php:239
 #, php-format
 msgid "Widerrufen am %s"
 msgstr "Revocato il %s"
 
-#: src/Consents.php:538
+#: src/Consents.php:914
 #: src/TicketPage.php:241
 msgid "Nicht erteilt"
 msgstr "Non prestato"
 
-#: src/Consents.php:546
-#: src/Sales/Consents.php:402
+#: src/Consents.php:922
+#: src/Sales/Consents.php:401
 msgid "Einwilligung widerrufen"
 msgstr "Revoca consenso"
 
-#: src/Consents.php:546
-#: src/Sales/Consents.php:230
-#: src/Sales/Consents.php:386
+#: src/Consents.php:922
+#: src/Sales/Consents.php:217
+#: src/Sales/Consents.php:385
 msgid "Einwilligung erteilen"
 msgstr "Dare il consenso"
 
-#: src/Consents.php:508
-#: src/Consents.php:568
-#: src/Sales/Consents.php:217
-#: src/Sales/Consents.php:218
-#: src/Sales/Consents.php:362
+#: src/Consents.php:883
+#: src/Consents.php:948
+#: src/Sales/Consents.php:204
+#: src/Sales/Consents.php:205
+#: src/Sales/Consents.php:361
 msgid "Einwilligungen"
 msgstr "Consensi"
 
-#: src/Consents.php:509
+#: src/Consents.php:884
 msgid "Du kannst jede Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen. Was bis dahin auf ihrer Grundlage geschehen ist, bleibt rechtmäßig."
 msgstr "Puoi revocare ogni consenso in qualsiasi momento con effetto per il futuro. Quanto avvenuto fino a quel momento sulla sua base resta lecito."
 
-#: src/Consents.php:576
-#: src/Consents.php:601
+#: src/Consents.php:956
 msgid "Erteilt"
 msgstr "Prestato"
 
-#: src/Consents.php:578
-#: src/Consents.php:603
+#: src/Consents.php:958
 #: src/MarketingConsent.php:447
 msgid "erteilt"
 msgstr "prestato"
 
 #. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: short text version
-#: src/Consents.php:580
-#: src/Consents.php:605
+#: src/Consents.php:961
 #, php-format
 msgid "%1$s: %2$s (Quelle: %3$s, Textversion %4$s)"
 msgstr "%1$s: %2$s (fonte: %3$s, versione del testo %4$s)"
 
-#: src/Consents.php:588
+#: src/Consents.php:969
 msgid "Notiz zum Widerruf"
 msgstr "Nota sulla revoca"
 
-#: src/Consents.php:588
+#: src/Consents.php:969
 msgid "z. B. per E-Mail vom 3. 5."
 msgstr "ad es. tramite e-mail del 3/5"
 
-#: src/Consents.php:589
-#: src/Consents.php:612
+#: src/Consents.php:970
 msgid "Widerruf erfassen"
 msgstr "Registra revoca"
 
-#: src/Consents.php:641
+#: src/Consents.php:983
 msgid "Checkout"
 msgstr "Checkout"
 
-#: src/Consents.php:642
+#: src/Consents.php:984
 msgid "WooCommerce-Checkout"
 msgstr "Checkout WooCommerce"
 
-#: src/Consents.php:644
+#: src/Consents.php:986
 #: src/Exchange/AdminPage.php:47
 msgid "API"
 msgstr "API"
 
-#: src/Consents.php:645
+#: src/Consents.php:987
 msgid "Bestellübersicht"
 msgstr "Riepilogo dell'ordine"
 
-#: src/Consents.php:646
+#: src/Consents.php:988
 msgid "Ticketseite"
 msgstr "Pagina del biglietto"
 
-#: src/Consents.php:647
+#: src/Consents.php:989
 #: src/Exchange/AdminPage.php:44
 msgid "Verwaltung"
 msgstr "Amministrazione"
 
-#: src/Consents.php:648
+#: src/Consents.php:990
 #: src/Exchange/AdminPage.php:180
 #: src/Mail/Types.php:467
 msgid "Ticketumtausch"
 msgstr "Cambio biglietto"
 
-#: src/Consents.php:649
+#: src/Consents.php:991
 msgid "Ticketübertragung"
 msgstr "Trasferimento del biglietto"
 
-#: src/Consents.php:650
-#: src/Consents.php:651
+#: src/Consents.php:992
+#: src/Consents.php:993
 msgid "Inhaberwechsel"
 msgstr "Cambio di titolare"
 
-#: src/Consents.php:653
+#: src/Consents.php:995
 msgid "Datenlöschung"
 msgstr "Cancellazione dei dati"
 
-#: src/Consents.php:685
+#: src/Consents.php:1030
 msgid "Widerruf erfasst."
 msgstr "Revoca registrata."
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/MarketingConsent.php:448
 msgid "Zeitpunkt (UTC)"
 msgstr "Data e ora (UTC)"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 msgid "Ticketstatus"
 msgstr "Stato del biglietto"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 msgid "Termin (UTC)"
 msgstr "Data (UTC)"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/Integrations/ConnectorsPage.php:183
 msgid "Feld"
 msgstr "Campo"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 #: src/MarketingConsent.php:450
-#: src/Sales/Consents.php:465
+#: src/Sales/Consents.php:455
 msgid "Textversion"
 msgstr "Versione del testo"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 msgid "Personenbezug (Hash)"
 msgstr "Riferimento personale (hash)"
 
-#: src/Consents.php:707
+#: src/Consents.php:1052
 msgid "Aktueller Stand"
 msgstr "Stato attuale"
 
@@ -15051,15 +15046,15 @@ msgstr "L'accesso all'ordine non è valido."
 #: src/Frontend/Availability.php:127
 #: src/Payments/ReturnNotice.php:409
 #: src/PublicEvents.php:1120
-#: src/Rest/Controller.php:841
-#: src/Rest/Controller.php:974
-#: src/Rest/Controller.php:1020
-#: src/Rest/Controller.php:1025
-#: src/Rest/Controller.php:1038
-#: src/Rest/Controller.php:1050
+#: src/Rest/Controller.php:856
+#: src/Rest/Controller.php:989
+#: src/Rest/Controller.php:1035
+#: src/Rest/Controller.php:1040
+#: src/Rest/Controller.php:1053
 #: src/Rest/Controller.php:1065
-#: src/Rest/Controller.php:1078
-#: src/Rest/Controller.php:1254
+#: src/Rest/Controller.php:1080
+#: src/Rest/Controller.php:1093
+#: src/Rest/Controller.php:1269
 #: src/Sales/CheckoutThrottle.php:135
 #: src/Seating/Rest.php:25
 msgid "Bitte warte kurz und versuche es erneut."
@@ -15574,11 +15569,11 @@ msgid "Sprache speichern"
 msgstr "Salva lingua"
 
 #: src/Frontend/Language.php:97
-#: src/Rest/Controller.php:937
-#: src/Rest/Controller.php:977
-#: src/Rest/Controller.php:1023
-#: src/Rest/Controller.php:1041
-#: src/Rest/Controller.php:1053
+#: src/Rest/Controller.php:952
+#: src/Rest/Controller.php:992
+#: src/Rest/Controller.php:1038
+#: src/Rest/Controller.php:1056
+#: src/Rest/Controller.php:1068
 msgid "Der Bestellzugriff ist ungültig oder abgelaufen."
 msgstr "L'accesso all'ordine non è valido o è scaduto."
 
@@ -16520,51 +16515,51 @@ msgid "Zu viele Hilfscode-Eingaben. Bitte kurz warten oder den QR-Code bzw. den 
 msgstr "Troppi inserimenti del codice di supporto. Attendi un momento oppure usa il codice QR o il codice lungo del biglietto."
 
 #. translators: 1: schema version in the database, 2: schema version of the installed plugin
-#: src/Installer.php:1442
+#: src/Installer.php:1447
 #, php-format
 msgid "Pass Captain: Die Datenbank stammt von einer neueren Plugin-Version (Schema %1$s, dieses Plugin kennt %2$s). Es wurde nichts verändert. Bitte die neuere Plugin-Version wieder installieren oder eine Datensicherung von vor dem Update wiederherstellen (Restore erforderlich) – mit älterem Code können neuere Daten (z. B. verschlüsselte Zugangsdaten) unlesbar sein."
 msgstr "Pass Captain: il database proviene da una versione più recente del plugin (schema %1$s, questo plugin conosce %2$s). Non è stato modificato nulla. Reinstalla la versione più recente del plugin o ripristina un backup precedente all'aggiornamento (ripristino necessario): con codice più vecchio i dati più recenti (ad es. credenziali cifrate) possono risultare illeggibili."
 
-#: src/Installer.php:1850
+#: src/Installer.php:1855
 msgid "Pass Captain: Die Datenbank-Aktualisierung ist fehlgeschlagen. Sie wird automatisch in zunehmenden Abständen wiederholt und kann unter „Pass Captain → Systemstatus“ sofort erneut gestartet werden. Bitte das PHP-Fehlerprotokoll prüfen, falls die Meldung bleibt."
 msgstr "Pass Captain: l'aggiornamento del database non è riuscito. Verrà ripetuto automaticamente a intervalli crescenti e può essere riavviato subito in «Pass Captain → Stato del sistema». Se il messaggio persiste, controlla il log degli errori PHP."
 
-#: src/Installer.php:2153
+#: src/Installer.php:2158
 msgctxt "User role"
 msgid "Pass Captain Ticket-Administration"
 msgstr "Pass Captain Amministrazione biglietti"
 
-#: src/Installer.php:2154
+#: src/Installer.php:2159
 msgctxt "User role"
 msgid "Pass Captain Veranstaltungsleitung"
 msgstr "Pass Captain Responsabile eventi"
 
-#: src/Installer.php:2155
+#: src/Installer.php:2160
 msgctxt "User role"
 msgid "Pass Captain Vor-Ort-Kasse"
 msgstr "Pass Captain Cassa in loco"
 
-#: src/Installer.php:2156
+#: src/Installer.php:2161
 msgctxt "User role"
 msgid "Pass Captain Einlasspersonal"
 msgstr "Pass Captain Personale all'ingresso"
 
-#: src/Installer.php:2157
+#: src/Installer.php:2162
 msgctxt "User role"
 msgid "Pass Captain Veranstalter"
 msgstr "Pass Captain Organizzatore"
 
-#: src/Installer.php:2158
+#: src/Installer.php:2163
 msgctxt "User role"
 msgid "Pass Captain Leistungserbringer"
 msgstr "Pass Captain Fornitore di servizi"
 
-#: src/Installer.php:2159
+#: src/Installer.php:2164
 msgctxt "User role"
 msgid "Pass Captain Finanzbuchhaltung"
 msgstr "Pass Captain Contabilità"
 
-#: src/Installer.php:2160
+#: src/Installer.php:2165
 msgctxt "User role"
 msgid "Pass Captain Support"
 msgstr "Pass Captain Supporto"
@@ -17379,7 +17374,7 @@ msgstr "Nessun biglietto trovato per questo buono."
 
 #. translators: %d: allowed resends per hour
 #: src/Integrations/Vouchers/TicketService.php:456
-#: src/Rest/Controller.php:981
+#: src/Rest/Controller.php:996
 #, php-format
 msgid "Die Tickets können höchstens %d-mal pro Stunde erneut gesendet werden. Bitte versuche es später noch einmal."
 msgid_plural "Die Tickets können höchstens %d-mal pro Stunde erneut gesendet werden. Bitte versuche es später noch einmal."
@@ -17468,240 +17463,240 @@ msgstr "Fascia di prezzo"
 msgid "statt %s"
 msgstr "invece di %s"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:186
+#: src/Integrations/WooCommerce/OrderAdapter.php:189
 msgid "— Kein Ticketprodukt —"
 msgstr "— Nessun prodotto biglietto —"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:194
+#: src/Integrations/WooCommerce/OrderAdapter.php:197
 #: src/Integrations/WooCommerce/ServiceSlots.php:155
 msgid "nicht im Verkauf"
 msgstr "non in vendita"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:202
+#: src/Integrations/WooCommerce/OrderAdapter.php:205
 #: src/Integrations/WooCommerce/ServiceSlots.php:162
 msgid "keine Berechtigung für diese Veranstaltung – nicht änderbar"
 msgstr "nessuna autorizzazione per questo evento – non modificabile"
 
 #. translators: %d: ticket type ID
-#: src/Integrations/WooCommerce/OrderAdapter.php:205
+#: src/Integrations/WooCommerce/OrderAdapter.php:208
 #, php-format
 msgid "Unbekannte Ticketart #%d"
 msgstr "Tipo di biglietto sconosciuto #%d"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:211
+#: src/Integrations/WooCommerce/OrderAdapter.php:214
 msgid "Pass Captain Ticketart"
 msgstr "Tipo di biglietto Pass Captain"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:213
+#: src/Integrations/WooCommerce/OrderAdapter.php:216
 msgid "Verkauft dieses Produkt Tickets der gewählten Kategorie. Kontingent, Verkaufsfenster, Höchstmenge und – laut WooCommerce-Einstellung – der Preis inklusive Preisstufen kommen aus Pass Captain. Lagerverwaltung von WooCommerce für dieses Produkt deaktiviert lassen."
 msgstr "Questo prodotto vende biglietti del tipo selezionato. Contingente, finestra di vendita, quantità massima e – in base all'impostazione di WooCommerce – il prezzo, incluse le fasce di prezzo, provengono da Pass Captain. Lascia disattivata la gestione delle scorte di WooCommerce per questo prodotto."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:214
+#: src/Integrations/WooCommerce/OrderAdapter.php:217
 msgid "Verkauft dieses Produkt Tickets der gewählten Kategorie. Kontingent, Verkaufsfenster und Höchstmenge kommen aus Pass Captain; der Preis kommt aus WooCommerce. Lagerverwaltung von WooCommerce für dieses Produkt deaktiviert lassen."
 msgstr "Questo prodotto vende biglietti del tipo selezionato. Contingente, finestra di vendita e quantità massima provengono da Pass Captain; il prezzo proviene da WooCommerce. Lascia disattivata la gestione delle scorte di WooCommerce per questo prodotto."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:222
+#: src/Integrations/WooCommerce/OrderAdapter.php:225
 msgid "— Verkäufer für normales Produkt wählen —"
 msgstr "— Scegli il venditore del prodotto normale —"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:224
+#: src/Integrations/WooCommerce/OrderAdapter.php:227
 msgid "Fiskalischer Verkäufer (normales WooCommerce-Produkt)"
 msgstr "Venditore fiscale (prodotto WooCommerce normale)"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:224
+#: src/Integrations/WooCommerce/OrderAdapter.php:227
 msgid "Für gemischte Warenkörbe. Ticketprodukte verwenden weiterhin die Verkäuferzuordnung der Pass-Captain-Ticketart."
 msgstr "Per carrelli misti. I prodotti biglietto continuano a usare il venditore assegnato alla tipologia di biglietto Pass Captain."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:225
+#: src/Integrations/WooCommerce/OrderAdapter.php:228
 #: src/Modules/Fiscalization.php:1425
 msgid "Verkäuferrolle"
 msgstr "Ruolo del venditore"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:225
+#: src/Integrations/WooCommerce/OrderAdapter.php:228
 #: src/Modules/Fiscalization.php:1425
 msgid "Betreibergesellschaft ist Verkäufer"
 msgstr "La società di gestione è il venditore"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:225
+#: src/Integrations/WooCommerce/OrderAdapter.php:228
 #: src/Modules/Fiscalization.php:1425
 msgid "Veranstalter ist Verkäufer"
 msgstr "L’organizzatore è il venditore"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:242
+#: src/Integrations/WooCommerce/OrderAdapter.php:245
 msgid "Die Ticketart wurde nicht geändert: Du darfst nur Ticketarten von Veranstaltungen verknüpfen, die du verwaltest."
 msgstr "Il tipo di biglietto non è stato modificato: puoi collegare solo tipi di biglietto di eventi che gestisci."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:534
+#: src/Integrations/WooCommerce/OrderAdapter.php:537
 msgid "Diese Ticketart existiert nicht mehr."
 msgstr "Questo tipo di biglietto non esiste più."
 
 #. translators: %s: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:540
+#: src/Integrations/WooCommerce/OrderAdapter.php:543
 #, php-format
 msgid "„%s“ ist nicht mehr buchbar."
 msgstr "«%s» non è più prenotabile."
 
 #. translators: %s: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:544
+#: src/Integrations/WooCommerce/OrderAdapter.php:547
 #, php-format
 msgid "Der Verkauf für „%s“ ist derzeit geschlossen."
 msgstr "La vendita per «%s» è attualmente chiusa."
 
 #. translators: 1: max quantity, 2: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:549
-#: src/Integrations/WooCommerce/OrderAdapter.php:696
+#: src/Integrations/WooCommerce/OrderAdapter.php:552
+#: src/Integrations/WooCommerce/OrderAdapter.php:699
 #, php-format
 msgid "Pro Bestellung sind höchstens %1$d Tickets für „%2$s“ möglich."
 msgstr "Per ogni ordine sono possibili al massimo %1$d biglietti per «%2$s»."
 
 #. translators: %s: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:555
+#: src/Integrations/WooCommerce/OrderAdapter.php:558
 #, php-format
 msgid "„%s“ ist ausverkauft."
 msgstr "«%s» è esaurito."
 
 #. translators: 1: available quantity, 2: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:557
+#: src/Integrations/WooCommerce/OrderAdapter.php:560
 #, php-format
 msgid "Für „%2$s“ sind nur noch %1$d Tickets verfügbar."
 msgstr "Per «%2$s» sono ancora disponibili solo %1$d biglietti."
 
 #. translators: %s: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:563
+#: src/Integrations/WooCommerce/OrderAdapter.php:566
 #, php-format
 msgid "Für „%s“ sind keine passenden Sitzplätze mehr frei."
 msgstr "Per «%s» non ci sono più posti a sedere adatti disponibili."
 
 #. translators: 1: free seats, 2: event and ticket name
-#: src/Integrations/WooCommerce/OrderAdapter.php:565
+#: src/Integrations/WooCommerce/OrderAdapter.php:568
 #, php-format
 msgid "Für „%2$s“ sind nur noch %1$d passende Sitzplätze frei."
 msgstr "Per «%2$s» sono ancora liberi solo %1$d posti a sedere adatti."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:667
+#: src/Integrations/WooCommerce/OrderAdapter.php:670
 msgid "Für Tickets wird eine gültige E-Mail-Adresse benötigt."
 msgstr "Per i biglietti è necessario un indirizzo e-mail valido."
 
 #. translators: 1: hold minutes, 2: number of seller orders, 3: list of orders and sellers
-#: src/Integrations/WooCommerce/OrderAdapter.php:779
+#: src/Integrations/WooCommerce/OrderAdapter.php:783
 #, php-format
 msgid "Pass Captain: Tickets für %1$d Minuten reserviert, aufgeteilt auf %2$d Bestellungen je Rechnungssteller: %3$s."
 msgstr "Pass Captain: biglietti riservati per %1$d minuti, suddivisi in %2$d ordini per emittente della fattura: %3$s."
 
 #. translators: %d: hold minutes
-#: src/Integrations/WooCommerce/OrderAdapter.php:782
+#: src/Integrations/WooCommerce/OrderAdapter.php:786
 #, php-format
 msgid "Pass Captain: Tickets für %d Minute reserviert."
 msgid_plural "Pass Captain: Tickets für %d Minuten reserviert."
 msgstr[0] "Pass Captain: biglietti prenotati per %d minuto."
 msgstr[1] "Pass Captain: biglietti prenotati per %d minuti."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1054
+#: src/Integrations/WooCommerce/OrderAdapter.php:1060
 msgid "Ein Rabatt als negative Gebühr kann in dieser Bestellung nicht auf dem Fiskalbeleg abgebildet werden, weil er auch auf andere Produkte als Tickets entfällt. Bitte einen Gutschein (Coupon) verwenden oder die Tickets getrennt bestellen."
 msgstr "Uno sconto aggiunto come commissione negativa non può essere riportato sulla ricevuta fiscale di questo ordine perché si applica anche a prodotti diversi dai biglietti. Usa un coupon oppure ordina i biglietti separatamente."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1090
+#: src/Integrations/WooCommerce/OrderAdapter.php:1096
 msgid "Jede zusätzliche Ware, Gebühr und Versandposition in einer Bestellung mit fiskalischen Tickets muss einem rechtlichen Verkäufer zugeordnet sein."
 msgstr "Ogni prodotto, commissione e riga di spedizione aggiuntiva in un ordine con biglietti fiscali deve essere assegnata a un venditore giuridico."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1118
+#: src/Integrations/WooCommerce/OrderAdapter.php:1124
 msgid "Negative Beträge müssen als WooCommerce-Rabatt (Gutschein) statt als negative Position eingerichtet werden."
 msgstr "Gli importi negativi devono essere impostati come sconto WooCommerce (coupon) anziché come riga negativa."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1122
+#: src/Integrations/WooCommerce/OrderAdapter.php:1128
 msgid "Eine zusätzliche Warenkorbposition enthält mehrere Steuersätze und kann nicht sicher einem Fiskalbeleg zugeordnet werden."
 msgstr "Una riga aggiuntiva del carrello contiene più aliquote e non può essere assegnata in modo sicuro a una ricevuta fiscale."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1127
+#: src/Integrations/WooCommerce/OrderAdapter.php:1133
 msgid "Der WooCommerce-Steuersatz für eine zusätzliche Position konnte nicht eindeutig bestimmt werden."
 msgstr "Non è stato possibile determinare in modo univoco l’aliquota WooCommerce di una riga aggiuntiva."
 
 #. translators: %s: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1218
+#: src/Integrations/WooCommerce/OrderAdapter.php:1224
 #, php-format
 msgid "Pass Captain: Tickets konnten nicht reserviert werden: %s"
 msgstr "Pass Captain: impossibile prenotare i biglietti: %s"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1228
+#: src/Integrations/WooCommerce/OrderAdapter.php:1234
 msgid "Pass Captain: Die Bestellung wurde nicht über den Checkout angelegt; Pflichtangaben zu Teilnehmenden fehlen. Die Tickets werden trotzdem ausgestellt – die Kundschaft ergänzt die Angaben über den Bestelllink aus der Ticket-E-Mail."
 msgstr "Pass Captain: l’ordine non è stato creato tramite il checkout; mancano dati obbligatori dei partecipanti. I biglietti vengono emessi comunque: il cliente completa i dati tramite il link dell’ordine nell’e-mail dei biglietti."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1253
+#: src/Integrations/WooCommerce/OrderAdapter.php:1259
 msgid "Pass Captain: Die Tickets bleiben reserviert und werden nach der Prüfung der Bestellung ausgestellt."
 msgstr "Pass Captain: i biglietti restano riservati e vengono emessi dopo la verifica dell'ordine."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1264
+#: src/Integrations/WooCommerce/OrderAdapter.php:1270
 msgid "Pass Captain: Zahlung bei Lieferung/Abholung – die Tickets bleiben reserviert und werden ausgestellt, sobald die Bestellung auf „Abgeschlossen“ gesetzt wird."
 msgstr "Pass Captain: pagamento alla consegna/al ritiro – i biglietti restano prenotati e verranno emessi non appena l'ordine viene impostato su «Completato»."
 
 #. translators: %s: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1283
+#: src/Integrations/WooCommerce/OrderAdapter.php:1289
 #, php-format
 msgid "Pass Captain: Zahlung eingegangen, aber Tickets konnten nicht erneut reserviert werden – bitte manuell klären. %s"
 msgstr "Pass Captain: pagamento ricevuto, ma non è stato possibile prenotare di nuovo i biglietti – verifica manualmente. %s"
 
 #. translators: 1: seller order prefix (may be empty), 2: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1351
+#: src/Integrations/WooCommerce/OrderAdapter.php:1357
 #, php-format
 msgid "Pass Captain: %1$sKeine Tickets ausgestellt – %2$s"
 msgstr "Pass Captain: %1$sNessun biglietto emesso – %2$s"
 
 #. translators: %s: seller order prefix (may be empty)
-#: src/Integrations/WooCommerce/OrderAdapter.php:1358
+#: src/Integrations/WooCommerce/OrderAdapter.php:1364
 #, php-format
 msgid "Pass Captain: %sZahlung übernommen, Tickets warten noch auf die Fiskalisierung. Fiskalstatus unter Pass Captain → Fiskalisierung prüfen oder den Fiskal-Retry auslösen."
 msgstr "Pass Captain: %sPagamento acquisito, i biglietti attendono ancora la fiscalizzazione. Controlla lo stato fiscale in Pass Captain → Fiscalizzazione o avvia la ripetizione fiscale."
 
 #. translators: 1: seller order prefix (may be empty), 2: ticket count
-#: src/Integrations/WooCommerce/OrderAdapter.php:1362
+#: src/Integrations/WooCommerce/OrderAdapter.php:1368
 #, php-format
 msgid "Pass Captain: %1$s%2$d Ticket ausgestellt und per E-Mail versendet."
 msgid_plural "Pass Captain: %1$s%2$d Tickets ausgestellt und per E-Mail versendet."
 msgstr[0] "Pass Captain: %1$s%2$d biglietto emesso e inviato via e-mail."
 msgstr[1] "Pass Captain: %1$s%2$d biglietti emessi e inviati via e-mail."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1397
+#: src/Integrations/WooCommerce/OrderAdapter.php:1403
 msgid "Pass Captain: Die Erstattung konnte gerade nicht übernommen werden (Datenbank ausgelastet); sie wird automatisch erneut versucht."
 msgstr "Pass Captain: al momento non è stato possibile registrare il rimborso (database sovraccarico); verrà ritentato automaticamente."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1398
+#: src/Integrations/WooCommerce/OrderAdapter.php:1404
 msgid "Pass Captain: Die Zahlung konnte gerade nicht verbucht werden (Datenbank ausgelastet); die Tickets werden automatisch erneut ausgestellt."
 msgstr "Pass Captain: al momento non è stato possibile registrare il pagamento (database sovraccarico); i biglietti verranno emessi di nuovo automaticamente."
 
 #. translators: %s: list of Pass Captain order IDs
-#: src/Integrations/WooCommerce/OrderAdapter.php:1560
+#: src/Integrations/WooCommerce/OrderAdapter.php:1573
 #, php-format
 msgid "Pass Captain: Bestellung in den Papierkorb verschoben. Die Tickets der bezahlten Bestellung(en) %s bleiben gültig – für einen Widerruf die Bestellung erstatten oder stornieren."
 msgstr "Pass Captain: ordine spostato nel cestino. I biglietti degli ordini pagati %s restano validi; per revocarli, rimborsa o annulla l’ordine."
 
 #. translators: %s: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1583
+#: src/Integrations/WooCommerce/OrderAdapter.php:1597
 #, php-format
 msgid "Pass Captain: Bestellung wiederhergestellt, aber die Tickets konnten nicht erneut reserviert werden: %s"
 msgstr "Pass Captain: ordine ripristinato, ma non è stato possibile prenotare di nuovo i biglietti: %s"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1604
+#: src/Integrations/WooCommerce/OrderAdapter.php:1618
 msgid "Pass Captain: Status „Fehlgeschlagen“ für eine bereits bezahlte Bestellung – die Tickets bleiben gültig. Zum Stornieren die Bestellung auf „Storniert“ setzen."
 msgstr "Pass Captain: stato «Non riuscito» per un ordine già pagato: i biglietti restano validi. Per annullare, imposta l'ordine su «Annullato»."
 
 #. translators: %s: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1720
+#: src/Integrations/WooCommerce/OrderAdapter.php:1734
 #, php-format
 msgid "Pass Captain: Erstattung konnte noch nicht übernommen werden (%s). Sie wird automatisch erneut versucht."
 msgstr "Pass Captain: il rimborso non è ancora stato applicato (%s). Verrà ritentato automaticamente."
 
 #. translators: %s: error message
-#: src/Integrations/WooCommerce/OrderAdapter.php:1722
+#: src/Integrations/WooCommerce/OrderAdapter.php:1736
 #, php-format
 msgid "Pass Captain: Erstattung konnte nicht übernommen werden – %s. Sie wird automatisch erneut versucht; schlägt das dauerhaft fehl, erscheint der Auftrag auf der Seite Pass Captain → Systemstatus."
 msgstr "Pass Captain: impossibile applicare il rimborso – %s. Verrà ritentato automaticamente; se continua a non riuscire, il job compare nella pagina Pass Captain → Stato del sistema."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1757
+#: src/Integrations/WooCommerce/OrderAdapter.php:1771
 msgid "Erstattung in WooCommerce"
 msgstr "Rimborso in WooCommerce"
 
 #. translators: 1: seller order ID, 2: seller name, 3: amount, 4: ticket count
-#: src/Integrations/WooCommerce/OrderAdapter.php:1779
+#: src/Integrations/WooCommerce/OrderAdapter.php:1793
 #, php-format
 msgid "Pass Captain: Erstattung für Bestellung #%1$d (%2$s): %3$s, %4$d Ticket."
 msgid_plural "Pass Captain: Erstattung für Bestellung #%1$d (%2$s): %3$s, %4$d Tickets."
@@ -17709,7 +17704,7 @@ msgstr[0] "Pass Captain: rimborso dell'ordine #%1$d (%2$s): %3$s, %4$d biglietto
 msgstr[1] "Pass Captain: rimborso dell'ordine #%1$d (%2$s): %3$s, %4$d biglietti."
 
 #. translators: %d: ticket count
-#: src/Integrations/WooCommerce/OrderAdapter.php:1795
+#: src/Integrations/WooCommerce/OrderAdapter.php:1809
 #, php-format
 msgid "Pass Captain: %d erstattetes Ticket war bereits eingecheckt und wurde laut Einstellung nicht als erstattet markiert; der Betrag wurde gebucht."
 msgid_plural "Pass Captain: %d erstattete Tickets waren bereits eingecheckt und wurden laut Einstellung nicht als erstattet markiert; der Betrag wurde gebucht."
@@ -17717,13 +17712,13 @@ msgstr[0] "Pass Captain: %d biglietto rimborsato era già stato registrato all'i
 msgstr[1] "Pass Captain: %d biglietti rimborsati erano già stati registrati all'ingresso e, secondo l'impostazione, non sono stati contrassegnati come rimborsati; l'importo è stato registrato."
 
 #. translators: 1: event and ticket name, 2: number of tickets that can be refunded
-#: src/Integrations/WooCommerce/OrderAdapter.php:1879
+#: src/Integrations/WooCommerce/OrderAdapter.php:1893
 #, php-format
 msgid "Pass Captain: Für „%1$s“ können nur %2$d nicht eingecheckte Tickets erstattet werden. Eingecheckte Tickets werden laut Einstellung nicht erstattet. Erstatte nur einen Betrag ohne Menge oder erlaube die Erstattung eingecheckter Tickets unter WooCommerce → Einstellungen → Produkte → Pass Captain."
 msgstr "Pass Captain: per «%1$s» possono essere rimborsati solo %2$d biglietti senza check-in. Secondo le impostazioni, i biglietti con check-in non vengono rimborsati. Rimborsa solo un importo senza quantità oppure consenti il rimborso dei biglietti con check-in in WooCommerce → Impostazioni → Prodotti → Pass Captain."
 
 #. translators: %d: ticket count
-#: src/Integrations/WooCommerce/OrderAdapter.php:2227
+#: src/Integrations/WooCommerce/OrderAdapter.php:2241
 #, php-format
 msgid "Pass Captain: %d Ticket wegen Erstattung widerrufen."
 msgid_plural "Pass Captain: %d Tickets wegen Erstattung widerrufen."
@@ -17731,100 +17726,100 @@ msgstr[0] "Pass Captain: %d biglietto revocato a causa del rimborso."
 msgstr[1] "Pass Captain: %d biglietti revocati a causa del rimborso."
 
 #. translators: %d: ticket count
-#: src/Integrations/WooCommerce/OrderAdapter.php:2230
+#: src/Integrations/WooCommerce/OrderAdapter.php:2244
 #, php-format
 msgid "%d erstattetes Ticket war bereits eingecheckt oder nicht mehr gültig und wurde nicht verändert."
 msgid_plural "%d erstattete Tickets waren bereits eingecheckt oder nicht mehr gültig und wurden nicht verändert."
 msgstr[0] "%d biglietto rimborsato aveva già il check-in effettuato o non era più valido e non è stato modificato."
 msgstr[1] "%d biglietti rimborsati avevano già il check-in effettuato o non erano più validi e non sono stati modificati."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2264
+#: src/Integrations/WooCommerce/OrderAdapter.php:2278
 msgid "Pass Captain: Die Tickets konnten wegen eines Datenbankfehlers noch nicht widerrufen werden. Der Vorgang wird automatisch wiederholt."
 msgstr "Pass Captain: i biglietti non sono ancora stati revocati a causa di un errore del database. L'operazione verrà ripetuta automaticamente."
 
 #. translators: 1: seller order ID, 2: seller name
-#: src/Integrations/WooCommerce/OrderAdapter.php:2282
+#: src/Integrations/WooCommerce/OrderAdapter.php:2296
 #, php-format
 msgid "Pass Captain: Ein Termin der Bestellung #%1$d (%2$s) wurde abgesagt; die Tickets sind widerrufen. Bitte diese Positionen in WooCommerce mit Menge erstatten – die Erstattung wird dieser Bestellung zugeordnet."
 msgstr "Pass Captain: una data dell'ordine n. %1$d (%2$s) è stata annullata; i biglietti sono stati revocati. Rimborsa queste voci con quantità in WooCommerce: il rimborso verrà associato a questo ordine."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2289
+#: src/Integrations/WooCommerce/OrderAdapter.php:2303
 msgid "Pass Captain: Ein Termin dieser Bestellung wurde abgesagt; die Tickets sind widerrufen. Bitte die Bestellung in WooCommerce erstatten."
 msgstr "Pass Captain: una data di questo ordine è stata annullata; i biglietti sono stati revocati. Rimborsa l'ordine in WooCommerce."
 
 #. translators: 1: amount, 2: currency, 3: exchange id
-#: src/Integrations/WooCommerce/OrderAdapter.php:2298
+#: src/Integrations/WooCommerce/OrderAdapter.php:2312
 #, php-format
 msgid "Pass Captain: Ticket umgetauscht (Umtausch #%3$d). Bitte die Differenz von %1$s %2$s hier in WooCommerce erstatten (Erstattung ohne Ticketauswahl)."
 msgstr "Pass Captain: biglietto cambiato (cambio #%3$d). Rimborsa qui in WooCommerce la differenza di %1$s %2$s (rimborso senza selezione dei biglietti)."
 
 #: src/AccountTickets.php:202
-#: src/Integrations/WooCommerce/OrderAdapter.php:2364
+#: src/Integrations/WooCommerce/OrderAdapter.php:2378
 msgid "Deine Tickets"
 msgstr "I tuoi biglietti"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2366
+#: src/Integrations/WooCommerce/OrderAdapter.php:2380
 msgid "Deine Tickets werden nach bestätigter Zahlung per E-Mail zugestellt."
 msgstr "Riceverai i tuoi biglietti via e-mail dopo la conferma del pagamento."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2369
+#: src/Integrations/WooCommerce/OrderAdapter.php:2383
 msgid "Die Ticket-Links mit QR-Code haben wir dir per E-Mail gesendet."
 msgstr "Ti abbiamo inviato via e-mail i link ai biglietti con il QR code."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2396
+#: src/Integrations/WooCommerce/OrderAdapter.php:2410
 #: src/Privacy.php:336
-#: src/Privacy.php:384
+#: src/Privacy.php:386
 msgid "Pass Captain Tickets"
 msgstr "Biglietti Pass Captain"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2405
+#: src/Integrations/WooCommerce/OrderAdapter.php:2419
 msgid "Keine Tickets in dieser Bestellung."
 msgstr "Nessun biglietto in questo ordine."
 
 #. translators: 1: order ID, 2: status, 3: payment status
-#: src/Integrations/WooCommerce/OrderAdapter.php:2413
+#: src/Integrations/WooCommerce/OrderAdapter.php:2427
 #, php-format
 msgid "Pass Captain Bestellung #%1$d: %2$s / %3$s"
 msgstr "Ordine Pass Captain #%1$d: %2$s / %3$s"
 
 #. translators: %s: seller name
-#: src/Integrations/WooCommerce/OrderAdapter.php:2416
+#: src/Integrations/WooCommerce/OrderAdapter.php:2430
 #, php-format
 msgid "Rechnungssteller: %s"
 msgstr "Emittente della fattura: %s"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2420
+#: src/Integrations/WooCommerce/OrderAdapter.php:2434
 msgid "Zahlung eingegangen, aber kein Kontingent mehr frei. Bitte Platz freigeben und „Tickets erneut ausstellen“ wählen oder erstatten."
 msgstr "Pagamento ricevuto, ma non c'è più contingente disponibile. Libera un posto e scegli «Emetti di nuovo i biglietti» oppure rimborsa."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2433
+#: src/Integrations/WooCommerce/OrderAdapter.php:2447
 msgid "Pass Captain: Tickets erneut senden (neue Codes, ohne übertragene Tickets)"
 msgstr "Pass Captain: invia di nuovo i biglietti (nuovi codici, esclusi i biglietti trasferiti)"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2434
+#: src/Integrations/WooCommerce/OrderAdapter.php:2448
 msgid "Pass Captain: Tickets erneut ausstellen"
 msgstr "Pass Captain: emetti di nuovo i biglietti"
 
 #. translators: %s: error
-#: src/Integrations/WooCommerce/OrderAdapter.php:2450
+#: src/Integrations/WooCommerce/OrderAdapter.php:2464
 #, php-format
 msgid "Pass Captain: Erneuter Versand fehlgeschlagen – %s"
 msgstr "Pass Captain: nuovo invio non riuscito – %s"
 
 #. translators: %s: error
-#: src/Integrations/WooCommerce/OrderAdapter.php:2450
+#: src/Integrations/WooCommerce/OrderAdapter.php:2464
 msgid "Pass Captain: Tickets mit neuen Codes erneut gesendet (übertragene Tickets behalten ihren Code)."
 msgstr "Pass Captain: biglietti inviati di nuovo con nuovi codici (i biglietti trasferiti mantengono il loro codice)."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2459
+#: src/Integrations/WooCommerce/OrderAdapter.php:2473
 msgid "Pass Captain: Bei dieser Zahlungsart werden die Tickets erst mit dem Status „Abgeschlossen“ ausgestellt."
 msgstr "Pass Captain: con questo metodo di pagamento i biglietti vengono emessi solo con lo stato «Completato»."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2463
+#: src/Integrations/WooCommerce/OrderAdapter.php:2477
 msgid "Pass Captain: Die Bestellung ist noch nicht bezahlt."
 msgstr "Pass Captain: l'ordine non è ancora stato pagato."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:2470
+#: src/Integrations/WooCommerce/OrderAdapter.php:2484
 msgid "gültig"
 msgstr "valido"
 
@@ -18420,7 +18415,7 @@ msgid "Erinnerungen abbestellen"
 msgstr "Disiscriviti dai promemoria"
 
 #: src/Mail/Suppression.php:164
-#: src/Sales/Consents.php:244
+#: src/Sales/Consents.php:231
 #: src/Services/Portal.php:198
 msgid "Der Link ist ungültig."
 msgstr "Il link non è valido."
@@ -27225,7 +27220,7 @@ msgid "E-Mail des Teilnehmers"
 msgstr "E-mail del partecipante"
 
 #: src/Privacy.php:335
-#: src/Privacy.php:356
+#: src/Privacy.php:358
 msgid "Einwilligungen (Verlauf, Zeit UTC)"
 msgstr "Consensi (cronologia, ora UTC)"
 
@@ -27233,49 +27228,49 @@ msgstr "Consensi (cronologia, ora UTC)"
 msgid "Name des Teilnehmers"
 msgstr "Nome del partecipante"
 
-#: src/Privacy.php:351
+#: src/Privacy.php:352
 msgid "Teilnehmerangabe"
 msgstr "Dati del partecipante"
 
-#: src/Privacy.php:370
+#: src/Privacy.php:372
 msgid "Einlassprotokoll (Zeit UTC, Bereich)"
 msgstr "Registro degli ingressi (ora UTC, area)"
 
-#: src/Privacy.php:373
+#: src/Privacy.php:375
 msgid "Umtausch (von/nach, Differenz, Gebühr, Status, Zeit UTC)"
 msgstr "Cambio (da/a, differenza, commissione, stato, ora UTC)"
 
-#: src/Privacy.php:382
+#: src/Privacy.php:384
 #: src/WalletPasses/Service.php:789
 msgid "Wallet-Pässe"
 msgstr "Pass wallet"
 
 #. translators: %d: number of tickets
-#: src/Privacy.php:494
+#: src/Privacy.php:496
 #, php-format
 msgid "Hinweis: %d Ticket anderer Käufer für bevorstehende Termine bleibt gültig; nur Name, E-Mail und Angaben der Person als Teilnehmer wurden entfernt."
 msgid_plural "Hinweis: %d Tickets anderer Käufer für bevorstehende Termine bleiben gültig; nur Name, E-Mail und Angaben der Person als Teilnehmer wurden entfernt."
 msgstr[0] "Nota: %d biglietto di altri acquirenti per date imminenti resta valido; sono stati rimossi solo nome, e-mail e dati della persona in qualità di partecipante."
 msgstr[1] "Nota: %d biglietti di altri acquirenti per date imminenti restano validi; sono stati rimossi solo nome, e-mail e dati della persona in qualità di partecipante."
 
-#: src/Privacy.php:499
+#: src/Privacy.php:501
 msgid "Pass Captain: Löschanfrage zurückgestellt"
 msgstr "Pass Captain: richiesta di cancellazione rinviata"
 
 #. translators: %d: number of orders
-#: src/Privacy.php:501
+#: src/Privacy.php:503
 #, php-format
 msgid "Eine Löschanfrage betrifft %d Bestellung mit Tickets für kommende Termine. Die Tickets bleiben bis nach dem letzten Termin gültig; danach wird die Bestellung automatisch anonymisiert."
 msgid_plural "Eine Löschanfrage betrifft %d Bestellungen mit Tickets für kommende Termine. Die Tickets bleiben bis nach dem letzten Termin gültig; danach werden die Bestellungen automatisch anonymisiert."
 msgstr[0] "Una richiesta di cancellazione riguarda %d ordine con biglietti per date imminenti. I biglietti restano validi fino a dopo l'ultima data; poi l'ordine verrà anonimizzato automaticamente."
 msgstr[1] "Una richiesta di cancellazione riguarda %d ordini con biglietti per date imminenti. I biglietti restano validi fino a dopo l'ultima data; poi gli ordini verranno anonimizzati automaticamente."
 
-#: src/Privacy.php:507
+#: src/Privacy.php:509
 msgid "Pass Captain: Löschanfrage wartet auf Zahlungsklärung"
 msgstr "Pass Captain: richiesta di cancellazione in attesa della verifica del pagamento"
 
 #. translators: %d: number of orders
-#: src/Privacy.php:509
+#: src/Privacy.php:511
 #, php-format
 msgid "Eine Löschanfrage betrifft %d bezahlte Bestellung ohne Tickets, die noch geklärt werden muss (Zuteilung erneut versuchen oder erstatten). Sie wird nach der Klärung automatisch anonymisiert."
 msgid_plural "Eine Löschanfrage betrifft %d bezahlte Bestellungen ohne Tickets, die noch geklärt werden müssen (Zuteilung erneut versuchen oder erstatten). Sie werden nach der Klärung automatisch anonymisiert."
@@ -27283,7 +27278,7 @@ msgstr[0] "Una richiesta di cancellazione riguarda %d ordine pagato senza biglie
 msgstr[1] "Una richiesta di cancellazione riguarda %d ordini pagati senza biglietti che devono ancora essere verificati (riprova l'assegnazione o rimborsa). Verranno anonimizzati automaticamente dopo la verifica."
 
 #. translators: %d: number of orders
-#: src/Privacy.php:512
+#: src/Privacy.php:514
 #, php-format
 msgid "%d Bestellung mit einer noch offenen Zahlungsklärung wird erst nach Zuteilung oder Erstattung automatisch anonymisiert."
 msgid_plural "%d Bestellungen mit einer noch offenen Zahlungsklärung werden erst nach Zuteilung oder Erstattung automatisch anonymisiert."
@@ -27291,7 +27286,7 @@ msgstr[0] "%d ordine con una verifica del pagamento ancora aperta verrà anonimi
 msgstr[1] "%d ordini con una verifica del pagamento ancora aperta verranno anonimizzati automaticamente solo dopo l'assegnazione o il rimborso."
 
 #. translators: %d: number of member passes
-#: src/Privacy.php:516
+#: src/Privacy.php:518
 #, php-format
 msgid "%d gültiger Mitgliedspass bleibt zur Vertragserfüllung (Art. 17 Abs. 3 DSGVO) bis zum Ende der Gültigkeit nutzbar und wird danach automatisch anonymisiert."
 msgid_plural "%d gültige Mitgliedspässe bleiben zur Vertragserfüllung (Art. 17 Abs. 3 DSGVO) bis zum Ende der Gültigkeit nutzbar und werden danach automatisch anonymisiert."
@@ -27299,30 +27294,30 @@ msgstr[0] "%d pass associativo valido resta utilizzabile per l'esecuzione del co
 msgstr[1] "%d pass associativi validi restano utilizzabili per l'esecuzione del contratto (art. 17, par. 3 GDPR) fino alla fine della validità e vengono poi anonimizzati automaticamente."
 
 #. translators: %d: number of orders
-#: src/Privacy.php:520
+#: src/Privacy.php:522
 #, php-format
 msgid "%d Bestellung mit Tickets für bevorstehende Termine wird zur Vertragserfüllung (Art. 17 Abs. 3 DSGVO) bis nach dem letzten Termin aufbewahrt und danach automatisch anonymisiert; die Tickets bleiben gültig."
 msgid_plural "%d Bestellungen mit Tickets für bevorstehende Termine werden zur Vertragserfüllung (Art. 17 Abs. 3 DSGVO) bis nach dem letzten Termin aufbewahrt und danach automatisch anonymisiert; die Tickets bleiben gültig."
 msgstr[0] "%d ordine con biglietti per date imminenti viene conservato per l'esecuzione del contratto (art. 17, par. 3 GDPR) fino a dopo l'ultima data e poi anonimizzato automaticamente; i biglietti restano validi."
 msgstr[1] "%d ordini con biglietti per date imminenti vengono conservati per l'esecuzione del contratto (art. 17, par. 3 GDPR) fino a dopo l'ultima data e poi anonimizzati automaticamente; i biglietti restano validi."
 
-#: src/Privacy.php:523
+#: src/Privacy.php:525
 msgid "Bestellbeträge, Positionen, Steuern, Zahlungs- und Erstattungsreferenzen bleiben wegen gesetzlicher Aufbewahrungspflichten (Art. 17 Abs. 3 lit. b DSGVO) erhalten. Entfernt bzw. anonymisiert wurden: Käufer-E-Mail in Bestellungen, Ticketzugänge, Teilnehmernamen, -E-Mails und -angaben, Offline-Scannerdaten, Wallet-Registrierungen, Terminbuchungen, Wartelisteneinträge, Passzugänge und geplante Nachrichten."
 msgstr "Importi degli ordini, voci, imposte e riferimenti di pagamento e rimborso vengono conservati a causa di obblighi legali di conservazione (art. 17, par. 3, lett. b GDPR). Sono stati rimossi o anonimizzati: e-mail dell'acquirente negli ordini, accessi ai biglietti, nomi, e-mail e dati dei partecipanti, dati dello scanner offline, registrazioni wallet, prenotazioni di appuntamenti, voci della lista d'attesa, accessi ai pass e messaggi programmati."
 
-#: src/Privacy.php:525
+#: src/Privacy.php:527
 msgid "Teilnehmerdaten, Wartelisteneinträge, Passzugänge, Terminbuchungen bzw. geplante Nachrichten dieser Person wurden entfernt oder anonymisiert."
 msgstr "I dati del partecipante, le voci della lista d'attesa, gli accessi ai pass, le prenotazioni di appuntamenti e i messaggi programmati di questa persona sono stati rimossi o anonimizzati."
 
 #. translators: %d: number of invoices
-#: src/Privacy.php:529
+#: src/Privacy.php:531
 #, php-format
 msgid "%d Rechnung bleibt unverändert gespeichert, einschließlich der darauf angegebenen Käuferangaben (E-Mail-Adresse): Rechnungen unterliegen der gesetzlichen Aufbewahrungspflicht (7 Jahre nach § 132 BAO, 10 Jahre nach § 147 AO/§ 257 HGB; Art. 17 Abs. 3 lit. b DSGVO). Die Käuferangaben auf Rechnungen wurden nicht entfernt."
 msgid_plural "%d Rechnungen bleiben unverändert gespeichert, einschließlich der darauf angegebenen Käuferangaben (E-Mail-Adresse): Rechnungen unterliegen der gesetzlichen Aufbewahrungspflicht (7 Jahre nach § 132 BAO, 10 Jahre nach § 147 AO/§ 257 HGB; Art. 17 Abs. 3 lit. b DSGVO). Die Käuferangaben auf Rechnungen wurden nicht entfernt."
 msgstr[0] "%d fattura resta salvata invariata, compresi i dati dell'acquirente in essa indicati (indirizzo e-mail): le fatture sono soggette all'obbligo legale di conservazione (7 anni secondo il § 132 BAO, 10 anni secondo il § 147 AO/§ 257 HGB; art. 17, par. 3, lett. b GDPR). I dati dell'acquirente sulle fatture non sono stati rimossi."
 msgstr[1] "%d fatture restano salvate invariate, compresi i dati dell'acquirente in esse indicati (indirizzo e-mail): le fatture sono soggette all'obbligo legale di conservazione (7 anni secondo il § 132 BAO, 10 anni secondo il § 147 AO/§ 257 HGB; art. 17, par. 3, lett. b GDPR). I dati dell'acquirente sulle fatture non sono stati rimossi."
 
-#: src/Privacy.php:532
+#: src/Privacy.php:534
 msgid "Die Rechnungsdaten der Bestellungen (Firma, Name, Anschrift, UID, Referenz) wurden entfernt. Bereits ausgestellte Rechnungen behalten die darauf angegebenen Empfängerangaben (gesetzliche Aufbewahrungspflicht, Art. 17 Abs. 3 lit. b DSGVO)."
 msgstr "I dati di fatturazione degli ordini (azienda, nome, indirizzo, partita IVA, riferimento) sono stati rimossi. Le fatture già emesse conservano i dati del destinatario ivi indicati (obbligo di conservazione di legge, art. 17, par. 3, lett. b), GDPR)."
 
@@ -28935,93 +28930,93 @@ msgstr "Richiesta di rimborso dopo lo spostamento (portale ordini)"
 msgid "Der Bestellversuch ist ungültig. Bitte lade die Seite neu und versuche es erneut."
 msgstr "Il tentativo di ordine non è valido. Ricarica la pagina e riprova."
 
-#: src/Rest/Controller.php:659
+#: src/Rest/Controller.php:661
 msgid "Der Rabattcode konnte nicht sicher auf die Bestellung angewendet werden. Bitte versuche es erneut."
 msgstr "Non è stato possibile applicare in modo affidabile il codice sconto all'ordine. Riprova."
 
-#: src/Rest/Controller.php:681
+#: src/Rest/Controller.php:683
 msgid "Dieser Bestellversuch läuft bereits mit einer anderen Zahlungsart. Bitte lade die Seite neu, um mit einer anderen Zahlungsart zu bestellen."
 msgstr "Questo tentativo di ordine è già in corso con un altro metodo di pagamento. Ricarica la pagina per ordinare con un altro metodo di pagamento."
 
-#: src/Rest/Controller.php:685
+#: src/Rest/Controller.php:687
 msgid "Diese Bestellung wurde mit anderen Angaben begonnen. Bitte lade die Seite neu und sende das Formular erneut ab."
 msgstr "Questo ordine è stato avviato con dati diversi. Ricarica la pagina e invia di nuovo il modulo."
 
-#: src/Rest/Controller.php:690
-#: src/Rest/Controller.php:737
+#: src/Rest/Controller.php:692
+#: src/Rest/Controller.php:739
 msgid "Dieser Bestellversuch wurde abgebrochen. Bitte sende das Formular erneut ab."
 msgstr "Questo tentativo di ordine è stato interrotto. Invia di nuovo il modulo."
 
-#: src/Rest/Controller.php:721
+#: src/Rest/Controller.php:723
 msgid "Diese Zahlungsart unterstützt die Währung nicht."
 msgstr "Questo metodo di pagamento non supporta la valuta."
 
-#: src/Rest/Controller.php:835
+#: src/Rest/Controller.php:850
 msgid "Für diese E-Mail-Adresse gibt es bereits offene, noch nicht bezahlte Bestellungen. Bitte zuerst diese bezahlen oder ablaufen lassen."
 msgstr "Per questo indirizzo e-mail ci sono già ordini aperti non pagati. Pagali prima o lasciali scadere."
 
-#: src/Rest/Controller.php:1115
+#: src/Rest/Controller.php:1130
 msgid "POS-Verkaufspositionen oder Idempotency-Key sind ungültig."
 msgstr "Le voci di vendita POS o l'idempotency key non sono validi."
 
-#: src/Rest/Controller.php:1117
+#: src/Rest/Controller.php:1132
 msgid "Kassenverkäufe laufen über das Kassenmodul (Schicht, Belegnummer, Z-Bericht)."
 msgstr "Le vendite alla cassa passano dal modulo cassa (turno, numero ricevuta, report Z)."
 
-#: src/Rest/Controller.php:1125
+#: src/Rest/Controller.php:1140
 msgid "Alle Positionen eines Kassenverkaufs müssen zum selben Termin gehören."
 msgstr "Tutte le voci di una vendita alla cassa devono appartenere alla stessa data."
 
-#: src/Rest/Controller.php:1129
+#: src/Rest/Controller.php:1144
 msgid "Für dieses Event fehlt die POS-Berechtigung."
 msgstr "Per questo evento manca l'autorizzazione POS."
 
-#: src/Rest/Controller.php:1185
+#: src/Rest/Controller.php:1200
 msgid "Für dieses Event fehlt die Einlassberechtigung."
 msgstr "Per questo evento manca l'autorizzazione all'ingresso."
 
-#: src/Rest/Controller.php:1194
-#: src/Rest/Controller.php:1204
+#: src/Rest/Controller.php:1209
+#: src/Rest/Controller.php:1219
 msgid "Mindestens eine Passregel ist erforderlich."
 msgstr "È necessaria almeno una regola del pass."
 
-#: src/Rest/Controller.php:1199
+#: src/Rest/Controller.php:1214
 msgid "Keine Berechtigung für eine Passregel."
 msgstr "Non hai l'autorizzazione per una regola del pass."
 
-#: src/Rest/Controller.php:1350
+#: src/Rest/Controller.php:1365
 msgid "Berichtszeitraum muss gültig und höchstens 90 Tage lang sein."
 msgstr "Il periodo del report deve essere valido e al massimo di 90 giorni."
 
-#: src/Rest/Controller.php:1418
+#: src/Rest/Controller.php:1433
 msgid "Übersetzung nicht gefunden."
 msgstr "Traduzione non trovata."
 
-#: src/Rest/Controller.php:1428
+#: src/Rest/Controller.php:1443
 msgid "Locale oder übersetzter Titel ist ungültig."
 msgstr "Locale o titolo tradotto non valido."
 
-#: src/Rest/Controller.php:1467
+#: src/Rest/Controller.php:1482
 msgid "Keine Berechtigung für diesen Termin."
 msgstr "Non hai l'autorizzazione per questa data."
 
-#: src/Rest/Controller.php:1470
+#: src/Rest/Controller.php:1485
 msgid "Bitte 1 bis 31 Veranstaltungstage angeben."
 msgstr "Indica da 1 a 31 giorni di evento."
 
-#: src/Rest/Controller.php:1479
+#: src/Rest/Controller.php:1494
 msgid "Ein Veranstaltungstag oder eine Einlassregel ist ungültig."
 msgstr "Un giorno di evento o una regola di ingresso non è valido."
 
-#: src/Rest/Controller.php:1481
+#: src/Rest/Controller.php:1496
 msgid "Einlassregeln konnten nicht gespeichert werden."
 msgstr "Impossibile salvare le regole di ingresso."
 
-#: src/Rest/Controller.php:1495
+#: src/Rest/Controller.php:1510
 msgid "Ungültige Woche."
 msgstr "Settimana non valida."
 
-#: src/Rest/Controller.php:1506
+#: src/Rest/Controller.php:1521
 #: src/Waitlists.php:229
 msgid "Bitte eine gültige Anzahl angeben."
 msgstr "Indica una quantità valida."
@@ -29316,63 +29311,59 @@ msgstr "Indica una quantità tra 1 e 100."
 msgid "Die Gästeliste ist leer."
 msgstr "La lista ospiti è vuota."
 
-#: src/Sales/Consents.php:194
+#: src/Sales/Consents.php:181
 msgid "Für dieses Ticket wird deine eigene Einwilligung benötigt (Einwilligungen der vorherigen Person gelten nicht weiter):"
 msgstr "Per questo biglietto serve il tuo consenso (i consensi della persona precedente non valgono più):"
 
-#: src/Sales/Consents.php:219
-#: src/Sales/Consents.php:380
+#: src/Sales/Consents.php:206
+#: src/Sales/Consents.php:379
 msgid "Danke, deine Einwilligung wurde gespeichert."
 msgstr "Grazie, il tuo consenso è stato salvato."
 
-#: src/Sales/Consents.php:221
+#: src/Sales/Consents.php:208
 msgid "Für dieses Ticket sind keine Einwilligungen offen."
 msgstr "Per questo biglietto non ci sono consensi in sospeso."
 
-#: src/Sales/Consents.php:290
-#: src/Sales/Consents.php:310
-#: src/Sales/Consents.php:345
+#: src/Sales/Consents.php:293
+#: src/Sales/Consents.php:309
+#: src/Sales/Consents.php:344
 msgid "Einwilligung nicht gefunden."
 msgstr "Consenso non trovato."
 
-#: src/Sales/Consents.php:291
 #: src/Sales/Consents.php:294
+#: src/Sales/Consents.php:296
 msgid "Diese Einwilligung wurde bereits widerrufen."
 msgstr "Questo consenso è già stato revocato."
 
-#: src/Sales/Consents.php:342
+#: src/Sales/Consents.php:341
 msgid "Nur die Person, der das Ticket gehört, kann hier einwilligen."
 msgstr "Solo la persona a cui appartiene il biglietto può dare qui il consenso."
 
-#: src/Sales/Consents.php:378
+#: src/Sales/Consents.php:377
 msgid "Die Einwilligung wurde widerrufen."
 msgstr "Il consenso è stato revocato."
 
-#: src/Sales/Consents.php:379
+#: src/Sales/Consents.php:378
 msgid "Die Einwilligung konnte nicht widerrufen werden."
 msgstr "Impossibile revocare il consenso."
 
-#: src/Sales/Consents.php:389
+#: src/Sales/Consents.php:388
 msgid "Du kannst erteilte Einwilligungen jederzeit mit Wirkung für die Zukunft widerrufen."
 msgstr "Puoi revocare in qualsiasi momento i consensi prestati con effetto per il futuro."
 
-#: src/Sales/Consents.php:429
-#: src/Sales/Consents.php:434
-#: src/Sales/Consents.php:460
+#: src/Sales/Consents.php:428
+#: src/Sales/Consents.php:433
+#: src/Sales/Consents.php:450
 msgid "Pass Captain Einwilligungen"
 msgstr "Consensi Pass Captain"
 
-#: src/Sales/Consents.php:466
+#: src/Sales/Consents.php:456
 msgid "Erteilt (UTC) und Quelle"
 msgstr "Prestato (UTC) e origine"
 
-#: src/Sales/Consents.php:467
+#: src/Sales/Consents.php:457
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Revocato (UTC) e origine"
-
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "E-mail interessata"
 
 #: src/Sales/PriceRules.php:135
 #: src/Series/Pricing.php:196
@@ -32298,25 +32289,25 @@ msgid "Ticket konnte nicht zugewiesen werden."
 msgstr "Impossibile assegnare il biglietto."
 
 #: src/TicketAssignments.php:118
-#: src/TicketAssignments.php:425
+#: src/TicketAssignments.php:428
 msgid "Teilnehmerdaten konnten nicht gespeichert werden."
 msgstr "Impossibile salvare i dati dei partecipanti."
 
-#: src/TicketAssignments.php:315
+#: src/TicketAssignments.php:318
 #: src/TicketPage.php:141
 msgid "Der Teilnehmername dieses Tickets wurde bereits mehrfach geändert. Weitere Änderungen sind nur über den Veranstalter möglich."
 msgstr "Il nome del partecipante di questo biglietto è già stato modificato più volte. Altre modifiche sono possibili solo tramite l'organizzatore."
 
-#: src/TicketAssignments.php:321
+#: src/TicketAssignments.php:324
 #: src/TicketPage.php:140
 msgid "Für dieses Ticket wurde der Teilnehmer bereits geändert. Ein weiterer Wechsel der Person ist nicht möglich; kleine Korrekturen des Namens (Tippfehler) und die Angaben bleiben möglich."
 msgstr "Per questo biglietto il partecipante è già stato cambiato. Un ulteriore cambio di persona non è possibile; restano possibili piccole correzioni del nome (errori di battitura) e dei dati."
 
-#: src/TicketAssignments.php:367
+#: src/TicketAssignments.php:370
 msgid "Bitte den Namen der teilnehmenden Person angeben."
 msgstr "Indica il nome del partecipante."
 
-#: src/TicketAssignments.php:374
+#: src/TicketAssignments.php:377
 #: src/TicketPage.php:142
 msgid "Die Teilnehmerdaten dieses Tickets können nicht mehr geändert werden."
 msgstr "I dati del partecipante di questo biglietto non possono più essere modificati."
@@ -34052,23 +34043,23 @@ msgstr "«%s»: questo valore non è tra le opzioni disponibili."
 msgid "„%s“ erwartet eine Liste von Werten."
 msgstr "«%s» richiede un elenco di valori."
 
-#: src/SettingsSchema.php:684
+#: src/SettingsSchema.php:686
 msgid "Übersetzungen von AGB und Verbraucherinformationen je Sprache; bearbeitet im Reiter „Rechtliches“."
 msgstr "Traduzioni delle condizioni e delle informazioni per i consumatori per lingua; si modificano nella scheda «Note legali»."
 
-#: src/SettingsSchema.php:693
+#: src/SettingsSchema.php:695
 msgid "Zahlungsstatus nachfragen nach (Minuten)"
 msgstr "Verifica stato del pagamento dopo (minuti)"
 
-#: src/SettingsSchema.php:694
+#: src/SettingsSchema.php:696
 msgid "Nach dieser Zeit fragt Pass Captain den Zahlungsanbieter selbst nach dem Status, falls keine Benachrichtigung (Webhook) eingegangen ist."
 msgstr "Trascorso questo tempo, Pass Captain chiede direttamente lo stato al provider di pagamento se non è arrivata alcuna notifica (Webhook)."
 
-#: src/SettingsSchema.php:698
+#: src/SettingsSchema.php:700
 msgid "Header der Client-Adresse (intern)"
 msgstr "Header dell’indirizzo client (interno)"
 
-#: src/SettingsSchema.php:699
+#: src/SettingsSchema.php:701
 msgid "Wird aus „Header mit der Client-Adresse“ abgeleitet und nicht direkt bearbeitet."
 msgstr "Derivato da «Header con l’indirizzo del client» e non modificabile direttamente."
 
@@ -34583,7 +34574,7 @@ msgid "Eine Rückbuchung (Chargeback) wurde zu deinen Gunsten entschieden; der Z
 msgstr "Un riaddebito (chargeback) è stato deciso a tuo favore; il fornitore di pagamenti ti versa di nuovo %s."
 
 #. translators: %d: number of tickets
-#: src/Privacy.php:536
+#: src/Privacy.php:538
 #, php-format
 msgid "Achtung: %d Ticket für bevorstehende Termine wurde durch die Löschung ungültig. Bitte kläre mit der Person eine Erstattung oder Stornierung; diese wird nicht automatisch ausgelöst."
 msgid_plural "Achtung: %d Tickets für bevorstehende Termine wurden durch die Löschung ungültig. Bitte kläre mit der Person eine Erstattung oder Stornierung; diese wird nicht automatisch ausgelöst."
@@ -34777,7 +34768,7 @@ msgstr "Campo facoltativo, ad es. per cantone o provincia; compare in fattura so
 msgid "Region / Bundesland"
 msgstr "Regione / provincia"
 
-#: src/Rest/Controller.php:726
+#: src/Rest/Controller.php:728
 #: src/Waitlists.php:1110
 msgid "Diese Zahlungsart ist für diese Bestellung nicht verfügbar. Bitte wähle eine andere Zahlungsart."
 msgstr "Questo metodo di pagamento non è disponibile per questo ordine. Scegli un altro metodo."
@@ -35452,7 +35443,7 @@ msgstr "Ingresso: %s"
 msgid "Personal: %s"
 msgstr "Personale: %s"
 
-#: src/Rest/Controller.php:1181
+#: src/Rest/Controller.php:1196
 msgid "Du darfst keine Pässe einlösen."
 msgstr "Non puoi riscattare pass."
 
@@ -36647,7 +36638,7 @@ msgstr "Conferma che tutti i titolari hanno almeno %d anni."
 msgid "Ich bestätige, dass alle Personen, für die ich Tickets kaufe, mindestens {min_age} Jahre alt sind."
 msgstr "Confermo che tutte le persone per cui acquisto biglietti hanno almeno {min_age} anni."
 
-#: src/Consents.php:652
+#: src/Consents.php:994
 msgid "Einwilligungslink"
 msgstr "Link di consenso"
 
@@ -37210,16 +37201,16 @@ msgstr "Questa penale è stata annullata."
 msgid "No-Show-Gebühr bezahlen"
 msgstr "Paga la penale per mancata presentazione"
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1902
+#: src/Integrations/WooCommerce/OrderAdapter.php:1916
 msgid "Pass Captain: Bereits eingecheckte Tickets dürfen nur Personen mit Freigabeberechtigung für Erstattungen erstatten."
 msgstr "Pass Captain: solo le persone autorizzate ad approvare i rimborsi possono rimborsare biglietti già registrati all’ingresso."
 
-#: src/Integrations/WooCommerce/OrderAdapter.php:1907
+#: src/Integrations/WooCommerce/OrderAdapter.php:1921
 msgid "Pass Captain: Für die Erstattung bereits eingecheckter Tickets bitte einen Grund für die Erstattung angeben."
 msgstr "Pass Captain: indica un motivo del rimborso per rimborsare biglietti già registrati all’ingresso."
 
 #. translators: %s: reason given for the refund
-#: src/Integrations/WooCommerce/OrderAdapter.php:1932
+#: src/Integrations/WooCommerce/OrderAdapter.php:1946
 #, php-format
 msgid "Pass Captain: Erstattung bereits eingecheckter Tickets mit Begründung: %s"
 msgstr "Pass Captain: rimborso di biglietti già registrati all’ingresso con motivo: %s"
@@ -37469,7 +37460,7 @@ msgstr "Vuoto = testo integrato nella lingua dell’acquirente («Sì, desidero 
 msgid "Leer: es gilt der Text der Standardsprache bzw. der eingebaute Text."
 msgstr "Vuoto: vale il testo della lingua predefinita o il testo integrato."
 
-#: src/Consents.php:654
+#: src/Consents.php:996
 msgid "Abmeldung über Workflow Captain"
 msgstr "Disiscrizione tramite Workflow Captain"
 
@@ -37873,7 +37864,7 @@ msgid "Käufer:in (Selbststornierung im Bestellportal)"
 msgstr "Acquirente (autoannullamento nel portale ordini)"
 
 #: src/Admin/SettingsPage.php:421
-#: src/BuyerCancellation.php:572
+#: src/BuyerCancellation.php:573
 msgid "Storno durch Käufer"
 msgstr "Annullamento da parte dell’acquirente"
 
@@ -37890,7 +37881,7 @@ msgid "Standard aus. Nicht bei Freikarten, WooCommerce-Bestellungen und übertra
 msgstr "Disattivato per impostazione predefinita. Non per biglietti omaggio, ordini WooCommerce e biglietti trasferiti. I biglietti che non possono più essere annullati autonomamente restano disponibili per le richieste di annullamento (sopra)."
 
 #: src/Admin/SettingsPage.php:426
-#: src/BuyerCancellation.php:583
+#: src/BuyerCancellation.php:584
 msgid "Stornofrist: Stunden vor Beginn"
 msgstr "Termine di annullamento: ore prima dell’inizio"
 
@@ -37899,18 +37890,18 @@ msgid "Bis zu dieser Frist vor Beginn des Termins ist die Selbststornierung mög
 msgstr "L’autoannullamento è possibile fino a questo termine prima dell’inizio della data. 0 = fino all’inizio."
 
 #: src/Admin/SettingsPage.php:429
-#: src/BuyerCancellation.php:584
+#: src/BuyerCancellation.php:585
 msgid "Art der Stornogebühr"
 msgstr "Tipo di penale di annullamento"
 
 #: src/Admin/SettingsPage.php:431
-#: src/BuyerCancellation.php:585
+#: src/BuyerCancellation.php:586
 msgid "fester Betrag je Ticket"
 msgstr "importo fisso per biglietto"
 
 #: src/Admin/SettingsPage.php:432
 #: src/Admin/SettingsPage.php:455
-#: src/BuyerCancellation.php:585
+#: src/BuyerCancellation.php:586
 msgid "Prozent vom Ticketpreis"
 msgstr "percentuale del prezzo del biglietto"
 
@@ -37919,7 +37910,7 @@ msgid "Die Gebühr wird von der Erstattung einbehalten und ist Erlös; die Rechn
 msgstr "La penale viene trattenuta dal rimborso ed è un ricavo; la nota di credito riporta solo l’importo rimborsato. Una commissione di servizio segue inoltre l’impostazione «Commissione di servizio in caso di rimborso su richiesta dell'acquirente». Le penali scaglionate in base al momento sono offerte da Pass Captain Pro."
 
 #: src/Admin/SettingsPage.php:436
-#: src/BuyerCancellation.php:587
+#: src/BuyerCancellation.php:588
 msgid "Stornogebühr je Ticket (fester Betrag)"
 msgstr "Penale di annullamento per biglietto (importo fisso)"
 
@@ -37928,7 +37919,7 @@ msgid "Nur bei „fester Betrag je Ticket“, in der Standardwährung; 0 = keine
 msgstr "Solo con «importo fisso per biglietto», nella valuta predefinita; 0 = nessuna. Gli ordini in altre valute possono allora solo richiedere un annullamento. Al massimo il prezzo del biglietto."
 
 #: src/Admin/SettingsPage.php:439
-#: src/BuyerCancellation.php:588
+#: src/BuyerCancellation.php:589
 msgid "Stornogebühr in Prozent vom Ticketpreis"
 msgstr "Penale di annullamento in percentuale del prezzo del biglietto"
 
@@ -38108,21 +38099,21 @@ msgstr "La penale di annullamento in percentuale non è valida. Esempio: 10 o 7,
 msgid "Die Art der Stornogebühr ist ungültig."
 msgstr "Il tipo di penale di annullamento non è valido."
 
-#: src/BuyerCancellation.php:562
+#: src/BuyerCancellation.php:563
 msgid "Stornoregeln gespeichert."
 msgstr "Regole di annullamento salvate."
 
 #. translators: 1: hours, 2: fee description
-#: src/BuyerCancellation.php:575
+#: src/BuyerCancellation.php:576
 #, php-format
 msgid "Einstellung: Selbststornierung bis %1$d Stunden vor Beginn, Stornogebühr %2$s. Leere Felder übernehmen die Einstellung. Abweichende Fristen und Gebühren bitte rechtlich prüfen lassen."
 msgstr "Impostazione: autoannullamento fino a %1$d ore prima dell’inizio, penale di annullamento %2$s. I campi vuoti usano l’impostazione. Fai verificare legalmente termini e penali diversi."
 
-#: src/BuyerCancellation.php:585
+#: src/BuyerCancellation.php:586
 msgid "wie Einstellung"
 msgstr "come da impostazione"
 
-#: src/BuyerCancellation.php:589
+#: src/BuyerCancellation.php:590
 msgid "Stornoregeln speichern"
 msgstr "Salva regole di annullamento"
 
@@ -38517,26 +38508,26 @@ msgid "Keine Auswahl = nur Administratoren und Personal mit Bestellrechten."
 msgstr "Nessuna selezione = solo amministratori e personale con diritti sugli ordini."
 
 #. translators: %s: setting label
-#: src/SettingsAccess.php:86
+#: src/SettingsAccess.php:116
 #, php-format
 msgid "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden."
 msgstr "«%s» è bloccato nei valori predefiniti di rete e non può essere modificato su questo sito."
 
 #. translators: %s: setting label
-#: src/SettingsAccess.php:89
+#: src/SettingsAccess.php:123
 #, php-format
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Solo gli amministratori possono modificare «%s»."
 
-#: src/SettingsAccess.php:95
+#: src/SettingsAccess.php:129
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
 msgstr "Fissato per tutta la rete: questo valore è stabilito dall’amministrazione della rete."
 
-#: src/SettingsAccess.php:96
+#: src/SettingsAccess.php:130
 msgid "Nur Administrator:innen können diesen Wert ändern."
 msgstr "Solo gli amministratori possono modificare questo valore."
 
-#: src/SettingsAccess.php:142
+#: src/SettingsAccess.php:177
 msgid "Administrator"
 msgstr "Amministratore"
 
@@ -38783,3 +38774,9 @@ msgstr "Fascia oraria per «%1$s» non salvata: %2$s"
 #, php-format
 msgid "Pass Captain: Zeitfenster für „%1$s“ gewählt: %2$s."
 msgstr "Pass Captain: fascia oraria scelta per «%1$s»: %2$s."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "«%s»: solo gli amministratori possono modificare dove vengono inviate le credenziali salvate (endpoint)."
