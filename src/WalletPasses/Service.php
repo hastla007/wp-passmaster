@@ -908,32 +908,135 @@ final class Service {
 		self::queue( $changed );
 	}
 
-	public static function on_occurrence_changed( $occurrence_id ) {
+	/**
+	 * R3-03: an event, occurrence or ticket type change with more wallet tickets than this is not
+	 * synced inside the request: the change is remembered and SCOPE_JOB recomputes the passes in
+	 * batches. Filter wpcap_wallet_scope_inline_limit (0 = always deferred).
+	 */
+	const SCOPE_INLINE_LIMIT = 20;
+	/** Job that syncs the wallet tickets of a changed event / occurrence / ticket type (R3-03). */
+	const SCOPE_JOB = 'wallet_scope_sync';
+	/** Tickets per SCOPE_JOB run at most (the time budget may end a run earlier). */
+	const SCOPE_BATCH = 200;
+	/** Scopes SCOPE_JOB knows. */
+	const SCOPES = array( 'event', 'occurrence', 'ticket_type' );
+
+	/** Scope changes of this request whose sync is deferred: "scope:id" => [scope, id]; queued once by flush(). */
+	private static $pending_scopes = array();
+
+	/** Tickets per change handled inline (SCOPE_INLINE_LIMIT, filter wpcap_wallet_scope_inline_limit). */
+	public static function scope_inline_limit() {
+		return max( 0, (int) apply_filters( 'wpcap_wallet_scope_inline_limit', self::SCOPE_INLINE_LIMIT ) );
+	}
+
+	/**
+	 * Wallet tickets of an event, occurrence or ticket type with ticket id > $after, ascending.
+	 *
+	 * @return int[]
+	 */
+	public static function scope_ticket_ids( $scope, $id, $after = 0, $limit = 0 ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT s.ticket_id FROM %i s INNER JOIN %i t ON t.ticket_id=s.ticket_id INNER JOIN %i tt ON tt.ticket_type_id=t.ticket_type_id WHERE tt.occurrence_id=%d', $p . 'wpcap_wallet_state', $p . 'wpcap_tickets', $p . 'wpcap_ticket_types', absint( $occurrence_id ) ) );
+		$limit = $limit ? max( 1, absint( $limit ) ) : PHP_INT_MAX;
+		if ( 'event' === $scope ) {
+			$sql = "SELECT s.ticket_id FROM {$p}wpcap_wallet_state s INNER JOIN {$p}wpcap_tickets t ON t.ticket_id=s.ticket_id INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE o.event_id=%d AND s.ticket_id>%d ORDER BY s.ticket_id LIMIT %d";
+		} elseif ( 'occurrence' === $scope ) {
+			$sql = "SELECT s.ticket_id FROM {$p}wpcap_wallet_state s INNER JOIN {$p}wpcap_tickets t ON t.ticket_id=s.ticket_id INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id WHERE tt.occurrence_id=%d AND s.ticket_id>%d ORDER BY s.ticket_id LIMIT %d";
+		} elseif ( 'ticket_type' === $scope ) {
+			$sql = "SELECT s.ticket_id FROM {$p}wpcap_wallet_state s INNER JOIN {$p}wpcap_tickets t ON t.ticket_id=s.ticket_id WHERE t.ticket_type_id=%d AND s.ticket_id>%d ORDER BY s.ticket_id LIMIT %d";
+		} else {
+			return array();
+		}
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $sql, absint( $id ), absint( $after ), $limit ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- one of the fixed statements above.
+	}
+
+	/** Occurrences whose Google class follows a scope change: those of the event, the occurrence itself, none for a ticket type. */
+	private static function scope_occurrences( $scope, $id ) {
+		global $wpdb;
+		if ( 'occurrence' === $scope ) { return array( absint( $id ) ); }
+		if ( 'event' !== $scope ) { return array(); }
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT occurrence_id FROM {$wpdb->prefix}wpcap_occurrences WHERE event_id=%d", absint( $id ) ) ) );
+	}
+
+	/**
+	 * A scope change: up to scope_inline_limit() tickets are synced right away (as before); a larger
+	 * set is only remembered and synced by SCOPE_JOB, so the admin request does a bounded number of
+	 * queries. One query here.
+	 */
+	private static function scope_changed( $scope, $id ) {
+		$id = absint( $id );
+		if ( ! $id ) { return; }
+		$limit = self::scope_inline_limit();
+		$ids = self::scope_ticket_ids( $scope, $id, 0, $limit + 1 );
+		if ( ! $ids ) { return; }
+		if ( count( $ids ) > $limit ) {
+			self::$pending_scopes[ $scope . ':' . $id ] = array( $scope, $id );
+			return;
+		}
 		self::sync_many( $ids );
+		foreach ( self::scope_occurrences( $scope, $id ) as $occurrence_id ) { self::$pending_occurrences[ $occurrence_id ] = true; }
+	}
+
+	/**
+	 * Queues SCOPE_JOB for a deferred scope change. A job for the same scope that is still waiting
+	 * (not yet claimed) already reads the latest data, so a burst of changes queues one job; a sync
+	 * running twice anyway pushes nothing twice (sync_ticket() only changes on a new fingerprint).
+	 */
+	private static function enqueue_scope( $scope, $id ) {
+		global $wpdb;
+		$payload = array( 'scope' => (string) $scope, 'id' => absint( $id ), 'after' => 0 );
+		$waiting = $wpdb->get_var( $wpdb->prepare( "SELECT job_id FROM {$wpdb->prefix}wpcap_jobs WHERE job_type=%s AND status='queued' AND payload=%s LIMIT 1", self::SCOPE_JOB, wp_json_encode( $payload ) ) );
+		if ( null !== $waiting ) { return true; }
+		$queued = true === Jobs::enqueue( 'wallet-scope-' . $scope . '-' . absint( $id ) . '-' . md5( microtime( true ) . random_int( 0, PHP_INT_MAX ) ), self::SCOPE_JOB, $payload );
+		if ( ! $queued ) { self::log( 'queue_failed', self::SCOPE_JOB ); }
+		return $queued;
+	}
+
+	/**
+	 * Job SCOPE_JOB (R3-03): recomputes the passes of a changed event / occurrence / ticket type in
+	 * ticket id order from $after – at most SCOPE_BATCH tickets and the time budget per run – and
+	 * queues the pushes of the changed ones (wallet_sync jobs) before the next batch is queued as a
+	 * follow-up job. The first batch also queues the Google class update of the occurrences.
+	 */
+	public static function sync_scope( $scope, $id, $after = 0 ) {
+		if ( ! in_array( $scope, self::SCOPES, true ) || ! absint( $id ) ) { return true; }
+		$after = absint( $after );
+		$deadline = TimeBudget::deadline();
+		$ids = self::scope_ticket_ids( $scope, $id, $after, self::SCOPE_BATCH + 1 );
+		$more = count( $ids ) > self::SCOPE_BATCH;
+		$ids = array_slice( $ids, 0, self::SCOPE_BATCH );
+		$changed = array();
+		$last = $after;
+		foreach ( $ids as $index => $ticket_id ) {
+			if ( $index > 0 && TimeBudget::exhausted( $deadline ) ) { $more = true; break; }
+			if ( self::sync_ticket( $ticket_id ) ) { $changed[] = $ticket_id; }
+			$last = $ticket_id;
+		}
+		self::queue( $changed );
+		if ( 0 === $after ) {
+			foreach ( self::scope_occurrences( $scope, $id ) as $occurrence_id ) { self::$pending_occurrences[ $occurrence_id ] = true; }
+		}
+		// Pushes are queued before this run counts as done, so a worker that dies later loses nothing.
+		self::flush( 0 );
+		if ( ! $more ) { return true; }
+		$queued = true === Jobs::enqueue( 'wallet-scope-' . $scope . '-' . absint( $id ) . '-' . $last . '-' . md5( microtime( true ) . random_int( 0, PHP_INT_MAX ) ), self::SCOPE_JOB, array( 'scope' => (string) $scope, 'id' => absint( $id ), 'after' => $last ) );
+		if ( ! $queued ) { self::log( 'queue_failed', self::SCOPE_JOB ); }
+		return $queued;
+	}
+
+	public static function on_occurrence_changed( $occurrence_id ) {
 		// Tickets may already have been synced through wpcap_ticket_revoked; the Google class still needs the new date/status.
-		if ( $ids ) { self::$pending_occurrences[ (int) $occurrence_id ] = true; }
+		self::scope_changed( 'occurrence', $occurrence_id );
 	}
 
 	/** wpcap_event_updated: the event name is on every pass and in the Google class of each occurrence. */
 	public static function on_event_changed( $event_id ) {
-		global $wpdb;
-		$p = $wpdb->prefix;
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT s.ticket_id FROM {$p}wpcap_wallet_state s INNER JOIN {$p}wpcap_tickets t ON t.ticket_id=s.ticket_id INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE o.event_id=%d", absint( $event_id ) ) );
-		self::sync_many( $ids );
-		if ( ! $ids ) { return; }
-		foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT occurrence_id FROM {$p}wpcap_occurrences WHERE event_id=%d", absint( $event_id ) ) ) as $occurrence_id ) {
-			self::$pending_occurrences[ (int) $occurrence_id ] = true;
-		}
+		self::scope_changed( 'event', $event_id );
 	}
 
 	/** wpcap_ticket_type_updated: the ticket type name is printed on the passes of that type. */
 	public static function on_ticket_type_changed( $ticket_type_id ) {
-		global $wpdb;
-		$p = $wpdb->prefix;
-		self::sync_many( $wpdb->get_col( $wpdb->prepare( "SELECT s.ticket_id FROM {$p}wpcap_wallet_state s INNER JOIN {$p}wpcap_tickets t ON t.ticket_id=s.ticket_id WHERE t.ticket_type_id=%d", absint( $ticket_type_id ) ) ) );
+		self::scope_changed( 'ticket_type', $ticket_type_id );
 	}
 
 	/** wpcap_record_corrected: staff corrected the attendee name of a ticket (same holder, same code). */
@@ -980,6 +1083,9 @@ final class Service {
 	 */
 	public static function flush( $inline_limit = null ) {
 		$inline_limit = null === $inline_limit ? self::INLINE_LIMIT : max( 0, (int) $inline_limit );
+		$scopes = self::$pending_scopes;
+		self::$pending_scopes = array();
+		foreach ( $scopes as list( $scope, $id ) ) { self::enqueue_scope( $scope, $id ); }
 		$ticket_ids = array_keys( self::$pending_tickets );
 		$occurrences = array_keys( self::$pending_occurrences );
 		self::$pending_tickets = array();
@@ -1015,6 +1121,7 @@ final class Service {
 	public static function handle_job( $handled, $type, $payload = array() ) {
 		if ( self::ISSUE_JOB === $type ) { return self::issue_deferred( (array) ( $payload['ticket_ids'] ?? array() ) ); }
 		if ( self::BACKFILL_JOB === $type ) { self::backfill( (int) ( $payload['after'] ?? 0 ) ); return true; } // Not configured any more: nothing to do.
+		if ( self::SCOPE_JOB === $type ) { return self::sync_scope( (string) ( $payload['scope'] ?? '' ), (int) ( $payload['id'] ?? 0 ), (int) ( $payload['after'] ?? 0 ) ); }
 		if ( self::JOB !== $type ) { return $handled; }
 		if ( ! empty( $payload['resync'] ) ) {
 			// Signing key revoked: recompute fingerprints (new barcode), then push/update every pass.
