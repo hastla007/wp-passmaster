@@ -250,10 +250,10 @@ check( 'check-in log filters by event, result and date', 2 === $log['total'] && 
 
 echo "Admin: settings\n";
 Settings::update( array( 'stripe_secret_key' => 'sk_test_old', 'paypal_client_secret' => 'pp_old' ) );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
 $denied_settings = SettingsPage::save( array( 'hold_minutes' => '15' ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
-check( 'settings require manage_options', is_wp_error( $denied_settings ) );
+check( 'settings require wpcap_manage_settings (SET-PC-27)', is_wp_error( $denied_settings ) );
 $saved = SettingsPage::save( array(
 	'hold_minutes' => '9999', 'manual_hold_hours' => '48', 'enabled_providers' => array( 'manual', 'bogus' ), 'manual_instructions' => "IBAN DE00\nBank",
 	'stripe_mode' => 'live', 'stripe_secret_key' => '', 'stripe_webhook_secret' => 'whsec_new', 'paypal_mode' => 'nonsense', 'paypal_client_secret__clear' => '1',
@@ -286,7 +286,7 @@ $_POST = array( 'action' => 'wpcap_update_event', 'event_id' => (string) $event_
 try { EventsPage::handle_update_event(); } catch ( Wpcap_Test_Redirect $e ) { $redirect = $e->getMessage(); }
 $notices = $GLOBALS['wpcap_test_transients'][ 'wpcap_admin_notices_1' ] ?? array();
 check( 'wrapper flashes validation errors', 'error' === ( $notices[0]['type'] ?? '' ) && 'Admin Gala Final' === Queries::event( $event_id )->name );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
 $_POST = array( 'action' => 'wpcap_save_settings', 'hold_minutes' => '30' );
 $died = false;
 try { SettingsPage::handle_save(); } catch ( Wpcap_Test_Die $e ) { $died = true; } catch ( Wpcap_Test_Redirect $e ) { $died = false; }

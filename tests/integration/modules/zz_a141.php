@@ -193,8 +193,8 @@ http_reset();
 Service::process_due();
 check( 'released without more budget: held again, no second stop mail this month', 'held' === $a141_msg( $o2['order_id'], 'wpa141-b2' )->status && ! http_requests( 'sms.example' ) && ! $GLOBALS['wpcap_test_mails'] );
 Settings::update( array( 'sms' => array_merge( (array) Settings::get( 'sms' ), array( 'budget_monthly' => (string) round( $spent + 10, 5 ) ) ) ) );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
-check( 'releasing held messages requires manage_options', is_wp_error( Sms::release_held() ) && 2 === Service::held_count() );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
+check( 'releasing held messages requires wpcap_manage_settings', is_wp_error( Sms::release_held() ) && 2 === Service::held_count() );
 $GLOBALS['wpcap_test_denied_caps'] = array();
 $rel = Sms::release_held();
 http_reset();

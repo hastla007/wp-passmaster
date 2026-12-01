@@ -108,12 +108,14 @@ final class RulesPage {
 		return array( 'area_id' => (int) $area->area_id, 'event_id' => (int) $area->event_id );
 	}
 
-	/** Module settings (manage_options): max. age of offline scans evaluated at device time. */
+	/** Module settings (wpcap_manage_settings, SET-PC-27): max. age of offline scans evaluated at device time. */
 	public static function save_settings( array $in ) {
-		if ( ! current_user_can( 'manage_options' ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$checked = \PassCaptain\SettingsSchema::check_group( 'admission', array( 'offline_max_age_hours' => $in['offline_max_age_hours'] ?? 12 ) ); // SET-PC-01
 		if ( is_wp_error( $checked ) ) { return $checked; }
 		$hours = $checked['offline_max_age_hours'];
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'admission' => array_merge( Policies::settings(), $checked ) ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		\PassCaptain\Settings::update( array( 'admission' => array_merge( Policies::settings(), $checked ) ) );
 		Audit::record( 'admission_settings_saved', 'settings', 0, array( 'offline_max_age_hours' => $hours ) );
 		return array( 'offline_max_age_hours' => $hours );
@@ -184,7 +186,7 @@ final class RulesPage {
 			<button class="button" type="submit"><?php esc_html_e( 'Anzeigen', 'pass-captain' ); ?></button>
 		</form>
 		<?php if ( $event_id ) { self::render_event( $event_id ); } ?>
-		<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<?php if ( \PassCaptain\SettingsAccess::can_manage() ) : ?>
 			<h2><?php esc_html_e( 'Offline-Scans', 'pass-captain' ); ?></h2>
 			<?php Forms::open_form( 'wpcap_admission_save_settings' ); ?>
 				<p><label><?php esc_html_e( 'Gerätezeit von Offline-Scans höchstens so viele Stunden zurück berücksichtigen (ältere werden zum Zeitpunkt des Uploads geprüft)', 'pass-captain' ); ?> <input type="number" name="offline_max_age_hours" min="0" max="168" style="width:6em" value="<?php echo esc_attr( (string) Policies::settings()['offline_max_age_hours'] ); ?>"></label>

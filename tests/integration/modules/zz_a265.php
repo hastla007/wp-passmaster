@@ -88,7 +88,7 @@ ob_start(); Menu::manual_payment_notice(); $a265_notice = ob_get_clean();
 $_GET['page'] = 'some-other-plugin';
 ob_start(); Menu::manual_payment_notice(); $a265_elsewhere = ob_get_clean();
 $_GET['page'] = 'wpcap-settings';
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
 ob_start(); Menu::manual_payment_notice(); $a265_denied = ob_get_clean();
 $GLOBALS['wpcap_test_denied_caps'] = array();
 check( 'admin notice on plugin pages when manual payment is enabled but incomplete (admins only)', false !== strpos( $a265_notice, 'nicht vollständig konfiguriert' ) && false !== strpos( $a265_notice, 'section=manual' ) && '' === $a265_elsewhere && '' === $a265_denied );

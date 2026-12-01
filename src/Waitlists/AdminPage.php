@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class AdminPage {
 	const PAGE = 'wpcap-waitlist';
 	const CAP = 'wpcap_manage_orders';
-	const SETTINGS_CAP = 'manage_options';
+	/** SET-PC-27: global waitlist settings (wpcap_manage_settings; administrators always). */
+	const SETTINGS_CAP = \PassCaptain\SettingsAccess::CAP;
 	const ACTION_ENTRY = 'wpcap_waitlist_entry';
 	const ACTION_SETTINGS = 'wpcap_waitlist_settings';
 	/** Tab with the queue per ticket type and the CSV export (formerly the screen Admin\WaitlistsPage). */
@@ -86,7 +87,7 @@ final class AdminPage {
 
 	/** Saves the settings. */
 	public static function save_settings( array $in ) {
-		if ( ! current_user_can( self::SETTINGS_CAP ) ) { return Forms::forbidden(); }
+		if ( ! \PassCaptain\SettingsAccess::can_manage() ) { return Forms::forbidden(); }
 		$values = array(
 			'auto_offers' => Forms::flag( $in, 'auto_offers' ) ? 1 : 0,
 			'offer_hours' => $in['offer_hours'] ?? 24,
@@ -100,6 +101,8 @@ final class AdminPage {
 		// SET-PC-01: numbers are checked by the settings register (reported, not clamped).
 		$values = \PassCaptain\SettingsSchema::check_group( 'waitlist', $values );
 		if ( is_wp_error( $values ) ) { return $values; }
+		$allowed = \PassCaptain\SettingsAccess::check( array( 'waitlist' => $values ) ); // SET-PC-30: network lock.
+		if ( is_wp_error( $allowed ) ) { return $allowed; }
 		Settings::update( array( 'waitlist' => $values ) );
 		return array( 'saved' => $values );
 	}
@@ -137,7 +140,7 @@ final class AdminPage {
 		Forms::select( 'event_id', array( 0 => __( '– Event wählen –', 'pass-captain' ) ) + $events, $event_id, 'wpcap-wl-event' );
 		echo ' <button class="button">' . esc_html__( 'Anzeigen', 'pass-captain' ) . '</button></form>' . Queries::event_options_note(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped note.
 		if ( $event_id ) { self::render_entries( $event_id ); }
-		if ( current_user_can( self::SETTINGS_CAP ) ) { self::render_settings(); }
+		if ( \PassCaptain\SettingsAccess::can_manage() ) { self::render_settings(); }
 		echo '</div>';
 	}
 

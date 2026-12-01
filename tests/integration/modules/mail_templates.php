@@ -181,7 +181,7 @@ $_POST = $in;
 $json = null;
 try { MailAdmin::handle_preview_ajax(); } catch ( Wpmt_Json_Response $e ) { $json = $e; }
 check( 'ajax preview checks the nonce and returns JSON', $json && $json->success && in_array( MailAdmin::NONCE, $GLOBALS['wpcap_test_nonce_checks'], true ) && isset( $json->payload['html'] ) && ! isset( $json->payload['message'] ) );
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
 $json = null;
 try { MailAdmin::handle_preview_ajax(); } catch ( Wpmt_Json_Response $e ) { $json = $e; }
 $denied_preview = MailAdmin::preview( $in );
@@ -189,7 +189,7 @@ $denied_save = MailAdmin::save( $in );
 $died = false;
 try { MailAdmin::handle_test(); } catch ( Wpcap_Test_Die $e ) { $died = true; } catch ( Wpcap_Test_Redirect $e ) { $died = false; }
 $GLOBALS['wpcap_test_denied_caps'] = array();
-check( 'without manage_options: preview, save and test mail are refused', $json && ! $json->success && 403 === $json->payload['status'] && is_wp_error( $denied_preview ) && 403 === $denied_preview->get_error_data()['status'] && is_wp_error( $denied_save ) && $died && null === Templates::get( 'order_access', 'de_DE' ) );
+check( 'without wpcap_manage_settings: preview, save and test mail are refused', $json && ! $json->success && 403 === $json->payload['status'] && is_wp_error( $denied_preview ) && 403 === $denied_preview->get_error_data()['status'] && is_wp_error( $denied_save ) && $died && null === Templates::get( 'order_access', 'de_DE' ) );
 $no_mail_user = function_exists( 'wp_get_current_user' ) && empty( wp_get_current_user()->user_email );
 $no_recipient = $no_mail_user ? MailAdmin::send_test( $in ) : new WP_Error( 'skip' );
 check( 'test mail needs a valid address of the current user', is_wp_error( $no_recipient ) );

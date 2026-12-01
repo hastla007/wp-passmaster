@@ -27,7 +27,21 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class SettingsSchema {
 	/** Entry types the register knows (form field types of Admin\SettingsPage plus group). */
-	const TYPES = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret', 'email', 'iban', 'bic', 'currency', 'currencies', 'country', 'countries', 'url', 'prefix', 'providers', 'modules', 'list', 'group' );
+	const TYPES = array( 'int', 'bool', 'choice', 'text', 'textarea', 'html', 'money', 'secret', 'email', 'iban', 'bic', 'currency', 'currencies', 'country', 'countries', 'url', 'prefix', 'roles', 'providers', 'modules', 'list', 'group' );
+
+	/**
+	 * SET-PC-27 (owner decision E6, 30.11.2026): values only administrators (manage_options) may change, also
+	 * when a person holds wpcap_manage_settings: the uninstall choice, retention periods, module switches,
+	 * the local fiscal service, proxy trust and the access-protection policy (audit of read access, MFA,
+	 * support access). Secrets are always administrator-only. An entry can name its own 'capability'.
+	 */
+	const ADMIN_ONLY = array(
+		'delete_data_on_uninstall', 'fiscal_allow_local_service', 'disabled_modules', 'hidden_modules',
+		'trusted_proxies', 'trusted_proxy_header', 'client_ip_header',
+		'attendee_retention_days', 'log_retention_days',
+		'audit_read_access', 'audit_read_limit_per_hour', 'support_mask_pii', 'staff_single_session', 'support_access_max_hours',
+		'mfa_settings', 'mfa_secrets', 'mfa_exports', 'mfa_roles', 'mfa_bulk', 'mfa_api_keys',
+	);
 
 	/**
 	 * Settings whose value has legal weight (texts with paragraphs of law, invoice data, retention, tax):
@@ -505,6 +519,19 @@ final class SettingsSchema {
 				// Same normalisation as the settings screen: A–Z, 0–9 and "-", upper case, at most 10 characters.
 				$prefix = strtoupper( preg_replace( '/[^A-Za-z0-9\-]/', '', is_scalar( $value ) ? (string) $value : '' ) );
 				return '' !== $prefix ? substr( $prefix, 0, 10 ) : (string) ( $entry['default'] ?? '' );
+			case 'roles':
+				// SET-PC-27: WordPress role slugs chosen from a list; stored comma-separated (as the former free text).
+				$slugs = is_array( $value ) ? array_filter( $value, 'is_scalar' ) : preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' );
+				$slugs = array_values( array_unique( array_filter( array_map( static function ( $slug ) { return sanitize_key( trim( (string) $slug ) ); }, (array) $slugs ) ) ) );
+				// Roles of this site plus the ones stored now (a role removed later stays keepable).
+				$known = SettingsAccess::role_options() + array_flip( array_filter( array_map( 'trim', explode( ',', is_scalar( Settings::get( $key ) ) ? (string) Settings::get( $key ) : '' ) ) ) );
+				foreach ( $slugs as $slug ) {
+					if ( ! isset( $known[ $slug ] ) ) {
+						/* translators: 1: field label, 2: role slug */
+						return new \WP_Error( 'wpcap_setting_role', sprintf( __( '„%1$s“: Die Rolle „%2$s“ gibt es auf dieser Website nicht.', 'pass-captain' ), $label, $slug ) );
+					}
+				}
+				return implode( ',', $slugs );
 			case 'html':
 				return is_scalar( $value ) ? wp_kses_post( (string) $value ) : '';
 			case 'textarea':
@@ -589,7 +616,7 @@ final class SettingsSchema {
 			// itself is built from these flags.
 			'secret' => 'secret' === $type || (bool) ( $def['secret'] ?? in_array( (string) $key, Settings::declared_secret_keys(), true ) ),
 			'country' => (bool) ( $def['country'] ?? in_array( $key, self::country_keys(), true ) ),
-			'capability' => (string) ( $def['capability'] ?? Admin\SettingsPage::CAP ),
+			'capability' => self::capability_of( $key, $def, $type ),
 			'source' => (string) ( $def['source'] ?? 'core' ),
 			'module' => (string) ( $def['module'] ?? '' ),
 			'internal' => ! empty( $def['internal'] ),
@@ -619,6 +646,21 @@ final class SettingsSchema {
 			$keys = array_values( array_unique( array_map( 'strval', $keys ) ) );
 		}
 		return $keys;
+	}
+
+	/**
+	 * Capability needed to change a setting (SET-PC-27): the entry's own 'capability', else manage_options
+	 * for secrets, retention periods (keys starting with "retention_") and ADMIN_ONLY, else
+	 * wpcap_manage_settings.
+	 */
+	private static function capability_of( $key, array $def, $type ) {
+		if ( isset( $def['capability'] ) && is_string( $def['capability'] ) && '' !== $def['capability'] ) { return $def['capability']; }
+		$key = (string) $key;
+		// Same secret test as the entry's 'secret' flag (declared list only: Settings::is_secret() reads the register).
+		if ( 'secret' === $type || ! empty( $def['secret'] ) || in_array( $key, Settings::declared_secret_keys(), true ) || 0 === strpos( $key, 'retention_' ) || in_array( $key, self::ADMIN_ONLY, true ) ) {
+			return SettingsAccess::ADMIN_CAP;
+		}
+		return SettingsAccess::CAP;
 	}
 
 	/** Type guessed from the default (only for keys nobody described). */

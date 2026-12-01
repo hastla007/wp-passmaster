@@ -166,7 +166,7 @@ $wpa145_caps = array_values( array_filter( $wpa145_caps, static fn( $c ) => ! in
 $wpa145_as = static function ( $who ) use ( $wpa145_probe_user, $wpa145_caps ) {
 	$GLOBALS['wpcap_test_user_id'] = $wpa145_probe_user;
 	// Site-wide capabilities are not operational: finance, and the W9 audit viewer (not part of any operational role).
-	$GLOBALS['wpcap_test_denied_caps'] = 'nocaps' === $who ? $wpa145_caps : array( 'manage_options', 'manage_woocommerce', 'wpcap_view_finance', 'wpcap_view_audit' );
+	$GLOBALS['wpcap_test_denied_caps'] = 'nocaps' === $who ? $wpa145_caps : array( 'manage_options', 'manage_woocommerce', 'wpcap_view_finance', 'wpcap_view_audit', 'wpcap_manage_settings' ); // SET-PC-27: settings are site-wide too.
 	$GLOBALS['wpcap_test_transients'] = array();
 	StaffAssignments::flush();
 };

@@ -81,8 +81,8 @@ $a295_r = $a295_test( 'paypal' );
 check( 'PayPal: wrong credentials are an error', false === $a295_r['ok'] && false !== strpos( $a295_text( $a295_r ), 'Client Authentication failed' ) );
 
 // --- Handler and permissions ----------------------------------------------------------------------
-$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options' );
-check( 'connection test needs manage_options', is_wp_error( $a295_test( 'stripe' ) ) );
+$GLOBALS['wpcap_test_denied_caps'] = array( 'manage_options', 'wpcap_manage_settings' ); // SET-PC-27: settings need wpcap_manage_settings.
+check( 'connection test needs wpcap_manage_settings', is_wp_error( $a295_test( 'stripe' ) ) );
 $GLOBALS['wpcap_test_denied_caps'] = array();
 check( 'unknown provider / provider without test is refused', is_wp_error( $a295_test( 'manual' ) ) && is_wp_error( $a295_test( 'nope' ) ) );
 $GLOBALS['wpcap_test_http_queue'][] = array( 'match' => '/v1/account', 'body' => array( 'id' => 'acct_A295' ) );
