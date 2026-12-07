@@ -48,7 +48,8 @@
                   "ticket_type_id": "int",
                   "name": "string",
                   "kind": "string",
-                  "quantity": "int"
+                  "quantity": "int",
+                  "?seated": "bool"
                 }
               ]
             }

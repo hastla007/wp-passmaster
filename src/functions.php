@@ -411,7 +411,8 @@ if ( ! function_exists( 'wpcap_create_order' ) ) {
 	 * ({namespace, key}) finds an order the add-on created earlier with Orders::create() itself.
 	 *
 	 * @param array $order Buyer input: email, items, payment_provider (manual|free), attendees, billing, accept_terms,
-	 *                     terms_version, confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
+	 *                     terms_version, confirm_age, campaign_codes, locale, buyer_locale, buyer_name, seats (optional:
+	 *                     {"<ticket_type_id>": [seat_id, …]}, for packages keyed by the seated component; else best seats).
 	 * @param array $args  idempotency_key (required), user_id or api_request, legacy_idempotency.
 	 * @return array<string,mixed>|WP_Error {action, replayed, order_id, order_reference, status, payment_status, total_minor …}
 	 */

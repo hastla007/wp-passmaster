@@ -88,6 +88,10 @@ final class Actions {
 		'addon_requires_ticket'   => 'rejected',
 		'addon_limit'             => 'rejected',
 		'package_component_conflict' => 'rejected',
+		// Seat map (seats of the order or of package components; packages follow-up 4): the chosen seat is
+		// taken or no matching seat is free (rejected); the selection does not fit the order (invalid).
+		'seat_unavailable'        => 'rejected',
+		'seat_sold_out'           => 'rejected',
 		'small_business_vat'      => 'rejected',
 		'manual_hold_limit'       => 'rejected',
 		'manual_event_hold_limit' => 'rejected',
@@ -105,6 +109,11 @@ final class Actions {
 		'attendee_field_required' => 'invalid',
 		'attendee_field_invalid'  => 'invalid',
 		'provider_unavailable'    => 'invalid',
+		'seat_selection_invalid'  => 'invalid',
+		'seat_quantity_mismatch'  => 'invalid',
+		'seat_zone_mismatch'      => 'invalid',
+		'seat_companion_only'     => 'invalid',
+		'seat_package_type'       => 'invalid',
 		'invalid'                 => 'invalid',
 	);
 
@@ -121,7 +130,7 @@ final class Actions {
 	);
 
 	/** Keys the order of create_order() may have (the buyer's input of the checkout). */
-	const ORDER_FIELDS = array( 'email', 'items', 'payment_provider', 'attendees', 'billing', 'accept_terms', 'terms_version', 'confirm_age', 'campaign_codes', 'locale', 'buyer_locale', 'buyer_name' );
+	const ORDER_FIELDS = array( 'email', 'items', 'payment_provider', 'attendees', 'billing', 'accept_terms', 'terms_version', 'confirm_age', 'campaign_codes', 'locale', 'buyer_locale', 'buyer_name', 'seats' );
 
 	/**
 	 * Fixed list of refused scan results of check_in_code() (contract actions 1.1.0): final = this ticket
@@ -424,7 +433,10 @@ final class Actions {
 	 *
 	 * @param array $order Buyer input: email, items (list of {ticket_type_id, quantity}), payment_provider
 	 *                     (manual|free, default manual), attendees, billing, accept_terms, terms_version,
-	 *                     confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
+	 *                     confirm_age, campaign_codes, locale, buyer_locale, buyer_name, seats (optional seat
+	 *                     choice: {"<ticket_type_id>": [seat_id, …]} or [{ticket_type_id, seat_id}, …]; for a
+	 *                     package the ticket_type_id of its seated component; seated types without seats get
+	 *                     the best free seats).
 	 * Migration: $args['legacy_idempotency'] = array( 'namespace' => …, 'key' => … ) names the key under which the
 	 * add-on created the order earlier with Orders::create() itself (key_namespace + idempotency_key). Such an
 	 * order is looked up first (read only) and returned as a replay after the scope check; another order under
@@ -449,6 +461,8 @@ final class Actions {
 		$provider = $order['payment_provider'] ?? 'manual';
 		if ( ! is_string( $provider ) || ! in_array( $provider, self::ORDER_PROVIDERS, true ) ) { return self::invalid( 'payment_provider' ); }
 		if ( ! is_array( $order['items'] ?? null ) || ! $order['items'] ) { return self::invalid( 'items' ); }
+		// Optional seat choice (same shape as the checkout payload `seats`): needs the seating module.
+		if ( isset( $order['seats'] ) && ( ! is_array( $order['seats'] ) || ( $order['seats'] && ! \PassCaptain\Seating\PackageSeats::enabled() ) ) ) { return self::invalid( 'seats' ); }
 		$type_ids = array();
 		foreach ( $order['items'] as $line ) {
 			$type_id = is_array( $line ) ? \PassCaptain\Http::positive_int( $line['ticket_type_id'] ?? 0 ) : 0;

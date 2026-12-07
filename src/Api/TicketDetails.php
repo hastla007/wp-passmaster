@@ -313,7 +313,8 @@ final class TicketDetails {
 				array_merge( array( $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences' ), $ids, array( self::MAX_CATALOG_TYPES ) )
 			) );
 			// Sales\Packages: contents of the listed packages (contract 1.14.0), [] for every other kind.
-			$components_of = \PassCaptain\Sales\Packages::describe( $rows );
+			// Packages follow-up 4: `seated` per component (a seat is chosen per ticket of it, seats of create_order()).
+			$components_of = \PassCaptain\Seating\PackageSeats::annotate( \PassCaptain\Sales\Packages::describe( $rows ) );
 			foreach ( $rows as $row ) {
 				$types[ (int) $row->event_id ][] = array(
 					'ticket_type_id' => (int) $row->ticket_type_id,
