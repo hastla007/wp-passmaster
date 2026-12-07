@@ -58,9 +58,9 @@ final class ConnectorEvents {
 	/**
 	 * Version of the connector contract (ConnectorInterface, events, payload fields; payload key
 	 * `contract_version`). 1.0.0: eight events; 1.1.0: voucher_redeemed, ticket_revoked, reason codes,
-	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred.
+	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred; 1.3.0: `order_type` in order payloads and refund_completed (contract 1.17.0).
 	 */
-	const CONTRACT_VERSION = '1.2.0';
+	const CONTRACT_VERSION = '1.3.0';
 
 	/** Event names a connector can receive. */
 	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' );

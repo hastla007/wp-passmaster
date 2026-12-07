@@ -194,8 +194,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.14.0 = plugin 1.7.0 plus add-on settings administrator-only by default, order reason package_component_conflict (actions 1.3.0), package components in the event catalogue, add-on invoice links in the account ticket list (Api\Invoices::for_account_user())
  * 1.15.0 = plugin 1.7.0 plus webhook order field order_type (E18-3), report data noshow_fees, swiss_qr with payable in Api\Invoices::get(), service dates on correction/reversal lines (PASS-INV-15); package attendee entries rejected (reason package_attendee), {field:} print placeholders follow wpcap_pii_can_view_answer, .ics on transfer/assignment/exchange, box office rows kind/contents
  * 1.16.0 = plugin 1.7.0 plus single outbound guard OutboundHttp (validate_url(), fetch(), pin_entries(), is_local_ip(), policy keys allow_local/no_exceptions/max_timeout; Security\OutboundHttp deprecated; wpcap_outbound_http_exceptions not applied to admin-configured targets) (N03); WooCommerce time slots: ServiceSlotPicker, ServiceSlotOrders, Store API product data extensions.wpcap.service_slots, REST order item meta _wpcap_service_slot_id (wpcap_service_slot_invalid, wpcap_service_slot_locked), participant fields for slot lines (FE17-W1 to W3)
+ * 1.17.0 = plugin 1.7.0 plus owner decisions 07.12.2026: no-show fees outside organizer settlement revenue (totals.noshow_fees), settlement service period (service_period, line service dates), partner API /reports noshow_fees, /orders order_type, /settlements service_period and noshow_fees, network report noshow_fees, connector contract 1.3.0 (order_type); package tickets exchange only within their ticket type (wpcap_exchange_package, package_line_conflict), WooCommerce package tax split by components, admission_ticket_count (actions 1.4.0)
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.16.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.17.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );

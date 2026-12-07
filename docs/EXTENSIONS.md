@@ -65,6 +65,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.14.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.12.0/1.13.0): Einstellungsfelder von Add-ons (Quelle `addon`/`unknown`) ohne eigene `capability` verlangen `manage_options`; `wpcap_create_order()` nennt den Grund `package_component_conflict` (`actions` 1.3.0, vorher `not_allowed`); `wpcap_get_event_catalog()` liefert je Ticketart `components`; Rechnungslinks von Add-ons (`wp_pass_captain_invoice_links_v1`, Ziel `account_tickets` mit `user_id`) in „Mein Konto → Tickets“ und Prüfung `Api\Invoices::for_account_user()` (Entscheidung der Inhaberin vom 07.12.2026) |
 | 1.15.0 | 1.7.0 | Webhook-Bestellfeld `order_type` (E18-3), Berichtsdaten `noshow_fees`, `swiss_qr` mit `payable` in `Api\Invoices::get()`, Leistungsdatum an Korrektur- und Stornopositionen (PASS-INV-15); Teilnehmereinträge mit Paket-ID abgelehnt (`reason` `package_attendee`), Druck-Platzhalter `{field:}` folgen `wpcap_pii_can_view_answer`, .ics bei Übertragung, Zuweisung und Umbuchung, Kassenzeilen `kind`/`contents` |
 | 1.16.0 | 1.7.0 | eine Schutzklasse für ausgehende Anfragen `OutboundHttp` (`validate_url()`, `fetch()`, `pin_entries()`, `is_local_ip()`, Richtlinien `allow_local`/`no_exceptions`/`max_timeout`; `Security\OutboundHttp` veraltet; `wpcap_outbound_http_exceptions` gilt nicht für vom Admin eingetragene Ziele) (N03); WooCommerce-Zeitfenster: `ServiceSlotPicker`, `ServiceSlotOrders`, Store-API-Produktdaten `extensions.wpcap.service_slots`, REST-Bestellposition `_wpcap_service_slot_id` (`wpcap_service_slot_invalid`, `wpcap_service_slot_locked`), Teilnehmerfelder für Zeitfensterzeilen (FE17-W1 bis W3) |
+| 1.17.0 | 1.7.0 | Entscheidungen der Inhaberin vom 07.12.2026: No-Show-Gebühren außerhalb des Abrechnungsumsatzes (`totals.noshow_fees`), Leistungszeitraum der Abrechnung (`service_period`, Leistungsdatum je Position), Partner-API `/reports` `noshow_fees`, `/orders` `order_type`, `/settlements` `service_period` und `noshow_fees`, Netzwerkbericht `noshow_fees`, Connector-Vertrag 1.3.0 (`order_type`); Umtausch von Paket-Tickets nur innerhalb ihrer Ticketart (`wpcap_exchange_package`, `package_line_conflict`), WooCommerce-Paketsteuer nach Bestandteilen, `admission_ticket_count` (`actions` 1.4.0) |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -451,8 +452,7 @@ Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `v
 `ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
 Ereignisse und Felder. Das Feld `order_type` (E18-3, Entscheidung der Inhaberin vom 07.12.2026) in allen
 Bestell-Payloads (`order_paid`, `order_refunded`, `order_cancelled`, `tickets_issued`, `voucher_redeemed`) und in
-`refund_completed` ist eine solche Ergänzung; die Connector-Vertragsversion wird mit der nächsten Vertragsanhebung
-gesetzt. Adapter werden über
+`refund_completed` ist eine solche Ergänzung (Connector-Vertrag 1.3.0 seit `WPCAP_CONTRACT_VERSION` 1.17.0). Adapter werden über
 `wp_pass_captain_connectors_v1` registriert und nur ausgeführt, wenn ihr Schlüssel in der site-lokalen Option
 `wpcap_enabled_connectors` freigegeben wurde; ein- und ausgeschaltet wird über
 [`wpcap_set_connector_enabled()`](#freigabe-eines-connectors-opt-in), nicht durch Schreiben der Option. Fehler meldet
