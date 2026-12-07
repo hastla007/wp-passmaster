@@ -1053,12 +1053,35 @@ Entscheidungen (Design):
 - **Servicegebühr:** wie bei einzelnen Tickets **je einlassberechtigtem Ticket** (Gebühr der
   Bestandteil-Ticketart bzw. Einstellung), nicht je Paket; keine Gebühr für Zusatzprodukte und die Paketzeile.
 - **Rabattcodes:** gelten für Paket-Bestandteile wie für andere Zeilen ihres Geltungsbereichs (anteilig).
-- **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
+- **Erstattung:** ticketbasiert wie bisher (ganze Pakete in einem Schritt: nächster Punkt). Ein Ticket eines Pakets erstattet den **Anteil seines
   Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
   Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
   Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
   erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
   Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
+- **Ganze Pakete erstatten (Folgeaufgabe 2, 07.12.2026, Schema 3.18.7, `src/Sales/PackageRefunds.php`):**
+  Im Erstattungsformular der Bestellung (*Bestellungen → Bestellung → „Ganze Pakete erstatten“*) wird je Paket
+  eine Anzahl gewählt; erstattet werden in einem Schritt je Paket die Tickets seiner Ticket-Bestandteile (je
+  Bestandteil die Anzahl je Paket; zuerst nicht eingelassene Tickets, dann nach Ticketnummer; ein umgetauschtes
+  Paket-Ticket zählt für seinen Bestandteil) **und der Anteil seiner Zusatzprodukt-Bestandteile**. Betrag = Summe
+  der Anteile (Zeilenbetrag nach Rabatt ÷ Menge × Einheiten, bei Mehrzweckgutschein wie bei Tickets auf den
+  Baranteil skaliert), Umsatzsteuer je Satz der Bestandteile; im Beispiel oben 50 € für ein Wochenende (19,23 € +
+  23,08 € zu 19 %, 7,69 € Parken zu 7 %). Die Erstattung speichert die Einheiten der Zeilen ohne Tickets
+  (`wpcap_refunds.line_units`: Pakete und Zeilen); beim Verbuchen gelten diese Einheiten auf ihren Zeilen als
+  erstattet (`refunded_quantity` der Zusatzprodukt- und der Paketzeile), dadurch wird das Kontingent von
+  Zusatzprodukt und Paket frei und ein Paket kann nicht zweimal erstattet werden. Rechnungskorrektur, Berichte und
+  Abrechnungen verteilen den Betrag auf genau diese Zeilen (Parken zu 7 %). Sonst gelten alle Regeln der
+  Ticket-Erstattung: Idempotenzschlüssel, Freigabe ab Schwelle, Ausnahme für eingelassene Tickets, Abzug/
+  Höchstbetrag, Servicegebühr-Regel; sind es die letzten offenen Tickets, wird wie bisher der Rest der Bestellung
+  erstattet. Fehler: Tickets und Pakete zugleich 400 `wpcap_refund_package_mixed`; keine gültige Anzahl 400
+  `wpcap_refund_packages`; kein Paket der Bestellung 400 `wpcap_refund_package_unknown`; mehr Pakete als offen
+  (erstattet oder in laufender/wartender Erstattung) 409 `wpcap_refund_package_count`; fehlende offene Tickets
+  eines Bestandteils (einzeln erstattet, widerrufen) 409 `wpcap_refund_package_tickets` – dann die übrigen
+  Tickets einzeln erstatten; vor der Ausführung wird unter Sperre erneut geprüft (sonst schlägt die Erstattung
+  mit „Mindestens ein Paket wurde inzwischen bereits erstattet“ fehl). Grenzen: Erstattungen per „Betrag
+  erstatten“ sind keiner Zeile zugeordnet und werden nicht gegengerechnet (der Betrag ist durch den offenen
+  Bestellbetrag begrenzt); im Bestellportal (Käufer:innen) und an der Kasse gibt es die Paket-Erstattung noch
+  nicht (offen, siehe TODO.md).
 - **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
   Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
   „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
@@ -1086,8 +1109,7 @@ Entscheidungen (Design):
   (Summe aller Mengen, Paketzeilen und Zusatzprodukte eingeschlossen) `admission_ticket_count` (nur Tickets
   mit Einlass), siehe [EXTENSIONS.md](EXTENSIONS.md).
 
-Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
-Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung; Pakete mit
 Saalplan-Bestandteilen (Platzwahl); Steuerprüfung der Aufteilungsmethode (Übergangsregel oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
