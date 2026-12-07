@@ -36284,3 +36284,7 @@ msgstr "Forfaits et billets combinés"
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr "TVA incl."
+
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Les informations sur les participants concernent les billets du forfait, pas le forfait lui-même. Veuillez les indiquer pour chaque type de billet inclus."

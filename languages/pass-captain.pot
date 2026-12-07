@@ -36181,3 +36181,7 @@ msgstr ""
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr ""
+
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr ""

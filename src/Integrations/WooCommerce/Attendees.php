@@ -142,10 +142,14 @@ final class Attendees {
 	public static function requirements( array $quantities ) {
 		global $wpdb;
 		$out = array();
+		// Packages: attendee data belongs to the tickets of their ticket components (each a ticket of the
+		// component's own type); add-on products and package lines get no ticket, so nothing is asked for them.
+		$quantities = \PassCaptain\Sales\Packages::attendee_quantities( $quantities );
+		$no_ticket  = \PassCaptain\Sales\Addons::non_admission_ids( array_keys( $quantities ) );
 		foreach ( $quantities as $type_id => $quantity ) {
 			$type_id  = absint( $type_id );
 			$quantity = absint( $quantity );
-			if ( ! $type_id || ! $quantity ) {
+			if ( ! $type_id || ! $quantity || in_array( $type_id, $no_ticket, true ) ) {
 				continue;
 			}
 			// SELECT *: the column set differs between schema versions (A680 options/help/scope, consent texts).
@@ -267,7 +271,8 @@ final class Attendees {
 				return new \WP_Error( 'wpcap_attendee_email_invalid', __( 'Bitte eine gültige E-Mail-Adresse für die teilnehmende Person angeben oder das Feld leer lassen.', 'pass-captain' ) );
 			}
 		}
-		$valid = Orders::validate_attendees( $quantities, $out, array( 'strict' => true ) );
+		// Package tickets are validated as tickets of their component types (Sales\Packages::attendee_quantities()).
+		$valid = Orders::validate_attendees( \PassCaptain\Sales\Packages::attendee_quantities( $quantities ), $out, array( 'strict' => true ) );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
 		}
