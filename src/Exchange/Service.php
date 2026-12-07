@@ -395,7 +395,7 @@ final class Service {
 			$line->qty += (int) $row->quantity;
 		}
 		$order = Orders::get( (int) $ticket->order_id );
-		if ( ! $line || ! $order || (int) $line->qty < 1 ) { return 0; }
+		if ( ! $order || (int) $line->qty < 1 ) { return 0; }
 		$unit = (int) round( (int) $line->gross / (int) $line->qty );
 		// Full consideration: a multi-purpose voucher is a means of payment, not a discount.
 		$paid = \PassCaptain\Integrations\Vouchers\Checkout::gross_minor( $order );

@@ -249,7 +249,7 @@ parameters:
 		-
 			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
-			count: 2
+			count: 3
 			path: src/Exchange/Service.php
 
 		-

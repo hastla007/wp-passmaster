@@ -276,8 +276,10 @@ final class PackageRefunds {
 	 *
 	 * @param object[]       $lines Lines (item id => row).
 	 * @param array<int,int> $left  Item id => units left (reduced by the units taken).
+	 * @param int            $units Units to take.
 	 */
 	private static function take( array $lines, array &$left, $units ) {
+		$units = (int) $units;
 		$available = 0;
 		foreach ( array_keys( $lines ) as $item_id ) { $available += (int) ( $left[ $item_id ] ?? 0 ); }
 		if ( $available < $units ) { return null; }
