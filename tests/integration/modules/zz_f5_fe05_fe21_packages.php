@@ -177,6 +177,7 @@ check( 'f5 FE-05 print: the batch job passes its creator to attach_fields()', fa
 PassCaptain\Modules\Exchange::register();
 ex_policy( array() );
 // Temporary attachments are deleted right after sending (no leftovers in the temp directory between runs).
+$f5_saved_ttl = $GLOBALS['wpcap_test_filters']['wpcap_mail_attachment_ttl'] ?? null;
 $GLOBALS['wpcap_test_filters']['wpcap_mail_attachment_ttl'] = 0;
 Settings::update( array( 'calendar' => array( 'checkout_url' => '', 'attach_ics' => 1, 'first_weekday' => 1 ) ) );
 $c_event = ex_event( 'F5 Kalender' );
@@ -242,5 +243,5 @@ check( 'f5 FE-21: with ".ics an Ticket-E-Mail" switched off no calendar file is 
 $c_lines = $c_old_ics ? explode( "\r\n", rtrim( $c_old_ics[0], "\r\n" ) ) : array();
 check( 'f5 FE-21: the withdrawal file is CRLF-terminated, folded at 75 octets, one VEVENT', $c_lines && "\r\n" === substr( $c_old_ics[0], -2 ) && ! array_filter( $c_lines, static fn( $l ) => strlen( $l ) > 75 || false !== strpos( $l, "\n" ) ) && 1 === substr_count( $c_old_ics[0], 'BEGIN:VEVENT' ) );
 
-unset( $GLOBALS['wpcap_test_filters']['wpcap_mail_attachment_ttl'] );
+if ( null === $f5_saved_ttl ) { unset( $GLOBALS['wpcap_test_filters']['wpcap_mail_attachment_ttl'] ); } else { $GLOBALS['wpcap_test_filters']['wpcap_mail_attachment_ttl'] = $f5_saved_ttl; }
 Settings::update( $f5_saved );
