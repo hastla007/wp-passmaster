@@ -238,7 +238,7 @@ final class ServiceSlotOrders {
 
 	/** A paid order without a Pass Captain order (refused before) is booked and issued now. */
 	private static function book_if_paid( $order ) {
-		if ( is_callable( array( $order, 'is_paid' ) ) && $order->is_paid() && ! OrderAdapter::core_order_ids( $order ) ) {
+		if ( is_object( $order ) && method_exists( $order, 'is_paid' ) && method_exists( $order, 'get_id' ) && $order->is_paid() && ! OrderAdapter::core_order_ids( $order ) ) {
 			OrderAdapter::sync_paid_order( (int) $order->get_id() );
 		}
 	}
