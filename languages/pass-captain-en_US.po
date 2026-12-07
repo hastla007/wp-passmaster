@@ -36273,10 +36273,6 @@ msgstr "%s (package)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (in package “%2$s”)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "A ticket type was chosen both on its own and in a package (or in two packages). Please order them in separate orders."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Packages & combo tickets"

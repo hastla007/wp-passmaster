@@ -69,8 +69,10 @@ final class CheckoutState {
 	public $clean_lines = array();
 	/** @var array Package type id => {quantity, components, raw} (Sales\Packages::expand()). */
 	public $packages = array();
-	/** @var array<int,int> Component type id => package type id. */
+	/** @var array<int,int> Component type id => package type id (the first package that contains it). */
 	public $package_of = array();
+	/** @var array<int,int> Ticket type id => quantity ordered on its own (packages included; their components not). */
+	public $own_lines = array();
 	/** @var array */
 	public $shown_state = array();
 	/** @var mixed */

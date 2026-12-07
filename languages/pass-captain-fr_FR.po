@@ -36272,10 +36272,6 @@ msgstr "%s (forfait)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (dans le forfait « %2$s »)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "Un type de billet a été choisi à la fois seul et dans un forfait (ou dans deux forfaits). Veuillez les commander séparément."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Forfaits et billets combinés"
