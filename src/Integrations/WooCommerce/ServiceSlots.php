@@ -86,8 +86,9 @@ final class ServiceSlots {
 		add_action( 'woocommerce_store_api_cart_errors', array( __CLASS__, 'store_api_cart_errors' ), 10, 1 );
 		// Checkout: booking on the order line.
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'order_line_item' ), 10, 3 );
-		// Block product pages and Store API frontends (FE17-W1).
+		// Block product pages and Store API frontends (FE17-W1); orders created in the admin or over REST (FE17-W3).
 		ServiceSlotPicker::register();
+		ServiceSlotOrders::register();
 		// Refunds in both directions.
 		add_action( 'wpcap_refund_completed', array( __CLASS__, 'on_refund_completed' ), 20, 2 );
 		add_filter( 'wpcap_service_refund_external', array( __CLASS__, 'refund_external' ), 10, 7 );
@@ -716,12 +717,17 @@ final class ServiceSlots {
 			$name     = is_callable( array( $item, 'get_name' ) ) ? (string) $item->get_name() : '';
 			if ( ! $slot_id ) {
 				/* translators: %s: product name */
-				return new \WP_Error( 'wpcap_service_slot_missing', sprintf( __( 'Für „%s“ fehlt die Auswahl des Zeitfensters.', 'pass-captain' ), '' !== $name ? $name : '#' . (int) $item->get_id() ) );
+				return new \WP_Error( 'wpcap_service_slot_missing', sprintf( __( 'Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung.', 'pass-captain' ), '' !== $name ? $name : '#' . (int) $item->get_id() ) );
 			}
 			$slot     = ServiceResources::slot( $slot_id );
 			$resource = $slot ? ServiceResources::resource( (int) $slot->resource_id ) : null;
 			if ( ! $slot || ! $resource || ! (int) $resource->ticket_type_id || ! $quantity ) {
 				return new \WP_Error( 'wpcap_slot_unavailable', __( 'Dieses Zeitfenster ist nicht mehr buchbar.', 'pass-captain' ), array( 'status' => 409 ) );
+			}
+			// FE17-W3: a slot set from outside the checkout (REST line meta) must belong to the product's resource.
+			$own = self::product_resource_id( $product );
+			if ( $own && $own !== (int) $slot->resource_id ) {
+				return new \WP_Error( 'wpcap_service_slot_invalid', __( 'Dieses Zeitfenster gehört nicht zu diesem Produkt.', 'pass-captain' ), array( 'status' => 400 ) );
 			}
 			$booking = ServiceBookings::get( absint( $item->get_meta( self::ITEM_BOOKING, true ) ) );
 			$usable  = $booking && 'held' === $booking->status && ! (int) $booking->order_id && ServiceBookings::is_active( $booking ) && (int) $booking->slot_id === $slot_id && (int) $booking->quantity === $quantity;
