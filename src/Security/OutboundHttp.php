@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
  * @internal Not part of the public add-on API (A402): may change in any release.
- * @deprecated 1.8.0 (next release after 1.7.0) Use \PassCaptain\OutboundHttp::validate_url() / ::fetch() (N03).
+ * @deprecated 1.7.0 (contract 1.16.0) Use \PassCaptain\OutboundHttp::validate_url() / ::fetch() (N03).
  */
 final class OutboundHttp {
 	const MAX_BYTES = \PassCaptain\OutboundHttp::DEFAULT_MAX_BYTES;
@@ -26,7 +26,7 @@ final class OutboundHttp {
 	/** Reports the deprecated use (only with WP_DEBUG, like core). */
 	private static function deprecated( $method, $replacement ) {
 		if ( function_exists( '_deprecated_function' ) ) {
-			_deprecated_function( esc_html( __CLASS__ . '::' . $method ), '1.8.0', esc_html( $replacement ) );
+			_deprecated_function( esc_html( __CLASS__ . '::' . $method ), '1.7.0', esc_html( $replacement ) );
 		}
 	}
 
