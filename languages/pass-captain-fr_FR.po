@@ -36361,12 +36361,6 @@ msgstr "Produit à créneaux : ressource, événement, fuseau horaire, nombre ma
 msgid "Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung."
 msgstr "Aucun créneau n’a été choisi pour « %s ». Choisis-le sur la ligne de la commande et enregistre la commande."
 
-#. translators: %s: product name
-#: src/Integrations/WooCommerce/ServiceSlots.php:707
-#, php-format
-msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
-msgstr "Aucun créneau n’a été choisi pour « %s »."
-
 #: src/Orders/Attendees.php:124
 msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
 msgstr "Les informations sur les participants concernent les billets du forfait, pas le forfait lui-même. Veuillez les indiquer pour chaque type de billet inclus."
