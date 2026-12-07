@@ -59,7 +59,7 @@ check( 'PASS-INV-15: correction line (7 %) carries the date of the 7 % invoice l
 check( 'PASS-INV-15: wpcap_get_invoice() returns the same document', InvoiceApi::get( $e8i_inv['invoice_id'] ) === wpcap_get_invoice( $e8i_inv['invoice_id'] ) && $e8i_corr === wpcap_get_invoice( $e8i_corr_id, 'correction' ) );
 
 echo "Invoice read API: swiss_qr (Swiss QR-bill payment data)\n";
-check( 'swiss_qr: key present and null without a QR-bill (setting off, paid card/transfer invoice)', array_key_exists( 'swiss_qr', $e8i_doc ) && null === $e8i_doc['swiss_qr'] && ! array_key_exists( 'swiss_qr', $e8i_corr ) );
+check( 'swiss_qr: key present and null without a QR-bill (setting off)', array_key_exists( 'swiss_qr', $e8i_doc ) && null === $e8i_doc['swiss_qr'] && ! array_key_exists( 'swiss_qr', $e8i_corr ) );
 Settings::update( array( 'enabled_providers' => array( 'manual' ), 'swiss_qr_bill' => 1, 'swiss_qr_iban' => '', 'bank_iban' => 'CH9300762011623852957', 'bank_recipient' => 'Theater Muster AG', 'seller_country' => 'CH', 'seller_name' => 'Theater Muster AG', 'seller_address' => "Bahnhofstrasse 12a\n8001 Zürich" ) );
 PassCaptain\Payments\Registry::reset();
 $e8i_chf = make_type( 20, 10, 4500 );
@@ -79,7 +79,7 @@ $e8i_qr_id = is_wp_error( $e8i_qr_inv ) ? 0 : (int) $e8i_qr_inv['invoice_id'];
 $e8i_qr_doc = InvoiceApi::get( $e8i_qr_id );
 $e8i_qr = $e8i_qr_doc['swiss_qr'] ?? null;
 $e8i_bill = PassCaptain\Payments\SwissQrBill::for_invoice( $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$p}wpcap_invoices WHERE invoice_id=%d", $e8i_qr_id ) ), PassCaptain\Invoices::seller() );
-check( 'swiss_qr: CH seller, CHF invoice waiting for a bank transfer → structured payment data with the documented keys', is_array( $e8i_qr ) && array( 'iban', 'reference_type', 'reference', 'amount_minor', 'currency', 'creditor', 'debtor', 'additional_information' ) === array_keys( $e8i_qr ) && array( 'name', 'street', 'building_number', 'postal_code', 'city', 'country' ) === array_keys( (array) $e8i_qr['creditor'] ) );
+check( 'swiss_qr: CH seller, CHF invoice waiting for a bank transfer → structured payment data with the documented keys', is_array( $e8i_qr ) && array( 'iban', 'reference_type', 'reference', 'amount_minor', 'currency', 'creditor', 'debtor', 'additional_information', 'payable' ) === array_keys( $e8i_qr ) && true === $e8i_qr['payable'] && array( 'name', 'street', 'building_number', 'postal_code', 'city', 'country' ) === array_keys( (array) $e8i_qr['creditor'] ) );
 check( 'swiss_qr: values are those of the payment part (SwissQrBill::for_invoice())', is_array( $e8i_qr ) && is_array( $e8i_bill ) && 'CH9300762011623852957' === $e8i_qr['iban'] && 'SCOR' === $e8i_qr['reference_type'] && $e8i_bill['reference'] === $e8i_qr['reference'] && 4500 === $e8i_qr['amount_minor'] && 'CHF' === $e8i_qr['currency'] && 'Theater Muster AG' === $e8i_qr['creditor']['name'] && 'Bahnhofstrasse' === $e8i_qr['creditor']['street'] && '12a' === $e8i_qr['creditor']['building_number'] && '8001' === $e8i_qr['creditor']['postal_code'] && 'Zürich' === $e8i_qr['creditor']['city'] && 'CH' === $e8i_qr['creditor']['country'] && $e8i_bill['message'] === $e8i_qr['additional_information'] && false !== strpos( $e8i_qr['additional_information'], (string) $e8i_qr_doc['number'] ) );
 Settings::update( array( 'swiss_qr_iban' => 'CH4431999123000889012' ) );
 $e8i_qrr = InvoiceApi::get( $e8i_qr_id )['swiss_qr'] ?? null;
@@ -97,7 +97,13 @@ check( 'swiss_qr: null when the QR-bill setting is off', is_array( $e8i_off ) &&
 Settings::update( array( 'swiss_qr_bill' => 1 ) );
 $wpdb->update( "{$p}wpcap_orders", array( 'payment_status' => 'paid', 'status' => 'complete' ), array( 'order_id' => $e8i_qr_oid ) );
 $e8i_paid = InvoiceApi::get( $e8i_qr_id );
-check( 'swiss_qr: null once the order is paid (no open transfer, like the invoice view)', is_array( $e8i_paid ) && array_key_exists( 'swiss_qr', $e8i_paid ) && null === $e8i_paid['swiss_qr'] );
+$wpdb->update( "{$p}wpcap_orders", array( 'payment_status' => 'pending', 'status' => 'pending_payment' ), array( 'order_id' => $e8i_qr_oid ) );
+$e8i_open = InvoiceApi::get( $e8i_qr_id );
+$wpdb->update( "{$p}wpcap_orders", array( 'payment_status' => 'paid', 'status' => 'complete' ), array( 'order_id' => $e8i_qr_oid ) );
+$e8i_strip = static function ( $qr ) { unset( $qr['payable'] ); return $qr; };
+check( 'swiss_qr: after payment the same payment data with payable false (independent of the fetch time)', is_array( $e8i_paid['swiss_qr'] ?? null ) && false === $e8i_paid['swiss_qr']['payable'] && is_array( $e8i_open['swiss_qr'] ?? null ) && true === $e8i_open['swiss_qr']['payable'] && $e8i_strip( $e8i_open['swiss_qr'] ) === $e8i_strip( $e8i_paid['swiss_qr'] ) );
+$e8i_inv_row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$p}wpcap_invoices WHERE invoice_id=%d", $e8i_qr_id ) );
+check( 'swiss_qr: the printed invoice keeps showing the QR part only while payable', null === PassCaptain\Payments\SwissQrBill::for_invoice( $e8i_inv_row, PassCaptain\Invoices::seller() ) && false === strpos( (string) Invoices::render_html( $e8i_qr_id ), 'Zahlteil' ) );
 
 Settings::update( $e8i_saved );
 PassCaptain\Payments\Registry::reset();

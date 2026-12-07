@@ -260,9 +260,10 @@ final class Invoices {
 			'totals' => array( 'net_minor' => $gross - $vat, 'vat_minor' => $vat, 'gross_minor' => $gross, 'discount_minor' => (int) ( $snapshot['discount_minor'] ?? 0 ), 'voucher_payments_minor' => $voucher_minor, 'paid_minor' => $gross, 'due_minor' => 0 ),
 			'references' => array( 'order_id' => (int) $invoice->order_id, 'order_public_id' => (string) $invoice->order_public_id, 'buyer_reference' => (string) ( $snapshot['po_number'] ?? '' ), 'terms_version' => (string) ( $snapshot['terms_version'] ?? '' ) ),
 			'notes' => array_values( array_map( 'strval', \PassCaptain\Invoices::seller_notes( $snapshot ) ) ),
-			// Swiss QR-bill payment data (SET-PC-42; owner decision 07.12.2026: for ZUGFeRD/XRechnung of add-ons),
-			// exactly the data of the payment part on the invoice view; null without a QR-bill.
-			'swiss_qr' => self::swiss_qr( \PassCaptain\Payments\SwissQrBill::for_invoice( $invoice, (array) ( $snapshot['seller'] ?? \PassCaptain\Invoices::seller() ), $snapshot ) ),
+			// Swiss QR-bill payment data (SET-PC-42; owner decision 07.12.2026: for ZUGFeRD/XRechnung of add-ons):
+			// the data of the payment part, independent of the payment state (payable = still shown on the
+			// invoice view); null when the invoice has no QR-bill at all.
+			'swiss_qr' => self::swiss_qr( \PassCaptain\Payments\SwissQrBill::invoice_data( $invoice, (array) ( $snapshot['seller'] ?? \PassCaptain\Invoices::seller() ), $snapshot ) ),
 			'corrections' => array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT credit_note_id FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $wpdb->prefix . 'wpcap_credit_notes', $id ) ) ),
 			// P2-05: ids (= credit_note_id) of the reversal documents of its corrections.
 			'correction_reversals' => \PassCaptain\Invoices::credit_reversal_ready()
@@ -626,10 +627,10 @@ final class Invoices {
 	}
 
 	/**
-	 * Stable shape of the Swiss QR-bill data (SwissQrBill::for_invoice(), already validated and filtered by
+	 * Stable shape of the Swiss QR-bill data (SwissQrBill::invoice_data(), already validated and filtered by
 	 * wpcap_swiss_qr_bill_data), or null.
 	 *
-	 * @param array|null $bill Normalised QR-bill data (iban, creditor, debtor, amount_minor, currency, reference_type, reference, message).
+	 * @param array|null $bill Normalised QR-bill data (iban, creditor, debtor, amount_minor, currency, reference_type, reference, message, payable).
 	 * @return array<string,mixed>|null
 	 */
 	private static function swiss_qr( $bill ) {
@@ -654,6 +655,7 @@ final class Invoices {
 			'creditor' => $party( $bill['creditor'] ?? null ),
 			'debtor' => $party( $bill['debtor'] ?? null ),
 			'additional_information' => (string) ( $bill['message'] ?? '' ),
+			'payable' => ! empty( $bill['payable'] ),
 		);
 	}
 
