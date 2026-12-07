@@ -480,7 +480,7 @@ final class ServiceSlots {
 	}
 
 	/** Ticket types (tickets and slot price positions) in the cart => quantity. */
-	private static function cart_types() {
+	public static function cart_types() {
 		$types = OrderAdapter::cart_quantities();
 		foreach ( self::cart_items() as $item ) {
 			$type_id = is_array( $item ) && ! empty( $item['data'] ) ? self::product_ticket_type_id( $item['data'] ) : 0;
