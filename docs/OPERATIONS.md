@@ -1000,10 +1000,21 @@ Entscheidungen (Design):
   des **Pakets**, nicht die eigenen (so kann ein Bestandteil eine versteckte Ticketart sein, die es nur im
   Paket gibt). Die Kaufregel der Zusatzprodukte gilt für Paket-Bestandteile nicht; Tickets eines Pakets
   zählen als Tickets des Termins für einzeln gekaufte Zusatzprodukte.
-- **Einschränkung:** Eine Ticketart kann in einer Bestellung **entweder** einzeln **oder** als Bestandteil
-  genau eines Pakets gekauft werden (sonst 409 `wpcap_package_component_conflict`, `reason`
-  `package_component_conflict`: getrennt bestellen). Grund: Bestellzeilen, Rabatt-Snapshot und Erstattung
-  sind je Ticketart einer Bestellung geführt.
+- **Einzeln und im Paket in einer Bestellung (Folgeaufgabe 1, Schema 3.18.7):** Eine Ticketart kann in
+  einer Bestellung einzeln **und** als Bestandteil eines oder mehrerer Pakete gekauft werden (bis 3.18.6:
+  409 `wpcap_package_component_conflict`, `reason` `package_component_conflict` – wird nicht mehr
+  ausgelöst, der Grund bleibt in der geschlossenen Liste von `wpcap_create_order()`). Der einzelne Kauf und
+  jedes Paket erhalten eine **eigene Bestellzeile**; jedes Ticket nennt seine Zeile
+  (`wpcap_tickets.item_id`). Kapazität, Reservierungen und Verfügbarkeit zählen weiter je Ticketart (alle
+  Einheiten zusammen); „Max. pro Bestellung“, Verkaufsfenster und Sichtbarkeit der Ticketart gelten nur für
+  die einzeln gekauften Einheiten. Rabatte werden je Zeile aufgeteilt (`order_items.discount_minor`;
+  `price_snapshot.line_discounts` enthält wie bisher die Summe je Ticketart), Servicegebühr-Zeilen nennen
+  ihre Ticketzeile (`line_snapshot.fee_parent`), Erstattung, Gutschrift, Kapazitätsfreigabe, Umtausch und
+  Berichte rechnen je Zeile. Tickets von vor 3.18.7 (`item_id` 0) gehören wie bisher zur ersten Zeile ihrer
+  Ticketart; eine Nachpflege ist nicht nötig (damals gab es je Ticketart genau eine Zeile).
+  **Grenze:** Teilnehmerangaben werden je Ticketart in Zeilenreihenfolge den Tickets zugeordnet; bei
+  gleicher Ticketart einzeln und im Paket können die Namen zwischen Einzel- und Paketticket getauscht
+  landen (im Portal änderbar).
 - **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
   Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
 - **Teilnehmerdaten (Folgeaufgabe 3, 07.12.2026):** Teilnehmerdaten gehören zu den **Tickets der
@@ -1053,12 +1064,36 @@ Entscheidungen (Design):
 - **Servicegebühr:** wie bei einzelnen Tickets **je einlassberechtigtem Ticket** (Gebühr der
   Bestandteil-Ticketart bzw. Einstellung), nicht je Paket; keine Gebühr für Zusatzprodukte und die Paketzeile.
 - **Rabattcodes:** gelten für Paket-Bestandteile wie für andere Zeilen ihres Geltungsbereichs (anteilig).
-- **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
+- **Erstattung:** ticketbasiert wie bisher (ganze Pakete in einem Schritt: nächster Punkt). Ein Ticket eines Pakets erstattet den **Anteil seines
   Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
   Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
   Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
   erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
   Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
+- **Ganze Pakete erstatten (Folgeaufgabe 2, 07.12.2026, Schema 3.18.8, `src/Sales/PackageRefunds.php`):**
+  Im Erstattungsformular der Bestellung (*Bestellungen → Bestellung → „Ganze Pakete erstatten“*) wird je Paket
+  eine Anzahl gewählt; erstattet werden in einem Schritt je Paket die Tickets seiner Ticket-Bestandteile (je
+  Bestandteil die Anzahl je Paket; zuerst nicht eingelassene Tickets, dann nach Ticketnummer; ein umgetauschtes
+  Paket-Ticket zählt für seinen Bestandteil; nur Tickets der Bestellzeilen dieses Pakets, Einzelkäufe derselben
+  Ticketart bleiben unberührt) **und der Anteil seiner Zusatzprodukt-Bestandteile**. Betrag = Summe
+  der Anteile (Zeilenbetrag nach Rabatt ÷ Menge × Einheiten, bei Mehrzweckgutschein wie bei Tickets auf den
+  Baranteil skaliert), Umsatzsteuer je Satz der Bestandteile; im Beispiel oben 50 € für ein Wochenende (19,23 € +
+  23,08 € zu 19 %, 7,69 € Parken zu 7 %). Die Erstattung speichert die Einheiten der Zeilen ohne Tickets
+  (`wpcap_refunds.line_units`: Pakete und Zeilen); beim Verbuchen gelten diese Einheiten auf ihren Zeilen als
+  erstattet (`refunded_quantity` der Zusatzprodukt- und der Paketzeile), dadurch wird das Kontingent von
+  Zusatzprodukt und Paket frei und ein Paket kann nicht zweimal erstattet werden. Rechnungskorrektur, Berichte und
+  Abrechnungen verteilen den Betrag auf genau diese Zeilen (Parken zu 7 %). Sonst gelten alle Regeln der
+  Ticket-Erstattung: Idempotenzschlüssel, Freigabe ab Schwelle, Ausnahme für eingelassene Tickets, Abzug/
+  Höchstbetrag, Servicegebühr-Regel; sind es die letzten offenen Tickets, wird wie bisher der Rest der Bestellung
+  erstattet. Fehler: Tickets und Pakete zugleich 400 `wpcap_refund_package_mixed`; keine gültige Anzahl 400
+  `wpcap_refund_packages`; kein Paket der Bestellung 400 `wpcap_refund_package_unknown`; mehr Pakete als offen
+  (erstattet oder in laufender/wartender Erstattung) 409 `wpcap_refund_package_count`; fehlende offene Tickets
+  eines Bestandteils (einzeln erstattet, widerrufen) 409 `wpcap_refund_package_tickets` – dann die übrigen
+  Tickets einzeln erstatten; vor der Ausführung wird unter Sperre erneut geprüft (sonst schlägt die Erstattung
+  mit „Mindestens ein Paket wurde inzwischen bereits erstattet“ fehl). Grenzen: Erstattungen per „Betrag
+  erstatten“ sind keiner Zeile zugeordnet und werden nicht gegengerechnet (der Betrag ist durch den offenen
+  Bestellbetrag begrenzt); im Bestellportal (Käufer:innen) und an der Kasse gibt es die Paket-Erstattung noch
+  nicht (offen, siehe TODO.md).
 - **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
   Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
   „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
@@ -1080,14 +1115,14 @@ Entscheidungen (Design):
 - **Umtausch (Folgeaufgabe 5, Entscheidung der Inhaberin 07.12.2026):** Ein Paket-Ticket lässt sich nur in
   dieselbe Ticketart (gleicher Name und Listenpreis) an einem anderen Termin umtauschen; der Paketbezug geht
   auf die neue Bestellzeile über, der Wert bleibt der Paketanteil. Andere Ziele: 400
-  `wpcap_exchange_package`; Zusammenlegung mit einer Zeile außerhalb des Pakets: 409 `wpcap_exchange_failed`,
-  `reason` `package_line_conflict`. Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
+  `wpcap_exchange_package`. Hat die Bestellung die Ziel-Ticketart schon außerhalb des Pakets (oder umgekehrt),
+  erhält die Einheit seit 3.18.7 eine eigene Zeile (vorher 409 `reason` `package_line_conflict`).
+  Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
 - **Add-on-Vertrag:** `wpcap_create_order()` und `wpcap_get_order_items()` liefern neben `ticket_count`
   (Summe aller Mengen, Paketzeilen und Zusatzprodukte eingeschlossen) `admission_ticket_count` (nur Tickets
   mit Einlass), siehe [EXTENSIONS.md](EXTENSIONS.md).
 
-Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
-Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung; Pakete mit
 Saalplan-Bestandteilen (Platzwahl); Steuerprüfung der Aufteilungsmethode (Übergangsregel oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)

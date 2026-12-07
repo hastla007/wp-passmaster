@@ -254,7 +254,7 @@ final class Orders {
 		// Packages (Sales\Packages): each package line brings its components as lines of their own types.
 		$expanded = Sales\Packages::expand( $s->clean_lines, $line_cap );
 		if ( is_wp_error( $expanded ) ) { return $expanded; }
-		list( $s->clean_lines, $s->packages ) = $expanded;
+		list( $s->clean_lines, $s->packages, $s->own_lines ) = $expanded;
 		$s->package_of = Sales\Packages::component_map( $s->packages );
 		// The VAT of a package is that of its components (own rates); a channel's single VAT amount for it does not apply.
 		foreach ( array_keys( $s->packages ) as $package_id ) { unset( $s->line_taxes[ $package_id ] ); }
@@ -365,8 +365,9 @@ final class Orders {
 			if ( ! $type || 'active' !== $type->status ) {
 				throw new \RuntimeException( 'ticket_type_unavailable' );
 			}
-			// Package components (Sales\Packages) follow the package's max_per_order, not their own.
-			if ( ! $s->comp && ! isset( $s->package_of[ $type_id ] ) && $quantity > (int) $type->max_per_order ) {
+			// Package components (Sales\Packages) follow the package's max_per_order, not their own; the
+			// units bought on their own (packages follow-up 1) follow the type's limit.
+			if ( ! $s->comp && (int) ( $s->own_lines[ $type_id ] ?? 0 ) > (int) $type->max_per_order ) {
 				throw new \RuntimeException( 'quantity_limit' );
 			}
 			$s->types[ $type_id ] = $type;
@@ -374,7 +375,7 @@ final class Orders {
 		$package_error = Sales\Packages::check_locked( $s->packages, $s->types );
 		if ( '' !== $package_error ) { throw new \RuntimeException( $package_error ); } // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 		// Add-on products (Sales\Addons) only with a main ticket of the same occurrence, at most n per ticket.
-		$addon_error = Sales\Addons::checkout_error( $s->clean_lines, $s->types, array_keys( $s->package_of ) );
+		$addon_error = Sales\Addons::checkout_error( self::addon_check_lines( $s ), $s->types );
 		if ( '' !== $addon_error ) { throw new \RuntimeException( $addon_error ); } // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 		// Hidden / code-only ticket types (Sales\Visibility): the public checkout needs an unlock code; other
 		// channels are trusted. The type's own code list is checked here (no query in the lock phase); a
@@ -382,7 +383,7 @@ final class Orders {
 		$s->locked_types = array();
 		if ( $s->public_checkout ) {
 			foreach ( $s->types as $type_id => $type ) {
-				if ( isset( $s->package_of[ $type_id ] ) ) { continue; } // Components of a package may be hidden types (sold only in the package).
+				if ( empty( $s->own_lines[ $type_id ] ) ) { continue; } // Components of a package may be hidden types (sold only in the package).
 				$visibility = Sales\Visibility::of( $type );
 				if ( 'hidden' === $visibility ) { throw new \RuntimeException( 'ticket_type_unavailable' ); }
 				if ( 'code' === $visibility && ! array_intersect( $s->entered_codes, Sales\Visibility::codes( $type ) ) ) { $s->locked_types[ $type_id ] = true; }
@@ -410,7 +411,7 @@ final class Orders {
 				throw new \RuntimeException( 'occurrence_unavailable' );
 			}
 			// The sales window of a package applies to its components (their own window is for single sales).
-			if ( ! $s->door_sale && ! isset( $s->package_of[ $type_id ] ) && ( ( $type->sales_start && $type->sales_start > $s->now ) || ( $type->sales_end && $type->sales_end < $s->now ) ) ) {
+			if ( ! $s->door_sale && ! empty( $s->own_lines[ $type_id ] ) && ( ( $type->sales_start && $type->sales_start > $s->now ) || ( $type->sales_end && $type->sales_end < $s->now ) ) ) {
 				throw new \RuntimeException( 'sales_closed' );
 			}
 			if ( isset( $s->shown_state[ $type_id ] ) ) {
@@ -426,6 +427,23 @@ final class Orders {
 				throw new \RuntimeException( 'mixed_currency' );
 			}
 		}
+	}
+
+	/**
+	 * Lines for Sales\Addons::checkout_error(): ticket types with all their units (package components
+	 * included, they count as main tickets), add-on products with the units bought on their own (add-on
+	 * components of a package come with their package and need no ticket of their own).
+	 *
+	 * @return array<int,int> ticket_type_id => units.
+	 */
+	private static function addon_check_lines( Orders\CheckoutState $s ) {
+		$lines = array();
+		foreach ( $s->clean_lines as $type_id => $quantity ) {
+			$type = $s->types[ $type_id ] ?? null;
+			$units = $type && Sales\Addons::is_addon( $type ) ? (int) ( $s->own_lines[ $type_id ] ?? 0 ) : (int) $quantity;
+			if ( $units > 0 ) { $lines[ $type_id ] = $units; }
+		}
+		return $lines;
 	}
 
 	/** A401: create_attempt() part (transaction): module capacity (`wpcap_reserve_capacity`) and buyer limits. */
@@ -464,8 +482,14 @@ final class Orders {
 			if ( $capacity_error ) {
 				throw new \RuntimeException( $capacity_error ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- error code, caught in create_attempt().
 			}
-			// A package component is priced with its package (share of the package price, below).
-			if ( isset( $s->package_of[ $type_id ] ) ) { continue; }
+		}
+		// Priced lines: the units bought on their own; package components are priced with their package
+		// (share of the package price, below). A type may have both (packages follow-up 1).
+		ksort( $s->own_lines, SORT_NUMERIC );
+		foreach ( $s->own_lines as $type_id => $quantity ) {
+			// A copy carries the line's unit price; the locked row keeps the list price (package allocation).
+			$type = clone $s->types[ $type_id ];
+			$occurrence = $s->occurrences[ (int) $type->occurrence_id ];
 			// Price precedence: an explicit trusted unit price (adapters/staff, e.g. WooCommerce or
 			// free box office sales) wins; otherwise the stored price passes through the
 			// server-side `wpcap_ticket_unit_price` filter. Client input never reaches either.
@@ -519,13 +543,15 @@ final class Orders {
 		$units = array();
 		$prices = array();
 		foreach ( $s->packages[ $package_id ]['components'] as $component_id => $per_package ) {
-			$units[ $component_id ] = (int) $s->clean_lines[ $component_id ];
+			$units[ $component_id ] = (int) $s->packages[ $package_id ]['quantity'] * (int) $per_package;
 			$prices[ $component_id ] = (int) $s->types[ $component_id ]->price_minor;
 		}
 		$shares = Sales\Packages::allocate( $total, $units, $prices );
 		$lines = array();
 		foreach ( $units as $component_id => $quantity ) {
-			$type = $s->types[ $component_id ];
+			// Own copy of the row per line: the type may also be a line of its own or of another package
+			// (packages follow-up 1), each with its own unit price.
+			$type = clone $s->types[ $component_id ];
 			$occurrence = $s->occurrences[ (int) $type->occurrence_id ];
 			$base_price = (int) $type->price_minor;
 			$type->price_minor = intdiv( (int) $shares[ $component_id ], max( 1, $quantity ) );
@@ -536,7 +562,8 @@ final class Orders {
 				'line_total' => (int) $shares[ $component_id ],
 				'base_minor' => $base_price,
 				'price_rule' => null,
-				'tax_profile' => ( $s->comp || array_key_exists( $component_id, $s->line_taxes ) ) ? null : Sales\TaxProfiles::for_line( $type, $occurrence, $s->now ),
+				// A VAT amount a channel fixed for a type applies to its own line, not to a package component.
+				'tax_profile' => $s->comp ? null : Sales\TaxProfiles::for_line( $type, $occurrence, $s->now ),
 				'package' => array( 'package_id' => $package_id, 'name' => (string) $package->name, 'per_package' => (int) $s->packages[ $package_id ]['components'][ $component_id ] ),
 			);
 		}
@@ -603,9 +630,11 @@ final class Orders {
 			// A115: rate from the active country tax profile (venue country, tax class, sale date) or
 			// the ticket type's own rate; a VAT amount fixed by the channel keeps the type's rate.
 			$tax_occurrence = $s->occurrences[ (int) $line['type']->occurrence_id ] ?? null;
+			// A VAT amount fixed by the channel belongs to the type's own line, not to a package component.
+			$fixed_tax = empty( $line['package']['package_id'] ) && array_key_exists( $type_id_for_tax, $s->line_taxes );
 			// A versioned profile of Sales\TaxProfiles (event country, date of supply) wins; it is mirrored
 			// into the Tax\Profiles line columns so both views of the line agree.
-			if ( array_key_exists( $type_id_for_tax, $s->line_taxes ) ) {
+			if ( $fixed_tax ) {
 				$tax_info = array( 'rate_bp' => (int) ( $line['type']->tax_rate_bp ?? 0 ), 'source' => Tax\Profiles::SOURCE_EXTERNAL, 'profile_id' => 0, 'version' => '', 'country' => Tax\Profiles::venue_country( $tax_occurrence ) );
 			} elseif ( $line['tax_profile'] ) {
 				$tax_info = array( 'rate_bp' => (int) $line['tax_profile']['rate_bp'], 'source' => Tax\Profiles::SOURCE_PROFILE, 'profile_id' => (int) $line['tax_profile']['tax_profile_id'], 'version' => (string) ( $line['tax_profile']['snapshot']['version'] ?? '' ), 'country' => (string) ( $line['tax_profile']['snapshot']['country'] ?? Tax\Profiles::venue_country( $tax_occurrence ) ) );
@@ -615,7 +644,7 @@ final class Orders {
 			$rate = (int) $tax_info['rate_bp'];
 			$s->selected[ $index ]['tax_rate_bp'] = $rate;
 			$s->selected[ $index ]['tax_info'] = $tax_info;
-			$s->selected[ $index ]['tax_minor'] = array_key_exists( $type_id_for_tax, $s->line_taxes ) ? (int) $s->line_taxes[ $type_id_for_tax ] : self::gross_tax( $line['line_total'] - $line_discount, $rate );
+			$s->selected[ $index ]['tax_minor'] = $fixed_tax ? (int) $s->line_taxes[ $type_id_for_tax ] : self::gross_tax( $line['line_total'] - $line_discount, $rate );
 			$s->tax_total += $s->selected[ $index ]['tax_minor'];
 		}
 		// A425: presale/service fee (off by default): own order lines with the VAT rate of their ticket
@@ -644,7 +673,12 @@ final class Orders {
 		$snapshot = array( 'currency' => $s->currency, 'subtotal_minor' => $s->subtotal, 'discount_minor' => $s->discount, 'total_minor' => $s->total, 'campaigns' => array_map( static function ( $adjustment ) { return array( 'code' => $adjustment['campaign']->code, 'amount_minor' => (int) $adjustment['amount_minor'] ); }, $s->adjustments ) );
 		if ( $s->discount ) {
 			$snapshot['line_discounts'] = array();
-			foreach ( $s->selected as $index => $line ) { $snapshot['line_discounts'][ (int) $line['type']->ticket_type_id ] = (int) $s->line_discounts[ $index ]; }
+			// Per ticket type (the format of older orders); a type with several lines (packages follow-up 1)
+			// has the sum here and the exact split on its lines (order_items.discount_minor, OrderLines).
+			foreach ( $s->selected as $index => $line ) {
+				$type_key = (int) $line['type']->ticket_type_id;
+				$snapshot['line_discounts'][ $type_key ] = ( $snapshot['line_discounts'][ $type_key ] ?? 0 ) + (int) $s->line_discounts[ $index ];
+			}
 		}
 		if ( $s->price_rules ) {
 			// Lines whose unit price was changed by `wpcap_ticket_unit_price` (e.g. series price tiers).
@@ -723,7 +757,8 @@ final class Orders {
 		$hold_end = 'manual' === $s->payment_provider && isset( $s->internal['hold_minutes'] )
 			? Orders\Holds::capped_end( array_map( static function ( $line ) { return (int) $line['type']->ticket_type_id; }, $s->selected ), $s->hold_minutes )
 			: Clock::now() + $s->hold_minutes * MINUTE_IN_SECONDS;
-		foreach ( $s->selected as $line ) {
+		$item_ids = array();
+		foreach ( $s->selected as $index => $line ) {
 			$type_id = (int) $line['type']->ticket_type_id;
 			$item = array(
 				'order_id' => $s->order_id,
@@ -745,6 +780,7 @@ final class Orders {
 			if ( '' !== $wpdb->last_error ) {
 				throw new \RuntimeException( 'db_busy' );
 			}
+			$item_ids[ $index ] = (int) $wpdb->insert_id;
 			if ( $pending_order ) {
 				$hold = array(
 					'order_id' => $s->order_id,
@@ -781,10 +817,12 @@ final class Orders {
 			// Tax like the ticket line, or the fee's own tax profile (setting service_fee_tax).
 			$fee_tax_profile = array_key_exists( 'tax_info', $fee_line ) ? $fee_line['tax_profile'] : $parent['tax_profile'];
 			$item += Tax\Profiles::line_columns( array_key_exists( 'tax_info', $fee_line ) ? $fee_line['tax_info'] : $parent['tax_info'] );
+			$fee_snapshot = array( 'fee_parent' => (int) ( $item_ids[ $fee_line['index'] ] ?? 0 ) ); // Its ticket line (OrderLines::fee_parents()).
 			if ( $fee_tax_profile ) {
 				$item['tax_profile_id'] = (int) $fee_tax_profile['tax_profile_id'];
-				if ( array_key_exists( 'tax_info', $fee_line ) && ! empty( $fee_tax_profile['snapshot'] ) ) { $item['line_snapshot'] = wp_json_encode( array( 'tax' => $fee_tax_profile['snapshot'] ) ); }
+				if ( array_key_exists( 'tax_info', $fee_line ) && ! empty( $fee_tax_profile['snapshot'] ) ) { $fee_snapshot['tax'] = $fee_tax_profile['snapshot']; }
 			}
+			$item['line_snapshot'] = wp_json_encode( $fee_snapshot );
 			$wpdb->insert( $items_table, $item );
 			if ( '' !== $wpdb->last_error ) { throw new \RuntimeException( 'db_busy' ); }
 		}

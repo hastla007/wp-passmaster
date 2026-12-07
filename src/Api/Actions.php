@@ -87,6 +87,8 @@ final class Actions {
 		'campaign_redeem_failed'  => 'rejected',
 		'addon_requires_ticket'   => 'rejected',
 		'addon_limit'             => 'rejected',
+		// Since packages follow-up 1 (schema 3.18.7) the core no longer emits it (a type may be ordered on its own
+		// and in packages in one order); it stays in the closed list for add-ons and older cores.
 		'package_component_conflict' => 'rejected',
 		'small_business_vat'      => 'rejected',
 		'manual_hold_limit'       => 'rejected',

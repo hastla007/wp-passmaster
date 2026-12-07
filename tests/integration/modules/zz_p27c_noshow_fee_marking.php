@@ -69,8 +69,8 @@ ServiceBookings::mark_no_show( $e8_booking );
 
 echo "E18-3: webhooks mark the fee payment order (order_type)\n";
 $e8_std = $e8_booking_order ? $e8_payload( 'order.paid', (string) $e8_booking_order->public_id ) : null;
-check( 'E18-3: order.paid of an ordinary order carries order_type "standard" and schema_version 1.1 (additive)', $e8_std && 'standard' === ( $e8_std['data']['object']['order_type'] ?? '' ) && '1.1' === $e8_std['schema_version'] && Dispatcher::API_VERSION === $e8_std['api_version'] );
-check( 'E18-3: schema versions of the order events are minor steps (order.paid/cancelled, refund.reversed 1.1, order.refunded 1.2)', '1.1' === Dispatcher::SCHEMA_VERSIONS['order.paid'] && '1.1' === Dispatcher::SCHEMA_VERSIONS['order.cancelled'] && '1.1' === Dispatcher::SCHEMA_VERSIONS['refund.reversed'] && '1.2' === Dispatcher::SCHEMA_VERSIONS['order.refunded'] );
+check( 'E18-3: order.paid of an ordinary order carries order_type "standard" and schema_version 1.2 (additive; 1.1 order_type, 1.2 admission_ticket_count – pk2)', $e8_std && 'standard' === ( $e8_std['data']['object']['order_type'] ?? '' ) && '1.2' === $e8_std['schema_version'] && Dispatcher::API_VERSION === $e8_std['api_version'] );
+check( 'E18-3: schema versions of the order events are minor steps (order.paid/cancelled, refund.reversed 1.2, order.refunded 1.3 since pk2 admission_ticket_count)', '1.2' === Dispatcher::SCHEMA_VERSIONS['order.paid'] && '1.2' === Dispatcher::SCHEMA_VERSIONS['order.cancelled'] && '1.2' === Dispatcher::SCHEMA_VERSIONS['refund.reversed'] && '1.3' === Dispatcher::SCHEMA_VERSIONS['order.refunded'] );
 
 $e8_report_before = ReportData::build( array( 'from' => gmdate( 'Y-m-d', time() - 86400 ), 'to' => gmdate( 'Y-m-d', time() + 86400 ) ), null );
 $e8_sheet_before = SettlementSheet::build( $e8_occ );
@@ -91,7 +91,7 @@ check( 'E18-3: NoShowFees::order_type() names the fee order and every other orde
 $e8_paid = $e8_payload( 'order.paid', (string) $e8_order->public_id );
 $e8_obj = $e8_paid['data']['object'] ?? array();
 check( 'E18-3: order.paid of the fee order: order_type "noshow_fee", no tickets, no ticket.issued; the other fields unchanged', 'noshow_fee' === ( $e8_obj['order_type'] ?? '' ) && 0 === ( $e8_obj['ticket_count'] ?? -1 ) && 2500 === ( $e8_obj['total_minor'] ?? 0 ) && 'paid' === ( $e8_obj['payment_status'] ?? '' ) && 'manual' === ( $e8_obj['payment_provider'] ?? '' ) && ! isset( $e8_obj['customer_email'] ) && 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}wpcap_webhook_deliveries WHERE subscription_id=%d AND event_type='ticket.issued' AND payload LIKE %s", $e8_sub['subscription_id'], '%' . $wpdb->esc_like( (string) $e8_order->public_id ) . '%' ) ) );
-check( 'E18-3: the order object keeps every documented field (additive change only)', array( 'object', 'id', 'status', 'payment_status', 'currency', 'total_minor', 'refunded_minor', 'payment_provider', 'ticket_count', 'order_type' ) === array_keys( $e8_obj ) );
+check( 'E18-3: the order object keeps every documented field (additive change only)', array( 'object', 'id', 'status', 'payment_status', 'currency', 'total_minor', 'refunded_minor', 'payment_provider', 'ticket_count', 'order_type', 'admission_ticket_count' ) === array_keys( $e8_obj ) && 0 === $e8_obj['admission_ticket_count'] );
 
 echo "E18-3: the sales report shows the fee apart from the ticket revenue\n";
 $e8_range = array( 'from' => gmdate( 'Y-m-d', time() - 86400 ), 'to' => gmdate( 'Y-m-d', time() + 86400 ) );
@@ -121,7 +121,7 @@ $e8_report2 = ReportData::build( $e8_range, null );
 $e8_ns2 = $e8_report2['noshow_fees']['EUR'] ?? array();
 $e8_refunded = $e8_payload( 'order.refunded', (string) $e8_order->public_id );
 check( 'E18-3: a refund of the fee counts in noshow_fees, never as ticket refund', ! is_wp_error( $e8_refund ) && 'completed' === ( $e8_refund['status'] ?? '' ) && 1000 === $e8_ns2['refunded'] - $e8_ns['refunded'] && $e8_ns2['revenue'] === $e8_ns2['gross'] - $e8_ns2['refunded'] && $e8_report['total'] === $e8_report2['total'] && array() === ReportData::reconcile( $e8_report2 ) );
-check( 'E18-3: order.refunded of the fee order carries order_type "noshow_fee" (schema 1.2)', $e8_refunded && 'noshow_fee' === ( $e8_refunded['data']['object']['order_type'] ?? '' ) && '1.2' === $e8_refunded['schema_version'] && 1000 === ( $e8_refunded['data']['object']['refund']['amount_minor'] ?? 0 ) );
+check( 'E18-3: order.refunded of the fee order carries order_type "noshow_fee" (schema 1.3 since pk2)', $e8_refunded && 'noshow_fee' === ( $e8_refunded['data']['object']['order_type'] ?? '' ) && '1.3' === $e8_refunded['schema_version'] && 1000 === ( $e8_refunded['data']['object']['refund']['amount_minor'] ?? 0 ) );
 $e8_sheet2 = SettlementSheet::build( $e8_occ );
 check( 'E18-3: settlement sheet nets the fee refund in the fee block only', 1000 === $e8_sheet2['noshow_fees']['refunded'] - $e8_sheet['noshow_fees']['refunded'] && $e8_sheet['total'] === $e8_sheet2['total'] );
 

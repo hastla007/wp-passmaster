@@ -36163,10 +36163,6 @@ msgstr ""
 msgid "%1$s (im Paket „%2$s“)"
 msgstr ""
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr ""
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr ""
@@ -36310,4 +36306,91 @@ msgstr[1] ""
 
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+#: src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr ""
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr ""
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr ""
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr ""
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr ""
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr ""
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
 msgstr ""

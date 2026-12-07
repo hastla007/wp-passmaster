@@ -117,10 +117,14 @@ weiter.
 - **Paketbezug:** Er geht auf die neue Bestellzeile über (`line_snapshot.package` mit `package_id`, `name`,
   `per_package`). Rechnung, Bestellübersicht, Berichte und die Erstattung behandeln das neue Ticket wie
   einen Paket-Bestandteil; ein weiterer Umtausch folgt derselben Regel.
-- **Keine gemischten Zeilen:** Bestellzeilen werden je Ticketart einer Bestellung geführt. Hat die
-  Bestellung die Ziel-Ticketart bereits ohne Paket (oder aus einem anderen Paket), wird der Umtausch
-  abgelehnt; ebenso ein einzeln gekauftes Ticket in eine Ticketart, die die Bestellung als
-  Paket-Bestandteil führt: `wpcap_exchange_failed` (409) mit **`reason` `package_line_conflict`**.
+- **Keine gemischten Zeilen:** Eine Einheit wird nur mit einer Zeile derselben Herkunft zusammengelegt
+  (gleiches Paket bzw. ohne Paket). Hat die Bestellung die Ziel-Ticketart bereits ohne Paket (oder aus einem
+  anderen Paket) – oder führt sie ein einzeln gekauftes Ziel als Paket-Bestandteil –, erhält die Einheit seit
+  Schema 3.18.7 (Paket-Folgeaufgabe 1) eine **eigene Bestellzeile**; das neue Ticket nennt sie
+  (`wpcap_tickets.item_id`). Bis 3.18.6 lehnte der Umtausch das mit `wpcap_exchange_failed` (409),
+  `reason` `package_line_conflict` ab; der Grund tritt nicht mehr auf.
+- **Wert bei mehreren Zeilen:** Hat die Ticketart des alten Tickets in der Bestellung mehrere Zeilen, ist
+  sein Wert der Anteil seiner eigenen Zeile (samt deren Servicegebühr), sonst wie bisher der Ticketart.
 
 ## Selbstbedienung (Bestellportal)
 

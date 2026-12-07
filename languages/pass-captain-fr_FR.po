@@ -36266,10 +36266,6 @@ msgstr "%s (forfait)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (dans le forfait « %2$s »)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "Un type de billet a été choisi à la fois seul et dans un forfait (ou dans deux forfaits). Veuillez les commander séparément."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Forfaits et billets combinés"
@@ -36414,3 +36410,90 @@ msgstr[1] "Frais de non-présentation : %1$d paiements, %2$s brut, remboursé %3
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "dont frais de non-présentation (sans billets, hors chiffre d’affaires billetterie)"
+
+#: src/Admin/OrdersPage.php
+#: src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Rembourse soit des billets individuels, soit des forfaits complets – pas les deux en une seule étape."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s pour %2$d forfaits complets"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s pour %2$d forfait complet"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Rembourser des forfaits complets"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Rembourse en une seule étape les billets de chaque forfait et la part de ses produits complémentaires (au lieu de sélectionner les billets un par un)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Forfait"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Achetés"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Remboursés / en cours"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Montant par forfait"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Nombre à rembourser"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Nombre de forfaits complets « %s » à rembourser"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d forfait complet"
+msgstr[1] "%d forfaits complets"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "Les remboursements de forfaits ne sont disponibles qu’après la mise à jour de la base de données."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "Le remboursement n’a pas pu être calculé pour le moment. Réessaie."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "Ce forfait n’appartient pas à la commande."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "Il ne reste plus autant de forfaits ouverts dans cette commande (déjà remboursés ou remboursement en cours)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Il manque des billets ouverts pour un forfait complet (remboursés individuellement, révoqués ou en cours de remboursement). Rembourse les billets restants individuellement."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "Au moins un forfait a déjà été remboursé entre-temps ; le remboursement n’a pas été effectué."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Indique le nombre de forfaits à rembourser (nombre entier supérieur à 0)."

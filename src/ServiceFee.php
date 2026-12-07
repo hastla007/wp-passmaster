@@ -351,10 +351,14 @@ final class ServiceFee {
 	 * @param int[]    $counts Ticket type id => refunded tickets.
 	 * @param array|object|null $refund Refund row; with fee_minor/fee_kept_minor (schema 3.18.4) the weights
 	 *                                  follow what the refund gave back (nothing when the fee was kept).
+	 * @param int[]|null $line_counts Line index => refunded tickets of that ticket line (packages follow-up 1:
+	 *                                a type may have several lines, each with its own fee line,
+	 *                                OrderLines::fee_parents()); null counts per type.
 	 * @return array<int, array{0:int,1:int,2:int}> Line index => [tickets 0, gross, VAT].
 	 */
-	public static function refund_weights( array $items, array $counts, $refund = null ) {
+	public static function refund_weights( array $items, array $counts, $refund = null, $line_counts = null ) {
 		$out = array();
+		$parents = is_array( $line_counts ) ? OrderLines::fee_parents( $items ) : array();
 		// Owner decision 23.11.2026: refunds record the fee they gave back (fee_minor) or kept (fee_kept_minor).
 		$refund = null === $refund ? null : (array) $refund;
 		$refunded = $refund && array_key_exists( 'fee_minor', $refund ) ? (int) $refund['fee_minor'] : null;
@@ -362,7 +366,7 @@ final class ServiceFee {
 		if ( null !== $refunded && 0 === $refunded && $kept > 0 ) { return $out; } // Fee kept: no fee line takes part.
 		foreach ( $items as $i => $item ) {
 			if ( self::KIND_TICKET !== (string) ( $item->fee_kind ?? '' ) ) { continue; }
-			$n = (int) ( $counts[ (int) $item->ticket_type_id ] ?? 0 );
+			$n = is_array( $line_counts ) ? (int) ( isset( $parents[ $i ] ) ? ( $line_counts[ $parents[ $i ] ] ?? 0 ) : 0 ) : (int) ( $counts[ (int) $item->ticket_type_id ] ?? 0 );
 			if ( $n < 1 ) { continue; }
 			$line = (object) array( 'fee_kind' => self::KIND_TICKET, 'unit_price_minor' => (int) ( $item->fee_unit_minor ?? $item->unit_price_minor ?? 0 ), 'line_total_minor' => (int) $item->line_total_minor );
 			$covered = self::covered( $line );
@@ -412,15 +416,20 @@ final class ServiceFee {
 		$out = array( 'refund' => 0, 'refund_tax' => 0, 'kept' => 0, 'kept_tax' => 0 );
 		if ( ! self::ready() || ! is_object( $order ) || ! $ticket_ids ) { return $out; }
 		$p = $wpdb->prefix;
-		$lines = (array) $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,fee_kind,unit_price_minor,line_total_minor,tax_minor FROM %i WHERE order_id=%d AND fee_kind<>'' ORDER BY item_id", $p . 'wpcap_order_items', (int) $order->order_id ) );
-		if ( ! $lines ) { return $out; }
+		$lines = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,fee_kind,unit_price_minor,line_total_minor,tax_minor,line_snapshot FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) );
+		$parents = OrderLines::fee_parents( $lines );
+		// Per-ticket fee per ticket line (packages follow-up 1: a type may have several lines).
 		$unit = array();
 		$order_fee = null;
-		foreach ( $lines as $line ) {
+		foreach ( $lines as $i => $line ) {
 			if ( self::KIND_ORDER === (string) $line->fee_kind ) { $order_fee = $line; continue; }
+			if ( ! self::is_fee_line( $line ) || ! isset( $parents[ $i ] ) ) { continue; }
+			$parent = $parents[ $i ];
 			$n = self::covered( $line );
-			$unit[ (int) $line->ticket_type_id ] = array( (int) $line->line_total_minor / $n, (int) $line->tax_minor / $n );
+			$unit[ (int) $lines[ $parent ]->item_id ] = array( (int) $line->line_total_minor / $n, (int) $line->tax_minor / $n );
 		}
+		if ( ! $unit && ! $order_fee ) { return $out; }
+		$line_of = OrderLines::for_tickets( (int) $order->order_id, $ticket_ids );
 		$ids = array_values( array_map( 'absint', $ticket_ids ) );
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT t.ticket_id,t.ticket_type_id,(o.status='cancelled' OR e.status='cancelled') AS cancelled FROM {$p}wpcap_tickets t INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id INNER JOIN {$p}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE t.order_id=%d AND t.ticket_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( (int) $order->order_id ), $ids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only.
 		$buyer = self::buyer_refund_rule();
@@ -440,7 +449,7 @@ final class ServiceFee {
 			 */
 			$decision = 'retain' === apply_filters( 'wpcap_service_fee_refund_rule', $decision, (int) $row->ticket_id, $cancelled, $order ) ? 'retain' : 'refund';
 			if ( 'refund' === $decision ) { $any_refund = true; }
-			$fee = $unit[ (int) $row->ticket_type_id ] ?? null;
+			$fee = $unit[ (int) ( $line_of[ (int) $row->ticket_id ] ?? 0 ) ] ?? null;
 			if ( ! $fee ) { continue; }
 			if ( 'refund' === $decision ) {
 				$refund[0] += $fee[0];

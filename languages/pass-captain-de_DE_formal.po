@@ -36267,10 +36267,6 @@ msgstr "%s (Paket)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (im Paket „%2$s“)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestellen Sie sie in getrennten Bestellungen."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Pakete & Kombi-Tickets"
@@ -36415,3 +36411,90 @@ msgstr[1] "No-Show-Gebühren: %1$d Zahlungen, %2$s brutto, erstattet %3$s, nach 
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
+
+#: src/Admin/OrdersPage.php
+#: src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s für %2$d ganze Pakete"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s für %2$d ganzes Paket"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Ganze Pakete erstatten"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Paket"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Gekauft"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Erstattet / läuft"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Betrag je Paket"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Anzahl erstatten"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Anzahl ganzer Pakete „%s“ erstatten"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d ganzes Paket"
+msgstr[1] "%d ganze Pakete"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "Die Erstattung konnte gerade nicht berechnet werden. Bitte versuchen Sie es erneut."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "Dieses Paket gehört nicht zur Bestellung."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte erstatten Sie die übrigen Tickets einzeln."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Bitte geben Sie die Anzahl der zu erstattenden Pakete an (ganze Zahl größer als 0)."

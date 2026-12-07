@@ -296,7 +296,7 @@ final class Data {
 		}
 
 		// Completed refunds (netted on their completion day).
-		$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . ",r.updated_at,ord.payment_provider,ord.currency,ord.discount_minor,ord.price_snapshot,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM %i r INNER JOIN %i ord ON ord.order_id=r.order_id WHERE r.status='completed' AND r.updated_at >= %s AND r.updated_at < %s" . str_replace( 'payment_provider', 'ord.payment_provider', $provider_sql ) . ' ORDER BY r.refund_id', $p . 'wpcap_refunds', $p . 'wpcap_orders', $start, $end ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $provider_sql is built from sanitize_key() values.
+		$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . \PassCaptain\Sales\PackageRefunds::column() . ",r.updated_at,ord.payment_provider,ord.currency,ord.discount_minor,ord.price_snapshot,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM %i r INNER JOIN %i ord ON ord.order_id=r.order_id WHERE r.status='completed' AND r.updated_at >= %s AND r.updated_at < %s" . str_replace( 'payment_provider', 'ord.payment_provider', $provider_sql ) . ' ORDER BY r.refund_id', $p . 'wpcap_refunds', $p . 'wpcap_orders', $start, $end ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $provider_sql is built from sanitize_key() values.
 		$refund_scope = array(); // order id => in-scope refunded amount (campaign attribution).
 		$fee_refunds = array(); // A425: currency => [refunded, refunded_tax, kept, kept_tax] of the service fee.
 		foreach ( array_chunk( $refunds, self::BLOCK ) as $refund_block ) {
@@ -680,9 +680,11 @@ final class Data {
 		$amounts = array();
 		foreach ( $lines as $i => $line ) { $amounts[ $i ] = (int) $line->line_total_minor; }
 		$parts = \PassCaptain\Orders::allocate( $amounts, (int) $discount );
+		// Per-type discounts of the snapshot split over the lines of a type (packages follow-up 1).
+		$per_line = \PassCaptain\OrderLines::split_per_type( $lines, $split );
 		$out = array();
 		foreach ( $lines as $i => $line ) {
-			$share = is_array( $split ) && isset( $split[ (int) ( $line->ticket_type_id ?? 0 ) ] ) ? min( $amounts[ $i ], (int) $split[ (int) $line->ticket_type_id ] ) : $parts[ $i ];
+			$share = isset( $per_line[ $i ] ) ? min( $amounts[ $i ], (int) $per_line[ $i ] ) : $parts[ $i ];
 			$out[ $i ] = $amounts[ $i ] - $share;
 		}
 		return $out;
