@@ -66,6 +66,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.15.0 | 1.7.0 | Webhook-Bestellfeld `order_type` (E18-3), Berichtsdaten `noshow_fees`, `swiss_qr` mit `payable` in `Api\Invoices::get()`, Leistungsdatum an Korrektur- und Stornopositionen (PASS-INV-15); Teilnehmereinträge mit Paket-ID abgelehnt (`reason` `package_attendee`), Druck-Platzhalter `{field:}` folgen `wpcap_pii_can_view_answer`, .ics bei Übertragung, Zuweisung und Umbuchung, Kassenzeilen `kind`/`contents` |
 | 1.16.0 | 1.7.0 | eine Schutzklasse für ausgehende Anfragen `OutboundHttp` (`validate_url()`, `fetch()`, `pin_entries()`, `is_local_ip()`, Richtlinien `allow_local`/`no_exceptions`/`max_timeout`; `Security\OutboundHttp` veraltet; `wpcap_outbound_http_exceptions` gilt nicht für vom Admin eingetragene Ziele) (N03); WooCommerce-Zeitfenster: `ServiceSlotPicker`, `ServiceSlotOrders`, Store-API-Produktdaten `extensions.wpcap.service_slots`, REST-Bestellposition `_wpcap_service_slot_id` (`wpcap_service_slot_invalid`, `wpcap_service_slot_locked`), Teilnehmerfelder für Zeitfensterzeilen (FE17-W1 bis W3) |
 | 1.17.0 | 1.7.0 | Entscheidungen der Inhaberin vom 07.12.2026: No-Show-Gebühren außerhalb des Abrechnungsumsatzes (`totals.noshow_fees`), Leistungszeitraum der Abrechnung (`service_period`, Leistungsdatum je Position), Partner-API `/reports` `noshow_fees`, `/orders` `order_type`, `/settlements` `service_period` und `noshow_fees`, Netzwerkbericht `noshow_fees`, Connector-Vertrag 1.3.0 (`order_type`); Umtausch von Paket-Tickets nur innerhalb ihrer Ticketart (`wpcap_exchange_package`, `package_line_conflict`), WooCommerce-Paketsteuer nach Bestandteilen, `admission_ticket_count` (`actions` 1.4.0) |
+| 1.18.0 | 1.7.0 | Pakete: Ticketart einzeln und im Paket in einer Bestellung (Schema 3.18.7 `wpcap_tickets.item_id`, `package_id` in `wpcap_get_order_items()`, `package_component_conflict` entfällt), ganze Pakete erstatten (Schema 3.18.8 `wpcap_refunds.line_units`, Webhook `refund.packages`), Webhook `admission_ticket_count` (`order.paid`/`order.cancelled`/`refund.reversed` 1.2, `order.refunded` 1.3), Platzwahl je Saalplan-Bestandteil (`seats` in `wpcap_create_order()`, sieben Gründe `seat_*`, `components[].seated`; `actions` 1.5.0, `public` 1.5); Kauf-Ereignis fürs Tracking auf der Rückkehrseite |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -782,7 +783,7 @@ $result = wpcap_create_order( array(
 ), array( 'idempotency_key' => $request->get_header( 'idempotency-key' ), 'api_request' => $request ) );
 ```
 
-- **Sitzplätze (Paket-Folgeaufgabe 4, noch ohne Versionsschritt):** optionales Feld `seats` der Bestellung in derselben
+- **Sitzplätze (Paket-Folgeaufgabe 4, `actions` 1.5.0 seit Vertrag 1.18.0):** optionales Feld `seats` der Bestellung in derselben
   Form wie im Checkout – `{"<ticket_type_id>": [seat_id, …]}` oder `[{ticket_type_id, seat_id}, …]`, höchstens 20 Plätze.
   Für ein Paket wird die `ticket_type_id` des **Bestandteils** mit Saalplan angegeben (nie die des Pakets:
   `seat_package_type`). Ticketarten mit Saalplan ohne Eintrag in `seats` bekommen wie bisher automatisch die besten
@@ -898,7 +899,7 @@ künftige Termine, nach Event-ID sortiert, seitenweise. Argumente: `statuses` (L
 |---|---|
 | Ergebnis (`CATALOG_KEYS`) | `version`, `events`, `next_after` |
 | je Event (`CATALOG_EVENT_KEYS`) | `event_id`, `name`, `status`, `cancelled` (bool), `occurrence_count`, `next_starts_at` (Beginn des nächsten nicht abgesagten künftigen Termins, UTC, RFC 3339; `null` ohne künftigen Termin), `ticket_types` |
-| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`; Paket-Folgeaufgabe 4, noch ohne Versionsschritt: ein Bestandteil mit Saalplan trägt zusätzlich `seated` = `true`, andere haben den Schlüssel nicht) |
+| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`; Paket-Folgeaufgabe 4, seit öffentlichem Vertrag 1.5 (Vertrag 1.18.0): ein Bestandteil mit Saalplan trägt zusätzlich `seated` = `true`, andere haben den Schlüssel nicht) |
 
 Nicht enthalten: Beschreibungen, Slugs, Bilder, Zugangscodes, Mitarbeiterhinweise, Kontingente und Steuerangaben. Die
 Namen von Event und Ticketart sind Rohtext; der Connector maskiert sie bei der Ausgabe selbst.
