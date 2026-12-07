@@ -120,11 +120,14 @@ final class Webhooks {
 
 	/* ------------------------------------------------------------------ Payload objects */
 
-	/** Order object without PII; [object, pii]. */
+	/**
+	 * Order object without PII; [object, pii]. `order_type` (E18-3, schema minor step): `noshow_fee` for the
+	 * payment order of a no-show fee (no tickets, not ticket revenue), `standard` for every other order.
+	 */
 	public static function order_object( $order_id ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		$o = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,customer_email,status,payment_status,currency,total_minor,refunded_minor,payment_provider FROM %i WHERE order_id=%d', $p . 'wpcap_orders', absint( $order_id ) ) );
+		$o = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,customer_email,status,payment_status,currency,total_minor,refunded_minor,payment_provider,price_snapshot FROM %i WHERE order_id=%d', $p . 'wpcap_orders', absint( $order_id ) ) );
 		if ( ! $o ) { return null; }
 		// Tickets of the order: issued ones, at least the ordered quantity (order.paid fires before the
 		// issuance, see docs/HOOKS.md).
@@ -133,7 +136,7 @@ final class Webhooks {
 			(int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(' . \PassCaptain\OrderLines::paid( 'quantity', '' ) . "),0) FROM {$p}wpcap_order_items WHERE order_id=%d", (int) $o->order_id ) )
 		);
 		return array(
-			array( 'object' => 'order', 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'total_minor' => (int) $o->total_minor, 'refunded_minor' => (int) $o->refunded_minor, 'payment_provider' => $o->payment_provider, 'ticket_count' => $count ),
+			array( 'object' => 'order', 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'total_minor' => (int) $o->total_minor, 'refunded_minor' => (int) $o->refunded_minor, 'payment_provider' => $o->payment_provider, 'ticket_count' => $count, 'order_type' => \PassCaptain\Services\NoShowFees::order_type( $o ) ),
 			array( 'customer_email' => $o->customer_email ),
 		);
 	}

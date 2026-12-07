@@ -29,12 +29,17 @@ final class Capacity {
 		return $sold + $held;
 	}
 
-	/** Units of all ticket types of an occurrence that count against its capacity. */
+	/**
+	 * Units of all ticket types of an occurrence that count against its capacity. Add-on products and
+	 * package lines (Sales\Addons::NON_ADMISSION) use no seats: a package's seats are counted by its ticket
+	 * components on their own dates, like in the core capacity check.
+	 */
 	public static function occurrence_used( $occurrence_id, $exclude_order_id, $now ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d", $occurrence_id, $exclude_order_id ) );
-		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d", $occurrence_id, $now, $exclude_order_id ) );
+		$seats = \PassCaptain\Sales\Addons::not_addon_sql( 'tt' );
+		$sold = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(oi.quantity - oi.refunded_quantity),0) FROM {$p}wpcap_order_items oi INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id INNER JOIN {$p}wpcap_orders ord ON ord.order_id=oi.order_id WHERE tt.occurrence_id=%d$seats AND ord.payment_status='paid' AND ord.status <> 'refunded' AND ord.order_id <> %d", $occurrence_id, $exclude_order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind condition.
+		$held = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(r.quantity),0) FROM {$p}wpcap_reservations r INNER JOIN {$p}wpcap_ticket_types tt ON tt.ticket_type_id=r.ticket_type_id WHERE tt.occurrence_id=%d$seats AND r.status='active' AND r.expires_at > %s AND r.order_id <> %d", $occurrence_id, $now, $exclude_order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal kind condition.
 		return $sold + $held;
 	}
 
@@ -103,7 +108,8 @@ final class Capacity {
 			$type = $types[ $type_id ] ?? null;
 			if ( ! $type ) { continue; }
 			$occ = (int) $type->occurrence_id;
-			$occ_demand[ $occ ] = ( $occ_demand[ $occ ] ?? 0 ) + (int) $quantity;
+			// Seats of the date: tickets only (add-on products and package lines use none).
+			if ( \PassCaptain\Sales\Addons::admits( $type ) ) { $occ_demand[ $occ ] = ( $occ_demand[ $occ ] ?? 0 ) + (int) $quantity; }
 			$blocked = $by_occurrence[ $occ ]['types'][ (int) $type_id ] ?? 0;
 			if ( $blocked > 0 && (int) $type->capacity > 0 ) {
 				$used = self::type_used( (int) $type_id, $exclude_order_id, $now );

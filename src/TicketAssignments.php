@@ -157,7 +157,10 @@ final class TicketAssignments {
 				'ticket_link' => Mail\Mailer::link( $url ),
 				'ticket_extras' => Mail\Blocks::extra( Orders::code_mail_section( (int) $ticket->ticket_id, (string) $order->locale ) ),
 			);
-			Mail\Mailer::send( 'ticket_assigned_attendee', $email, $vars, array(), (string) $order->locale, (int) $order->order_id );
+			// PASS-FE-21: the new holder gets the date as .ics, like the buyer with the ticket mail.
+			$ics_files = \PassCaptain\Notifications::holder_ics_files( (int) $ticket->ticket_id );
+			Mail\Mailer::send( 'ticket_assigned_attendee', $email, $vars, $ics_files, (string) $order->locale, (int) $order->order_id );
+			Mail\TempFiles::release( $ics_files );
 			if ( 0 !== strcasecmp( (string) $order->customer_email, $email ) ) {
 				// Tell the buyer that the previously mailed code for this ticket is no longer valid.
 				// A652: without the new code (link, help code) – it belongs to the new holder only.

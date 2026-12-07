@@ -718,6 +718,11 @@ final class Orders {
 		$pending_order = $s->total || $s->external;
 		$deltas = array();
 		$occurrence_of = array();
+		// Bank transfer holds (explicit hold_minutes from Orders\Holds::minutes()) end at the start at the latest,
+		// measured now, not when the minutes were computed.
+		$hold_end = 'manual' === $s->payment_provider && isset( $s->internal['hold_minutes'] )
+			? Orders\Holds::capped_end( array_map( static function ( $line ) { return (int) $line['type']->ticket_type_id; }, $s->selected ), $s->hold_minutes )
+			: Clock::now() + $s->hold_minutes * MINUTE_IN_SECONDS;
 		foreach ( $s->selected as $line ) {
 			$type_id = (int) $line['type']->ticket_type_id;
 			$item = array(
@@ -745,7 +750,7 @@ final class Orders {
 					'order_id' => $s->order_id,
 					'ticket_type_id' => $type_id,
 					'quantity' => (int) $line['quantity'],
-					'expires_at' => gmdate( 'Y-m-d H:i:s', Clock::now() + $s->hold_minutes * MINUTE_IN_SECONDS ),
+					'expires_at' => gmdate( 'Y-m-d H:i:s', $hold_end ),
 					'status' => 'active',
 				);
 				if ( $counted ) { $hold['counted_qty'] = (int) $line['quantity']; }
@@ -2168,7 +2173,11 @@ final class Orders {
 			return $result;
 		}
 		// The recipient's language is unknown; the order's locale is the best available guess.
-		if ( ! Mail\Mailer::send( 'ticket_transfer_recipient', $recipient_email, $vars, array(), (string) $order->locale, (int) $order->order_id ) ) {
+		// PASS-FE-21: the new holder gets the date as .ics, like the buyer with the ticket mail.
+		$ics_files = Notifications::holder_ics_files( (int) $ticket->ticket_id );
+		$recipient_mailed = Mail\Mailer::send( 'ticket_transfer_recipient', $recipient_email, $vars, $ics_files, (string) $order->locale, (int) $order->order_id );
+		Mail\TempFiles::release( $ics_files );
+		if ( ! $recipient_mailed ) {
 			if ( $admin ) { Audit::record( 'ticket_transferred', 'ticket', $ticket->ticket_id, $audit + array( 'mailed' => false ) ); }
 			return $result;
 		}

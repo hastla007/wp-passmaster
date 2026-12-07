@@ -36284,3 +36284,27 @@ msgstr "Paquetes y entradas combinadas"
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr "IVA incl."
+
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Los datos de los asistentes corresponden a las entradas del paquete, no al paquete en sí. Indícalos para cada tipo de entrada incluido."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "Tasas por no presentación (%s, no incluidas en los ingresos por entradas)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s de %2$d pagos (IVA %3$s, reembolsado %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "Tasas por no presentación (no incluidas en los ingresos por entradas)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "Tasas por no presentación tras reembolsos (no incluidas en los ingresos por entradas ni en la base del acuerdo)"

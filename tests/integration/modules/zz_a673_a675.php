@@ -100,7 +100,7 @@ $a67x_wp = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT payload
 $a67x_wref = $a67x_wp['data']['object']['refund'] ?? array();
 $a67x_line = (int) $wpdb->get_var( "SELECT item_id FROM {$p}wpcap_order_items WHERE order_id=" . (int) $a67x_w['order_id'] );
 check( 'A675: webhook order.refunded keeps id/amount_minor/currency/ticket_ids and adds kind, source and lines', (int) $a67x_wr['refund_id'] === $a67x_wref['id'] && 1500 === $a67x_wref['amount_minor'] && 'EUR' === $a67x_wref['currency'] && array( $a67x_wt[0]->public_id ) === $a67x_wref['ticket_ids'] && 'tickets' === $a67x_wref['kind'] && array( array( 'line_id' => $a67x_line, 'ticket_type_id' => $a67x_wtype, 'quantity' => 1 ) ) === $a67x_wref['lines'] );
-check( 'A674: every webhook payload carries its schema version (api_version unchanged)', '1.1' === $a67x_wp['schema_version'] && Dispatcher::API_VERSION === $a67x_wp['api_version'] && '2026-11-01' === Dispatcher::API_VERSION );
+check( 'A674: every webhook payload carries its schema version (api_version unchanged)', Dispatcher::SCHEMA_VERSIONS['order.refunded'] === $a67x_wp['schema_version'] && version_compare( $a67x_wp['schema_version'], '1.1', '>=' ) && Dispatcher::API_VERSION === $a67x_wp['api_version'] && '2026-11-01' === Dispatcher::API_VERSION );
 check( 'A674: the webhook event id is stable per business event (type + refund)', $a67x_wp['id'] === Outbox::event_id( 'order.refunded', 'refund|' . (int) $a67x_wr['refund_id'] ) );
 do_action( 'wpcap_ticket_checked_in', (int) $a67x_wt[1]->ticket_id, array( 'source' => 'app', 'checkin_id' => 88001 ) );
 do_action( 'wpcap_ticket_checked_in', (int) $a67x_wt[1]->ticket_id, array( 'source' => 'app', 'checkin_id' => 88001 ) );

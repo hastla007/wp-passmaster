@@ -72,7 +72,8 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
       "total_minor": 5000,
       "refunded_minor": 0,
       "payment_provider": "stripe",
-      "ticket_count": 2
+      "ticket_count": 2,
+      "order_type": "standard"
     }
   }
 }
@@ -82,8 +83,9 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   erneuter Zustellung). Empfänger sollten anhand der ID deduplizieren.
 - **Versionierung** (Vertrag `webhooks`, Tabelle in [CONTRACTS.md](CONTRACTS.md)): `api_version` (Datum) wechselt
   nur bei inkompatiblen Änderungen; `schema_version` (A674) zählt je Ereignistyp, eine Minor-Stufe fügt nur
-  Felder hinzu. Stand: alle Typen `1.0`, `order.refunded` `1.1` (Felder `refund.kind`, `refund.source`,
-  `refund.lines`, A675). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
+  Felder hinzu. Stand: alle übrigen Typen `1.0`; `order.paid` `1.1`, `order.cancelled` `1.1`,
+  `refund.reversed` `1.1` (Feld `order_type`, E18-3) und `order.refunded` `1.2` (`1.1`: Felder `refund.kind`,
+  `refund.source`, `refund.lines`, A675; `1.2`: `order_type`). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
   unbekannte Felder.
 - Beträge sind Ganzzahlen in der kleinsten Währungseinheit (`total_minor`), Zeitpunkte ISO 8601 in UTC
   (`2026-11-20T18:30:00Z`).
@@ -93,8 +95,14 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
 ### Objekte
 
 **Bestellung** (`object: "order"`): `id` (öffentliche ID), `status`, `payment_status`, `currency`,
-`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`.
+`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`, `order_type` (seit E18-3).
 PII (opt-in): `customer_email`.
+`order_type` sagt, wofür die Bestellung bezahlt wird: `standard` (gewöhnliche Bestellung: Tickets,
+Zusatzprodukte, Pakete …) oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr per Zahlungslink,
+[SERVICE-BOOKINGS.md](SERVICE-BOOKINGS.md), „No-Show-Gebühr per Zahlungslink“): keine
+Tickets (`ticket_count` 0, kein `ticket.issued`), kein Ticketumsatz; Empfänger sollten sie nicht als Ticketverkauf
+verbuchen. Die Liste kann wachsen; unbekannte Werte bitte wie `standard` behandeln. Das Feld steht in allen
+Ereignissen mit Bestellobjekt (`order.paid`, `order.cancelled`, `order.refunded`, `refund.reversed`).
 Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "currency": "EUR",
 "ticket_ids": [öffentliche Ticket-IDs] }`; bei einer Vollerstattung außerhalb des Plugins
 `{ "id": null, "source": string, "full": true }`.

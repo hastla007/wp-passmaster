@@ -1006,8 +1006,22 @@ Entscheidungen (Design):
   sind je Ticketart einer Bestellung geführt.
 - **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
   Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
-  Teilnehmerdaten für Paket-Tickets fragt der Checkout nicht ab (auch nicht als Pflicht); sie können im
-  Bestellportal ergänzt werden.
+- **Teilnehmerdaten (Folgeaufgabe 3, 07.12.2026):** Teilnehmerdaten gehören zu den **Tickets der
+  Bestandteile**, nicht zur Paketzeile. Der Checkout der Eventseite zeigt je Ticket eines Ticket-Bestandteils
+  einen eigenen Block („Teilnehmer:in 1 · Tagesticket Samstag · Wochenende“) mit Name nach der Einstellung
+  der Bestandteil-Ticketart und deren Teilnehmerfeldern (`data-components` am Mengenfeld des Pakets,
+  `$type->package_attendees`); gesendet wird er mit der `ticket_type_id` des Bestandteils, geprüft wie ein
+  einzelnes Ticket dieser Art (ein gesendeter Block mit leerem Pflichtfeld wird abgelehnt). Ohne Block (z. B.
+  REST/Partner/Kasse) bleibt der Kauf möglich, die Angaben werden im Bestellportal ergänzt. Der
+  WooCommerce-Checkout fragt für ein Paketprodukt ebenso je Ticket der Bestandteile
+  (`Sales\Packages::attendee_quantities()`). Paketzeile und Zusatzprodukte bekommen keinen Block (auch an der
+  Kasse nicht). **Ein Teilnehmereintrag mit der `ticket_type_id` des Pakets selbst** wird abgelehnt, sobald er
+  Angaben enthält (Name, E-Mail, Antwort, „wie Besteller:in“; auf strengen Wegen wie WooCommerce jeder
+  Eintrag): 400 `wpcap_attendees_invalid`, `reason` `package_attendee`, mit `index`, `ticket_type_id`
+  (das Paket) und `position`; über `wpcap_create_order()` als `reason` `attendees_invalid` mit denselben
+  Feldern. Gewählt wurde Ablehnen statt Zuordnen, weil ein Paket mehrere Ticket-Bestandteile mit eigenen
+  Feldern haben kann und eine Zuordnung raten müsste; leere Platzhalter-Einträge bleiben erlaubt (nichts geht
+  verloren).
 - **Preisaufteilung (Rechtsprüfung):** Der Paketpreis (bzw. der WooCommerce-Zeilenbetrag) wird **im
   Verhältnis der Listenpreise** der Bestandteile (gespeicherter Preis × Menge) aufgeteilt, nach dem
   Größte-Reste-Verfahren in kleinsten Währungseinheiten; jede Zeile bekommt zuerst ganze Cent je Stück (der
@@ -1035,6 +1049,13 @@ Entscheidungen (Design):
   „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
 - **REST:** `GET /events` liefert je Ticketart `kind` (`ticket`, `addon`, `package`) und `components`
   (für Pakete `[{ticket_type_id, name, kind, quantity}]`, sonst `[]`); öffentlicher Vertrag `public` 1.4.
+- **Kasse (Folgeaufgabe 8, 07.12.2026):** Die Verkaufstabelle zeigt Pakete als „Name (Paket)“ mit dem Inhalt
+  („enthält 1 × …“) und Zusatzprodukte als „Name (Zusatzprodukt)“ (`data-kind` an der Zeile); für beide
+  gibt es keinen Teilnehmerblock.
+- **Kontingente (Folgeaufgabe 7, 07.12.2026):** Kontingentpools von Serien (auch ohne Namensfilter),
+  Platzzählung der Pässe (`Passes\Capacity::core_used()`, Pass-Verfügbarkeitsfilter) und Zuteilungen
+  (`Allocations\Capacity`, Termin-Sperren) zählen nur Tickets: Paketzeilen und Zusatzprodukte belegen keine
+  Plätze; die Tickets eines Pakets zählen als Tickets ihrer Bestandteile an deren Terminen.
 - **Berichte:** „Verkaufte Pakete“ (Feld `packages`, Anzahl der Pakete); Tickets und Zusatzprodukte der
   Pakete zählen als Tickets bzw. Zusatzprodukte mit ihrem Anteil am Umsatz.
 - **Art ändern:** nur solange die Ticketart keine Bestellungen hat; die Bestandteile eines Pakets lassen sich
@@ -1044,10 +1065,9 @@ Entscheidungen (Design):
 Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
 Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
 Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
-Einzeltickets, ohne Paketbezug); Teilnehmerfelder je Paket-Ticket im Checkout-Formular; WooCommerce-Steuer
-eines Paketprodukts mit gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der
-Pass-Captain-Beleg teilt nach Bestandteilen auf); Kontingentpools von Serien/Pässen und Zuteilungen zählen
-Paketzeilen wie Zusatzprodukte noch mit.
+Einzeltickets, ohne Paketbezug – Regel braucht Entscheidung); WooCommerce-Steuer eines Paketprodukts mit
+gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der Pass-Captain-Beleg teilt nach
+Bestandteilen auf – Rechtsprüfung).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 
@@ -1705,6 +1725,8 @@ Umtausch, Mehrzweckgutscheine, Erstattungen):
 - Umsatzsteuer je Satz (nach Erstattungen);
 - Kasse (Abendkasse) je Zahlungsart (Bar, Karte, Rechnung);
 - Freikarten (Gästeliste, Kassen-Freikarte) je Ticketart, getrennt und nicht im Umsatz;
+- No-Show-Gebühren (E18-3), deren Zahlungsbestellung die Ticketart einer Ressource dieses Termins trägt:
+  getrennt nach Erstattungen (brutto, davon netto), nicht im Ticketumsatz und nicht Teil der Deal-Basis;
 - Besucher: Kapazität, gültige Tickets (inkl. Freikarten), eingecheckt, No-Shows (gültig − eingecheckt);
 - Deal: vom Netto-Umsatz nach Erstattungen wird zuerst der Fixbetrag abgezogen, vom Rest erhält der
   Künstler/Veranstalter den Anteil (kaufmännisch gerundet), der Rest verbleibt beim Haus. Beispiel: Netto
@@ -1803,7 +1825,8 @@ auch je Währung und je Steuersatz: Bericht und Rechnungskorrektur teilen eine E
 auf Positionen und Steuersätze auf (`Invoices::refund_line_parts()`: Ticket-Erstattungen nach dem bezahlten
 Positionswert nach Rabatt, Betragserstattungen über alle Positionen; USt nach der Positions-USt, 0-%-Positionen
 erhalten keine USt). Abweichungen entstehen nur durch später ausgestellte Belege (Rechnung/Korrektur an einem
-anderen Tag).
+anderen Tag). No-Show-Gebühren (E18-3) stehen im Bericht in einer eigenen Zeile außerhalb des Ticketumsatzes;
+für die Abstimmung gilt „Umsatz nach Erstattungen“ plus „No-Show-Gebühren“.
 
 ### Buchungsstapel (DATEV-Format)
 
@@ -1902,6 +1925,11 @@ Datei. Name und E-Mails folgen der PII-Matrix und der Maskierung deines Profils 
 Teilnehmerfelder enthält nur das Teilnehmer-CSV je Termin bzw. Event. Jeder Export wird protokolliert
 (`pii_exported`, Art `ticket_list_csv`, Stufe, Zeilenzahl, Filter ohne Suchbegriff) und verlangt wie die anderen
 Exporte die erneute Anmeldung, wenn sie für Exporte eingeschaltet ist. Ohne Filter gibt es keinen Export.
+
+Druck (07.12.2026): Badges, Namensschilder und Stapeltickets mit `{field:<key>}` folgen denselben Rechten je
+Teilnehmerfeld (`wpcap_pii_can_view_answer`) der Person, die druckt; der Hintergrund-Stapeldruck nimmt die
+Rechte der Person, die ihn gestartet hat. Ein nicht sichtbares Feld wird leer gedruckt. Ohne Filter bleibt alles
+wie bisher. Das Ticket-PDF der Käufer:in (eigene Angaben) ist davon nicht betroffen.
 
 Offen (braucht Entscheidung): Rechte je einzelnem personenbezogenem Feld über eine Admin-Oberfläche. Heute gelten die
 zwei Stufen, die PII-Matrix je Profil und der Filter `wpcap_pii_can_view_answer` je Teilnehmerfeld.

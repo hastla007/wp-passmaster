@@ -141,6 +141,46 @@
 		const name = block.querySelector('[data-key="__name"]');
 		if (name) name.setAttribute('autocomplete', 'section-att' + number + ' name');
 	}
+	// Attendee blocks per selected line: one per ticket of a ticket type; none for add-on products (no
+	// ticket); for a package one per ticket of each ticket component (data-components: the component's own
+	// type, name mode and fields), sent with the component's ticket_type_id like a single ticket of it.
+	function attendeeGroups(form) {
+		const groups = [];
+		form.querySelectorAll('.wpcap-qty').forEach(function (qty) {
+			const n = Math.max(0, Number(qty.value) || 0);
+			if (qty.dataset.kind === 'addon') return;
+			if (qty.dataset.kind === 'package') {
+				let components;
+				try { components = JSON.parse(qty.dataset.components || '[]'); } catch (e) { components = []; }
+				(Array.isArray(components) ? components : []).forEach(function (c) {
+					const mode = c.attendee_name || 'optional';
+					groups.push({
+						slot: 'p' + qty.dataset.type + '-' + Number(c.ticket_type_id),
+						type: String(Number(c.ticket_type_id)),
+						name: String(c.name || '') + ' · ' + (qty.dataset.name || ''),
+						count: n * Math.max(0, Number(c.quantity) || 0),
+						fields: Array.isArray(c.fields) ? c.fields : [],
+						nameMode: mode,
+						nameRequired: !!c.name_required || mode === 'required',
+					});
+				});
+				return;
+			}
+			// Attendee name per ticket type: data-attendee-name off|optional|required (ticket type setting) and
+			// data-name-required (A552 participant name switch); "required" from either makes it mandatory.
+			const nameMode = qty.dataset.attendeeName || 'optional';
+			groups.push({
+				slot: qty.dataset.type,
+				type: qty.dataset.type,
+				name: qty.dataset.name,
+				count: n,
+				fields: JSON.parse(qty.dataset.fields || '[]'),
+				nameMode: nameMode,
+				nameRequired: qty.dataset.nameRequired === '1' || nameMode === 'required',
+			});
+		});
+		return groups;
+	}
 	function renderAttendees(form) {
 		const box = form.querySelector('.wpcap-attendees');
 		if (!box) return;
@@ -150,10 +190,10 @@
 		// Blocks are only moved when the set or order changes: the live state refresh calls this every few
 		// seconds, and detaching the block with the focused field would end the buyer's typing (and close
 		// the keyboard on phones). When blocks do move, focus and caret are put back.
+		const groups = attendeeGroups(form);
 		const wanted = [];
-		form.querySelectorAll('.wpcap-qty').forEach(function (qty) {
-			const n = Math.max(0, Number(qty.value) || 0);
-			for (let i = 0; i < n; i++) wanted.push(qty.dataset.type + '-' + i);
+		groups.forEach(function (group) {
+			for (let i = 0; i < group.count; i++) wanted.push(group.slot + '-' + i);
 		});
 		const current = Array.prototype.map.call(box.children, function (child) { return child.dataset ? child.dataset.slot : ''; });
 		const unchanged = current.length === wanted.length && current.every(function (slot, i) { return slot === wanted[i]; });
@@ -162,27 +202,24 @@
 		if (active && typeof active.selectionStart === 'number') { try { caret = [active.selectionStart, active.selectionEnd]; } catch (e) { caret = null; } }
 		if (!unchanged) Array.prototype.slice.call(box.children).forEach(function (child) { child.remove(); });
 		let count = 0;
-		form.querySelectorAll('.wpcap-qty').forEach(function (qty) {
-			const n = Math.max(0, Number(qty.value) || 0);
-			const fields = JSON.parse(qty.dataset.fields || '[]');
-			// Attendee name per ticket type: data-attendee-name off|optional|required (ticket type setting) and
-			// data-name-required (A552 participant name switch); "required" from either makes it mandatory.
-			const nameMode = qty.dataset.attendeeName || 'optional';
-			const nameRequired = qty.dataset.nameRequired === '1' || nameMode === 'required';
-			for (let i = 0; i < n; i++) {
+		groups.forEach(function (group) {
+			const fields = group.fields;
+			const nameMode = group.nameMode;
+			const nameRequired = group.nameRequired;
+			for (let i = 0; i < group.count; i++) {
 				count++;
-				const slot = qty.dataset.type + '-' + i;
+				const slot = group.slot + '-' + i;
 				if (cache[slot]) {
 					// Number by position after every change (A550): "Teilnehmer:in 1, 2, …" without gaps.
 					const legend = cache[slot].querySelector('legend');
-					const label = attendeeLegend(count, qty.dataset.name);
+					const label = attendeeLegend(count, group.name);
 					if (legend && legend.textContent !== label) legend.textContent = label;
 					attendeeAutocomplete(cache[slot], count);
 					if (!unchanged) box.appendChild(cache[slot]);
 					continue;
 				}
-				const fs = el('fieldset', { 'data-slot': slot, 'data-type': qty.dataset.type, class: 'wpcap-attendee' });
-				fs.appendChild(el('legend', {}, attendeeLegend(count, qty.dataset.name)));
+				const fs = el('fieldset', { 'data-slot': slot, 'data-type': group.type, class: 'wpcap-attendee' });
+				fs.appendChild(el('legend', {}, attendeeLegend(count, group.name)));
 				const base = 'wpcap-att-' + slot + '-' + Math.random().toString(16).slice(2, 8);
 				if (count === 1) {
 					const same = el('button', { type: 'button', class: 'wpcap-same-as-buyer' }, t.sameAsBuyer || 'Same as buyer');

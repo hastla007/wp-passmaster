@@ -227,19 +227,36 @@ final class SwissQrBill {
 	}
 
 	/**
-	 * QR-bill data of an invoice, or null when none is shown: setting `swiss_qr_bill` on, seller country
-	 * CH/LI, currency CHF/EUR, the order waits for a bank transfer (BankTransfer::applies()), a CH/LI
-	 * account and a structured seller address. Reference: QR-IBAN = QR reference from the invoice id,
-	 * else creditor reference from the invoice number. Filter `wpcap_swiss_qr_bill_data` adjusts the data
-	 * (null hides the QR-bill); the result is validated again.
+	 * QR-bill data of an invoice, or null when none is shown: the data of invoice_data() while the order
+	 * waits for a bank transfer (payable), else null (the invoice view and PDF show the payment part only then).
 	 *
-	 * @param object $invoice Row of wpcap_invoices.
-	 * @param array  $seller  Seller of the invoice snapshot (Invoices::seller() keys).
-	 * @param array  $buyer   Buyer snapshot (billing fields).
-	 * @param object|null $order Row of wpcap_orders (null = read it).
-	 * @return array|null Normalised data plus 'payload'.
+	 * @param object      $invoice Row of wpcap_invoices.
+	 * @param array       $seller  Seller of the invoice snapshot (Invoices::seller() keys).
+	 * @param array       $buyer   Buyer snapshot (billing fields).
+	 * @param object|null $order   Row of wpcap_orders (null = read it).
+	 * @return array|null Normalised data plus 'payload' and 'payable' (true).
 	 */
 	public static function for_invoice( $invoice, array $seller, array $buyer = array(), $order = null ) {
+		$data = self::invoice_data( $invoice, $seller, $buyer, $order );
+		return $data && $data['payable'] ? $data : null;
+	}
+
+	/**
+	 * QR-bill data an invoice has by its configuration, independent of the payment state (read API: the same
+	 * document always gives the same data): setting `swiss_qr_bill` on, seller country CH/LI, currency
+	 * CHF/EUR, a configured bank account (BankTransfer::has_account()) with a CH/LI IBAN or QR-IBAN and a
+	 * structured seller address. Reference: QR-IBAN = QR reference from the invoice id, else creditor
+	 * reference from the invoice number. Filter `wpcap_swiss_qr_bill_data` adjusts the data (null hides the
+	 * QR-bill); the result is validated again. `payable` = the order still waits for the bank transfer
+	 * (BankTransfer::applies()), i.e. the invoice view shows the payment part.
+	 *
+	 * @param object      $invoice Row of wpcap_invoices.
+	 * @param array       $seller  Seller of the invoice snapshot (Invoices::seller() keys).
+	 * @param array       $buyer   Buyer snapshot (billing fields).
+	 * @param object|null $order   Row of wpcap_orders (null = read it).
+	 * @return array|null Normalised data plus 'payload' and 'payable' (bool).
+	 */
+	public static function invoice_data( $invoice, array $seller, array $buyer = array(), $order = null ) {
 		if ( ! Settings::get( 'swiss_qr_bill', 0 ) || ! is_object( $invoice ) ) { return null; }
 		$country = strtoupper( (string) ( $seller['country'] ?? '' ) );
 		$currency = strtoupper( (string) ( $invoice->currency ?? '' ) );
@@ -248,7 +265,7 @@ final class SwissQrBill {
 			global $wpdb;
 			$order = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', (int) ( $invoice->order_id ?? 0 ) ) );
 		}
-		if ( ! $order || ! BankTransfer::applies( $order ) || ! BankTransfer::has_account() ) { return null; }
+		if ( ! $order || ! BankTransfer::has_account() ) { return null; }
 		$iban = self::account_iban();
 		if ( '' === $iban ) { return null; }
 		$recipient = BankTransfer::recipient();
@@ -280,6 +297,7 @@ final class SwissQrBill {
 		$valid = self::validate( $data );
 		if ( is_wp_error( $valid ) ) { return null; }
 		$valid['payload'] = self::payload( $valid );
+		$valid['payable'] = BankTransfer::applies( $order );
 		return '' !== $valid['payload'] ? $valid : null;
 	}
 

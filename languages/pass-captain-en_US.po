@@ -36285,3 +36285,27 @@ msgstr "Packages & combo tickets"
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr "incl. VAT"
+
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Attendee details belong to the tickets in the package, not to the package itself. Please enter them for each included ticket type."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "No-show fees (%s, not in ticket revenue)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s from %2$d payments (VAT %3$s, refunded %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "No-show fees (not in ticket revenue)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "No-show fees after refunds (not in ticket revenue, not part of the deal basis)"
