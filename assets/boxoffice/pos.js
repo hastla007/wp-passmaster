@@ -2,7 +2,7 @@
 (function () {
 	'use strict';
 	// Test hook for tests/js (node:test); `module` does not exist in the browser, so this is a no-op there.
-	if (typeof module === 'object' && module && module.exports) { module.exports = { money: money, parseMoney: parseMoney }; }
+	if (typeof module === 'object' && module && module.exports) { module.exports = { money: money, parseMoney: parseMoney, roundCash: roundCash }; }
 	var deviceBox = document.getElementById('wpcap-pos-device');
 	if (deviceBox && window.wpcapPosDevice && window.fetch) { initDevice(window.wpcapPosDevice, deviceBox); }
 	initOffline(window.wpcapPosOffline || {});
@@ -10,6 +10,7 @@
 	if (!form) { return; }
 	var totalEl = document.getElementById('wpcap-pos-total');
 	var changeEl = document.getElementById('wpcap-pos-change');
+	var roundedEl = document.getElementById('wpcap-pos-rounded');
 	var submitted = false;
 
 	/*
@@ -179,6 +180,14 @@
 		var f = window.wpcapPos || {};
 		return { digits: typeof f.decimals === 'number' ? f.decimals : 2, point: f.decimalPoint || ',', sep: typeof f.thousandsSep === 'string' ? f.thousandsSep : '.' };
 	}
+	/** Rounds a cash amount (minor units) to the step, halves away from zero, like CashRounding::round(). */
+	function roundCash(minor, step) {
+		if (!step || step <= 1) { return minor; }
+		var sign = minor < 0 ? -1 : 1;
+		var abs = Math.abs(minor);
+		var rest = abs % step;
+		return sign * (rest * 2 >= step ? abs - rest + step : abs - rest);
+	}
 	function money(minor) {
 		var F = fmt(), DIGITS = F.digits, POINT = F.point, SEP = F.sep;
 		var sign = minor < 0 ? '-' : '';
@@ -210,8 +219,12 @@
 		});
 		if (method() === 'free') { total = 0; }
 		totalEl.textContent = money(total);
+		// SET-PC-23: a cash payment is rounded to the step of the currency (server: BoxOffice\CashRounding).
+		var step = (window.wpcapPos && parseInt(window.wpcapPos.roundingStep, 10)) || 0;
+		var payable = method() === 'cash' ? roundCash(total, step) : total;
+		if (roundedEl) { roundedEl.textContent = payable !== total ? ((window.wpcapPos && window.wpcapPos.roundedLabel) || '') + ' ' + money(payable) : ''; }
 		var given = parseMoney(form.elements.tendered ? form.elements.tendered.value : '');
-		changeEl.textContent = (method() === 'cash' && given !== null) ? ((window.wpcapPos && window.wpcapPos.changeLabel) || 'Rückgeld:') + ' ' + money(given - total) : '';
+		changeEl.textContent = (method() === 'cash' && given !== null) ? ((window.wpcapPos && window.wpcapPos.changeLabel) || 'Rückgeld:') + ' ' + money(given - payable) : '';
 	}
 	// Participant fields per ticket (same definitions as the public checkout); posted as
 	// attendees[type][index][name|email|answers][key]. Entered values survive quantity changes.

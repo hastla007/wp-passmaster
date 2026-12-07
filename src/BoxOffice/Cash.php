@@ -3,7 +3,8 @@
  * Cash counting helpers: denominations (notes and coins in minor units) and amount resolution.
  *
  * A count is either a plain amount or a denomination count {value_minor: quantity}; with both, they
- * must match. Denominations are filterable per currency (`wpcap_boxoffice_denominations`).
+ * must match. Denominations come from the setting boxoffice_denominations (one line per currency, SET-PC-23)
+ * or the built-in list, and stay filterable per currency (`wpcap_boxoffice_denominations`).
  */
 namespace PassCaptain\BoxOffice;
 
@@ -17,6 +18,8 @@ final class Cash {
 	public static function denominations( $currency = 'EUR' ) {
 		$list = array( 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1 );
 		if ( 'CHF' === strtoupper( (string) $currency ) ) { $list = array( 100000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5 ); }
+		$own = CashRounding::denominations( (string) $currency ); // SET-PC-23: own list of this currency.
+		if ( null !== $own ) { $list = $own; }
 		$list = array_values( array_unique( array_filter( array_map( 'absint', (array) apply_filters( 'wpcap_boxoffice_denominations', $list, $currency ) ) ) ) );
 		rsort( $list );
 		return $list;

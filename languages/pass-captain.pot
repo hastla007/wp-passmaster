@@ -36411,3 +36411,162 @@ msgstr ""
 #, php-format
 msgid "Sitzplätze für Paket-Tickets am %s"
 msgstr ""
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:101
+#, php-format
+msgid "„Bargeld-Rundung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 0,05“ mit 0,05, 0,10 oder „aus“, nur für Währungen mit zwei Nachkommastellen."
+msgstr ""
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:183
+#, php-format
+msgid "„Stückelung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“."
+msgstr ""
+
+#: src/BoxOffice/Page.php:182
+msgid "Bar zu zahlen (gerundet):"
+msgstr ""
+
+#: src/BoxOffice/Page.php:261 src/Modules/BoxOffice.php:453
+msgid "Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses"
+msgstr ""
+
+#: src/BoxOffice/Page.php:264
+msgid "Bargeld-Rundung und Stückelung"
+msgstr ""
+
+#: src/BoxOffice/Page.php:265 src/Modules/BoxOffice.php:454
+msgid "Bargeld-Rundung je Währung"
+msgstr ""
+
+#: src/BoxOffice/Page.php:267
+msgid "Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert."
+msgstr ""
+
+#: src/BoxOffice/Page.php:269 src/Modules/BoxOffice.php:455
+msgid "Stückelung je Währung"
+msgstr ""
+
+#: src/BoxOffice/Service.php:1663 src/BoxOffice/ZReport.php:415
+#: src/BoxOffice/ZReport.php:463
+msgid "Rundung"
+msgstr ""
+
+#: src/BoxOffice/Service.php:1663 src/BoxOffice/ZReport.php:463
+msgid "AUSZAHLUNG BAR"
+msgstr ""
+
+#: src/BoxOffice/Service.php:1663
+msgid "ZU ZAHLEN BAR"
+msgstr ""
+
+#: src/BoxOffice/ZReport.php:395
+msgid "Rundung (Bargeld)"
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:34
+msgid "Vorschlag aus der Fähigkeitsliste der Dokumentation, keine rechtliche Festlegung. Rechtsprüfung je Land: Regelwerksversion, Rechtsreferenz und Prüfvermerk trägt die prüfende Person ein."
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:37
+msgid "Österreich – Registrierkasse (RKSV), Kasse"
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:47
+msgid "Deutschland – TSE (KassenSichV), Kasse"
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:57
+msgid "Ungarn – Belegdatenmeldung (NAV), Kasse"
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:139
+msgid "Die Profilvorlage ist unbekannt."
+msgstr ""
+
+#: src/Fiscalization/ProfileTemplates.php:143
+msgid "Die Profilvorlage passt nicht zu Land oder Kanal des Profils."
+msgstr ""
+
+#: src/Fiscalization/ShiftClosing.php:243
+msgid "Z-Bericht oder Schicht nicht gefunden."
+msgstr ""
+
+#: src/Fiscalization/ShiftClosing.php:247
+msgid "Dieser Kassenabschluss wird gerade gesendet. Bitte kurz warten und die Seite neu laden."
+msgstr ""
+
+#: src/Fiscalization/ShiftClosing.php:251
+msgid "Für diesen Rechtsträger ist kein fehlgeschlagener Kassenabschluss offen."
+msgstr ""
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+msgid "Sendeversuche"
+msgstr ""
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+#, php-format
+msgid "%1$d, zuletzt %2$s"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+#, php-format
+msgid "automatisch am %s; sonst unter Fiskalisierung „Erneut senden“"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+msgid "unter Fiskalisierung „Erneut senden“"
+msgstr ""
+
+#: src/Modules/BoxOffice.php:461
+msgid "Wie oft ein fehlgeschlagener Kassenabschluss beim Fiskal-Anbieter automatisch erneut gesendet wird (Abstände 5, 15, 60, 240, 720 Minuten, derselbe Idempotenzschlüssel). 0 = nie automatisch; unter Fiskalisierung kann ein fehlgeschlagener Abschluss jederzeit mit „Erneut senden“ wiederholt werden."
+msgstr ""
+
+#: src/Modules/BoxOffice.php:466
+msgid "Je Zeile eine Währung und der Rundungsschritt für Barzahlungen an der Kasse, z. B. „CHF = 0,05“ oder „EUR = 0,10“ („aus“ = keine Rundung; nur Währungen mit zwei Nachkommastellen). Leer = keine Rundung. Gerundet wird nur der bar gezahlte bzw. bar ausgezahlte Betrag; Bestellung, Umsatzsteuer und Rechnung behalten den genauen Betrag. Bon, Auszahlungsbeleg und Z-Bericht (auch CSV) zeigen eine Zeile „Rundung“, der Soll-Bestand enthält sie. Solange eine Fiskalisierung die Kassenbelege signiert oder eine Bestellung Fiskalbelege hat, wird nicht gerundet. Rechtsprüfung und Steuerberatung: Ob und wie gerundet werden darf, ist je Land zu prüfen."
+msgstr ""
+
+#: src/Modules/BoxOffice.php:471
+msgid "Je Zeile eine Währung und ihre Scheine und Münzen für die Bargeldzählung, durch Semikolon getrennt, z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“. Leer = eingebaute Liste (EUR-Stückelung, für CHF ohne 1- und 2-Rappen-Münzen)."
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1374
+msgid "Der Kassenabschluss wurde erneut gesendet und vom Anbieter bestätigt."
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1375
+msgid "Der Kassenabschluss konnte nicht gesendet werden. Ergebnis und Fehlercode stehen im Fiskal-Ereignisprotokoll und im Z-Bericht."
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1394
+msgid "Vorlage (optional)"
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1398
+msgid "Eine Vorlage füllt leere Felder (Regelwerk, Regelwerksversion, Adapterfähigkeiten). Status, Umgebung, Rechts-/Prüfreferenz und die Bestätigung der fachlichen Prüfung setzt sie nie: Die Produktivfreigabe bleibt an den Prüfvermerk gebunden. Rechtsprüfung je Land: Vorlagen sind Vorschläge, keine rechtliche Festlegung."
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1551
+msgid "Fehlgeschlagene Kassenabschlüsse"
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1551
+msgid "„Erneut senden“ übermittelt denselben Abschluss mit demselben Idempotenzschlüssel noch einmal; ein Anbieter, der ihn schon erhalten hat, legt ihn nicht doppelt an."
+msgstr ""
+
+#. translators: 1: Z number, 2: register id, 3: shift id
+#: src/Modules/Fiscalization.php:1556
+#, php-format
+msgid "Z %1$d (Kasse %2$d, Schicht %3$d)"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Modules/Fiscalization.php:1559
+#, php-format
+msgid "Nächster automatischer Versuch: %s"
+msgstr ""
