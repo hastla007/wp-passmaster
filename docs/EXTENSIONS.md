@@ -1013,17 +1013,29 @@ die Belegerstellung nicht ab.
 | `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid`; Korrektur: `issued` oder `reversed` (storniert, siehe unten) |
 | `reversal_number`, `reversed_at` | (Korrektur, seit P2-05) Nummer des Stornobelegs und Zeitpunkt der Stornierung (ISO 8601 UTC); `''`, solange nicht storniert |
 | `date`, `issued_at` | Belegdatum `Y-m-d` (Website-Zeitzone), Zeitpunkt ISO 8601 UTC |
+| `service_date`, `service_period` | (seit Vertrag 1.2.0, PASS-INV-15; Entscheidung E-15: Leistungsdatum = Termin der Veranstaltung) `service_date` = lokales Datum `Y-m-d`, nur wenn alle Positionen dasselbe Datum (Beginn und Ende) haben, sonst `''`; `service_period` = `{ "start", "end" }` über alle Positionen (immer vorhanden, `''` wenn unbekannt). Korrektur und Stornobeleg übernehmen die Werte ihrer Rechnung. Abrechnungen (`settlement`) tragen kein Leistungsdatum. |
 | `currency`, `currency_decimals` | ISO-Code, Nachkommastellen (alle Beträge sind Ganzzahlen in Kleinsteinheiten, z. B. Cent) |
 | `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). Bei Abrechnungen trägt die Partei des Veranstalters dessen Kontakt-E-Mail aus der festgeschriebenen Abrechnung (`email`, BT-49/BT-34). |
-| `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor` |
+| `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor`; Rechnung (seit 1.2.0) zusätzlich `service_date`, `service_date_end` (lokale Daten von Beginn und Ende des Termins der Position; `''` ohne Termin, siehe unten); Korrektur und Stornobeleg (Ergänzung, ohne neue Vertragsversion) `service_date`/`service_date_end` = Zeitraum der Rechnungspositionen mit demselben Steuersatz (sonst der Zeitraum der Rechnung) |
 | `vat_breakdown[]` | je Steuersatz `vat_rate`, `net_minor`, `vat_minor`, `gross_minor` |
 | `totals` | `net_minor`, `vat_minor`, `gross_minor`, `discount_minor`, `voucher_payments_minor` (Mehrzweckgutscheine), `paid_minor`, `due_minor` |
 | `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Stornobeleg wie die Korrektur und zusätzlich `correction_id`, `correction_number`, `correction_date`, `reversal_reason` (`provider_refund_failed`); Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
+| `swiss_qr` | (nur Rechnung; Ergänzung ohne neue Vertragsversion, Entscheidung der Inhaberin 07.12.2026: Zahlungsdaten für ZUGFeRD/XRechnung des Add-ons) Zahlungsdaten der Schweizer QR-Rechnung (SET-PC-42) oder `null`: `iban` (IBAN oder QR-IBAN), `reference_type` (`QRR`, `SCOR`, `NON`), `reference` (`''` bei `NON`), `amount_minor` (int; `null` nur bei offenem Betrag, den der Kern nicht erzeugt), `currency` (`CHF`/`EUR`), `creditor` und `debtor` (`name`, `street`, `building_number`, `postal_code`, `city`, `country`; `debtor` = `null` ohne strukturierte Käuferadresse), `additional_information` (Mitteilung, höchstens 140 Zeichen). Dieselben Daten wie der Zahlteil der Rechnungsansicht (`SwissQrBill::for_invoice()`, Filter `wpcap_swiss_qr_bill_data`): nur mit Einstellung „QR-Rechnung“, Rechnungssteller in CH/LI, Währung CHF/EUR, CH/LI-Konto und solange die Bestellung auf eine Überweisung wartet – nach der Zahlung `null`. Korrekturen, Stornobelege und Abrechnungen haben den Schlüssel nicht. |
 | `notes[]`, `sales_model` | Hinweise des Belegs (Kleinunternehmer, Vermittlung, Leistungsort, Reverse Charge), Verkaufsmodell |
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
 | `correction_reversals[]` | (Rechnung, seit P2-05) IDs der Stornobelege (= `credit_note_id` der stornierten Korrekturen) |
 | `lines_allocated` | (Korrektur, Stornobeleg) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
 | `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, sonst `null`) |
+
+**Leistungsdatum (PASS-INV-15, E-15).** Positionen mit Termin tragen das lokale Datum des Termins in dessen
+Zeitzone (mehrtägige Termine: `service_date` = Beginn, `service_date_end` = Ende). Die Daten werden beim
+Ausstellen der Rechnung festgeschrieben; Rechnungen von vor Vertrag 1.2.0 liefern den Zeitraum aus den Terminen
+der Bestellung, ohne Datum je Position. Die Zeile einer No-Show-Gebühr trägt das Datum des versäumten
+Zeitfensters (`wpcap_invoice_items`). Für Positionen **ohne** Termin (Pässe, Gutscheine, Gebühren ohne Datum)
+ist das Leistungsdatum nicht entschieden (SET-PC-15, Rechtsprüfung): Die Einstellung „Leistungsdatum für
+Positionen ohne Termin“ (`invoice_service_date_fallback`) wählt `none` (Standard: `''`), Zahlungsdatum,
+Gültigkeitsbeginn oder Gültigkeitszeitraum; ein Add-on, das BT-72 braucht, behandelt `''` als „kein
+Leistungsdatum angegeben“. `wpcap_get_invoice()` liefert dasselbe Array.
 
 Korrekturen tragen negative Beträge; ihre Positionen (Netto, USt, Brutto je Steuersatz) entsprechen den Zeilen
 des Belegs (`wpcap_credit_note_lines`, wie Druckansicht, PDF und Buchhaltungsexport). Fehlen diese Zeilen (ältere
