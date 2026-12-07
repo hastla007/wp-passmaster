@@ -17,17 +17,23 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class RefundObject {
 	/**
 	 * Refund per order, line and ticket. kind: tickets (these tickets were refunded) or amount (an
-	 * amount without tickets).
+	 * amount without tickets). A package refund (Sales\PackageRefunds) also lists the add-on and package lines
+	 * it refunded in `lines` and the packages in `packages` ([{ticket_type_id, quantity}], else []).
 	 *
-	 * @return array|null refund_id, order_id, kind, amount_minor, currency, source, status, ticket_ids (public), lines.
+	 * @return array|null refund_id, order_id, kind, amount_minor, currency, source, status, ticket_ids (public), lines, packages.
 	 */
 	public static function refund( $refund_id ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		$r = $wpdb->get_row( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.currency,r.ticket_ids,r.status,r.source,o.public_id FROM %i r INNER JOIN %i o ON o.order_id=r.order_id WHERE r.refund_id=%d", $p . 'wpcap_refunds', $p . 'wpcap_orders', absint( $refund_id ) ) );
+		$r = $wpdb->get_row( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.currency,r.ticket_ids,r.status,r.source" . \PassCaptain\Sales\PackageRefunds::column() . ",o.public_id FROM %i r INNER JOIN %i o ON o.order_id=r.order_id WHERE r.refund_id=%d", $p . 'wpcap_refunds', $p . 'wpcap_orders', absint( $refund_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- PackageRefunds::column() is a literal column.
 		if ( ! $r ) { return null; }
 		$ids = array_values( array_filter( array_map( 'absint', (array) json_decode( (string) $r->ticket_ids, true ) ) ) );
 		list( $public, $lines ) = self::ticket_lines( (int) $r->order_id, $ids );
+		// Package refund (package follow-up 2): the add-on and package lines it refunded, and the packages.
+		$units = \PassCaptain\Sales\PackageRefunds::decode( $r );
+		foreach ( $units['lines'] as $unit ) { $lines[] = array( 'line_id' => $unit['item_id'], 'ticket_type_id' => $unit['ticket_type_id'], 'quantity' => $unit['quantity'] ); }
+		$packages = array();
+		foreach ( $units['packages'] as $package_id => $count ) { $packages[] = array( 'ticket_type_id' => (int) $package_id, 'quantity' => (int) $count ); }
 		return array(
 			'refund_id' => (int) $r->refund_id,
 			'order_id' => (string) $r->public_id,
@@ -38,6 +44,7 @@ final class RefundObject {
 			'status' => sanitize_key( (string) $r->status ),
 			'ticket_ids' => $public,
 			'lines' => $lines,
+			'packages' => $packages,
 		);
 	}
 

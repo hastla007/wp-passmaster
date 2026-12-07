@@ -60,7 +60,7 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   "id": "evt_3f1c0d6e9a5b47c2b1d0e8f7a6c5b4d3",
   "type": "order.paid",
   "api_version": "2026-11-01",
-  "schema_version": "1.0",
+  "schema_version": "1.2",
   "created": 1794470400,
   "data": {
     "object": {
@@ -73,7 +73,8 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
       "refunded_minor": 0,
       "payment_provider": "stripe",
       "ticket_count": 2,
-      "order_type": "standard"
+      "order_type": "standard",
+      "admission_ticket_count": 2
     }
   }
 }
@@ -83,9 +84,11 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   erneuter Zustellung). Empfänger sollten anhand der ID deduplizieren.
 - **Versionierung** (Vertrag `webhooks`, Tabelle in [CONTRACTS.md](CONTRACTS.md)): `api_version` (Datum) wechselt
   nur bei inkompatiblen Änderungen; `schema_version` (A674) zählt je Ereignistyp, eine Minor-Stufe fügt nur
-  Felder hinzu. Stand: alle übrigen Typen `1.0`; `order.paid` `1.1`, `order.cancelled` `1.1`,
-  `refund.reversed` `1.1` (Feld `order_type`, E18-3) und `order.refunded` `1.2` (`1.1`: Felder `refund.kind`,
-  `refund.source`, `refund.lines`, A675; `1.2`: `order_type`). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
+  Felder hinzu. Stand: alle übrigen Typen `1.0`; `order.paid` `1.2`, `order.cancelled` `1.2`,
+  `refund.reversed` `1.2` (`1.1`: Feld `order_type`, E18-3; `1.2`: `admission_ticket_count`, `refund.packages`)
+  und `order.refunded` `1.3` (`1.1`: Felder `refund.kind`, `refund.source`, `refund.lines`, A675; `1.2`:
+  `order_type`; `1.3`: `admission_ticket_count`, `refund.packages`, Paket-Zeilen in `refund.lines`).
+  Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
   unbekannte Felder.
 - Beträge sind Ganzzahlen in der kleinsten Währungseinheit (`total_minor`), Zeitpunkte ISO 8601 in UTC
   (`2026-11-20T18:30:00Z`).
@@ -95,8 +98,15 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
 ### Objekte
 
 **Bestellung** (`object: "order"`): `id` (öffentliche ID), `status`, `payment_status`, `currency`,
-`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`, `order_type` (seit E18-3).
+`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`, `order_type` (seit E18-3),
+`admission_ticket_count` (seit Schema `1.2`/`1.3`, Entscheidung der Inhaberin 07.12.2026).
 PII (opt-in): `customer_email`.
+`ticket_count` zählt wie bisher die ausgestellten Tickets, mindestens die bezahlte Menge aller Bestellzeilen –
+also auch Paketzeilen und Zusatzprodukte (ein Paket aus 2 Tickets plus Parkplatz zählt 4).
+`admission_ticket_count` zählt nur **Tickets mit Einlass**: ausgestellte Tickets, mindestens die bezahlte Menge
+der Zeilen mit Einlass (Ticketart der Art „Ticket“, also ohne Paketzeilen und Zusatzprodukte; dasselbe Feld
+wie in `wpcap_get_order_items()`/`wpcap_create_order()`). Für Bestellungen ohne Pakete und Zusatzprodukte sind
+beide Werte gleich; `ticket_count` bleibt unverändert, damit bestehende Empfänger nichts anpassen müssen.
 `order_type` sagt, wofür die Bestellung bezahlt wird: `standard` (gewöhnliche Bestellung: Tickets,
 Zusatzprodukte, Pakete …) oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr per Zahlungslink,
 [SERVICE-BOOKINGS.md](SERVICE-BOOKINGS.md), „No-Show-Gebühr per Zahlungslink“): keine
@@ -111,6 +121,11 @@ Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "c
 `kind`: `tickets` (genau diese Tickets), `amount` (Betrag ohne Tickets), `full` (Vollerstattung außerhalb des
 Plugins; dann `id: null`, `full: true`, `source` = Herkunft, `ticket_ids`/`lines` = alle Tickets und Zeilen,
 kein `amount_minor`). `refund.reversed`: dasselbe `refund`-Objekt mit `reversed: true`.
+**Paket-Erstattung** (ganze Pakete in einem Schritt, Folgeaufgabe 2 der Pakete): `refund.packages`
+`[{ "ticket_type_id": int (Paket), "quantity": int (Anzahl Pakete) }]` (sonst `[]`), `kind` `tickets`;
+`refund.lines` enthält zusätzlich die Zeilen ohne Tickets, die mit erstattet wurden (Zusatzprodukt-Bestandteile und
+die Paketzeile, `quantity` = erstattete Einheiten). Beispiel: `"packages": [{ "ticket_type_id": 41,
+"quantity": 1 }]`. Bei `kind` `full` (außerhalb des Plugins) gibt es kein `packages`.
 
 **Ticket** (`object: "ticket"`): `id` (öffentliche Ticket-ID, nicht der Ticketcode), `order_id`
 (öffentliche Bestell-ID), `ticket_type_id`, `occurrence_id`, `event_id`, `status`
