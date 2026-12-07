@@ -9,6 +9,15 @@
 - **Erweiterungsvertrag 1.9.0:** Stornobeleg stornierter Rechnungskorrekturen in der Beleg-Schnittstelle (Typ `correction_reversal`, Status `reversed`).
 - **Erweiterungsvertrag 1.8.0:** `WPCAP_CONTRACT_VERSION` 1.8.0 für die Erweiterungen aus der Prüfphase der Einstellungen (Filter `wpcap_financial_retention_minimum`, Registermerkmal `max_length`, Felder vom Typ `secret` immer verschlüsselt); außerdem für Pass Captain Pro: `wpcap_get_checkout_options()` nennt Altersbestätigung, Mindestalter und Bestätigungstext, `legacy_idempotency.key` darf bis 191 Zeichen lang sein.
 
+### Pakete, Teilnehmerverwaltung und Kalender (PASS-FE-05, PASS-FE-21, Paket-Folgeaufgaben; 07.12.2026)
+- Pakete: Der Checkout der Eventseite fragt Teilnehmerdaten je Ticket der Paket-Bestandteile ab (Name nach Einstellung der Bestandteil-Ticketart, deren Teilnehmerfelder); gesendet mit der Ticketart des Bestandteils und geprüft wie ein einzelnes Ticket. Zusatzprodukte und Paketzeilen haben keinen Teilnehmerblock mehr (auch an der Kasse nicht).
+- Pakete: Ein Teilnehmereintrag mit der Ticketart-ID des Pakets selbst wurde bisher still verworfen; ein Eintrag mit Angaben wird jetzt abgelehnt (400 `wpcap_attendees_invalid`, `reason` `package_attendee`, mit `index`, `ticket_type_id`, `position`; über `wpcap_create_order()` `reason` `attendees_invalid`). Leere Platzhalter bleiben erlaubt.
+- Pakete/WooCommerce: Der Teilnehmerschritt fragt für ein Paketprodukt je Ticket der Bestandteile, nie für Paketzeile oder Zusatzprodukte.
+- Pakete: Kontingentpools von Serien, die Platzzählung der Pässe und Zuteilungen (Termin-Sperren) zählen Paketzeilen und Zusatzprodukte nicht mehr als Plätze.
+- Kasse: Pakete erscheinen als „Name (Paket)“ mit Inhalt, Zusatzprodukte als „Name (Zusatzprodukt)“.
+- PASS-FE-05: Badges und Stapeldruck mit `{field:<key>}` folgen den Rechten je Teilnehmerfeld (`wpcap_pii_can_view_answer`) der druckenden Person; der Hintergrund-Stapeldruck der Person, die ihn gestartet hat.
+- PASS-FE-21: Übertragung, Zuweisung an eine andere Person und Umbuchung hängen die .ics des Termins an die Mail an die neue Inhaber:in; eine Umbuchung auf einen anderen Termin trägt mit Organizer-Adresse zusätzlich den alten Termin aus (`METHOD:CANCEL`), wenn ihn niemand in der Bestellung mehr besucht.
+
 ### Pro-Prüfung Runde 3 (30.11.2026, Kern-API)
 - `wpcap_create_order()`: Ein Zugangscode (für versteckte/nur-mit-Code-Ticketarten) in `campaign_codes` wird auf dem Kanal `api` angenommen und ignoriert statt mit `campaign_invalid` abgelehnt; die API darf diese Ticketarten wie Kasse und Partner ohnehin bestellen. Rabattcodes wirken unverändert.
 - `wpcap_create_order()`: Fehler zu Teilnehmerangaben (`attendee_field_required`, `attendee_field_invalid`, `attendees_invalid`) nennen wie der Checkout `field_key`, `ticket_type_id`, `position` und – bei gesendeter Liste – `index`.
