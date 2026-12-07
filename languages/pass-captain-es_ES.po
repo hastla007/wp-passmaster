@@ -36411,8 +36411,7 @@ msgstr[1] "Tasas por no presentación: %1$d pagos, %2$s brutos, reembolsado %3$s
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "de ellas, tasas por no presentación (sin entradas, sin ingresos por entradas)"
 
-#: src/Admin/OrdersPage.php
-#: src/Refunds.php
+#: src/Admin/OrdersPage.php src/Refunds.php
 msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
 msgstr "Reembolsa entradas sueltas o paquetes completos, no ambos en un mismo paso."
 
@@ -36497,3 +36496,21 @@ msgstr "Al menos un paquete ya se ha reembolsado entretanto; el reembolso no se 
 #: src/Sales/PackageRefunds.php
 msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
 msgstr "Indica el número de paquetes a reembolsar (un número entero mayor que 0)."
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Paquete: sin asientos propios. Los asientos se eligen por entrada de sus componentes: asigna los tipos de entrada de los componentes a zonas en su propia fecha."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "Un paquete no tiene asientos propios. Asigna en su lugar los tipos de entrada de sus componentes a zonas."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "Los asientos de un paquete se eligen por componente, no para el paquete en sí."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Asientos para las entradas del paquete el %s"

@@ -41,7 +41,8 @@ ungültig (A490).
      Zahlung, bis dahin bleibt das alte Ticket gültig.
 5. **Sitzplätze**: Hat die Ziel-Ticketart einen Saalplan, wird der beste freie Platz zugewiesen oder der
    von Mitarbeitenden gewählte (`seat_id`; Auswahl im Admin). Der Platz wird in derselben Transaktion
-   über die Saalplan-API (`Seating\Reservations`) belegt; der alte Platz wird mit dem Widerruf frei.
+   über die Saalplan-API (`Seating\Reservations`) belegt; der alte Platz wird mit dem Widerruf frei. Das gilt
+   auch für Tickets aus Paketen mit Saalplan-Bestandteilen (Paket-Folgeaufgabe 4, Regel für Paket-Tickets unten).
 
 ## Geld
 

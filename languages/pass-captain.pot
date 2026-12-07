@@ -36308,8 +36308,7 @@ msgstr[1] ""
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr ""
 
-#: src/Admin/OrdersPage.php
-#: src/Refunds.php
+#: src/Admin/OrdersPage.php src/Refunds.php
 msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
 msgstr ""
 
@@ -36393,4 +36392,22 @@ msgstr ""
 
 #: src/Sales/PackageRefunds.php
 msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr ""
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr ""
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr ""
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr ""
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
 msgstr ""

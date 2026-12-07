@@ -36411,8 +36411,7 @@ msgstr[1] "Frais de non-présentation : %1$d paiements, %2$s brut, remboursé %3
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "dont frais de non-présentation (sans billets, hors chiffre d’affaires billetterie)"
 
-#: src/Admin/OrdersPage.php
-#: src/Refunds.php
+#: src/Admin/OrdersPage.php src/Refunds.php
 msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
 msgstr "Rembourse soit des billets individuels, soit des forfaits complets – pas les deux en une seule étape."
 
@@ -36497,3 +36496,21 @@ msgstr "Au moins un forfait a déjà été remboursé entre-temps ; le rembourse
 #: src/Sales/PackageRefunds.php
 msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
 msgstr "Indique le nombre de forfaits à rembourser (nombre entier supérieur à 0)."
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Forfait : pas de places propres. Les places sont choisies pour chaque billet de ses composants – associe les types de billets des composants à des zones à leur propre date."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "Un forfait n’a pas de places propres. Associe plutôt les types de billets de ses composants à des zones."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "Les places d’un forfait se choisissent par composant, pas pour le forfait lui-même."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Places pour les billets du forfait le %s"
