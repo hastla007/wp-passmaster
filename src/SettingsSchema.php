@@ -75,6 +75,10 @@ final class SettingsSchema {
 		'marketing_optin', 'marketing_optin_text',
 		// SET-PC-16 buyer self-cancellation: deadline, cancellation fee and note (owner decision 30.11.2026).
 		'portal_self_cancel', 'portal_cancel_hours', 'portal_cancel_fee_type', 'portal_cancel_fee_minor', 'portal_cancel_fee_percent', 'portal_cancel_note',
+		// SET-PC-14: invoice layout and mandatory data (footer, payment term, seller identifiers, language per country).
+		'invoice_layout',
+		// SET-PC-17: additional consent checkboxes in the checkout (wording, required flag).
+		'checkout_consents',
 	);
 
 	/** @var array|null Per-request cache of all(). */
