@@ -222,9 +222,22 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Ticketumsatz)“ mit Zahlungen, Betrag nach Erstattungen, USt und Erstattungen (CSV: Abschnitt
   „No-Show-Gebühren“ je Steuersatz; Daten `noshow_fees`). Das Abrechnungsblatt je Termin weist sie ebenfalls
   getrennt aus, außerhalb der Deal-Basis. Die USt wird so ausgewiesen, wie sie berechnet wurde (Satz der Ticketart);
-  die steuerliche Behandlung der Gebühr ist offen (E18-2, Steuerberatung). Nicht umgestellt: Partnerabrechnungen
-  (`Partners\Settlements`), der Netzwerkbericht und die Summen der Partner-API `/reports` (dort fehlt die Gebühr
-  jetzt in den Ticketzahlen, eine eigene Zeile gibt es nicht).
+  die steuerliche Behandlung der Gebühr ist offen (E18-2, Steuerberatung).
+- **Folgeentscheidungen der Inhaberin vom 07.12.2026 (D07a, nur Ergänzungen):**
+  - *Veranstalter-Abrechnungen* (`Partners\Settlements`): Die Zahlungsbestellung ist nie eine Abrechnungsposition –
+    keine Provision, keine Ticketgebühr, nicht im Ticketumsatz und nicht im Auszahlungsbetrag. Sie steht als eigene
+    Zeile daneben (`totals.noshow_fees`: Zahlungen der Bestellungen des Monats, Erstattungen des Monats, USt je Satz
+    wie berechnet; Hinweis im Dokument, Abschnitt in der CSV). Eine Gebühr, die vor dieser Änderung schon als
+    Verkauf abgerechnet wurde, behält ihre Korrektur bei einer Erstattung. Ob und wie die Gebühr an den Veranstalter
+    weitergegeben wird, ist mit der steuerlichen Prüfung offen (E18-2).
+  - *Partner-API*: `/partner/reports` mit Block `noshow_fees` je Währung (wie der Umsatzbericht),
+    `/partner/orders` mit `order_type`, `/partner/settlements` mit `noshow_fees` und `service_period`
+    ([PARTNER-API.md](PARTNER-API.md)).
+  - *Netzwerkbericht* (Multisite): je Site `noshow_fees` und im Bericht `noshow_totals` (Anteil der No-Show-Gebühren
+    an Bestellungen, Brutto, Erstattungen, Netto); die bisherigen Zahlen bleiben unverändert. CSV: nach den
+    bisherigen Zeilen ein eigener Kopf mit `order_type` und Zeilen `noshow_fee` je Site und Währung plus Summe.
+  - *Connector-Ereignisse*: `order_type` in den Bestell-Payloads und in `refund_completed`
+    ([EXTENSIONS.md](EXTENSIONS.md#connectoren)).
 
 ### Verkauf über WooCommerce (PASS-FE-17)
 
@@ -371,6 +384,8 @@ Live-Region, Du-Form, REST-Routen mit Berechtigungsprüfung; keine Abbuchung in 
 `zz_p27_noshow_fee.php` (No-Show-Gebühr per Zahlungslink: Rechte, Versand/erneuter Versand, Linkseite, Stripe,
 PayPal und Mollie mit HTTP-Stubs, Überweisung, Beleg/Rechnung, verspätete Zahlung, Fristablauf ohne Mahnung,
 Storno, nicht zuordenbare Zahlung, kostenlose Ressource, Admin-Liste),
+`zz_d07a_noshow_settlement.php` (No-Show-Gebühr in Veranstalter-Abrechnung, Partner-API, Netzwerkbericht und
+Connector-Ereignissen; Leistungszeitraum der Abrechnungsdokumente),
 `zzzz_services_h_woocommerce.php` (Verkauf über WooCommerce: Produktverknüpfung und Rechte, Produktseite, Hold beim
 Hinzufügen klassisch und per Store API, doppeltes Hinzufügen und Überbuchung abgelehnt, Mengenänderung, Entfernen,
 abgelaufener Hold, Checkout mit Rechnungsadresse und erneutem Versuch, Zahlung genau einmal trotz wiederholter

@@ -162,6 +162,23 @@ höchsten `updated_at`-Wert eines Abrufs als nächstes `since` verwenden (Grenze
 Update stehen bestehende Tickets auf ihrem Ausstellungszeitpunkt. Löschungen nach Fristen (Datenschutz)
 markieren Tickets nicht als geändert.
 
+**Bestellart (E18-3, Ergänzung):** Jede Bestellung trägt `order_type`: `noshow_fee` für die Zahlungsbestellung
+einer No-Show-Gebühr (Position mit Menge 0 auf der Ticketart der Ressource, keine Tickets), sonst `standard` – wie
+im Webhook-Bestellobjekt.
+
+**No-Show-Gebühren in Bericht und Abrechnung (Entscheidung der Inhaberin vom 07.12.2026, nur Ergänzungen):**
+
+- `/partner/reports` enthält zusätzlich `noshow_fees`: eine Liste je Währung mit `currency`, `orders`,
+  `gross_minor`, `tax_minor`, `net_minor`, `refunded_minor`, `refunded_tax_minor`, `revenue_minor`,
+  `revenue_tax_minor`, `revenue_net_minor` und `rates` (`tax_rate_bp`, `gross_minor`, `tax_minor`,
+  `refunded_minor`, `refunded_tax_minor`) – derselbe Block wie `noshow_fees` im Umsatzbericht. Die Gebühren sind
+  kein Ticketumsatz und stecken in keiner anderen Zahl (`total`, `rates`, `events`). USt wie berechnet; die
+  steuerliche Behandlung ist offen (E18-2).
+- `/partner/settlements` und `/partner/settlements/{id}` enthalten zusätzlich `noshow_fees` (gleiche Felder ohne
+  `currency`; Zahlungen von Bestellungen des Monats, Erstattungen des Monats) und `service_period`
+  (`{ "start", "end" }`, Leistungszeitraum = abgerechneter Monat, PASS-INV-15). No-Show-Gebühren sind nie
+  Abrechnungspositionen: keine Provision, keine Ticketgebühr, nicht im Auszahlungsbetrag.
+
 Positionen anderer Veranstalter bzw. nicht freigegebener Events werden aus Bestellungen herausgefiltert.
 `customer_email` erscheint nur mit `attendees:read`. Gelöschte oder anonymisierte Adressen (Platzhalter `…@invalid.example` nach einer Datenschutzlöschung, Kassenverkäufe ohne E-Mail) und leere Teilnehmeradressen werden als `null` ausgegeben.
 

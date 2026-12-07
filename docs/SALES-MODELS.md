@@ -164,6 +164,17 @@ und Veranstalter):
 - Abschließen wird verweigert, solange beim Veranstalter Anschrift oder USt-IdNr./Steuernummer fehlen
   (`wpcap_settlement_supplier_incomplete`, keine Nummer verbraucht).
 
+Für beide gilt außerdem (Entscheidungen der Inhaberin vom 07.12.2026):
+
+- **Leistungszeitraum (PASS-INV-15):** Kopf des Dokuments, Gutschrift (Teil A) und Gebührenrechnung nennen den
+  abgerechneten Monat als Datumsbereich („Leistungszeitraum: 01.11.2026 – 30.11.2026“, Datumsformat der Belege);
+  die CSV hat die Zeile „Leistungszeitraum“ mit Beginn und Ende (`Y-m-d`), die Beleg-API `service_period`
+  (`Settlements::service_period()`). Nachträge und Korrekturen aus Vorperioden behalten ihre Ursprungsperiode.
+- **No-Show-Gebühren (E18-3):** Zahlungsbestellungen von No-Show-Gebühren sind kein Ticketumsatz und nie
+  Positionen (keine Provision, keine Ticketgebühr, nicht im Auszahlungsbetrag). Sie stehen als eigene Zeile im
+  Dokument („No-Show-Gebühren: … nicht in den Beträgen … dieser Abrechnung enthalten“), als eigener CSV-Abschnitt
+  und in `totals.noshow_fees`. Steuerliche Behandlung und Weitergabe an den Veranstalter sind offen (E18-2).
+
 Für beide gilt: Nummern werden in derselben Datenbank-Transaktion wie das Abschließen reserviert
 (lückenlos je Serie und Jahr, Rollback bei Fehler), Gutschrifts- und Belegnummern sind per
 Unique-Index eindeutig, abgeschlossene/ausgezahlte Belege können nicht neu berechnet, erneut

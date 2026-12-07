@@ -448,7 +448,10 @@ Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `v
 `voucher_redeemed`, `ticket_revoked`, den Grund als Code bei `order_cancelled`/`order_refunded` und das Feld
 `contract_version`; 1.2.0 ergänzt `ticket_checked_out`, `event_cancelled`, `attendance_confirmed` und
 `ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
-Ereignisse und Felder. Adapter werden über
+Ereignisse und Felder. Das Feld `order_type` (E18-3, Entscheidung der Inhaberin vom 07.12.2026) in allen
+Bestell-Payloads (`order_paid`, `order_refunded`, `order_cancelled`, `tickets_issued`, `voucher_redeemed`) und in
+`refund_completed` ist eine solche Ergänzung; die Connector-Vertragsversion wird mit der nächsten Vertragsanhebung
+gesetzt. Adapter werden über
 `wp_pass_captain_connectors_v1` registriert und nur ausgeführt, wenn ihr Schlüssel in der site-lokalen Option
 `wpcap_enabled_connectors` freigegeben wurde; ein- und ausgeschaltet wird über
 [`wpcap_set_connector_enabled()`](#freigabe-eines-connectors-opt-in), nicht durch Schreiben der Option. Fehler meldet
@@ -462,10 +465,10 @@ eingeplant.
 
 | Ereignis (`$event_name`) | Auslöser (Action) | `data` |
 |---|---|---|
-| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at` |
+| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`, `order_type` (E18-3, Ergänzung: `noshow_fee` für die Zahlungsbestellung einer No-Show-Gebühr – keine Tickets, kein Ticketumsatz –, sonst `standard`; wie im Webhook-Bestellobjekt) |
 | `order_refunded` | `wpcap_order_refunded` | Bestellung + `reason` (Code) |
 | `order_cancelled` | `wpcap_order_cancelled` | Bestellung + `reason` (Code; `expired` beim Ablauf einer Reservierung) – seit 1.1.0 |
-| `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids` |
+| `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids`, `order_type` (E18-3, Ergänzung; Bestellart der erstatteten Bestellung) |
 | `tickets_issued` | `wpcap_tickets_issued` | Bestellung + `issued_count`, `tickets` (`ticket_id`, `public_id`, `ticket_type_id`, `status`) |
 | `voucher_redeemed` | `wpcap_tickets_issued` einer Bestellung, die der Ticketdienst `wp_pass_captain_ticket_service_v1` für einen eingelösten Gutschein angelegt hat (`payment_provider` `voucher`) – seit 1.1.0 | Bestellung + `voucher_provider`, `voucher_id`, `voucher_purpose` (`single`/`multi`), `voucher_amount_minor`, `tickets`; einmal je Einlösung, auch wenn ein wiederholter Aufruf Lücken füllt. Kein Gutscheincode, keine Code-Endung, kein Einlöseschlüssel |
 | `ticket_revoked` | `wpcap_ticket_revoked` – seit 1.1.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `status`, `reason` (Code) |
@@ -1026,7 +1029,7 @@ die Belegerstellung nicht ab.
 | `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid`; Korrektur: `issued` oder `reversed` (storniert, siehe unten) |
 | `reversal_number`, `reversed_at` | (Korrektur, seit P2-05) Nummer des Stornobelegs und Zeitpunkt der Stornierung (ISO 8601 UTC); `''`, solange nicht storniert |
 | `date`, `issued_at` | Belegdatum `Y-m-d` (Website-Zeitzone), Zeitpunkt ISO 8601 UTC |
-| `service_date`, `service_period` | (seit Vertrag 1.2.0, PASS-INV-15; Entscheidung E-15: Leistungsdatum = Termin der Veranstaltung) `service_date` = lokales Datum `Y-m-d`, nur wenn alle Positionen dasselbe Datum (Beginn und Ende) haben, sonst `''`; `service_period` = `{ "start", "end" }` über alle Positionen (immer vorhanden, `''` wenn unbekannt). Korrektur und Stornobeleg übernehmen die Werte ihrer Rechnung. Abrechnungen (`settlement`) tragen kein Leistungsdatum. |
+| `service_date`, `service_period` | (seit Vertrag 1.2.0, PASS-INV-15; Entscheidung E-15: Leistungsdatum = Termin der Veranstaltung) `service_date` = lokales Datum `Y-m-d`, nur wenn alle Positionen dasselbe Datum (Beginn und Ende) haben, sonst `''`; `service_period` = `{ "start", "end" }` über alle Positionen (immer vorhanden, `''` wenn unbekannt). Korrektur und Stornobeleg übernehmen die Werte ihrer Rechnung. Abrechnungen (`settlement`, Ergänzung D07a, Entscheidung der Inhaberin vom 07.12.2026): Leistungszeitraum = abgerechneter Kalendermonat (`service_period` = erster bis letzter Tag, `service_date` daher `''`), ebenso je Position und in `settlement.self_billing`. |
 | `currency`, `currency_decimals` | ISO-Code, Nachkommastellen (alle Beträge sind Ganzzahlen in Kleinsteinheiten, z. B. Cent) |
 | `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). Bei Abrechnungen trägt die Partei des Veranstalters dessen Kontakt-E-Mail aus der festgeschriebenen Abrechnung (`email`, BT-49/BT-34). |
 | `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor`; Rechnung (seit 1.2.0) zusätzlich `service_date`, `service_date_end` (lokale Daten von Beginn und Ende des Termins der Position; `''` ohne Termin, siehe unten); Korrektur und Stornobeleg (Ergänzung, ohne neue Vertragsversion) `service_date`/`service_date_end` = Zeitraum der Rechnungspositionen mit demselben Steuersatz (sonst der Zeitraum der Rechnung) |
@@ -1038,7 +1041,7 @@ die Belegerstellung nicht ab.
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
 | `correction_reversals[]` | (Rechnung, seit P2-05) IDs der Stornobelege (= `credit_note_id` der stornierten Korrekturen) |
 | `lines_allocated` | (Korrektur, Stornobeleg) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
-| `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, sonst `null`) |
+| `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, seit D07a `service_date`/`service_period`, sonst `null`), `noshow_fees` (E18-3, Ergänzung D07a: No-Show-Gebühren der Events des Veranstalters im Monat – kein Ticketumsatz, in keinem Betrag des Dokuments enthalten: `orders`, `gross_minor`, `tax_minor`, `net_minor`, `refunded_minor`, `refunded_tax_minor`, `revenue_minor`, `revenue_tax_minor`, `revenue_net_minor`, `rates[]` mit `tax_rate_bp`, `gross_minor`, `tax_minor`, `refunded_minor`, `refunded_tax_minor`; USt wie berechnet, steuerliche Behandlung offen E18-2) |
 
 **Leistungsdatum (PASS-INV-15, E-15).** Positionen mit Termin tragen das lokale Datum des Termins in dessen
 Zeitzone (mehrtägige Termine: `service_date` = Beginn, `service_date_end` = Ende). Die Daten werden beim
