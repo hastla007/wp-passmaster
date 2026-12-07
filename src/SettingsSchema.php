@@ -653,12 +653,14 @@ final class SettingsSchema {
 
 	/**
 	 * Capability needed to change a setting (SET-PC-27): the entry's own 'capability', else manage_options
-	 * for secrets, retention periods (keys starting with "retention_") and ADMIN_ONLY, else
-	 * wpcap_manage_settings.
+	 * for secrets, retention periods (keys starting with "retention_"), ADMIN_ONLY and every setting of an
+	 * add-on or of unknown origin (source addon/unknown: a core update must not open add-on fields, possibly
+	 * secrets of older add-on versions, to non-administrators; contract 1.14.0), else wpcap_manage_settings.
 	 */
 	private static function capability_of( $key, array $def, $type ) {
 		if ( isset( $def['capability'] ) && is_string( $def['capability'] ) && '' !== $def['capability'] ) { return $def['capability']; }
 		$key = (string) $key;
+		if ( in_array( (string) ( $def['source'] ?? 'core' ), array( 'addon', 'unknown' ), true ) ) { return SettingsAccess::ADMIN_CAP; }
 		// Same secret test as the entry's 'secret' flag (declared list only: Settings::is_secret() reads the register).
 		if ( 'secret' === $type || ! empty( $def['secret'] ) || in_array( $key, Settings::declared_secret_keys(), true ) || 0 === strpos( $key, 'retention_' ) || in_array( $key, self::ADMIN_ONLY, true ) ) {
 			return SettingsAccess::ADMIN_CAP;

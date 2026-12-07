@@ -62,6 +62,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.11.0 | 1.7.0 | zusätzlich (Pro-Prüfung Runde 3): Zugangscodes in `campaign_codes` auf vertrauten Kanälen (u. a. `api`) angenommen; `field_key`/`ticket_type_id`/`position`/`index` in Teilnehmerfehlern von `wpcap_create_order()`; `outside_entry_window` nach Fensterende dauerhaft (`retry_later` false); `retry_after` beim Hilfscode-Limit (429); `min_age` in `wpcap_get_checkout_options()` auch ohne Altersbestätigung |
 | 1.12.0 | 1.7.0 | zusätzlich (Entscheidungen der Inhaberin vom 30.11.): Filter `wpcap_cancellation_fee`, REST `POST /orders/{id}/cancel-quote` und `/cancel` (Fehler `wpcap_cancel_amount_changed`, `wpcap_refund_amount_changed`), `ServiceFee::config()`-Schlüssel `ticket_*`; Ticketart-Typ `package` mit `components` (öffentlicher REST-Vertrag 1.4, Fehler `wpcap_package_component_conflict`); Offline-Vertrag 1.2 (Pässe, `pass_limit_reached`, Filter `wpcap_offline_package_extra`, `wpcap_offline_conflict_result`); Kassensperre `wp_pass_captain_boxoffice_fiscal_required_v1`, `wpcap_boxoffice_fiscal_ready`, `wpcap_swiss_qr_bill_data`; Capability `wpcap_manage_settings`, Feldtyp `roles`, Klasse `PassCaptain\NetworkDefaults` mit vier Netzwerk-Hooks `wp_pass_captain_network_*_v1`, `wpcap_translation_docs_url`; `wpcap_service_refund_external`, Store-API-Daten `wpcap_service`; `wpcap_attendee_list_chunk` auch für die Ticketlisten-CSV |
 | 1.13.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.11.0): `not_valid_today` und `daily_limit_reached` ohne weiteren gültigen Tag dauerhaft (`retry_later` false, `retry_after` null); Konstante `Actions::SCAN_RESULTS_MAY_BE_FINAL` nennt die `later`-Ergebnisse, die dauerhaft werden können |
+| 1.14.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.12.0/1.13.0): Einstellungsfelder von Add-ons (Quelle `addon`/`unknown`) ohne eigene `capability` verlangen `manage_options`; `wpcap_create_order()` nennt den Grund `package_component_conflict` (`actions` 1.3.0, vorher `not_allowed`); `wpcap_get_event_catalog()` liefert je Ticketart `components`; Rechnungslinks von Add-ons (`wp_pass_captain_invoice_links_v1`, Ziel `account_tickets` mit `user_id`) in „Mein Konto → Tickets“ und Prüfung `Api\Invoices::for_account_user()` (Entscheidung der Inhaberin vom 07.12.2026) |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -342,8 +343,11 @@ sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stil
 `wpcap_manage_settings` statt `manage_options` (Administrator:innen dürfen immer). Gefährliche Werte bleiben
 `manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
 `wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
-Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_` und `SettingsSchema::ADMIN_ONLY`,
-sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_`, `SettingsSchema::ADMIN_ONLY` und
+seit Vertrag 1.14.0 für jedes Feld eines Add-ons (Quelle `addon` oder `unknown`: Abschnitte aus
+`wp_pass_captain_settings_sections_v1`, Einträge aus `wp_pass_captain_settings_schema_v1`, nur über die Vorgaben
+registrierte Schlüssel), damit ein Kern-Update keine Add-on-Felder still für Nicht-Admins öffnet; sonst
+`wpcap_manage_settings`. Ein Add-on öffnet ein Feld mit `'capability' => 'wpcap_manage_settings'`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
 Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
 `manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
 `roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
@@ -880,7 +884,7 @@ künftige Termine, nach Event-ID sortiert, seitenweise. Argumente: `statuses` (L
 |---|---|
 | Ergebnis (`CATALOG_KEYS`) | `version`, `events`, `next_after` |
 | je Event (`CATALOG_EVENT_KEYS`) | `event_id`, `name`, `status`, `cancelled` (bool), `occurrence_count`, `next_starts_at` (Beginn des nächsten nicht abgesagten künftigen Termins, UTC, RFC 3339; `null` ohne künftigen Termin), `ticket_types` |
-| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket` oder `addon` für eine Zusatzleistung), `visibility`, `currency`, `price_minor` |
+| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`) |
 
 Nicht enthalten: Beschreibungen, Slugs, Bilder, Zugangscodes, Mitarbeiterhinweise, Kontingente und Steuerangaben. Die
 Namen von Event und Ticketart sind Rohtext; der Connector maskiert sie bei der Ausgabe selbst.
@@ -999,6 +1003,14 @@ keine Belege, `get()` liefert `null`), `correction_reversal` (Stornobeleg einer 
 `credit_note_id` der stornierten Korrektur; `null`, solange die Korrektur nicht storniert ist). Der Download-Handler des Add-ons prüft selbst: im Admin mit
 `Api\Invoices::current_user_can_view( $id, $type )`, beim Käufer mit `Api\Invoices::for_order_access( $public_id, $token )`
 (liefert die Rechnungs-ID oder 0).
+
+Seit Vertrag 1.14.0 (Entscheidung der Inhaberin vom 07.12.2026) zeigt auch „Mein Konto → Tickets“
+(`[wpcap_my_tickets]` bzw. der WooCommerce-Endpunkt) die Links zur Rechnung einer Bestellung: `location` =
+`account_tickets`, `audience` = `customer`, `access_token` = `''` (das Konto gibt keinen Portalzugang, E-19), dafür
+`user_id` = angemeldete Person. Der Download-Handler prüft dann mit
+`Api\Invoices::for_account_user( $public_id, $user_id )` (Rechnungs-ID oder 0; 0, wenn `$user_id` nicht die
+angemeldete Person ist oder die Bestellung nicht zu ihrem Konto gehört). Ein Link für dieses Ziel darf also
+keinen Zugangsschlüssel tragen, sondern `order` und die Anmeldung.
 
 Anhänge sind **temporäre Dateien**: Der Kern löscht sie nach dem Versand (`temp_file()` legt sie in einem nicht
 erratbaren privaten Verzeichnis an, das spätestens am Ende der Anfrage entfernt wird). Ticket-Mails tragen

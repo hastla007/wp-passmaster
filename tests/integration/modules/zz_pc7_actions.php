@@ -28,7 +28,7 @@ $x6k_shape = static fn( $name, $r ) => is_array( $r ) && array() === wpcap_contr
 
 echo "PC-7: public write actions\n";
 check( 'PC-7: exactly the five actions (plus the five of contract 1.1.0, P6-06/P6-06b) exist as public functions and in the fixture', array( 'resend_ticket_mail', 'revoke_ticket', 'cancel_event', 'reschedule_occurrence', 'confirm_attendance', 'reissue_ticket', 'undo_checkin', 'check_in_code', 'create_order', 'cancel_order' ) === array_keys( Actions::ACTIONS ) && array_keys( Actions::ACTIONS ) === array_keys( (array) ( $x6k_fx['endpoints'] ?? array() ) ) && function_exists( 'wpcap_resend_ticket_mail' ) && function_exists( 'wpcap_revoke_ticket' ) && function_exists( 'wpcap_cancel_event' ) && function_exists( 'wpcap_reschedule_occurrence' ) && function_exists( 'wpcap_confirm_attendance' ) );
-check( 'PC-7: the actions are listed as contract "actions" 1.2.0 and the idempotency table exists', '1.2.0' === PassCaptain\Contracts::version( 'actions' ) && Actions::ready() );
+check( 'PC-7: the actions are listed as contract "actions" (1.3.0 since contract 1.14.0) and the idempotency table exists', '1.3.0' === PassCaptain\Contracts::version( 'actions' ) && Actions::ready() );
 // Reissue (a new code for an issued ticket) and check_in_code (takes a code) never return a code: zz_p606_actions.php.
 check( 'PC-7: no action for payment, refund or ticket issuance, none hands out a code', ! array_filter( array_keys( Actions::ACTIONS ), static fn( $c ) => preg_match( '/refund|pay|(?<!re)issue|(get|send|show)_\w*code/', $c ) ) );
 check( 'PC-7: an invalid idempotency key is refused', 'wpcap_action_idempotency_key' === $x6k_code( wpcap_revoke_ticket( str_repeat( 'a', 32 ), 'x', array( 'idempotency_key' => 'short' ) ) ) );
