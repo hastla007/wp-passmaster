@@ -36308,3 +36308,11 @@ msgstr "Tasas por no presentación (no incluidas en los ingresos por entradas)"
 #: src/Reports/Settlement.php
 msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
 msgstr "Tasas por no presentación tras reembolsos (no incluidas en los ingresos por entradas ni en la base del acuerdo)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "Una entrada de un paquete solo puede cambiarse por el mismo tipo de entrada en otra fecha."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "El pedido ya contiene este tipo de entrada en otra línea (por separado o como parte de un paquete). No es posible cambiarla a ese tipo."

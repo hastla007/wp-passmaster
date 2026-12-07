@@ -36309,3 +36309,11 @@ msgstr "No-Show-Gebühren (nicht im Ticketumsatz)"
 #: src/Reports/Settlement.php
 msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
 msgstr "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."

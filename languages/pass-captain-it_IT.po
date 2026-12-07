@@ -36308,3 +36308,11 @@ msgstr "Penali per mancata presenza (escluse dai ricavi dei biglietti)"
 #: src/Reports/Settlement.php
 msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
 msgstr "Penali per mancata presenza dopo i rimborsi (escluse dai ricavi dei biglietti e dalla base dell'accordo)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "Un biglietto di un pacchetto può essere cambiato solo con lo stesso tipo di biglietto in un’altra data."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "L’ordine contiene già questo tipo di biglietto in un’altra riga (singolarmente o come parte di un pacchetto). Non è possibile un cambio verso questo tipo."

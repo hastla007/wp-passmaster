@@ -53,9 +53,13 @@ final class Service {
 	/** Supplementary order ids of the current request (order_id => bool). */
 	private static $supplement_cache = array();
 
+	/** Package marks of order lines of the current request ("order_id|type_id" => mark or null). */
+	private static $package_marks = array();
+
 	/** Forgets the request cache (another site after switch_blog, A517). */
 	public static function flush_cache() {
 		self::$supplement_cache = array();
+		self::$package_marks = array();
 	}
 
 	public static function register() {
@@ -197,6 +201,12 @@ final class Service {
 		if ( (int) $target->ticket_type_id === (int) $ticket->ticket_type_id ) {
 			return self::error( 'wpcap_exchange_same_type', __( 'Bitte einen anderen Termin oder eine andere Ticketart wählen.', 'pass-captain' ), 400 );
 		}
+		// Package follow-up 5 (owner decision 07.12.2026): a ticket of a package is exchanged only within
+		// its own ticket type, i.e. into the same ticket type (same name and list price) of another date;
+		// the package reference moves with it. Any other exchange would change the package contents.
+		if ( self::package_mark( $ticket ) && ! self::same_ticket_type( (int) $ticket->ticket_type_id, $target ) ) {
+			return self::error( 'wpcap_exchange_package', __( 'Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden.', 'pass-captain' ), 400 );
+		}
 		if ( strtoupper( (string) $target->currency ) !== strtoupper( (string) $ticket->currency ) ) {
 			return self::error( 'wpcap_exchange_currency', __( 'Ein Umtausch ist nur innerhalb derselben Währung möglich.', 'pass-captain' ), 400 );
 		}
@@ -244,6 +254,54 @@ final class Service {
 	}
 
 	/**
+	 * Package mark of the order line a ticket belongs to (Sales\Packages::line_package(): package_id, name,
+	 * per_package), or null for a ticket that was not sold in a package. Cached per request.
+	 *
+	 * @param mixed  $ticket Ticket row (order_id, ticket_type_id).
+	 * @return array|null
+	 */
+	public static function package_mark( $ticket ) {
+		if ( ! is_object( $ticket ) || empty( $ticket->order_id ) ) { return null; }
+		$key = (int) $ticket->order_id . '|' . (int) $ticket->ticket_type_id;
+		$cache = &self::$package_marks;
+		if ( ! array_key_exists( $key, $cache ) ) {
+			global $wpdb;
+			$line = $wpdb->get_row( $wpdb->prepare( "SELECT line_snapshot FROM {$wpdb->prefix}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d AND quantity>0 ORDER BY item_id LIMIT 1", (int) $ticket->order_id, (int) $ticket->ticket_type_id ) );
+			$mark = $line ? \PassCaptain\Sales\Packages::line_package( $line ) : null;
+			$cache[ $key ] = is_array( $mark ) && ! empty( $mark['package_id'] ) ? $mark : null;
+			if ( count( $cache ) > 500 ) { $cache = array_slice( $cache, -250, null, true ); }
+		}
+		return $cache[ $key ];
+	}
+
+	/**
+	 * Whether $target is the same ticket type as $type_id for a package ticket: a ticket (not an add-on
+	 * product or package) with the same name (case-insensitive) and the same list price, on another date.
+	 * Ticket types belong to one date, so "the same ticket type" on another date is matched by name and price.
+	 */
+	private static function same_ticket_type( $type_id, $target ) {
+		global $wpdb;
+		$own = $wpdb->get_row( $wpdb->prepare( "SELECT name,price_minor,occurrence_id FROM {$wpdb->prefix}wpcap_ticket_types WHERE ticket_type_id=%d", absint( $type_id ) ) );
+		if ( ! $own || ! $target || ! \PassCaptain\Sales\Addons::admits( $target ) || \PassCaptain\Sales\Packages::is_package( $target ) ) { return false; }
+		$norm = static function ( $name ) { return mb_strtolower( trim( (string) $name ) ); };
+		return $norm( $own->name ) === $norm( $target->name ) && (int) $own->price_minor === (int) $target->price_minor && (int) $own->occurrence_id !== (int) $target->occurrence_id;
+	}
+
+	/**
+	 * Package mark of an order line (array, or null) compared with the mark a moved unit carries: a unit of
+	 * a package must not merge into a line of another package or into a line sold on its own, and the
+	 * other way round (order lines are kept per ticket type of an order).
+	 */
+	private static function line_conflict( $order_id, $type_id, $mark ) {
+		global $wpdb;
+		$line = $wpdb->get_row( $wpdb->prepare( "SELECT line_snapshot FROM {$wpdb->prefix}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d ORDER BY item_id LIMIT 1", absint( $order_id ), absint( $type_id ) ) );
+		if ( ! $line ) { return false; }
+		$existing = \PassCaptain\Sales\Packages::line_package( $line );
+		$existing_id = is_array( $existing ) ? (int) ( $existing['package_id'] ?? 0 ) : 0;
+		return $existing_id !== ( is_array( $mark ) ? (int) ( $mark['package_id'] ?? 0 ) : 0 );
+	}
+
+	/**
 	 * Possible targets for a ticket (active types of scheduled occurrences of the same event, or of
 	 * the same series for staff channels), with current price, difference and availability.
 	 *
@@ -268,7 +326,8 @@ final class Service {
 		foreach ( $rows as $row ) {
 			$target = self::target( (int) $row->ticket_type_id );
 			if ( true !== self::validate( $ticket, $target, $channel, $policy ) ) { continue; }
-			$price = Orders::unit_price( $target, null, 1, array( 'phase' => 'display', 'source' => 'exchange' ) );
+			// A package ticket keeps its package share as price (same ticket type, no difference).
+			$price = self::package_mark( $ticket ) ? $value : Orders::unit_price( $target, null, 1, array( 'phase' => 'display', 'source' => 'exchange' ) );
 			$out[] = array(
 				'ticket_type_id' => (int) $target->ticket_type_id,
 				'occurrence_id' => (int) $target->occurrence_id,
@@ -357,8 +416,9 @@ final class Service {
 		$policy = $ticket ? Policy::for_event( (int) $ticket->event_id ) : Policy::global_policy();
 		$valid = self::validate( $ticket, $target, $channel, $policy );
 		if ( is_wp_error( $valid ) ) { return $valid; }
-		$price = Orders::unit_price( $target, null, 1, array( 'phase' => 'display', 'source' => 'exchange' ) );
-		return self::calculate( self::ticket_value( $ticket ), $price, $policy, $args ) + array( 'currency' => (string) $target->currency );
+		$value = self::ticket_value( $ticket );
+		$price = self::package_mark( $ticket ) ? $value : Orders::unit_price( $target, null, 1, array( 'phase' => 'display', 'source' => 'exchange' ) );
+		return self::calculate( $value, $price, $policy, $args ) + array( 'currency' => (string) $target->currency );
 	}
 
 	/* ---------------------------------------------------------------------------------------------
@@ -530,7 +590,11 @@ final class Service {
 				$stale_supplement = (int) $pending['supplementary_order_id'];
 			}
 
-			$price = Orders::unit_price( $target_type, $target_occ, 1, array( 'now' => $now, 'source' => $channel, 'phase' => 'exchange' ) );
+			// Package follow-up 5: the unit keeps its package mark; it must not merge into another line.
+			$package_mark = \PassCaptain\Sales\Packages::line_package( $old_item );
+			if ( self::line_conflict( (int) $order->order_id, (int) $target_type->ticket_type_id, $package_mark ) ) { throw new \RuntimeException( 'package_line_conflict' ); }
+			// A package ticket keeps its package share as price: same ticket type, no price difference.
+			$price = $package_mark ? $value : Orders::unit_price( $target_type, $target_occ, 1, array( 'now' => $now, 'source' => $channel, 'phase' => 'exchange' ) );
 			$money = self::calculate( $value, $price, $policy, $args );
 			/** Changes the money of an exchange (difference, fee, refund) before it is stored. */
 			$money = (array) apply_filters( 'wpcap_exchange_money', $money, $ticket, $target_type, $args );
@@ -609,6 +673,7 @@ final class Service {
 			'insert_failed' => __( 'Der Umtausch konnte nicht gespeichert werden.', 'pass-captain' ),
 			'billing_invalid' => __( 'Die Rechnungsdaten sind unvollständig: Vorname, Nachname, Straße, PLZ, Ort und Land angeben.', 'pass-captain' ),
 			'billing_required' => __( 'Für diesen Aufpreis braucht die Rechnung Name und Anschrift. Bitte Rechnungsdaten angeben oder den Veranstalter kontaktieren.', 'pass-captain' ),
+			'package_line_conflict' => __( 'Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich.', 'pass-captain' ),
 		) );
 		$message = $messages[ $code ] ?? __( 'Der Umtausch konnte nicht durchgeführt werden.', 'pass-captain' );
 		return new \WP_Error( 'wpcap_exchange_failed', $message, array( 'status' => 'db_busy' === $code ? 503 : 409, 'reason' => (string) $code, 'retryable' => 'db_busy' === $code ) );
@@ -657,19 +722,25 @@ final class Service {
 		if ( false === $ok ) { throw new \RuntimeException( 'db_busy' ); }
 	}
 
-	/** Adds one unit of the target type with the carried value to the original order. */
-	private static function add_unit( $order_id, $target_type, $carried_gross, $price ) {
+	/**
+	 * Adds one unit of the target type with the carried value to the original order. A unit of a package
+	 * carries the package mark of its old line into the new line (package follow-up 5).
+	 *
+	 * @param array|null $package_mark Sales\Packages::line_package() of the old line.
+	 */
+	private static function add_unit( $order_id, $target_type, $carried_gross, $price, $package_mark = null ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$tax_info = \PassCaptain\Tax\Profiles::resolve( $target_type, null, '', 'exchange' );
 		$rate = (int) $tax_info['rate_bp'];
 		$tax = Orders::gross_tax( $carried_gross, $rate );
 		$item = $wpdb->get_row( $wpdb->prepare( "SELECT item_id FROM {$p}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d ORDER BY item_id LIMIT 1 FOR UPDATE", (int) $order_id, (int) $target_type->ticket_type_id ) );
+		if ( self::line_conflict( (int) $order_id, (int) $target_type->ticket_type_id, $package_mark ) ) { throw new \RuntimeException( 'package_line_conflict' ); }
 		if ( $item ) {
 			if ( ! \PassCaptain\OrderLines::freeze( (int) $item->item_id ) ) { throw new \RuntimeException( 'db_busy' ); }
 			$ok = $wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_order_items SET quantity=quantity+1,line_total_minor=line_total_minor+%d,tax_minor=tax_minor+%d WHERE item_id=%d", (int) $carried_gross, $tax, (int) $item->item_id ) );
 		} else {
-			$ok = $wpdb->insert( "{$p}wpcap_order_items", array( 'order_id' => (int) $order_id, 'ticket_type_id' => (int) $target_type->ticket_type_id, 'quantity' => 1, 'unit_price_minor' => (int) $price, 'line_total_minor' => (int) $carried_gross, 'tax_rate_bp' => $rate, 'tax_minor' => $tax, 'refunded_quantity' => 0 ) + ( \PassCaptain\OrderLines::ready() ? array( 'orig_quantity' => 0, 'orig_line_total_minor' => 0, 'orig_tax_minor' => 0 ) : array() ) + \PassCaptain\Tax\Profiles::line_columns( $tax_info ) );
+			$ok = $wpdb->insert( "{$p}wpcap_order_items", array( 'order_id' => (int) $order_id, 'ticket_type_id' => (int) $target_type->ticket_type_id, 'quantity' => 1, 'unit_price_minor' => (int) $price, 'line_total_minor' => (int) $carried_gross, 'tax_rate_bp' => $rate, 'tax_minor' => $tax, 'refunded_quantity' => 0 ) + ( \PassCaptain\OrderLines::ready() ? array( 'orig_quantity' => 0, 'orig_line_total_minor' => 0, 'orig_tax_minor' => 0 ) : array() ) + \PassCaptain\Tax\Profiles::line_columns( $tax_info ) + ( is_array( $package_mark ) ? array( 'line_snapshot' => wp_json_encode( array( 'package' => $package_mark ) ) ) : array() ) );
 		}
 		if ( ! $ok ) { throw new \RuntimeException( 'db_busy' ); }
 	}
@@ -692,7 +763,7 @@ final class Service {
 		$refund_gross = (int) $money['refund_minor'] + ( (int) $money['difference_minor'] < 0 && 'refund' === $money['refund_policy'] ? (int) $money['fee_minor'] : 0 );
 		$refund_pre = $order_total > 0 ? (int) round( $refund_gross * $order_subtotal / $order_total ) : $refund_gross;
 		$carried = max( 0, (int) $share[0] - $refund_pre );
-		self::add_unit( (int) $order->order_id, $target_type, $carried, (int) $money['new_price_minor'] );
+		self::add_unit( (int) $order->order_id, $target_type, $carried, (int) $money['new_price_minor'], \PassCaptain\Sales\Packages::line_package( $old_item ) );
 
 		if ( $from_supplement ) {
 			// The supplement's target unit now lives in the original order.
@@ -782,7 +853,7 @@ final class Service {
 		$order = $done['order'];
 		$old = $done['old'];
 		$new_id = (int) $done['new_ticket_id'];
-		self::$supplement_cache = array();
+		self::flush_cache();
 		Orders::fire_revoked( array( (int) $old->ticket_id ), 'exchange' );
 		do_action( 'wpcap_capacity_released', (int) $order->order_id, 'exchange', array( 'ticket_type_id' => (int) $old->ticket_type_id, 'quantity' => 1, 'exchange_id' => $exchange_id ) );
 		do_action( 'wpcap_tickets_issued', (int) $order->order_id, 1 );

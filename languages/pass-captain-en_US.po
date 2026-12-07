@@ -36309,3 +36309,11 @@ msgstr "No-show fees (not in ticket revenue)"
 #: src/Reports/Settlement.php
 msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
 msgstr "No-show fees after refunds (not in ticket revenue, not part of the deal basis)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "A ticket from a package can only be exchanged into the same ticket type on another date."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "The order already contains this ticket type in another line (on its own or as part of a package). An exchange into it is not possible."
