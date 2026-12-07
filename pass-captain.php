@@ -191,7 +191,7 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.11.0 = plugin 1.7.0 plus the Pro review round 3 behaviour (access codes on trusted channels, attendee field data in wpcap_create_order errors, permanent outside_entry_window after the window, retry_after on help-code 429, informational min_age).
  * 1.12.0 = plugin 1.7.0 plus the owner decisions of 30.11. (cancellation fee and self-cancellation REST, packages with public REST contract 1.4, offline contract 1.2 with passes, cash-register lock and Swiss QR-bill hooks, settings capability and network defaults, service refund and ticket CSV hooks)
  * 1.13.0 = plugin 1.7.0 plus permanent not_valid_today/daily_limit_reached without a later valid day and Actions::SCAN_RESULTS_MAY_BE_FINAL
- * 1.14.0 = plugin 1.7.0 plus add-on settings administrator-only by default, order reason package_component_conflict (actions 1.3.0), package components in the event catalogue
+ * 1.14.0 = plugin 1.7.0 plus add-on settings administrator-only by default, order reason package_component_conflict (actions 1.3.0), package components in the event catalogue, add-on invoice links in the account ticket list (Api\Invoices::for_account_user())
  */
 define( 'WPCAP_CONTRACT_VERSION', '1.14.0' );
 define( 'WPCAP_FILE', __FILE__ );

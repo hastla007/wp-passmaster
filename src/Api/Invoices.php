@@ -95,6 +95,23 @@ final class Invoices {
 	}
 
 	/**
+	 * Invoice ID of an order for the logged-in account (contract 1.14.0): the counterpart of for_order_access() for
+	 * links in "Mein Konto → Tickets" (location account_tickets, no access token). 0 unless $user_id is logged in
+	 * (the current user) and the order is listed in that account.
+	 *
+	 * @param string $public_id Public order ID (context order_public_id).
+	 * @param int    $user_id   Context user_id; must be the current user.
+	 */
+	public static function for_account_user( $public_id, $user_id ) {
+		global $wpdb;
+		$user_id = absint( $user_id );
+		if ( ! $user_id || ! function_exists( 'get_current_user_id' ) || get_current_user_id() !== $user_id ) { return 0; }
+		$order_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM %i WHERE public_id=%s', $wpdb->prefix . 'wpcap_orders', sanitize_text_field( (string) $public_id ) ) );
+		if ( ! $order_id || ! \PassCaptain\AccountTickets::user_has_order( $user_id, $order_id ) ) { return 0; }
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT invoice_id FROM %i WHERE order_id=%d ORDER BY invoice_id LIMIT 1', $wpdb->prefix . 'wpcap_invoices', $order_id ) );
+	}
+
+	/**
 	 * Whether the current user may see a document in the admin (finance roles; order managers of every
 	 * event of the order; settlements: finance or the organizer's linked users for finalized ones).
 	 */
@@ -174,8 +191,9 @@ final class Invoices {
 	 * Extra links of add-ons for a document. Each link: label (text), url (http(s) or site-relative), optional
 	 * download (bool). Invalid entries are dropped.
 	 *
-	 * @param array $context audience (admin|customer), location (admin_order|portal|invoice_view|settlement_view),
-	 *                       order_id, order_public_id, access_token (customer audience only).
+	 * @param array $context audience (admin|customer), location (admin_order|portal|invoice_view|settlement_view|
+	 *                       account_tickets), order_id, order_public_id, access_token (customer audience; '' in
+	 *                       account_tickets), user_id (account_tickets only; check with for_account_user()).
 	 * @return array<int,array{label:string,url:string,download:bool}>
 	 */
 	public static function links( $id, $type, array $context ) {
