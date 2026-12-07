@@ -128,7 +128,7 @@ check( 'A705: registered() lists both stub connectors with own version, opt-in s
 ob_start();
 SuiteStatus::render_connectors();
 $z2_html = (string) ob_get_clean();
-check( 'A705: suite status shows the connectors, their versions, opt-in and contract 1.2.0', false !== strpos( $z2_html, 'data-connector="z2_boatingschool" data-enabled="1"' ) && false !== strpos( $z2_html, 'data-connector="z2_learnboating" data-enabled="0"' ) && false !== strpos( $z2_html, '2.4.1' ) && false !== strpos( $z2_html, 'Connector-Vertrag 1.2.0' ) );
+check( 'A705: suite status shows the connectors, their versions, opt-in and contract 1.3.0', false !== strpos( $z2_html, 'data-connector="z2_boatingschool" data-enabled="1"' ) && false !== strpos( $z2_html, 'data-connector="z2_learnboating" data-enabled="0"' ) && false !== strpos( $z2_html, '2.4.1' ) && false !== strpos( $z2_html, 'Connector-Vertrag 1.3.0' ) );
 check( 'A705: suite status shows no licence state', 0 === preg_match( '/lizenz|licen[cs]e/i', $z2_html ) );
 $z2_src_files = (string) file_get_contents( WPCAP_PATH . 'src/Integrations/ConnectorEvents.php' ) . (string) file_get_contents( WPCAP_PATH . 'src/Integrations/ConnectorRegistry.php' ) . (string) file_get_contents( WPCAP_PATH . 'src/Admin/SuiteStatus.php' );
 check( 'A708: connector delivery and suite status contain no licence or entitlement check', 0 === preg_match( '/LicenseClient|allows_entitlement|wplc\/v1|license_status|licence_status/i', $z2_src_files ) );
