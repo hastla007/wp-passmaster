@@ -35271,12 +35271,6 @@ msgstr ""
 msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
 msgstr ""
 
-#. translators: %s: product name
-#: src/Integrations/WooCommerce/ServiceSlots.php:707
-#, php-format
-msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
-msgstr ""
-
 #: src/Integrations/WooCommerce/ServiceSlots.php:712
 msgid "Dieses Zeitfenster ist nicht mehr buchbar."
 msgstr ""
@@ -36180,4 +36174,86 @@ msgstr ""
 #. translators: %s: regular price
 #: templates/event-card.php:127
 msgid "inkl. USt."
+msgstr ""
+
+#. translators: 1: resource and start, 2: free places
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:103
+#, php-format
+msgid "Im Zeitfenster „%1$s“ ist nicht genug Platz frei (frei: %2$d)."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:141
+msgid "nicht mehr buchbar"
+msgstr ""
+
+#. translators: 1: booking id, 2: booking status
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:163
+#, php-format
+msgid "Pass Captain: Buchung #%1$d (%2$s). Das Zeitfenster änderst du über die Buchung in Pass Captain (Umbuchen)."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:168
+msgid "Zeitfenster (Pass Captain)"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:170
+msgid "— Zeitfenster wählen —"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:176
+msgid "Ohne Zeitfenster stellt Pass Captain für diese Position keine Tickets aus. Wähle es und speichere die Bestellung; gebucht wird mit der Zahlung."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:197
+msgid "Das Zeitfenster wurde nicht gespeichert: Die Sitzung ist abgelaufen oder dir fehlt die Berechtigung. Bitte lade die Bestellung neu."
+msgstr ""
+
+#. translators: 1: product name, 2: reason
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:215
+#, php-format
+msgid "Zeitfenster für „%1$s“ nicht gespeichert: %2$s"
+msgstr ""
+
+#. translators: %s: list of lines and slots
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:227
+#, php-format
+msgid "Pass Captain: Zeitfenster gewählt: %s."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotOrders.php:277
+msgid "Diese Position ist bereits gebucht. Das Zeitfenster änderst du über die Buchung in Pass Captain (Umbuchen)."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:106
+msgid "Anzahl der Plätze"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:108
+msgid "In den Warenkorb"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:199
+msgid "Das Zeitfenster wird reserviert …"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:200
+msgid "Das Zeitfenster liegt für 15 Minuten reserviert in deinem Warenkorb."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:201
+msgid "Warenkorb ansehen"
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:202
+msgid "Das Zeitfenster konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut."
+msgstr ""
+
+#: src/Integrations/WooCommerce/ServiceSlotPicker.php:250
+msgid "Zeitfenster-Produkt: Ressource, Veranstaltung, Zeitzone, höchste Platzzahl und Route der freien Zeitfenster (leer bei anderen Produkten). In den Warenkorb mit wpcap_service (slot_id, email, form)."
+msgstr ""
+
+#. translators: %s: product name
+#: src/Integrations/WooCommerce/ServiceSlots.php:720
+#, php-format
+msgid "Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung."
 msgstr ""
