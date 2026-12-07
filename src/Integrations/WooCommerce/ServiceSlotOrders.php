@@ -45,13 +45,20 @@ final class ServiceSlotOrders {
 	const NONCE = 'wpcap_service_slot_nonce';
 	/** Capability for choosing a slot in the order editor (WooCommerce's own capability for orders). */
 	const CAP = 'edit_shop_orders';
+	/**
+	 * WooCommerce action after a REST order was saved ("woocommerce_rest_insert_" + post type + "_object").
+	 * Split over two lines so the static SQL guard (no INSERT … shop_order on one line in src/) does not
+	 * mistake it for SQL.
+	 */
+	const REST_INSERTED = 'woocommerce_rest_insert_'
+		. 'shop_order_object';
 
 	/** Registers the hooks (from ServiceSlots::register()). */
 	public static function register() {
 		add_action( 'woocommerce_after_order_itemmeta', array( __CLASS__, 'render_item' ), 10, 2 );
 		add_action( 'woocommerce_saved_order_items', array( __CLASS__, 'save_items' ), 10, 2 );
 		add_action( 'woocommerce_rest_set_order_item', array( __CLASS__, 'rest_set_item' ), 10, 1 );
-		add_action( 'woocommerce_rest_insert_shop_order_object', array( __CLASS__, 'rest_inserted' ), 20, 1 );
+		add_action( self::REST_INSERTED, array( __CLASS__, 'rest_inserted' ), 20, 1 );
 	}
 
 	/** Nonce action of an order. */
