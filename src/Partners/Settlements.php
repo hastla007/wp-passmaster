@@ -1146,7 +1146,7 @@ final class Settlements {
 		$fee = self::noshow_fees( $s );
 		if ( ! $fee['gross'] && ! $fee['refunded'] ) { return ''; }
 		/* translators: 1: number of payments, 2: gross no-show fees paid, 3: refunded, 4: after refunds */
-		$text = __( 'No-Show-Gebühren: %1$d Zahlung(en), %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten.', 'pass-captain' );
+		$text = _n( 'No-Show-Gebühren: %1$d Zahlung, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten.', 'No-Show-Gebühren: %1$d Zahlungen, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten.', $fee['orders'], 'pass-captain' );
 		return '<p class="wpcap-noshow-fee-note">' . esc_html( sprintf( $text, $fee['orders'], $money( $fee['gross'] ), $money( $fee['refunded'] ), $money( $fee['revenue'] ) ) ) . '</p>';
 	}
 

@@ -152,7 +152,7 @@ $d7_html = $d7_ds ? D7Settlements::render_html( $d7_ds ) : '';
 $d7_csv = $d7_ds ? Scope::csv( D7Settlements::csv_rows( $d7_ds ) ) : '';
 $d7_money = static fn( $minor ) => Scope::money( $minor, 'EUR' );
 check( 'D07a: draft – no line of the fee order, ticket revenue 0, payout 0 (the fee is not paid out with it)', $d7_ds && 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$p}wpcap_partner_settlement_lines WHERE settlement_id=%d AND order_id=%d", (int) $d7_ds->settlement_id, $d7_fee_order_id ) ) && 0 === (int) $d7_ds->gross_minor && 0 === (int) $d7_ds->payout_minor && 0 === (int) $d7_ds->commission_minor );
-check( 'D07a: document shows the no-show fees as their own line outside the amounts and the payout', str_contains( $d7_html, 'wpcap-noshow-fee-note' ) && str_contains( $d7_html, 'No-Show-Gebühren: 1 Zahlung(en), ' . $d7_money( 2500 ) . ' brutto' ) && str_contains( $d7_html, 'nicht im Ticketumsatz, ohne Provision und Ticketgebühr' ) );
+check( 'D07a: document shows the no-show fees as their own line outside the amounts and the payout', str_contains( $d7_html, 'wpcap-noshow-fee-note' ) && str_contains( $d7_html, 'No-Show-Gebühren: 1 Zahlung, ' . $d7_money( 2500 ) . ' brutto' ) && str_contains( $d7_html, 'nicht im Ticketumsatz, ohne Provision und Ticketgebühr' ) );
 check( 'D07a: CSV has the section "No-Show-Gebühren (nicht im Ticketumsatz)" with a total row', str_contains( $d7_csv, 'No-Show-Gebühren (nicht im Ticketumsatz)' ) && (bool) preg_match( '/Gesamt;1;25[.,]00;/', $d7_csv ) );
 
 echo "D07a: partner API\n";
