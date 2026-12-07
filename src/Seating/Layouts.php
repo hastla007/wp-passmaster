@@ -689,6 +689,11 @@ final class Layouts {
 				$clean[ $type_id ][ $zone ] = $zone;
 			}
 		}
+		// Packages follow-up 4: a package line holds no ticket, so a package never gets seats of its own; the
+		// seats are chosen per ticket of its components (mapped like any ticket type at their own date).
+		if ( $clean && \PassCaptain\Sales\Packages::ids( array_keys( $clean ) ) ) {
+			return new \WP_Error( 'wpcap_seating_package', __( 'Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu.', 'pass-captain' ), array( 'status' => 400 ) );
+		}
 		$now = \PassCaptain\Clock::mysql();
 		$wpdb->query( 'START TRANSACTION' );
 		$wpdb->query( $wpdb->prepare( 'SELECT occurrence_id FROM %i WHERE occurrence_id=%d FOR UPDATE', $wpdb->prefix . 'wpcap_occurrences', (int) $occurrence->occurrence_id ) );

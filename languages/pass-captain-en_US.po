@@ -36421,3 +36421,21 @@ msgstr[1] "No-show fees: %1$d payments, %2$s gross, refunded %3$s, after refunds
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "of which no-show fees (no tickets, no ticket revenue)"
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Package: no seats of its own. Seats are chosen per ticket of its components – map the ticket types of the components to areas at their own date."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "A package gets no seats of its own. Map the ticket types of its components to areas instead."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "Seats of a package are chosen per component, not for the package itself."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Seats for package tickets on %s"

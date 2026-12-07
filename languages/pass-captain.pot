@@ -36317,3 +36317,21 @@ msgstr[1] ""
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr ""
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr ""
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr ""
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr ""
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr ""

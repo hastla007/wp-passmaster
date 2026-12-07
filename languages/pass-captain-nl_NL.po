@@ -36420,3 +36420,21 @@ msgstr[1] "No-showkosten: %1$d betalingen, %2$s bruto, terugbetaald %3$s, na ter
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "waarvan no-showkosten (geen tickets, geen ticketomzet)"
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Pakket: geen eigen plaatsen. Plaatsen worden per ticket van de onderdelen gekozen – koppel de tickettypes van de onderdelen op hun eigen datum aan gebieden."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "Een pakket krijgt geen eigen zitplaatsen. Koppel in plaats daarvan de tickettypes van de onderdelen aan gebieden."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "Zitplaatsen van een pakket worden per onderdeel gekozen, niet voor het pakket zelf."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Zitplaatsen voor pakkettickets op %s"

@@ -36420,3 +36420,21 @@ msgstr[1] "Penali per mancata presentazione: %1$d pagamenti, %2$s lordi, rimbors
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "di cui penali per mancata presentazione (nessun biglietto, nessun fatturato biglietti)"
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Pacchetto: nessun posto proprio. I posti si scelgono per ogni biglietto dei suoi componenti: assegna i tipi di biglietto dei componenti alle aree nella loro data."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "Un pacchetto non ha posti propri. Assegna invece alle aree i tipi di biglietto dei suoi componenti."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "I posti di un pacchetto si scelgono per componente, non per il pacchetto stesso."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Posti per i biglietti del pacchetto il %s"

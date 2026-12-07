@@ -269,6 +269,11 @@ final class AdminPage {
 			echo '</p><table class="widefat"><thead><tr><th>' . esc_html__( 'Ticketart', 'pass-captain' ) . '</th><th>' . esc_html__( 'Erlaubte Bereiche/Kategorien (leer = ohne Sitzplatz)', 'pass-captain' ) . '</th></tr></thead><tbody>';
 			foreach ( Queries::ticket_types_for_occurrence( $occurrence->occurrence_id ) as $type ) {
 				echo '<tr><td>' . esc_html( $type->name ) . '</td><td>';
+				// Packages follow-up 4: a package gets no seat; its ticket components are mapped at their own date.
+				if ( \PassCaptain\Sales\Packages::is_package( $type ) ) {
+					echo '<span class="description">' . esc_html__( 'Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu.', 'pass-captain' ) . '</span></td></tr>';
+					continue;
+				}
 				foreach ( $keys as $key => $label ) {
 					$checked = in_array( $key, $mapping[ (int) $type->ticket_type_id ] ?? array(), true );
 					echo '<label class="wpcap-seating-zone"><input type="checkbox" name="zones[' . (int) $type->ticket_type_id . '][]" value="' . esc_attr( $key ) . '"' . checked( $checked, true, false ) . '> ' . esc_html( $label ) . '</label> ';

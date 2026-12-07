@@ -97,6 +97,7 @@ final class Reservations {
 			'seat_quantity_mismatch' => __( 'Die Anzahl der gewählten Sitzplätze muss je Ticketart der bestellten Menge entsprechen.', 'pass-captain' ),
 			'seat_selection_invalid' => __( 'Die Sitzplatzauswahl ist ungültig.', 'pass-captain' ),
 			'seat_sold_out' => __( 'Für diese Ticketart sind keine passenden Sitzplätze mehr frei.', 'pass-captain' ),
+			'seat_package_type' => __( 'Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst.', 'pass-captain' ),
 			'seat_companion_only' => __( 'Begleitplätze können nur zusammen mit einem Rollstuhlplatz gebucht werden (höchstens ein Begleitplatz je Rollstuhlplatz).', 'pass-captain' ),
 		) );
 	}
@@ -219,13 +220,19 @@ final class Reservations {
 		// Trusted channels (WooCommerce, POS, adapters) cannot pick seats: best available is assigned.
 		$trusted = is_array( $internal ) && ( ! empty( $internal['external'] ) || ! empty( $internal['key_namespace'] ) || ! empty( $internal['seat_auto_assign'] ) );
 		$by_occurrence = array();
+		$package_lines = array();
 		foreach ( (array) $selected as $line ) {
 			$type = $line['type'];
+			// Packages follow-up 4: the package line itself holds no ticket and gets no seat (also when an
+			// old mapping names it); its ticket components are lines of their own types and get seats here.
+			if ( isset( $line['package']['components'] ) ) { $package_lines[ (int) $type->ticket_type_id ] = true; continue; }
 			$by_occurrence[ (int) $type->occurrence_id ][ (int) $type->ticket_type_id ] = (int) $line['quantity'];
 		}
 		$known_types = array();
 		foreach ( $by_occurrence as $types ) { $known_types += $types; }
 		foreach ( array_keys( $requested ) as $type_id ) {
+			// Seats of a package are sent with the ticket_type_id of the component, never of the package.
+			if ( isset( $package_lines[ $type_id ] ) ) { throw new \RuntimeException( 'seat_package_type' ); }
 			if ( ! isset( $known_types[ $type_id ] ) ) { throw new \RuntimeException( 'seat_quantity_mismatch' ); }
 		}
 		ksort( $by_occurrence, SORT_NUMERIC );
@@ -387,9 +394,11 @@ final class Reservations {
 		$claims = self::t( 'claims' );
 		$now = \PassCaptain\Clock::mysql();
 		$by_occurrence = array();
+		// Packages follow-up 4: package lines hold no ticket and get no seat (their components do).
+		$packages = array_flip( \PassCaptain\Sales\Packages::ids( array_keys( $demand ) ) );
 		foreach ( $demand as $type_id => $quantity ) {
 			$type = $types[ $type_id ] ?? null;
-			if ( $type ) { $by_occurrence[ (int) $type->occurrence_id ][ (int) $type_id ] = (int) $quantity; }
+			if ( $type && ! isset( $packages[ (int) $type_id ] ) ) { $by_occurrence[ (int) $type->occurrence_id ][ (int) $type_id ] = (int) $quantity; }
 		}
 		ksort( $by_occurrence, SORT_NUMERIC );
 		$check = static function () use ( $wpdb ) {
