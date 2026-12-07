@@ -36279,6 +36279,38 @@ msgstr "Pakketten & combitickets"
 msgid "inkl. USt."
 msgstr "incl. btw"
 
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Deelnemersgegevens horen bij de tickets in het pakket, niet bij het pakket zelf. Geef ze op per inbegrepen tickettype."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "No-showkosten (%s, niet in ticketomzet)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s uit %2$d betalingen (btw %3$s, terugbetaald %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "No-showkosten (niet in ticketomzet)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "No-showkosten na terugbetalingen (niet in ticketomzet, geen deel van de dealbasis)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "Een ticket uit een pakket kan alleen worden omgeruild voor hetzelfde tickettype op een andere datum."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "De bestelling bevat dit tickettype al in een andere regel (los of als onderdeel van een pakket). Omruilen naar dit type is niet mogelijk."
+
 #. translators: 1: resource and start, 2: free places
 #: src/Integrations/WooCommerce/ServiceSlotOrders.php:103
 #, php-format
@@ -36361,26 +36393,24 @@ msgstr "Tijdslotproduct: resource, evenement, tijdzone, maximum aantal plaatsen 
 msgid "Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung."
 msgstr "Voor ‘%s’ is geen tijdslot gekozen. Kies het bij de regel in de bestelling en sla de bestelling op."
 
-#: src/Orders/Attendees.php:124
-msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
-msgstr "Deelnemersgegevens horen bij de tickets in het pakket, niet bij het pakket zelf. Geef ze op per inbegrepen tickettype."
-
-#. translators: %s: currency code
-#: src/Reports/Page.php
+#. translators: %s: service period, e.g. 01.11.2026 – 30.11.2026
+#: src/Partners/Settlements.php
 #, php-format
-msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
-msgstr "No-showkosten (%s, niet in ticketomzet)"
+msgid "Leistungszeitraum: %s"
+msgstr "Prestatieperiode: %s"
 
-#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
-#: src/Reports/Page.php
+#: src/Partners/Settlements.php
+msgid "Leistungszeitraum"
+msgstr "Prestatieperiode"
+
+#. translators: 1: number of payments, 2: gross no-show fees paid, 3: refunded, 4: after refunds
+#: src/Partners/Settlements.php
 #, php-format
-msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
-msgstr "%1$s uit %2$d betalingen (btw %3$s, terugbetaald %4$s)"
+msgid "No-Show-Gebühren: %1$d Zahlung, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten."
+msgid_plural "No-Show-Gebühren: %1$d Zahlungen, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten."
+msgstr[0] "No-showkosten: %1$d betaling, %2$s bruto, terugbetaald %3$s, na terugbetalingen %4$s – niet in de ticketomzet, zonder provisie of ticketkosten, niet opgenomen in de bedragen en de uitbetaling van deze afrekening."
+msgstr[1] "No-showkosten: %1$d betalingen, %2$s bruto, terugbetaald %3$s, na terugbetalingen %4$s – niet in de ticketomzet, zonder provisie of ticketkosten, niet opgenomen in de bedragen en de uitbetaling van deze afrekening."
 
-#: src/Reports/Data.php
-msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
-msgstr "No-showkosten (niet in ticketomzet)"
-
-#: src/Reports/Settlement.php
-msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
-msgstr "No-showkosten na terugbetalingen (niet in ticketomzet, geen deel van de dealbasis)"
+#: src/Ops/Network.php
+msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
+msgstr "waarvan no-showkosten (geen tickets, geen ticketomzet)"

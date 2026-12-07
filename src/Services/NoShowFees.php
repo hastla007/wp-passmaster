@@ -333,6 +333,16 @@ final class NoShowFees {
 	}
 
 	/**
+	 * SQL LIKE pattern (for a prepared `%s`) that matches the price snapshot of a fee payment order: the SQL
+	 * counterpart of fee_of_order() for figures read in SQL (partner settlements, network report). Use it on
+	 * COALESCE(price_snapshot,'') so orders without a snapshot count as ordinary orders.
+	 */
+	public static function snapshot_like() {
+		global $wpdb;
+		return '%' . $wpdb->esc_like( '"noshow_fee":{' ) . '%';
+	}
+
+	/**
 	 * E18-3: order type of an order row (needs price_snapshot): ORDER_TYPE for the payment order of a
 	 * no-show fee, else ORDER_TYPE_STANDARD.
 	 */

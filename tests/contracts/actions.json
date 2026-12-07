@@ -1,6 +1,6 @@
 {
     "contract": "actions",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06 und P6-06b; 1.2.0: release_capacity/capacity_released, retry_after; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
     "endpoints": {
         "resend_ticket_mail": {
@@ -214,6 +214,7 @@
                 "service_fee_minor": "int",
                 "total_minor": "int",
                 "ticket_count": "int",
+                "admission_ticket_count": "int",
                 "hold_expires_at": "string|null",
                 "payment_instructions": "string|null"
             },

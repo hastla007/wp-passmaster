@@ -356,7 +356,7 @@ Fehlgeschlagene Webhook-Zustellungen sind nur eine Warnung (externes Zielsystem)
 - Bei Netzwerkaktivierung gibt es in der Netzwerkverwaltung die Seite *Pass Captain* (Capability `manage_network_options`): je Site Events, Bestellungen, bezahlte Bestellungen und Umsatz der letzten 30 Tage (abzüglich Erstattungen, je Währung) sowie der Zustand aus dem Systemstatus (Fehler/Warnungen, Link zur Statusseite der Site).
 - Die Übersicht zeigt zusätzlich die Termine der nächsten 30 Tage je Site und ist in Seiten zu 20 Sites geteilt (die Zustandsprüfung läuft nur für die angezeigten Sites).
 - Der Netzwerkbericht (CSV, eine Zeile je Site und Währung) wird auf der Hauptsite protokolliert (`network_report_exported`) und fällt unter die 2FA-Kategorie „Exporte“.
-- **Netzwerkbericht für einen Zeitraum (A162):** Von/Bis (höchstens 366 Tage, Standard die letzten 30 Tage) je Site und Währung: bezahlte Bestellungen und Tickets nach Bestelldatum, Brutto, abgeschlossene Erstattungen nach Abschlussdatum und Netto – jeweils in der Zeitzone der Site, ohne Freikarten (`wpcap_comp_payment_providers`). Summen nur je Währung (nie gemischt). Die Seite zeigt die Sites der aktuellen Übersichtsseite, die CSV (`edit.php?action=wpcap_network_report&from=…&to=…`, protokolliert mit Zeitraum) alle Sites inklusive Summenzeilen. Abweichungen zum Umsatzbericht einer Site: dieser verteilt Rabatte und Erstattungen auf Positionen und filtert nach Event-Berechtigungen; der Netzwerkbericht summiert Bestellbeträge.
+- **Netzwerkbericht für einen Zeitraum (A162):** Von/Bis (höchstens 366 Tage, Standard die letzten 30 Tage) je Site und Währung: bezahlte Bestellungen und Tickets nach Bestelldatum, Brutto, abgeschlossene Erstattungen nach Abschlussdatum und Netto – jeweils in der Zeitzone der Site, ohne Freikarten (`wpcap_comp_payment_providers`). Summen nur je Währung (nie gemischt). Die Seite zeigt die Sites der aktuellen Übersichtsseite, die CSV (`edit.php?action=wpcap_network_report&from=…&to=…`, protokolliert mit Zeitraum) alle Sites inklusive Summenzeilen. Abweichungen zum Umsatzbericht einer Site: dieser verteilt Rabatte und Erstattungen auf Positionen und filtert nach Event-Berechtigungen; der Netzwerkbericht summiert Bestellbeträge. **No-Show-Gebühren (E18-3, Entscheidung der Inhaberin vom 07.12.2026):** Zahlungsbestellungen von No-Show-Gebühren bleiben in diesen Zahlen (Bestellbeträge, ohne Tickets) und werden zusätzlich gekennzeichnet: je Site `noshow_fees`, im Bericht `noshow_totals` (Bestellungen, Brutto, Erstattet, Netto je Währung), auf der Seite die Zeile „davon No-Show-Gebühren“, in der CSV nach den unveränderten Zeilen ein eigener Kopf `site_id, site, order_type, from, to, currency, orders, gross, refunded, net` mit Zeilen `noshow_fee` je Site und der Netzwerksumme (`site` = `total`).
 - Isolation: jede Zahl wird innerhalb von `switch_to_blog()` mit dem Präfix der Site gelesen; Tabellen verschiedener Sites werden nie gemeinsam abgefragt. Sites ohne Plugin-Tabellen erscheinen als „nicht installiert“. Große Netzwerke können die Site-Liste mit dem Filter `wpcap_network_site_ids` begrenzen.
 
 ### Netzwerk-Vorgaben (SET-PC-30)
@@ -1031,6 +1031,21 @@ Entscheidungen (Design):
   verwendet. **Rechtsprüfung:** ob die Aufteilung nach Listenpreisen für die Umsatzsteuer bei
   gemischten Sätzen (z. B. 19 % Eintritt, 7 % Parken/Speisen) die richtige Bemessung ist (Alternativen:
   Einzelveräußerungspreise, Kostenmethode), ist steuerlich zu prüfen; bis dahin gilt diese Aufteilung.
+  Die Aufteilung ist deterministisch (gleiche Eingabe, gleiches Ergebnis) und auf die kleinste
+  Währungseinheit genau; das ist die Übergangsregel der Entscheidung der Inhaberin vom 07.12.2026
+  („anteilig nach Einzelpreisen, Steuersatz je Bestandteil“) bis zur Entscheidung im Steuerpaket.
+- **WooCommerce mit gemischten Sätzen (Folgeaufgabe 6, Übergangsregel bis zur Steuerprüfung):**
+  WooCommerce besteuert eine Warenkorbzeile sonst mit der Steuerklasse des Produkts. Für ein Produkt, das
+  ein Paket verkauft, teilt Pass Captain die Zeile genauso auf wie der Kern: im Verhältnis der Einzelpreise
+  der Bestandteile, jeder Anteil mit dem WooCommerce-Steuersatz der Steuerklasse, deren Basissätze dem Satz
+  des Bestandteils entsprechen (zuerst die Klasse des Produkts, dann Standard, dann die übrigen Klassen;
+  0 % ohne Satz). Die Zeile trägt dann z. B. 19 % und 7 % mit den Beträgen der Anteile; Zwischensumme,
+  Gesamtsteuer, Steuerzeilen der Bestellung und die Neuberechnung im Admin folgen
+  (`Integrations\WooCommerce\PackageTax`). Bei „Preise ohne Steuer eingeben“ und Pass-Captain-Preisen
+  rechnet der Adapter mit dem gemischten Satz auf netto zurück. Unverändert (Steuer der Produktklasse)
+  bleibt die Zeile, wenn ein Satz zu keiner Steuerklasse passt, eine Klasse zusammengesetzte Sätze hat, die
+  Kundschaft keine Steuer zahlt (z. B. befreit) oder Steuern aus sind. Grenze: Bei Preisen inkl. Steuer und
+  Kundschaft außerhalb des Shop-Standorts passt WooCommerce den Preis vorher mit der Klasse des Produkts an.
 - **Rechnung, Kassenbon, Bestellübersicht:** Rechnung und Kassenbon führen je Bestandteil eine Zeile mit
   eigenem Steuersatz und dem Zusatz „im Paket „Name““ (keine 0-Zeile für das Paket); die Umsatzsteuer je
   Satz ist die Summe der Bestandteile. Bestellmail und Bestellportal zeigen das Paket als eine Zeile
@@ -1062,12 +1077,18 @@ Entscheidungen (Design):
   jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
   übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
 
+- **Umtausch (Folgeaufgabe 5, Entscheidung der Inhaberin 07.12.2026):** Ein Paket-Ticket lässt sich nur in
+  dieselbe Ticketart (gleicher Name und Listenpreis) an einem anderen Termin umtauschen; der Paketbezug geht
+  auf die neue Bestellzeile über, der Wert bleibt der Paketanteil. Andere Ziele: 400
+  `wpcap_exchange_package`; Zusammenlegung mit einer Zeile außerhalb des Pakets: 409 `wpcap_exchange_failed`,
+  `reason` `package_line_conflict`. Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
+- **Add-on-Vertrag:** `wpcap_create_order()` und `wpcap_get_order_items()` liefern neben `ticket_count`
+  (Summe aller Mengen, Paketzeilen und Zusatzprodukte eingeschlossen) `admission_ticket_count` (nur Tickets
+  mit Einlass), siehe [EXTENSIONS.md](EXTENSIONS.md).
+
 Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
 Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
-Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
-Einzeltickets, ohne Paketbezug – Regel braucht Entscheidung); WooCommerce-Steuer eines Paketprodukts mit
-gemischten Sätzen (WooCommerce berechnet die Steuer des Produkts selbst; der Pass-Captain-Beleg teilt nach
-Bestandteilen auf – Rechtsprüfung).
+Saalplan-Bestandteilen (Platzwahl); Steuerprüfung der Aufteilungsmethode (Übergangsregel oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 

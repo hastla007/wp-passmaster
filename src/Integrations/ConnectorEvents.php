@@ -29,6 +29,8 @@
  * queued while no connector is enabled.
  *
  * Payloads carry identifiers and state only (no names, e-mail addresses, ticket or voucher codes).
+ * Order payloads (order_paid, order_refunded, order_cancelled, tickets_issued, voucher_redeemed) and
+ * refund_completed carry `order_type` (`noshow_fee` | `standard`; E18-3, additive field, owner decision 07.12.2026).
  * Reasons are passed as codes only: free text (admin, partner API, voucher system) becomes `other`.
  * A connector that needs more loads it through the read facade (wpcap_get_*_state()).
  *
@@ -56,9 +58,9 @@ final class ConnectorEvents {
 	/**
 	 * Version of the connector contract (ConnectorInterface, events, payload fields; payload key
 	 * `contract_version`). 1.0.0: eight events; 1.1.0: voucher_redeemed, ticket_revoked, reason codes,
-	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred.
+	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred; 1.3.0: `order_type` in order payloads and refund_completed (contract 1.17.0).
 	 */
-	const CONTRACT_VERSION = '1.2.0';
+	const CONTRACT_VERSION = '1.3.0';
 
 	/** Event names a connector can receive. */
 	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' );
@@ -114,17 +116,25 @@ final class ConnectorEvents {
 	}
 
 	public static function refund_completed( $refund_id, $order_id = 0 ) {
+		$data = self::refund_data( $refund_id );
+		if ( null === $data ) { return; }
+		self::queue( 'refund_completed', 'refund_completed|' . absint( $refund_id ), $data );
+	}
+
+	/** Payload of refund_completed (null without the refund); order_type of its order (E18-3, additive). */
+	private static function refund_data( $refund_id ) {
 		global $wpdb;
-		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT refund_id,order_id,amount_minor,tax_minor,currency,ticket_ids,status FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_refunds', absint( $refund_id ) ) );
-		if ( ! $refund ) { return; }
-		self::queue( 'refund_completed', 'refund_completed|' . absint( $refund_id ), array(
+		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.currency,r.ticket_ids,r.status,o.price_snapshot FROM %i r LEFT JOIN %i o ON o.order_id=r.order_id WHERE r.refund_id=%d', $wpdb->prefix . 'wpcap_refunds', $wpdb->prefix . 'wpcap_orders', absint( $refund_id ) ) );
+		if ( ! $refund ) { return null; }
+		return array(
 			'refund_id'    => (int) $refund->refund_id,
 			'order_id'     => (int) $refund->order_id,
 			'amount_minor' => (int) $refund->amount_minor,
 			'tax_minor'    => (int) $refund->tax_minor,
 			'currency'     => (string) $refund->currency,
 			'ticket_ids'   => array_map( 'intval', (array) json_decode( (string) $refund->ticket_ids, true ) ),
-		) );
+			'order_type'   => \PassCaptain\Services\NoShowFees::order_type( $refund ),
+		);
 	}
 
 	public static function tickets_issued( $order_id, $count = 0 ) {
@@ -380,7 +390,7 @@ final class ConnectorEvents {
 
 	private static function order_data( $order_id ) {
 		global $wpdb;
-		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,status,payment_status,payment_provider,currency,total_minor,refunded_minor,created_at FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
+		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,status,payment_status,payment_provider,currency,total_minor,refunded_minor,created_at,price_snapshot FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
 		if ( ! $order ) { return array( 'order_id' => absint( $order_id ) ); }
 		return array(
 			'order_id'         => (int) $order->order_id,
@@ -392,6 +402,9 @@ final class ConnectorEvents {
 			'total_minor'      => (int) $order->total_minor,
 			'refunded_minor'   => (int) $order->refunded_minor,
 			'created_at'       => (string) $order->created_at,
+			// E18-3 (owner decision 07.12.2026, additive): `noshow_fee` for the payment order of a no-show fee
+			// (no tickets, no ticket revenue), else `standard` – like the webhook order object.
+			'order_type'       => \PassCaptain\Services\NoShowFees::order_type( $order ),
 		);
 	}
 

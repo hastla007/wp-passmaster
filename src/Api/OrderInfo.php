@@ -73,8 +73,9 @@ final class OrderInfo {
 	 * hold (bank transfer or checkout reservation) as UTC timestamp, null when none is active.
 	 *
 	 * @param int|string $order Order ID or public order ID (32 hex characters).
-	 * @return array{order_id: string, currency: string, items: list<array{ticket_type_id: int, occurrence_id: int, event_id: int, quantity: int, refunded_quantity: int, unit_price_minor: int, line_total_minor: int, discount_minor: int, tax_minor: int}>, ticket_count: int, service_fee_minor: int, hold_expires_at: string|null}|null
-	 *         Null when the order is unknown.
+	 * @return array{order_id: string, currency: string, items: list<array{ticket_type_id: int, occurrence_id: int, event_id: int, quantity: int, refunded_quantity: int, unit_price_minor: int, line_total_minor: int, discount_minor: int, tax_minor: int}>, ticket_count: int, admission_ticket_count: int, service_fee_minor: int, hold_expires_at: string|null}|null
+	 *         Null when the order is unknown. ticket_count is the sum of the line quantities (package lines and
+	 *         add-on products included); admission_ticket_count only counts lines with admission (kind ticket).
 	 */
 	public static function items( $order ) {
 		global $wpdb;
@@ -86,10 +87,11 @@ final class OrderInfo {
 			$row = preg_match( '/^[a-f0-9]{32}$/', $public ) ? $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,currency FROM %i WHERE public_id=%s', $p . 'wpcap_orders', $public ) ) : null;
 		}
 		if ( ! $row ) { return null; }
-		$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT oi.ticket_type_id,oi.quantity,oi.refunded_quantity,oi.unit_price_minor,oi.line_total_minor,oi.discount_minor,oi.tax_minor,tt.occurrence_id,o.event_id FROM %i oi LEFT JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id LEFT JOIN %i o ON o.occurrence_id=tt.occurrence_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', (int) $row->order_id ) );
+		$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT oi.ticket_type_id,oi.quantity,oi.refunded_quantity,oi.unit_price_minor,oi.line_total_minor,oi.discount_minor,oi.tax_minor,tt.occurrence_id,o.event_id' . \PassCaptain\Sales\Addons::column_sql( 'tt' ) . ' FROM %i oi LEFT JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id LEFT JOIN %i o ON o.occurrence_id=tt.occurrence_id WHERE oi.order_id=%d ORDER BY oi.item_id', $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences', (int) $row->order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Addons::column_sql() returns a literal column list.
 		$items = array();
 		$fee = 0;
 		$count = 0;
+		$admission = 0;
 		foreach ( (array) $lines as $line ) {
 			if ( (int) $line->quantity < 1 ) {
 				// A425: a service fee line (quantity 0, no admission).
@@ -97,6 +99,8 @@ final class OrderInfo {
 				continue;
 			}
 			$count += (int) $line->quantity;
+			// Package lines and add-on products are no admission (their tickets are the component lines).
+			if ( \PassCaptain\Sales\Addons::admits( $line ) ) { $admission += (int) $line->quantity; }
 			$items[] = array(
 				'ticket_type_id' => (int) $line->ticket_type_id,
 				'occurrence_id' => (int) $line->occurrence_id,
@@ -115,6 +119,7 @@ final class OrderInfo {
 			'currency' => (string) $row->currency,
 			'items' => $items,
 			'ticket_count' => $count,
+			'admission_ticket_count' => $admission,
 			'service_fee_minor' => $fee,
 			'hold_expires_at' => $hold ? gmdate( 'Y-m-d\TH:i:s\Z', $hold ) : null,
 		);

@@ -100,6 +100,28 @@ Bestellrabatten, gerechnet auf die volle Gegenleistung inklusive Mehrzweckgutsch
 (`wpcap_exchange_tax_rate`) – dafür Ticket erstatten und neu verkaufen (Rechnungskorrektur und neuer
 Beleg).
 
+**Tickets aus Paketen** (Paket-Folgeaufgabe 5, Entscheidung der Inhaberin 07.12.2026): Ein Ticket, das als
+Bestandteil eines Pakets verkauft wurde (Bestellzeile mit Paketbezug, `Sales\Packages::line_package()`),
+lässt sich nur **innerhalb seiner eigenen Ticketart** umtauschen, d. h. in dieselbe Ticketart an einem
+anderen Termin. Da eine Ticketart in Pass Captain zu genau einem Termin gehört, gilt als „dieselbe
+Ticketart“ eine Ticketart (Art `ticket`) mit **gleichem Namen** (Groß-/Kleinschreibung und Leerzeichen am
+Rand egal) und **gleichem Listenpreis** an einem anderen Termin – so wie sie „Auch für weitere Termine
+übernehmen“ anlegt. Alle übrigen Regeln (Event bzw. Serie, Steuersatz, Verkaufsfenster, Portal) gelten
+weiter.
+
+- Jeder andere Umtausch eines Paket-Tickets wird abgelehnt: **400 `wpcap_exchange_package`** („Ein Ticket
+  aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden.“). Die
+  Zielliste (`Service::options()`, Admin, Kasse, Portal) zeigt nur erlaubte Ziele.
+- **Preis:** Der Wert des Tickets ist sein Anteil am Paketpreis; das Ziel kostet beim Umtausch genau diesen
+  Wert (keine Differenz, keine Erstattung). Eine Umtauschgebühr gilt wie sonst (Zusatzbestellung).
+- **Paketbezug:** Er geht auf die neue Bestellzeile über (`line_snapshot.package` mit `package_id`, `name`,
+  `per_package`). Rechnung, Bestellübersicht, Berichte und die Erstattung behandeln das neue Ticket wie
+  einen Paket-Bestandteil; ein weiterer Umtausch folgt derselben Regel.
+- **Keine gemischten Zeilen:** Bestellzeilen werden je Ticketart einer Bestellung geführt. Hat die
+  Bestellung die Ziel-Ticketart bereits ohne Paket (oder aus einem anderen Paket), wird der Umtausch
+  abgelehnt; ebenso ein einzeln gekauftes Ticket in eine Ticketart, die die Bestellung als
+  Paket-Bestandteil führt: `wpcap_exchange_failed` (409) mit **`reason` `package_line_conflict`**.
+
 ## Selbstbedienung (Bestellportal)
 
 Einstellungen global (Admin → Umtausch) und pro Event überschreibbar (`wpcap_exchange_policies`):

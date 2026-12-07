@@ -36279,6 +36279,38 @@ msgstr "Paquetes y entradas combinadas"
 msgid "inkl. USt."
 msgstr "IVA incl."
 
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Los datos de los asistentes corresponden a las entradas del paquete, no al paquete en sí. Indícalos para cada tipo de entrada incluido."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "Tasas por no presentación (%s, no incluidas en los ingresos por entradas)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s de %2$d pagos (IVA %3$s, reembolsado %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "Tasas por no presentación (no incluidas en los ingresos por entradas)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "Tasas por no presentación tras reembolsos (no incluidas en los ingresos por entradas ni en la base del acuerdo)"
+
+#: src/Exchange/Service.php
+msgid "Ein Ticket aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden."
+msgstr "Una entrada de un paquete solo puede cambiarse por el mismo tipo de entrada en otra fecha."
+
+#: src/Exchange/Service.php
+msgid "Die Bestellung enthält diese Ticketart bereits in einer anderen Position (einzeln oder als Paket-Bestandteil). Ein Umtausch dorthin ist nicht möglich."
+msgstr "El pedido ya contiene este tipo de entrada en otra línea (por separado o como parte de un paquete). No es posible cambiarla a ese tipo."
+
 #. translators: 1: resource and start, 2: free places
 #: src/Integrations/WooCommerce/ServiceSlotOrders.php:103
 #, php-format
@@ -36361,26 +36393,24 @@ msgstr "Producto de franja horaria: recurso, evento, zona horaria, plazas máxim
 msgid "Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung."
 msgstr "Falta elegir la franja horaria para «%s». Elígela en la línea del pedido y guarda el pedido."
 
-#: src/Orders/Attendees.php:124
-msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
-msgstr "Los datos de los asistentes corresponden a las entradas del paquete, no al paquete en sí. Indícalos para cada tipo de entrada incluido."
-
-#. translators: %s: currency code
-#: src/Reports/Page.php
+#. translators: %s: service period, e.g. 01.11.2026 – 30.11.2026
+#: src/Partners/Settlements.php
 #, php-format
-msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
-msgstr "Tasas por no presentación (%s, no incluidas en los ingresos por entradas)"
+msgid "Leistungszeitraum: %s"
+msgstr "Período de prestación: %s"
 
-#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
-#: src/Reports/Page.php
+#: src/Partners/Settlements.php
+msgid "Leistungszeitraum"
+msgstr "Período de prestación"
+
+#. translators: 1: number of payments, 2: gross no-show fees paid, 3: refunded, 4: after refunds
+#: src/Partners/Settlements.php
 #, php-format
-msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
-msgstr "%1$s de %2$d pagos (IVA %3$s, reembolsado %4$s)"
+msgid "No-Show-Gebühren: %1$d Zahlung, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten."
+msgid_plural "No-Show-Gebühren: %1$d Zahlungen, %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten."
+msgstr[0] "Tasas por no presentación: %1$d pago, %2$s brutos, reembolsado %3$s, tras reembolsos %4$s – no incluidas en los ingresos por entradas, sin comisión ni tasa por entrada, no incluidas en los importes ni en el pago de esta liquidación."
+msgstr[1] "Tasas por no presentación: %1$d pagos, %2$s brutos, reembolsado %3$s, tras reembolsos %4$s – no incluidas en los ingresos por entradas, sin comisión ni tasa por entrada, no incluidas en los importes ni en el pago de esta liquidación."
 
-#: src/Reports/Data.php
-msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
-msgstr "Tasas por no presentación (no incluidas en los ingresos por entradas)"
-
-#: src/Reports/Settlement.php
-msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
-msgstr "Tasas por no presentación tras reembolsos (no incluidas en los ingresos por entradas ni en la base del acuerdo)"
+#: src/Ops/Network.php
+msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
+msgstr "de ellas, tasas por no presentación (sin entradas, sin ingresos por entradas)"
