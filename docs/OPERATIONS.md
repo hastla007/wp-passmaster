@@ -1082,13 +1082,46 @@ Entscheidungen (Design):
   auf die neue Bestellzeile über, der Wert bleibt der Paketanteil. Andere Ziele: 400
   `wpcap_exchange_package`; Zusammenlegung mit einer Zeile außerhalb des Pakets: 409 `wpcap_exchange_failed`,
   `reason` `package_line_conflict`. Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
+- **Saalplan-Bestandteile (Folgeaufgabe 4, 07.12.2026):** Ein Paket selbst bekommt **keine** Plätze (seine Zeile
+  hat kein Ticket); der Saalplan-Editor zeigt in der Zuordnung „Paket: keine eigenen Plätze“, und eine Zuordnung
+  eines Pakets zu Bereichen wird mit `wpcap_seating_package` (400) abgelehnt. Ein Ticket-Bestandteil, dessen
+  Ticketart an ihrem Termin Bereichen/Kategorien zugeordnet ist, braucht dagegen **einen Platz je Ticket** – wie
+  ein einzeln gekauftes Ticket dieser Art:
+  - **Eventseite:** Der Platzwähler des Termins zählt die Tickets der Bestandteile eines gewählten Pakets mit
+    (`data-components` am Mengenfeld; Kombi mit 2 × Parkett = 2 Plätze „Parkett“). Liegt ein Bestandteil mit
+    Saalplan an einem **anderen Termin** des Events, erscheint auf der Karte ein zusätzlicher Platzwähler
+    „Sitzplätze für Paket-Tickets am …“ (`data-package-only`), nur solange ein solches Paket gewählt ist; ist
+    dieser Termin geschlossen, sperrt er nur Bestellungen mit dem Paket, nicht die Karte. Alle Platzwähler
+    einer Karte schreiben in dasselbe `seats`.
+  - **Checkout/REST (`POST /checkout`, `seats`):** Plätze werden mit der `ticket_type_id` des Bestandteils
+    gesendet (`{"<Bestandteil>": [seat_id, …]}`); Plätze unter der ID des Pakets: 409 `wpcap_checkout_failed`,
+    `reason` `seat_package_type`. Sonst gelten die bekannten Gründe (`seat_quantity_mismatch`,
+    `seat_zone_mismatch`, `seat_unavailable` …). `GET /events` markiert solche Bestandteile mit
+    `components[].seated` = `true` (ohne Saalplan fehlt der Schlüssel), ebenso `wpcap_get_event_catalog()`.
+  - **Reservierung, Verkauf, Freigabe:** wie bei Einzeltickets je Bestellung und Ticketart des Bestandteils –
+    alle Plätze aller Bestandteile werden in der einen Bestelltransaktion gehalten (einer vergeben = nichts
+    reserviert), beim Bezahlen den Tickets zugeordnet, bei Storno, Ablauf der Reservierung, Erstattung und
+    Widerruf eines Tickets freigegeben; eine verspätete Zahlung belegt die bisherigen Plätze wieder (sonst die
+    besten freien, sonst Klärung). Die Verfügbarkeit des Pakets berücksichtigt die freien passenden Plätze der
+    Bestandteile.
+  - **Umtausch:** ein Paket-Ticket mit Platz wird nach der Regel oben (dieselbe Ticketart an einem anderen
+    Termin) umgetauscht; mit Saalplan am Zieltermin wählt das Personal den Platz oder es wird der beste freie
+    vergeben, der alte Platz wird frei. **Erstattung:** der Platz des erstatteten Tickets wird frei.
+  - **Kasse, WooCommerce, `wpcap_create_order()` ohne `seats`:** keine Platzwahl; die besten freien passenden
+    Plätze werden je Bestandteil automatisch vergeben (Rollstuhl- und Begleitplätze nicht), die Kasse kennzeichnet
+    das Paket mit dem Hinweis „Saalplan: Sitzplätze werden automatisch zugewiesen“. `wpcap_create_order()` nimmt
+    optional `seats` (gleiche Form, siehe [EXTENSIONS.md](EXTENSIONS.md)); Gründe `seat_*` in
+    [CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order).
+  - **Grenzen:** Kasse und WooCommerce bieten keine Platzwahl (wie für Einzeltickets). Ist ein Paket vor dieser
+    Änderung Bereichen zugeordnet worden, bleibt die alte Zuordnung gespeichert, wird aber ignoriert (beim
+    nächsten Speichern der Verknüpfung ohne Bereiche für das Paket verschwindet sie).
 - **Add-on-Vertrag:** `wpcap_create_order()` und `wpcap_get_order_items()` liefern neben `ticket_count`
   (Summe aller Mengen, Paketzeilen und Zusatzprodukte eingeschlossen) `admission_ticket_count` (nur Tickets
   mit Einlass), siehe [EXTENSIONS.md](EXTENSIONS.md).
 
 Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
-Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Pakete mit
-Saalplan-Bestandteilen (Platzwahl); Steuerprüfung der Aufteilungsmethode (Übergangsregel oben).
+Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Steuerprüfung der
+Aufteilungsmethode (Übergangsregel oben). Erledigt: Pakete mit Saalplan-Bestandteilen (Platzwahl, oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 

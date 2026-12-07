@@ -156,7 +156,11 @@ Mit dem Filter `wpcap_woocommerce_collect_attendees` ( `bool $collect, int $type
 
 Die Einstellung „Teilnehmerdaten im WooCommerce-Checkout“ (`woo_collect_attendees`) wählt *nur wenn die Ticketart Teilnehmerfelder hat* (Standard), *immer* oder *nie (nur Pflichtangaben)*. „nie“ lässt nur freiwillige Angaben weg: Verlangt eine Ticketart den Namen je Ticket oder hat sie Pflichtfelder, fragen klassischer und Block-Checkout genau diese Angaben trotzdem ab, sonst könnte die Reservierung nie gelingen. Fehlen sie, lehnt der Checkout mit der Feldmeldung ab (SET-PC-P2-01).
 
-Ticketkategorien mit Saalplan sind über WooCommerce kaufbar: WooCommerce zeigt keine Platzwahl, der Kern vergibt beim Reservieren automatisch die besten freien Plätze der zugeordneten Zonen. Der Warenkorb prüft vorab, ob genug passende Plätze frei sind.
+Ticketkategorien mit Saalplan sind über WooCommerce kaufbar: WooCommerce zeigt keine Platzwahl, der Kern vergibt beim Reservieren automatisch die besten freien Plätze der zugeordneten Zonen. Der Warenkorb prüft vorab, ob genug passende Plätze frei sind. Das gilt auch für **Paketprodukte mit
+Saalplan-Bestandteilen** (Paket-Folgeaufgabe 4): Je Ticket eines Bestandteils mit Saalplan wird beim Reservieren der
+beste freie passende Platz vergeben (keine Rollstuhl- und Begleitplätze); die Menge im Warenkorb ist durch die
+Verfügbarkeit des Pakets begrenzt, die die freien Plätze der Bestandteile berücksichtigt. Eine Platzwahl im
+WooCommerce-Checkout gibt es nicht (Grenze wie bei Einzeltickets; für Wunschplätze die Eventseite nutzen).
 
 ## Zeitfenster (Servicebuchungen) verkaufen (PASS-FE-17)
 

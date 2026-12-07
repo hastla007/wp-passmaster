@@ -782,6 +782,15 @@ $result = wpcap_create_order( array(
 ), array( 'idempotency_key' => $request->get_header( 'idempotency-key' ), 'api_request' => $request ) );
 ```
 
+- **Sitzplätze (Paket-Folgeaufgabe 4, noch ohne Versionsschritt):** optionales Feld `seats` der Bestellung in derselben
+  Form wie im Checkout – `{"<ticket_type_id>": [seat_id, …]}` oder `[{ticket_type_id, seat_id}, …]`, höchstens 20 Plätze.
+  Für ein Paket wird die `ticket_type_id` des **Bestandteils** mit Saalplan angegeben (nie die des Pakets:
+  `seat_package_type`). Ticketarten mit Saalplan ohne Eintrag in `seats` bekommen wie bisher automatisch die besten
+  freien Plätze (keine Rollstuhl- und Begleitplätze). `seats` gehört zum Fingerabdruck der Idempotenz; ohne aktives
+  Saalplan-Modul ist ein nicht leeres `seats` `wpcap_action_invalid` (`arg` `seats`). Die Sitz-IDs liefert
+  `GET /pass-captain/v1/seating/occurrences/{id}` (`seats[].id`, `types`). Ablehnungen: `seat_unavailable`,
+  `seat_sold_out` (rejected) und `seat_selection_invalid`, `seat_quantity_mismatch`, `seat_zone_mismatch`,
+  `seat_companion_only`, `seat_package_type` (invalid).
 - **Ablehnungen** tragen einen `data.reason` der geschlossenen Liste `Actions::ORDER_REASONS`
   ([CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order)), z. B. `terms_required`, `terms_outdated`,
   `age_required`, `sold_out`, `quantity_limit`; unbekannte Gründe werden `not_allowed` bzw. `invalid`.
@@ -889,7 +898,7 @@ künftige Termine, nach Event-ID sortiert, seitenweise. Argumente: `statuses` (L
 |---|---|
 | Ergebnis (`CATALOG_KEYS`) | `version`, `events`, `next_after` |
 | je Event (`CATALOG_EVENT_KEYS`) | `event_id`, `name`, `status`, `cancelled` (bool), `occurrence_count`, `next_starts_at` (Beginn des nächsten nicht abgesagten künftigen Termins, UTC, RFC 3339; `null` ohne künftigen Termin), `ticket_types` |
-| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`) |
+| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`; Paket-Folgeaufgabe 4, noch ohne Versionsschritt: ein Bestandteil mit Saalplan trägt zusätzlich `seated` = `true`, andere haben den Schlüssel nicht) |
 
 Nicht enthalten: Beschreibungen, Slugs, Bilder, Zugangscodes, Mitarbeiterhinweise, Kontingente und Steuerangaben. Die
 Namen von Event und Ticketart sind Rohtext; der Connector maskiert sie bei der Ausgabe selbst.
