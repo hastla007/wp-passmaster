@@ -122,6 +122,7 @@ $pm_routes = array(
 	'GET pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/profiles' => 'cap:manage_options',
+	'GET pass-captain/v1/fiscal/profile-templates' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/health-check' => 'cap:manage_options',
 	'PUT pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/provider' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/documents/(?P<document_id>\d+)/reconcile' => 'cap:manage_options',
@@ -261,7 +262,7 @@ $pm_admin = array(
 	'ajax:wpcap_mail_template_preview' => 'wpcap_manage_settings',
 	// Fiscalization (PR #14).
 	'wpcap_fiscal_save_seller' => 'manage_options', 'wpcap_fiscal_save_provider' => 'manage_options', 'wpcap_fiscal_save_credentials' => 'manage_options',
-	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options',
+	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options', 'wpcap_fiscal_retry_closing' => 'manage_options',
 	'wpcap_fiscal_health_check' => 'manage_options', 'wpcap_fiscal_reconcile' => 'manage_options', 'wpcap_fiscal_export' => 'manage_options',
 	'wpcap_fiscal_manual_resolution' => 'manage_options', 'wpcap_fiscal_submit_efsta_void' => 'manage_options',
 	// Arbeitsliste line (merged).
