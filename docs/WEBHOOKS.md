@@ -108,6 +108,9 @@ Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "c
 `{ "id": null, "source": string, "full": true }`.
 "ticket_ids": [öffentliche Ticket-IDs], "kind": "tickets", "source": "admin", "lines": [{ "line_id": int,
 "ticket_type_id": int, "quantity": int }] }` – die Erstattung je Bestellung, Bestellzeile und Ticket (A675).
+Seit Schema 3.18.7 (Paket-Folgeaufgabe 1) zählt jedes Ticket für seine eigene Zeile: kauft eine Bestellung
+eine Ticketart einzeln und im Paket, können zwei Einträge dieselbe `ticket_type_id` mit verschiedener
+`line_id` tragen (Form unverändert).
 `kind`: `tickets` (genau diese Tickets), `amount` (Betrag ohne Tickets), `full` (Vollerstattung außerhalb des
 Plugins; dann `id: null`, `full: true`, `source` = Herkunft, `ticket_ids`/`lines` = alle Tickets und Zeilen,
 kein `amount_minor`). `refund.reversed`: dasselbe `refund`-Objekt mit `reversed: true`.

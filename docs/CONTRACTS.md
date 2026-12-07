@@ -226,7 +226,7 @@ nur mit einer neuen Minor-Version von `actions`. Ein Grund des Checkouts, der hi
 | `mixed_currency` | rejected | Ticketarten mit verschiedenen Währungen |
 | `campaign_invalid` / `campaign_redeem_failed` | rejected | Rabattcode ungültig bzw. nicht sicher anwendbar. Ein reiner Zugangscode (schaltet versteckte/nur-mit-Code-Ticketarten frei) in `campaign_codes` ist kein Fehler: die API darf diese Ticketarten ohnehin bestellen (wie Kasse und Partner), der Code wird angenommen und ignoriert; Rabattcodes wirken wie bisher |
 | `addon_requires_ticket` / `addon_limit` | rejected | Zusatzprodukt ohne Ticket bzw. zu viele je Ticket |
-| `package_component_conflict` | rejected | eine Ticketart ist einzeln und in einem Paket (oder in zwei Paketen) gewählt; getrennt bestellen (seit `actions` 1.3.0, Vertrag 1.14.0; vorher `not_allowed`) |
+| `package_component_conflict` | rejected | eine Ticketart ist einzeln und in einem Paket (oder in zwei Paketen) gewählt; getrennt bestellen (seit `actions` 1.3.0, Vertrag 1.14.0; vorher `not_allowed`). **Seit Schema 3.18.7 (Paket-Folgeaufgabe 1) nicht mehr ausgelöst** – solche Bestellungen werden angenommen; der Wert bleibt in der geschlossenen Liste (ältere Kerne, Add-ons) |
 | `small_business_vat` | rejected | Steuerangaben der Ticketart in Prüfung |
 | `manual_hold_limit` / `manual_event_hold_limit` | rejected | keine weiteren Überweisungsreservierungen möglich |
 | `not_allowed` | rejected | jede andere Ablehnung (Sammelwert) |
