@@ -35271,12 +35271,6 @@ msgstr ""
 msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
 msgstr ""
 
-#. translators: %s: product name
-#: src/Integrations/WooCommerce/ServiceSlots.php:707
-#, php-format
-msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
-msgstr ""
-
 #: src/Integrations/WooCommerce/ServiceSlots.php:712
 msgid "Dieses Zeitfenster ist nicht mehr buchbar."
 msgstr ""
