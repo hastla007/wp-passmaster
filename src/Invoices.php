@@ -100,9 +100,7 @@ final class Invoices {
 		$stored_discounts = Orders::snapshot_line_discounts( $order );
 		$line_discount_sum = array_sum( array_map( static function ( $item ) { return (int) ( $item->discount_minor ?? 0 ); }, $items ) );
 		if ( null !== $stored_discounts && 0 === $line_discount_sum && (int) $order->discount_minor > 0 ) {
-			foreach ( $items as $index => $item ) {
-				if ( isset( $stored_discounts[ (int) $item->ticket_type_id ] ) ) { $after[ $index ] = max( 0, (int) $item->line_total_minor - min( (int) $item->line_total_minor, (int) $stored_discounts[ (int) $item->ticket_type_id ] ) ); }
-			}
+			foreach ( OrderLines::split_per_type( $items, $stored_discounts ) as $index => $line_discount ) { $after[ $index ] = max( 0, (int) $items[ $index ]->line_total_minor - min( (int) $items[ $index ]->line_total_minor, $line_discount ) ); }
 		}
 		foreach ( $items as $index => $item ) {
 			// Packages (Sales\Packages): the package line carries no amount; its components are invoiced as
@@ -232,37 +230,46 @@ final class Invoices {
 		$total = max( 0, (int) $total );
 		$tax = max( 0, min( (int) $tax, $total ) );
 		$order = Orders::get( (int) ( $refund['order_id'] ?? 0 ) );
-		$items = $order ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,line_total_minor,tax_minor,tax_rate_bp' . ServiceFee::columns( '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$items = $order ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,line_total_minor,tax_minor,tax_rate_bp,line_snapshot' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ServiceFee::columns( '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
 		$fee_weights = array();
 		if ( ! $items ) {
 			return array( array( 'tax_rate_bp' => 0, 'net_minor' => $total - $tax, 'tax_minor' => $tax, 'total_minor' => $total ) );
 		}
 		$stored = Orders::snapshot_line_discounts( $order );
+		// Per-type discounts of the snapshot split over the lines of a type (packages follow-up 1).
+		$stored_split = null !== $stored ? OrderLines::split_per_type( $items, $stored ) : array();
 		$amounts = array();
 		foreach ( $items as $index => $item ) { $amounts[ $index ] = (int) $item->line_total_minor; }
 		$split = Orders::allocate( $amounts, (int) $order->discount_minor );
 		$ticket_ids = array_values( array_filter( array_map( 'absint', (array) json_decode( (string) ( $refund['ticket_ids'] ?? '' ), true ) ) ) );
 		$counts = array();
+		$line_counts = array();
 		if ( $ticket_ids ) {
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id, COUNT(*) AS n FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ticket_ids ), '%d' ) ) . ') GROUP BY ticket_type_id', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ticket_ids ) ) );
-			foreach ( $rows as $row ) { $counts[ (int) $row->ticket_type_id ] = (int) $row->n; }
+			// Refunded tickets per order line (their own line, OrderLines::for_tickets()).
+			$index_of = array();
+			foreach ( $items as $index => $item ) { $index_of[ (int) $item->item_id ] = $index; }
+			foreach ( OrderLines::for_tickets( (int) $order->order_id, $ticket_ids ) as $item_id ) {
+				if ( ! isset( $index_of[ $item_id ] ) ) { continue; }
+				$index = $index_of[ $item_id ];
+				$line_counts[ $index ] = ( $line_counts[ $index ] ?? 0 ) + 1;
+				$counts[ (int) $items[ $index ]->ticket_type_id ] = ( $counts[ (int) $items[ $index ]->ticket_type_id ] ?? 0 ) + 1;
+			}
 			// A425: per-ticket service fee lines of the refunded tickets weigh with their own rate.
-			$fee_weights = ServiceFee::refund_weights( $items, $counts, $refund );
+			$fee_weights = ServiceFee::refund_weights( $items, $counts, $refund, $line_counts );
 		}
 		$weights = array();
 		// Package follow-up 2: units of lines without tickets (add-on components, package line) of a package refund.
 		$units = $ticket_ids ? Sales\PackageRefunds::units( $refund ) : array();
 		foreach ( $items as $index => $item ) {
-			$type = (int) $item->ticket_type_id;
-			$discount = null !== $stored && isset( $stored[ $type ] ) ? min( (int) $item->line_total_minor, $stored[ $type ] ) : $split[ $index ];
+			// Service fee lines are never discounted (A425).
+			$discount = isset( $stored_split[ $index ] ) ? min( (int) $item->line_total_minor, $stored_split[ $index ] ) : ( null !== $stored && ServiceFee::is_fee_line( $item ) ? 0 : $split[ $index ] );
 			$line = max( 0, (int) $item->line_total_minor - $discount );
 			if ( isset( $units[ (int) $item->item_id ] ) ) {
 				$line = (int) round( $line * min( (int) $item->quantity, $units[ (int) $item->item_id ] ) / max( 1, (int) $item->quantity ) );
 			} elseif ( isset( $fee_weights[ $index ] ) ) {
 				$line = (int) $fee_weights[ $index ][1];
-			} elseif ( $counts ) {
-				$used = min( (int) $item->quantity, $counts[ $type ] ?? 0 );
-				$counts[ $type ] = max( 0, ( $counts[ $type ] ?? 0 ) - $used );
+			} elseif ( $line_counts ) {
+				$used = min( (int) $item->quantity, $line_counts[ $index ] ?? 0 );
 				$line = (int) round( $line * $used / max( 1, (int) $item->quantity ) );
 			}
 			$rate = max( 0, (int) $item->tax_rate_bp );
@@ -387,7 +394,7 @@ final class Invoices {
 		$tax = (int) $tax;
 		$order_id = (int) ( $refund['order_id'] ?? 0 );
 		if ( null === $items ) {
-			$items = $order_id ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,tax_rate_bp,' . OrderLines::paid_columns( '' ) . ServiceFee::columns( '' ) . " FROM {$wpdb->prefix}wpcap_order_items WHERE order_id=%d ORDER BY item_id", $order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
+			$items = $order_id ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,tax_rate_bp,line_snapshot,' . OrderLines::paid_columns( '' ) . ServiceFee::columns( '' ) . " FROM {$wpdb->prefix}wpcap_order_items WHERE order_id=%d ORDER BY item_id", $order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- OrderLines::paid_columns() returns a fixed column list built from literals.
 		}
 		if ( null === $discount ) {
 			$discount = $order_id ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT discount_minor FROM {$p}wpcap_orders WHERE order_id=%d", $order_id ) ) : 0;
@@ -453,12 +460,15 @@ final class Invoices {
 		$order_id = (int) ( $refund['order_id'] ?? 0 );
 		$refund_id = (int) ( $refund['refund_id'] ?? 0 );
 		if ( null !== $history && $refund_id && ( ! isset( $refund['ticket_type_ids'] ) || ! array_key_exists( 'line_units', $refund ) ) ) {
-			// The refund itself is part of the history (refund_history()): reuse its resolved ticket types and
-			// line units (no query per refund in reports).
+			// The refund itself is part of the history (refund_history()): reuse its resolved ticket types, lines
+			// and line units (no query per refund in reports).
 			foreach ( (array) $history as $row ) {
 				$row = (array) $row;
 				if ( (int) ( $row['refund_id'] ?? 0 ) !== $refund_id ) { continue; }
-				if ( ! isset( $refund['ticket_type_ids'] ) && isset( $row['ticket_type_ids'] ) ) { $refund['ticket_type_ids'] = $row['ticket_type_ids']; }
+				if ( ! isset( $refund['ticket_type_ids'] ) && isset( $row['ticket_type_ids'] ) ) {
+					$refund['ticket_type_ids'] = $row['ticket_type_ids'];
+					if ( isset( $row['ticket_item_ids'] ) ) { $refund['ticket_item_ids'] = $row['ticket_item_ids']; }
+				}
 				if ( ! array_key_exists( 'line_units', $refund ) && array_key_exists( 'line_units', $row ) ) { $refund['line_units'] = (string) $row['line_units']; }
 				break;
 			}
@@ -500,17 +510,46 @@ final class Invoices {
 			foreach ( $rows as $row ) { $ticket_ids = array_merge( $ticket_ids, array_filter( array_map( 'absint', (array) json_decode( (string) $row['ticket_ids'], true ) ) ) ); }
 			$types = array();
 			foreach ( array_chunk( array_values( array_unique( $ticket_ids ) ), 1000 ) as $ids ) {
-				foreach ( (array) $wpdb->get_results( 'SELECT ticket_id,order_id,ticket_type_id FROM ' . $wpdb->prefix . 'wpcap_tickets WHERE ticket_id IN (' . implode( ',', $ids ) . ')' ) as $t ) { $types[ (int) $t->ticket_id ] = array( (int) $t->order_id, (int) $t->ticket_type_id ); } // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer list.
+				foreach ( (array) $wpdb->get_results( 'SELECT ticket_id,order_id,ticket_type_id,' . ( OrderLines::tickets_ready() ? 'item_id' : '0 AS item_id' ) . ' FROM ' . $wpdb->prefix . 'wpcap_tickets WHERE ticket_id IN (' . implode( ',', $ids ) . ')' ) as $t ) { $types[ (int) $t->ticket_id ] = array( (int) $t->order_id, (int) $t->ticket_type_id, (int) $t->item_id ); } // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer list, literal column.
 			}
 			foreach ( $rows as $row ) {
 				$row['ticket_type_ids'] = array();
+				$row['ticket_item_ids'] = array(); // Order line of each ticket (schema 3.18.7; 0 = not named).
 				foreach ( array_filter( array_map( 'absint', (array) json_decode( (string) $row['ticket_ids'], true ) ) ) as $id ) {
-					if ( isset( $types[ $id ] ) && $types[ $id ][0] === (int) $row['order_id'] ) { $row['ticket_type_ids'][] = $types[ $id ][1]; }
+					if ( isset( $types[ $id ] ) && $types[ $id ][0] === (int) $row['order_id'] ) {
+						$row['ticket_type_ids'][] = $types[ $id ][1];
+						$row['ticket_item_ids'][] = $types[ $id ][2];
+					}
 				}
 				$out[ (int) $row['order_id'] ][] = $row;
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Ticket type and order line (item_id; 0 = not named, tickets before schema 3.18.7) of each refunded
+	 * ticket: from the refund row (refund_history(): ticket_type_ids, ticket_item_ids) or the tickets.
+	 *
+	 * @param array $refund Refund row (order_id, optional ticket_type_ids / ticket_item_ids).
+	 * @param int[] $ids    Refunded ticket ids.
+	 * @return array<int, array{0:int,1:int}> List of [ticket_type_id, item_id].
+	 */
+	private static function refund_ticket_lines( array $refund, array $ids ) {
+		global $wpdb;
+		if ( isset( $refund['ticket_type_ids'] ) ) {
+			$items = isset( $refund['ticket_item_ids'] ) ? array_values( (array) $refund['ticket_item_ids'] ) : array();
+			$out = array();
+			foreach ( array_values( (array) $refund['ticket_type_ids'] ) as $n => $type_id ) { $out[] = array( (int) $type_id, (int) ( $items[ $n ] ?? 0 ) ); }
+			return $out;
+		}
+		$order_id = (int) ( $refund['order_id'] ?? 0 );
+		$in = implode( ',', array_map( 'absint', $ids ) );
+		$columns = 'ticket_type_id,' . ( OrderLines::tickets_ready() ? 'item_id' : '0 AS item_id' );
+		$rows = $order_id
+			? $wpdb->get_results( $wpdb->prepare( "SELECT $columns FROM {$wpdb->prefix}wpcap_tickets WHERE order_id=%d AND ticket_id IN ($in)", $order_id ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list, literal columns.
+			: $wpdb->get_results( "SELECT $columns FROM {$wpdb->prefix}wpcap_tickets WHERE ticket_id IN ($in)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list, literal columns.
+		return array_map( static function ( $row ) { return array( (int) $row->ticket_type_id, (int) $row->item_id ); }, (array) $rows );
 	}
 
 	/**
@@ -534,31 +573,47 @@ final class Invoices {
 		$ids = array_filter( array_map( 'absint', (array) json_decode( (string) ( $refund['ticket_ids'] ?? '' ), true ) ) );
 		if ( $ids ) {
 			$counts = array();
-			$order_id = (int) ( $refund['order_id'] ?? 0 );
-			$in = implode( ',', $ids );
-			$type_ids = isset( $refund['ticket_type_ids'] ) ? (array) $refund['ticket_type_ids'] : ( $order_id
-				? $wpdb->get_col( $wpdb->prepare( "SELECT ticket_type_id FROM {$wpdb->prefix}wpcap_tickets WHERE order_id=%d AND ticket_id IN ($in)", $order_id ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-				: $wpdb->get_col( "SELECT ticket_type_id FROM {$wpdb->prefix}wpcap_tickets WHERE ticket_id IN ($in)" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-			foreach ( $type_ids as $type_id ) {
-				$counts[ (int) $type_id ] = ( $counts[ (int) $type_id ] ?? 0 ) + 1;
+			$per_line = array();
+			$rest = array();
+			// Lines of the refunded tickets (packages follow-up 1: a type may have several lines): a ticket that
+			// names a paid line of its type counts there; others (issued before 3.18.7, or moved in by an
+			// exchange) fill the paid lines of their type in item order, as before.
+			$index_of = array();
+			foreach ( $items as $i => $item ) {
+				if ( isset( $item->item_id ) && ! ServiceFee::is_fee_line( $item ) ) { $index_of[ (int) $item->item_id ] = $i; }
 			}
-			foreach ( $counts as $type_id => $n ) {
+			foreach ( self::refund_ticket_lines( $refund, $ids ) as $pair ) {
+				list( $type_id, $item_id ) = $pair;
+				$counts[ $type_id ] = ( $counts[ $type_id ] ?? 0 ) + 1;
+				$i = $index_of[ $item_id ] ?? null;
+				if ( null !== $i && (int) $items[ $i ]->ticket_type_id === $type_id && (int) $items[ $i ]->quantity > ( $per_line[ $i ] ?? 0 ) ) {
+					$per_line[ $i ] = ( $per_line[ $i ] ?? 0 ) + 1;
+				} else {
+					$rest[ $type_id ] = ( $rest[ $type_id ] ?? 0 ) + 1;
+				}
+			}
+			foreach ( $rest as $type_id => $n ) {
 				// Paid lines of the type in item order (lines an exchange created carry no paid value).
 				foreach ( $items as $i => $item ) {
 					if ( $n <= 0 ) { break; }
-					if ( (int) $item->ticket_type_id !== $type_id || (int) $item->quantity < 1 ) { continue; }
-					$q = (int) $item->quantity;
-					$share = min( $n, $q );
-					$weights[ $i ] = array(
-						$share,
-						$share >= $q ? (int) $after_discount[ $i ] : intdiv( (int) $after_discount[ $i ] * $share, $q ),
-						$share >= $q ? (int) $item->tax_minor : intdiv( (int) $item->tax_minor * $share, $q ),
-					);
+					if ( (int) $item->ticket_type_id !== $type_id || ServiceFee::is_fee_line( $item ) || (int) $item->quantity < 1 ) { continue; }
+					$share = min( $n, max( 0, (int) $item->quantity - ( $per_line[ $i ] ?? 0 ) ) );
+					$per_line[ $i ] = ( $per_line[ $i ] ?? 0 ) + $share;
 					$n -= $share;
 				}
 			}
+			ksort( $per_line, SORT_NUMERIC );
+			foreach ( $per_line as $i => $share ) {
+				$q = (int) $items[ $i ]->quantity;
+				if ( $share < 1 || $q < 1 ) { continue; }
+				$weights[ $i ] = array(
+					$share,
+					$share >= $q ? (int) $after_discount[ $i ] : intdiv( (int) $after_discount[ $i ] * $share, $q ),
+					$share >= $q ? (int) $items[ $i ]->tax_minor : intdiv( (int) $items[ $i ]->tax_minor * $share, $q ),
+				);
+			}
 			// A425: the per-ticket service fee of the refunded tickets (own lines, possibly with an own tax rate).
-			foreach ( ServiceFee::refund_weights( $items, $counts, $refund ) as $i => $fee_weight ) { $weights[ $i ] = $fee_weight; }
+			foreach ( ServiceFee::refund_weights( $items, $counts, $refund, $per_line ) as $i => $fee_weight ) { $weights[ $i ] = $fee_weight; }
 			// Package follow-up 2: units of lines without tickets (add-on components, package line).
 			foreach ( self::unit_lines( $items, Sales\PackageRefunds::decode( $refund )['lines'] ) as $i => $count ) {
 				$q = max( 1, (int) $items[ $i ]->quantity );

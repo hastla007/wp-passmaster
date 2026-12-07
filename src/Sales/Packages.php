@@ -22,10 +22,13 @@
  *  and the VAT per rate is that of the parts (Rechtsprüfung: allocation method, see docs/OPERATIONS.md).
  *  The package is marked in the line snapshot of its lines (line_package()).
  *
- * Rules: a ticket type is sold in one order either as a component of one package or on its own
- * (package_component_conflict); per-ticket service fees apply to the ticket components like to single
- * tickets; refunds stay ticket based (each ticket refunds its component's allocated share; the last
- * tickets refund the rest of the order, add-on components included).
+ * Rules: a ticket type may be sold in one order on its own and as a component of one or more packages
+ * (packages follow-up 1, schema 3.18.7): each gets an order line of its own, tickets name their line
+ * (wpcap_tickets.item_id) and discounts, refunds, invoices and exchanges work per line (OrderLines). Before
+ * that the checkout refused such an order (409 package_component_conflict; no longer emitted, the reason
+ * stays in the closed list of Api\Actions). Per-ticket service fees apply to the ticket components like to
+ * single tickets; refunds stay ticket based (each ticket refunds its own line's share; the last tickets
+ * refund the rest of the order, add-on components included).
  *
  * @package PassCaptain
  */
@@ -136,17 +139,21 @@ final class Packages {
 	/**
 	 * Expands package lines of a checkout (before the transaction; rows are read again under lock,
 	 * check_locked()). Package lines stay with their quantity; each component is added with quantity ×
-	 * component quantity.
+	 * component quantity. Since packages follow-up 1 a ticket type may be ordered on its own and as a
+	 * component (or as a component of two packages) in one order: the returned lines are the units per
+	 * type (capacity, holds, limits), $own the units bought on their own (one order line each; every
+	 * package adds one order line per component, Orders::create()).
 	 *
 	 * @param array<int,int> $lines ticket_type_id => quantity.
 	 * @param int            $cap   Highest quantity per line.
-	 * @return array|\WP_Error [lines, packages]; packages: package id => {quantity, components, raw}.
+	 * @return array|\WP_Error [lines, packages, own]; packages: package id => {quantity, components, raw};
+	 *                         own: ticket_type_id => quantity ordered on its own (packages included).
 	 */
 	public static function expand( array $lines, $cap ) {
-		if ( ! $lines || ! self::ready() ) { return array( $lines, array() ); }
+		if ( ! $lines || ! self::ready() ) { return array( $lines, array(), $lines ); }
 		global $wpdb;
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,components FROM %i WHERE kind=%s AND ticket_type_id IN (' . implode( ',', array_map( 'intval', array_keys( $lines ) ) ) . ') ORDER BY ticket_type_id', $wpdb->prefix . 'wpcap_ticket_types', Addons::PACKAGE ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-		if ( ! $rows ) { return array( $lines, array() ); }
+		if ( ! $rows ) { return array( $lines, array(), $lines ); }
 		$packages = array();
 		$out = $lines;
 		foreach ( $rows as $row ) {
@@ -155,14 +162,14 @@ final class Packages {
 			$components = self::components( $row );
 			if ( ! $components ) { return self::invalid(); }
 			foreach ( $components as $component_id => $per_package ) {
-				if ( isset( $out[ $component_id ] ) ) { return self::conflict(); }
 				$units = $quantity * $per_package;
-				if ( $units > $cap ) { return self::invalid(); }
-				$out[ $component_id ] = $units;
+				// The units of one type together stay within the per-line safety cap.
+				if ( $units > $cap || ( $out[ $component_id ] ?? 0 ) + $units > $cap ) { return self::invalid(); }
+				$out[ $component_id ] = ( $out[ $component_id ] ?? 0 ) + $units;
 			}
 			$packages[ $package_id ] = array( 'quantity' => $quantity, 'components' => $components, 'raw' => (string) $row->components );
 		}
-		return array( $out, $packages );
+		return array( $out, $packages, $lines );
 	}
 
 	/** Component type id => package id. */
@@ -407,8 +414,7 @@ final class Packages {
 	 * Expands package quantities into the quantities of their ticket components for attendee data
 	 * (WooCommerce attendee step): package id => N becomes component id => N × units per package; add-on
 	 * components and the package line itself need no attendee data and are left out, other types stay.
-	 * A component that is also ordered on its own keeps its own quantity (the checkout refuses that order
-	 * with package_component_conflict anyway).
+	 * A component that is also ordered on its own (or in a second package) adds up (packages follow-up 1).
 	 *
 	 * @param array<int,int> $quantities ticket_type_id => quantity.
 	 * @return array<int,int>
@@ -421,7 +427,6 @@ final class Packages {
 		$rows = (array) $wpdb->get_results( 'SELECT ticket_type_id,kind,components FROM ' . $wpdb->prefix . 'wpcap_ticket_types WHERE ticket_type_id IN (' . implode( ',', $packages ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
 		foreach ( self::attendee_components( $rows ) as $package_id => $components ) {
 			foreach ( $components as $component ) {
-				if ( isset( $quantities[ $component['ticket_type_id'] ] ) ) { continue; }
 				$out[ $component['ticket_type_id'] ] = ( $out[ $component['ticket_type_id'] ] ?? 0 ) + (int) $quantities[ $package_id ] * (int) $component['quantity'];
 			}
 		}
@@ -453,7 +458,4 @@ final class Packages {
 		return new \WP_Error( 'wpcap_invalid_item', __( 'Eine Ticketposition ist ungültig.', 'pass-captain' ), array( 'status' => 400, 'reason' => 'package_invalid' ) );
 	}
 
-	private static function conflict() {
-		return new \WP_Error( 'wpcap_package_component_conflict', __( 'Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen.', 'pass-captain' ), array( 'status' => 409, 'reason' => 'package_component_conflict' ) );
-	}
 }

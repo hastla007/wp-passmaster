@@ -1,6 +1,6 @@
 <?php
 /**
- * Refund of whole packages in one step (package follow-up 2, schema 3.18.7).
+ * Refund of whole packages in one step (package follow-up 2, schema 3.18.8).
  *
  * A package (Sales\Packages) is sold as a package line (no amount, no ticket), one line per ticket
  * component (real tickets) and one line per add-on component (no tickets). Refunds are ticket based, so
@@ -31,6 +31,7 @@
 namespace PassCaptain\Sales;
 
 use PassCaptain\Log;
+use PassCaptain\OrderLines;
 use PassCaptain\Orders;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -48,12 +49,12 @@ final class PackageRefunds {
 	/** Refund statuses whose units are reserved (not yet booked). */
 	const OPEN = array( 'pending_approval', 'approved', 'processing' );
 
-	/** Whether wpcap_refunds.line_units exists (schema 3.18.7) and packages are known. */
+	/** Whether wpcap_refunds.line_units exists (schema 3.18.8) and packages are known. */
 	public static function ready() {
 		return Packages::ready() && Log::has_column( 'wpcap_refunds', 'line_units' );
 	}
 
-	/** SELECT column of the units (",r.line_units"), '' before schema 3.18.7. */
+	/** SELECT column of the units (",r.line_units"), '' before schema 3.18.8. */
 	public static function column( $alias = 'r' ) {
 		$alias = preg_replace( '/[^a-z_]/', '', (string) $alias );
 		return Log::has_column( 'wpcap_refunds', 'line_units' ) ? ',' . ( '' !== $alias ? $alias . '.' : '' ) . 'line_units' : '';
@@ -201,17 +202,21 @@ final class PackageRefunds {
 			return \PassCaptain\Errors::busy( __( 'Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen.', 'pass-captain' ) );
 		}
 		$reserved = array_flip( array_map( 'intval', $reserved_ids ) );
-		$free = array(); // ticket type id => open ticket ids.
+		$open_ids = array();
 		foreach ( (array) $tickets as $ticket ) {
-			if ( isset( $reserved[ (int) $ticket->ticket_id ] ) ) { continue; }
-			$free[ (int) $ticket->ticket_type_id ][] = (int) $ticket->ticket_id;
+			if ( ! isset( $reserved[ (int) $ticket->ticket_id ] ) ) { $open_ids[] = (int) $ticket->ticket_id; }
 		}
-		$all_free = array_merge( array(), ...array_values( $free ) );
-		$used = $all_free ? array_flip( Orders::used_ticket_ids( $all_free ) ) : array();
-		foreach ( $free as $type_id => $ids ) {
+		// Open tickets per order line (packages follow-up 1: a type may be on its own and in packages in one
+		// order; only the tickets of this package's lines count).
+		$free = array(); // item id => open ticket ids.
+		foreach ( OrderLines::for_tickets( $order_id, $open_ids ) as $ticket_id => $item_id ) {
+			if ( $item_id ) { $free[ (int) $item_id ][] = (int) $ticket_id; }
+		}
+		$used = $open_ids ? array_flip( Orders::used_ticket_ids( $open_ids ) ) : array();
+		foreach ( $free as $item_id => $ids ) {
 			// Unused tickets first, then in ticket order.
 			usort( $ids, static function ( $a, $b ) use ( $used ) { return ( isset( $used[ $a ] ) <=> isset( $used[ $b ] ) ) ?: $a <=> $b; } );
-			$free[ $type_id ] = $ids;
+			$free[ $item_id ] = $ids;
 		}
 		$left = array(); // item id => units still refundable.
 		foreach ( $lines as $item_id => $line ) {
@@ -245,15 +250,16 @@ final class PackageRefunds {
 					$plan['lines'] = array_merge( $plan['lines'], $taken );
 					continue;
 				}
-				// Tickets of the component, then tickets moved to another date of the same ticket type (exchange).
-				$types = array( $component_id );
-				foreach ( $members as $line ) {
-					if ( ! isset( $components[ (int) $line->ticket_type_id ] ) && Addons::admits( $line ) && ( ! $component || self::same_type( $component, $line ) ) ) { $types[] = (int) $line->ticket_type_id; }
+				// Tickets of the component's lines in this package, then of its lines moved to another date of the
+				// same ticket type (exchange keeps the package mark on the new line).
+				$sources = array_keys( $component_lines );
+				foreach ( $members as $item_id => $line ) {
+					if ( ! isset( $components[ (int) $line->ticket_type_id ] ) && Addons::admits( $line ) && ( ! $component || self::same_type( $component, $line ) ) ) { $sources[] = (int) $item_id; }
 				}
 				$picked = array();
-				foreach ( array_unique( $types ) as $type_id ) {
+				foreach ( array_unique( $sources ) as $item_id ) {
 					$missing = $need - count( $picked );
-					if ( $missing > 0 && ! empty( $free[ $type_id ] ) ) { $picked = array_merge( $picked, array_splice( $free[ $type_id ], 0, $missing ) ); }
+					if ( $missing > 0 && ! empty( $free[ $item_id ] ) ) { $picked = array_merge( $picked, array_splice( $free[ $item_id ], 0, $missing ) ); }
 				}
 				if ( count( $picked ) < $need ) {
 					return new \WP_Error( 'wpcap_refund_package_tickets', __( 'Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten.', 'pass-captain' ), array( 'status' => 409, 'package_id' => $package_id, 'ticket_type_id' => $component_id ) );

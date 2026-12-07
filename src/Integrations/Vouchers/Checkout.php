@@ -37,6 +37,7 @@ namespace PassCaptain\Integrations\Vouchers;
 
 use PassCaptain\Audit;
 use PassCaptain\Jobs;
+use PassCaptain\OrderLines;
 use PassCaptain\Orders;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -177,21 +178,28 @@ final class Checkout {
 		// part of the line paid by voucher. Refunds take the voucher share of a ticket from it.
 		$price_snapshot = json_decode( (string) $order->price_snapshot, true );
 		$price_snapshot = is_array( $price_snapshot ) ? $price_snapshot : array();
+		$items = array_values( (array) $items );
 		$line_discounts = Orders::snapshot_line_discounts( $order );
+		// Discount per order line (packages follow-up 1: a ticket type may have several lines); the snapshot
+		// keeps the per-type sums.
 		if ( null === $line_discounts ) {
 			// Orders before the split was stored: the proportional split of the order discount.
-			$line_discounts = array();
 			$all = array();
 			foreach ( $items as $index => $item ) { $all[ $index ] = (int) $item->line_total_minor; }
-			foreach ( Orders::allocate( $all, (int) $order->discount_minor ) as $index => $part ) { $line_discounts[ (int) $items[ $index ]->ticket_type_id ] = $part; }
+			$item_discounts = Orders::allocate( $all, (int) $order->discount_minor );
+			$line_discounts = array();
+			foreach ( $item_discounts as $index => $part ) { $line_discounts[ (int) $items[ $index ]->ticket_type_id ] = $part; }
+		} else {
+			$item_discounts = OrderLines::split_per_type( $items, $line_discounts ) + array_fill_keys( array_keys( $items ), 0 );
 		}
-		$paid_lines = array();
-		foreach ( $items as $item ) {
-			$type_id = (int) $item->ticket_type_id;
-			$paid_lines[ $type_id ] = ( $paid_lines[ $type_id ] ?? 0 ) + max( 0, (int) $item->line_total_minor - (int) ( $line_discounts[ $type_id ] ?? 0 ) );
-		}
-		$voucher_lines = Orders::allocate( $paid_lines, $amount );
-		$snapshot = array( 'code_hint' => substr( $code, -4 ), 'amount_minor' => $amount, 'purpose' => $purpose, 'gross_minor' => $old_total, 'gross_tax_minor' => (int) $order->tax_minor, 'voucher_lines' => $voucher_lines, 'quote' => $quote, 'reservation' => $reservation, 'status' => 'reserved', 'refunded_minor' => 0, 'refunded_tickets' => 0 );
+		$paid_items = array();
+		foreach ( $items as $index => $item ) { $paid_items[ $index ] = max( 0, (int) $item->line_total_minor - (int) ( $item_discounts[ $index ] ?? 0 ) ); }
+		$voucher_items = Orders::allocate( $paid_items, $amount );
+		$voucher_lines = array();
+		foreach ( $voucher_items as $index => $part ) { $voucher_lines[ (int) $items[ $index ]->ticket_type_id ] = ( $voucher_lines[ (int) $items[ $index ]->ticket_type_id ] ?? 0 ) + (int) $part; }
+		$voucher_by_item = array();
+		foreach ( $voucher_items as $index => $part ) { $voucher_by_item[ (string) (int) $items[ $index ]->item_id ] = (int) $part; }
+		$snapshot = array( 'code_hint' => substr( $code, -4 ), 'amount_minor' => $amount, 'purpose' => $purpose, 'gross_minor' => $old_total, 'gross_tax_minor' => (int) $order->tax_minor, 'voucher_lines' => $voucher_lines, 'voucher_items' => $voucher_by_item, 'quote' => $quote, 'reservation' => $reservation, 'status' => 'reserved', 'refunded_minor' => 0, 'refunded_tickets' => 0 );
 		if ( '' !== $purpose_changed ) {
 			$snapshot['purpose_changed'] = $purpose_changed;
 		}
@@ -219,14 +227,15 @@ final class Checkout {
 			// line VAT is computed again on the reduced line amount (same rule as the checkout).
 			$new_tax = 0;
 			$fiscal_lines = array();
-			foreach ( $items as $item ) {
+			foreach ( $items as $index => $item ) {
 				$type_id = (int) $item->ticket_type_id;
 				$line_discounts[ $type_id ] = (int) ( $line_discounts[ $type_id ] ?? 0 ) + (int) ( $voucher_lines[ $type_id ] ?? 0 );
 				$voucher_lines[ $type_id ] = 0; // Each type's part is added once.
-				$gross = max( 0, (int) $item->line_total_minor - (int) $line_discounts[ $type_id ] );
+				$gross = max( 0, (int) $item->line_total_minor - (int) ( $item_discounts[ $index ] ?? 0 ) - (int) ( $voucher_items[ $index ] ?? 0 ) );
 				$line_tax = (int) $item->tax_minor > 0 ? Orders::gross_tax( $gross, (int) $item->tax_rate_bp ) : 0;
 				$new_tax += $line_tax;
-				$fiscal_lines[ $type_id ] = array( $gross, $line_tax );
+				// Per type (fiscal document items name the type); several lines of one type add up.
+				$fiscal_lines[ $type_id ] = array( ( $fiscal_lines[ $type_id ][0] ?? 0 ) + $gross, ( $fiscal_lines[ $type_id ][1] ?? 0 ) + $line_tax );
 				$ok = $ok && false !== $wpdb->update( "{$p}wpcap_order_items", array( 'tax_minor' => $line_tax ), array( 'item_id' => (int) $item->item_id ) );
 			}
 			$price_snapshot['line_discounts'] = array_map( 'intval', $line_discounts );
@@ -618,30 +627,35 @@ final class Checkout {
 		$p = $wpdb->prefix;
 		$plans = (array) ( $snapshot['refund_plans'] ?? array() );
 		$ticket_ids = array_values( array_filter( array_map( 'absint', (array) json_decode( (string) $refund['ticket_ids'], true ) ) ) );
-		$items = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,quantity,line_total_minor,tax_minor FROM %i WHERE order_id=%d', $p . 'wpcap_order_items', $order_id ) );
-		// Weight of a ticket = its part of the voucher (voucher_lines, stored at apply time on the line
-		// amounts after campaign discounts); older snapshots: its line value after campaign discounts.
+		$items = array_values( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,line_total_minor,tax_minor' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( \PassCaptain\ServiceFee::ready() ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		// Weight of a ticket = its part of the voucher (voucher_items per order line, since packages follow-up 1;
+		// voucher_lines per ticket type before, split over the lines of a type), stored at apply time on the
+		// line amounts after campaign discounts; older snapshots: its line value after campaign discounts.
+		$voucher_items = isset( $snapshot['voucher_items'] ) && is_array( $snapshot['voucher_items'] ) ? array_map( 'intval', $snapshot['voucher_items'] ) : null;
 		$voucher_lines = isset( $snapshot['voucher_lines'] ) && is_array( $snapshot['voucher_lines'] ) ? array_map( 'intval', $snapshot['voucher_lines'] ) : null;
-		$line_discounts = null === $voucher_lines ? (array) Orders::snapshot_line_discounts( Orders::get( $order_id ) ) : array();
+		$by_type = null === $voucher_items && null !== $voucher_lines ? OrderLines::split_per_type( $items, $voucher_lines, false ) : array();
+		$line_discounts = null === $voucher_items && null === $voucher_lines ? OrderLines::split_per_type( $items, (array) Orders::snapshot_line_discounts( Orders::get( $order_id ) ) ) : array();
 		$unit = array();
 		$all_value = 0;
 		$all_tickets = 0;
-		foreach ( (array) $items as $item ) {
+		foreach ( $items as $index => $item ) {
 			$q = max( 1, (int) $item->quantity );
-			$type_id = (int) $item->ticket_type_id;
-			$weight = null !== $voucher_lines ? (int) ( $voucher_lines[ $type_id ] ?? 0 ) : max( 0, (int) $item->line_total_minor - (int) ( $line_discounts[ $type_id ] ?? 0 ) );
-			$unit[ $type_id ] = array( $weight / $q, (int) $item->tax_minor / $q );
+			if ( null !== $voucher_items ) {
+				$weight = (int) ( $voucher_items[ (string) (int) $item->item_id ] ?? 0 );
+			} elseif ( null !== $voucher_lines ) {
+				$weight = (int) ( $by_type[ $index ] ?? 0 );
+			} else {
+				$weight = \PassCaptain\ServiceFee::is_fee_line( $item ) ? 0 : max( 0, (int) $item->line_total_minor - (int) ( $line_discounts[ $index ] ?? 0 ) );
+			}
+			$unit[ (int) $item->item_id ] = array( $weight / $q, (int) $item->tax_minor / $q );
 			$all_value += $weight;
 			$all_tickets += (int) $item->quantity;
 		}
 		$value = 0.0;
 		$line_tax = 0.0;
-		if ( $ticket_ids ) {
-			$ids = implode( ',', $ticket_ids );
-			foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT ticket_type_id FROM {$p}wpcap_tickets WHERE order_id=%d AND ticket_id IN ($ids)", $order_id ) ) as $type_id ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-				$value += $unit[ (int) $type_id ][0] ?? 0;
-				$line_tax += $unit[ (int) $type_id ][1] ?? 0;
-			}
+		foreach ( $ticket_ids ? OrderLines::for_tickets( (int) $order_id, $ticket_ids ) : array() as $item_id ) {
+			$value += $unit[ (int) $item_id ][0] ?? 0;
+			$line_tax += $unit[ (int) $item_id ][1] ?? 0;
 		}
 		$voucher = (int) $snapshot['amount_minor'];
 		$planned = 0;

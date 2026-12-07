@@ -1570,9 +1570,8 @@ final class Service {
 		$stored = Orders::snapshot_line_discounts( $order );
 		$line_discount_sum = array_sum( array_map( static function ( $line ) { return (int) ( $line->discount_minor ?? 0 ); }, $lines ) );
 		if ( null !== $stored && 0 === $line_discount_sum && $discount > 0 ) {
-			foreach ( $lines as $index => $line ) {
-				if ( isset( $stored[ (int) $line->ticket_type_id ] ) ) { $after[ $index ] = max( 0, (int) $line->line_total_minor - min( (int) $line->line_total_minor, (int) $stored[ (int) $line->ticket_type_id ] ) ); }
-			}
+			// Per-type discounts split over the lines of a type (packages follow-up 1, OrderLines::split_per_type()).
+			foreach ( \PassCaptain\OrderLines::split_per_type( $lines, $stored ) as $index => $line_discount ) { $after[ $index ] = max( 0, (int) $lines[ $index ]->line_total_minor - min( (int) $lines[ $index ]->line_total_minor, $line_discount ) ); }
 		}
 		return $after;
 	}

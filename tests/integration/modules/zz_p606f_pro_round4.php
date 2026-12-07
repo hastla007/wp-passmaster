@@ -3,7 +3,8 @@
  * Findings of the premium add-on team, round 4 (7.12.2026) against contract 1.12.0/1.13.0:
  * - settings of an add-on (or of unknown origin) without their own 'capability' are administrator-only, so a core
  *   update does not open add-on fields (possibly secrets of older add-on versions) to wpcap_manage_settings;
- * - wpcap_create_order() names a package conflict as its own reason package_component_conflict (actions 1.3.0);
+ * - wpcap_create_order() names a package conflict as its own reason package_component_conflict (actions 1.3.0;
+ *   since packages follow-up 1 the order is accepted and the reason is no longer emitted);
  * - wpcap_get_event_catalog() lists the components of a package.
  * Included from run.php.
  *
@@ -58,7 +59,8 @@ $wpdb->insert( "{$p}wpcap_ticket_types", array( 'occurrence_id' => $r4_occ, 'nam
 $r4_pkg = (int) $wpdb->insert_id;
 wpcap_test_reset_transients();
 $r4_conflict = wpcap_create_order( array( 'email' => 'r4@example.com', 'items' => array( array( 'ticket_type_id' => $r4_sat, 'quantity' => 1 ), array( 'ticket_type_id' => $r4_pkg, 'quantity' => 1 ) ), 'payment_provider' => 'manual' ), array( 'idempotency_key' => 'r4-' . uniqid( '', true ) ) );
-check( 'R4-2: a component on its own and in a package is refused with reason package_component_conflict (rejected, 409)', is_wp_error( $r4_conflict ) && 'wpcap_action_order_rejected' === $r4_conflict->get_error_code() && 'package_component_conflict' === ( $r4_conflict->get_error_data()['reason'] ?? '' ) && 'rejected' === ( Actions::ORDER_REASONS['package_component_conflict'] ?? '' ) );
+// Packages follow-up 1 (pk1, schema 3.18.7): the order is accepted (one line each); the reason stays in the closed list.
+check( 'R4-2 (pk1): a component on its own and in a package is accepted; package_component_conflict stays a known reason (rejected)', is_array( $r4_conflict ) && 2 === (int) ( $r4_conflict['admission_ticket_count'] ?? 0 ) && 'rejected' === ( Actions::ORDER_REASONS['package_component_conflict'] ?? '' ) );
 check( 'R4-2: actions 1.3.0 (constant, Contracts, fixture)', version_compare( Actions::VERSION, '1.3.0', '>=' ) && Actions::VERSION === PassCaptain\Contracts::version( 'actions' ) );
 
 // ---- 3. Catalogue lists the components

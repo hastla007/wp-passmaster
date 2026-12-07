@@ -482,6 +482,8 @@ final class Fiscalization {
 				$groups[ $seller_id ]['gross_minor'] += $fee_gross;
 				$groups[ $seller_id ]['tax_minor'] += $fee_tax;
 			}
+			// Once per type: a type may have several lines (packages follow-up 1), its fee lines are listed once.
+			unset( $fee_lines[ $type_id ] );
 		}
 		// A fiscal receipt that leaves out paid ticket lines of the same order would be wrong: fail closed.
 		if ( $has_mapping && $unmapped_types ) { throw new \RuntimeException( 'fiscal_ticket_unmapped' ); }

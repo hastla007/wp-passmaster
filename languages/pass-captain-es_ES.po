@@ -35374,12 +35374,6 @@ msgstr "El número de plazas de «%s» no se puede cambiar en el carrito. Elimin
 msgid "Das Zeitfenster „%s“ ist nicht mehr frei. Bitte entferne es aus dem Warenkorb und wähle ein anderes."
 msgstr "La franja horaria «%s» ya no está libre. Elimínala del carrito y elige otra."
 
-#. translators: %s: product name
-#: src/Integrations/WooCommerce/ServiceSlots.php:707
-#, php-format
-msgid "Für „%s“ fehlt die Auswahl des Zeitfensters."
-msgstr "Falta elegir la franja horaria para «%s»."
-
 #: src/Integrations/WooCommerce/ServiceSlots.php:712
 msgid "Dieses Zeitfenster ist nicht mehr buchbar."
 msgstr "Esta franja horaria ya no se puede reservar."
@@ -36271,10 +36265,6 @@ msgstr "%s (paquete)"
 #, php-format
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (en el paquete «%2$s»)"
-
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "Se ha elegido un tipo de entrada tanto por separado como en un paquete (o en dos paquetes). Pídelos en pedidos separados."
 
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"

@@ -2,7 +2,7 @@
 /**
  * pk2 (07.12.2026):
  * - package follow-up 2: refund of whole packages in one step, including the share of the add-on components
- *   (Refunds::request()/preview() option `packages`, Sales\PackageRefunds, schema 3.18.7 wpcap_refunds.line_units):
+ *   (Refunds::request()/preview() option `packages`, Sales\PackageRefunds, schema 3.18.8 wpcap_refunds.line_units):
  *   amount, VAT, idempotency, booking of the add-on/package units (refunded_quantity, capacity counters),
  *   credit note and report split per rate, approval/reject, conflicts, admin refund form;
  * - webhooks: admission_ticket_count in the order object, refund.packages and the add-on/package lines of a
@@ -36,8 +36,8 @@ Settings::update( array( 'refund_approval_threshold' => 0, 'auto_invoice' => 0, 
 $GLOBALS['wpcap_test_denied_caps'] = array();
 $GLOBALS['wpcap_test_user_id'] = 1;
 
-// ---------------------------------------------------------------- Schema 3.18.7
-check( 'pk2 schema 3.18.7: wpcap_refunds.line_units exists, PackageRefunds::ready()', version_compare( Installer::DB_VERSION, '3.18.7', '>=' ) && null !== $wpdb->get_row( "SHOW COLUMNS FROM {$p}wpcap_refunds LIKE 'line_units'" ) && PackageRefunds::ready() );
+// ---------------------------------------------------------------- Schema 3.18.8
+check( 'pk2 schema 3.18.8: wpcap_refunds.line_units exists, PackageRefunds::ready()', version_compare( Installer::DB_VERSION, '3.18.8', '>=' ) && null !== $wpdb->get_row( "SHOW COLUMNS FROM {$p}wpcap_refunds LIKE 'line_units'" ) && PackageRefunds::ready() );
 $wpdb->query( "ALTER TABLE {$p}wpcap_refunds DROP COLUMN line_units" );
 $pk2_create = '';
 foreach ( Installer::schema_statements() as $pk2_sql ) { if ( false !== strpos( $pk2_sql, "CREATE TABLE {$p}wpcap_refunds " ) ) { $pk2_create = $pk2_sql; } }
@@ -203,6 +203,22 @@ WebhooksModule::refund_completed( (int) $pk2_r3['refund_id'], $o2 );
 $pk2_payload = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT payload FROM {$p}wpcap_webhook_deliveries WHERE subscription_id=%d AND event_type='order.refunded' ORDER BY delivery_id DESC LIMIT 1", is_array( $pk2_sub ) ? (int) $pk2_sub['subscription_id'] : 0 ) ), true );
 check( 'pk2 webhook payload: order.refunded 1.3 with admission_ticket_count 4 and refund.packages', is_array( $pk2_payload ) && '1.3' === $pk2_payload['schema_version'] && 4 === ( $pk2_payload['data']['object']['admission_ticket_count'] ?? 0 ) && array( array( 'ticket_type_id' => $f['package'], 'quantity' => 1 ) ) === ( $pk2_payload['data']['object']['refund']['packages'] ?? null ) );
 if ( is_array( $pk2_sub ) ) { Dispatcher::delete_subscription( (int) $pk2_sub['subscription_id'] ); }
+
+// Packages follow-up 1 (pk1): the same ticket type on its own and in a package in one order. A whole-package
+// refund takes the tickets and add-on units of the package's own lines only.
+$o3 = pk2_buy( array( $f['sat'] => 2, $f['parking'] => 1, $f['package'] => 1 ) );
+$pk2_lines3 = (array) $wpdb->get_results( $wpdb->prepare( "SELECT item_id,ticket_type_id,quantity,refunded_quantity,line_snapshot FROM {$p}wpcap_order_items WHERE order_id=%d ORDER BY item_id", $o3 ) );
+$pk2_in_pkg = array();
+$pk2_single = array();
+foreach ( $pk2_lines3 as $pk2_l ) {
+	$pk2_mark = Packages::line_package( $pk2_l );
+	if ( (int) ( $pk2_mark['package_id'] ?? 0 ) === $f['package'] ) { $pk2_in_pkg[ (int) $pk2_l->ticket_type_id ] = (int) $pk2_l->item_id; } elseif ( (int) $pk2_l->ticket_type_id !== $f['package'] ) { $pk2_single[ (int) $pk2_l->ticket_type_id ] = (int) $pk2_l->item_id; }
+}
+$pk2_r4 = Refunds::request( $o3, array(), 'Paket', 'pk2-mixed-lines', array( 'packages' => array( $f['package'] => 1 ) ) );
+$pk2_r4_lines = is_array( $pk2_r4 ) ? PassCaptain\OrderLines::for_tickets( $o3, (array) json_decode( (string) $pk2_r4['ticket_ids'], true ) ) : array();
+$pk2_rq = static function ( $item_id ) use ( $wpdb, $p ) { return (int) $wpdb->get_var( $wpdb->prepare( "SELECT refunded_quantity FROM {$p}wpcap_order_items WHERE item_id=%d", $item_id ) ); };
+check( 'pk2 pk1 lines: with Saturday and parking also bought on their own, one package refunds 50 € from the package lines only', $o3 && isset( $pk2_in_pkg[ $f['sat'] ], $pk2_single[ $f['sat'] ], $pk2_in_pkg[ $f['parking'] ], $pk2_single[ $f['parking'] ] ) && is_array( $pk2_r4 ) && 'completed' === $pk2_r4['status'] && 5000 === (int) $pk2_r4['amount_minor'] && 2 === count( $pk2_r4_lines ) && ! in_array( $pk2_single[ $f['sat'] ], $pk2_r4_lines, true ) && in_array( $pk2_in_pkg[ $f['sat'] ], $pk2_r4_lines, true ) );
+check( 'pk2 pk1 lines: refunded_quantity on the package lines (Saturday, parking), the single lines stay untouched; 2 single Saturday tickets valid', 1 === $pk2_rq( $pk2_in_pkg[ $f['sat'] ] ) && 1 === $pk2_rq( $pk2_in_pkg[ $f['parking'] ] ) && 0 === $pk2_rq( $pk2_single[ $f['sat'] ] ) && 0 === $pk2_rq( $pk2_single[ $f['parking'] ] ) && 2 === count( pk2_open( $o3, $f['sat'] ) ) );
 
 // Documentation.
 $pk2_doc = (string) file_get_contents( WPCAP_PATH . 'docs/WEBHOOKS.md' );

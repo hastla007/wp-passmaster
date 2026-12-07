@@ -680,9 +680,11 @@ final class Data {
 		$amounts = array();
 		foreach ( $lines as $i => $line ) { $amounts[ $i ] = (int) $line->line_total_minor; }
 		$parts = \PassCaptain\Orders::allocate( $amounts, (int) $discount );
+		// Per-type discounts of the snapshot split over the lines of a type (packages follow-up 1).
+		$per_line = \PassCaptain\OrderLines::split_per_type( $lines, $split );
 		$out = array();
 		foreach ( $lines as $i => $line ) {
-			$share = is_array( $split ) && isset( $split[ (int) ( $line->ticket_type_id ?? 0 ) ] ) ? min( $amounts[ $i ], (int) $split[ (int) $line->ticket_type_id ] ) : $parts[ $i ];
+			$share = isset( $per_line[ $i ] ) ? min( $amounts[ $i ], (int) $per_line[ $i ] ) : $parts[ $i ];
 			$out[ $i ] = $amounts[ $i ] - $share;
 		}
 		return $out;
