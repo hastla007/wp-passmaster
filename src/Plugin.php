@@ -309,6 +309,7 @@ final class Plugin {
 			array( Series\Pricing::class, 'flush_cache' ),
 			array( Partners\Repository::class, 'flush_terms' ),
 			array( Exchange\Service::class, 'flush_cache' ),
+			array( Integrations\WooCommerce\PackageTax::class, 'flush_cache' ),
 		);
 	}
 

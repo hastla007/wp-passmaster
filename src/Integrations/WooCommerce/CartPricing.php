@@ -191,7 +191,8 @@ final class CartPricing {
 
 	/**
 	 * Tax rate (percent) used to derive a net entry price: WooCommerce base rates of the product's
-	 * tax class (compound rates applied like WooCommerce does), else the ticket type's tax rate.
+	 * tax class (compound rates applied like WooCommerce does), for a package product the rates of its
+	 * components (PackageTax::base_percent()), else the ticket type's tax rate.
 	 */
 	private static function tax_rate_percent( $product, $type ) {
 		if ( self::prices_include_tax() ) {
@@ -200,6 +201,11 @@ final class CartPricing {
 		if ( is_callable( array( $product, 'is_taxable' ) ) && ! $product->is_taxable() ) {
 			return 0.0;
 		}
+		// A package product is taxed by its components (PackageTax): its blended base rate.
+		$package = PackageTax::base_percent( $product );
+		if ( null !== $package ) {
+			return $package;
+		}
 		if ( class_exists( '\\WC_Tax' ) && is_callable( array( $product, 'get_tax_class' ) ) ) {
 			$rates = \WC_Tax::get_base_tax_rates( $product->get_tax_class( 'unfiltered' ) );
 			if ( $rates ) {
@@ -207,7 +213,8 @@ final class CartPricing {
 				return (float) array_sum( $taxes );
 			}
 		}
-		return (int) ( $type->tax_rate_bp ?? 0 ) / 100;
+		$package = PackageTax::core_percent( (int) ( $type->ticket_type_id ?? 0 ) );
+		return null !== $package ? $package : (int) ( $type->tax_rate_bp ?? 0 ) / 100;
 	}
 
 	/* ------------------------------------------------------------------ */

@@ -126,6 +126,8 @@ final class OrderAdapter {
 
 		// Optional: Pass Captain prices (e.g. series price tiers) in the cart.
 		CartPricing::register();
+		// Package products with mixed VAT rates: tax split by the components (package follow-up 6, interim).
+		PackageTax::register();
 		// Time slots of service resources sold as products (PASS-FE-17).
 		ServiceSlots::register();
 
