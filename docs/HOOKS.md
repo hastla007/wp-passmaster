@@ -329,7 +329,7 @@ können sich anhängen, z. B. für Überwachung; die Verarbeitung selbst steckt 
 
 | Ereignis | Detail | Wann |
 |---|---|---|
-| `wpcap:track` (auf `document`) | `{ event, currency, value, items[{item_id, item_name, price, quantity}], transaction_id? }` | Datensparsame Commerce-Ereignisse `view_item`, `add_to_cart`, `remove_from_cart`, `begin_checkout`, `purchase` (assets/tracking.js, ohne personenbezogene Daten). Siehe [TRACKING.md](TRACKING.md). |
+| `wpcap:track` (auf `document`) | `{ event, currency, value, items[{item_id, item_name, price, quantity}], transaction_id? }` | Datensparsame Commerce-Ereignisse `view_item`, `add_to_cart`, `remove_from_cart`, `begin_checkout`, `purchase` (assets/tracking.js, ohne personenbezogene Daten; nach Zahlung mit Weiterleitung kommt `purchase` einmal je Bestellung und Browsersitzung von der Rückkehrseite). Siehe [TRACKING.md](TRACKING.md). |
 | `wpcap:checkout-payload`, `wpcap:checkout-complete` | siehe assets/checkout.js | Vor dem Absenden (Module ergänzen Felder) bzw. nach erfolgreicher Bestellung ohne Weiterleitung. |
 
 ## Filter und themenbezogene Actions
