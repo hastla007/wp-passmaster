@@ -297,13 +297,14 @@ final class PackageTax {
 	 * @param \WC_Cart $cart Cart.
 	 */
 	public static function fix_subtotals( $cart ) {
-		if ( ! is_object( $cart ) || ! isset( $cart->cart_contents ) || ! is_array( $cart->cart_contents ) || ! class_exists( '\\WC_Tax' ) ) {
+		$contents = is_object( $cart ) ? ( get_object_vars( $cart )['cart_contents'] ?? null ) : null;
+		if ( ! is_array( $contents ) || ! class_exists( '\\WC_Tax' ) ) {
 			return;
 		}
 		$inclusive = function_exists( 'wc_prices_include_tax' ) && wc_prices_include_tax();
 		$net_delta = 0.0;
 		$tax_delta = 0.0;
-		foreach ( $cart->cart_contents as $key => $line ) {
+		foreach ( $contents as $key => $line ) {
 			$product = $line['data'] ?? null;
 			$old_taxes = (array) ( $line['line_tax_data']['subtotal'] ?? array() );
 			if ( ! $old_taxes || ! is_object( $product ) || ! isset( $line['line_subtotal'] ) ) {
@@ -326,8 +327,8 @@ final class PackageTax {
 			$tax_delta += $cart->cart_contents[ $key ]['line_subtotal_tax'] - (float) ( $line['line_subtotal_tax'] ?? $old_tax );
 		}
 		if ( ( $net_delta || $tax_delta ) && is_callable( array( $cart, 'set_subtotal' ) ) && is_callable( array( $cart, 'set_subtotal_tax' ) ) ) {
-			$cart->set_subtotal( (float) $cart->get_subtotal() + $net_delta );
-			$cart->set_subtotal_tax( (float) $cart->get_subtotal_tax() + $tax_delta );
+			$cart->set_subtotal( (string) ( (float) $cart->get_subtotal() + $net_delta ) );
+			$cart->set_subtotal_tax( (string) ( (float) $cart->get_subtotal_tax() + $tax_delta ) );
 		}
 	}
 
