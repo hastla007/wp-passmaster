@@ -36421,3 +36421,318 @@ msgstr[1] "No-show fees: %1$d payments, %2$s gross, refunded %3$s, after refunds
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "of which no-show fees (no tickets, no ticket revenue)"
+
+#: src/Admin/SettingsPage.php:187
+#: src/CheckoutConsents.php:634
+msgid "Kennung"
+msgstr "Identifier"
+
+#: src/Admin/SettingsPage.php:187
+msgid "Events (IDs)"
+msgstr "Events (IDs)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:191
+#, php-format
+msgid "Kennung der Einwilligung %d"
+msgstr "Identifier of consent %d"
+
+#. translators: 1: row number, 2: locale code
+#: src/Admin/SettingsPage.php:192
+#, php-format
+msgid "Text der Einwilligung %1$d (%2$s)"
+msgstr "Text of consent %1$d (%2$s)"
+
+#: src/Admin/SettingsPage.php:194
+msgid "leer = Text der Standardsprache"
+msgstr "empty = text of the default language"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:196
+#, php-format
+msgid "Einwilligung %d ist Pflicht"
+msgstr "Consent %d is required"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:197
+#, php-format
+msgid "Reihenfolge der Einwilligung %d"
+msgstr "Order of consent %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:198
+#, php-format
+msgid "Events der Einwilligung %d (IDs, leer = alle)"
+msgstr "Events of consent %d (IDs, empty = all)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:199
+#, php-format
+msgid "Einwilligung %d aktiv"
+msgstr "Consent %d active"
+
+#: src/Admin/SettingsPage.php:219
+msgid "Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo."
+msgstr "Top right on invoice, correction and reversal document; empty = no logo."
+
+#: src/Admin/SettingsPage.php:220
+msgid "Verkäufer-Kennungen"
+msgstr "Seller identifiers"
+
+#: src/Admin/SettingsPage.php:223
+msgid "Bezeichnung, z. B. Handelsregister"
+msgstr "Label, e.g. commercial register"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:223
+#, php-format
+msgid "Bezeichnung der Kennung %d"
+msgstr "Label of identifier %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:224
+#, php-format
+msgid "Wert der Kennung %d"
+msgstr "Value of identifier %d"
+
+#: src/Admin/SettingsPage.php:226
+msgid "Erscheinen im Verkäuferblock unter USt-IdNr. und Steuernummer, z. B. Handelsregister, Geschäftsführung, Registernummer. Leere Zeilen werden ignoriert."
+msgstr "Shown in the seller block below VAT ID and tax number, e.g. commercial register, managing directors, registration number. Empty rows are ignored."
+
+#: src/Admin/SettingsPage.php:227
+msgid "Zahlungsziel (Tage)"
+msgstr "Payment term (days)"
+
+#: src/Admin/SettingsPage.php:227
+msgid "0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage."
+msgstr "0 = no payment term. Due date = invoice date plus days."
+
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
+#: src/Admin/SettingsPage.php:229
+msgid "Unter den Summen. Platzhalter {due_date}, {days}, {invoice_number}. Leer = mit Zahlungsziel ein eingebauter Satz, sonst nichts."
+msgstr "Below the totals. Placeholders {due_date}, {days}, {invoice_number}. Empty = a built-in sentence with a payment term, otherwise nothing."
+
+#: src/Admin/SettingsPage.php:231
+msgid "Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft."
+msgstr "At the end of the invoice, in the PDF on every page (at most three lines), e.g. bank details or registered office."
+
+#: src/Admin/SettingsPage.php:232
+msgid "Sprache der Rechnung"
+msgstr "Invoice language"
+
+#: src/Admin/SettingsPage.php:234
+msgid "Wird beim Ausstellen festgelegt und gilt dann auch für Korrektur und Stornobeleg."
+msgstr "Set when the invoice is issued; it then also applies to corrections and reversal documents."
+
+#. translators: %s: locale code
+#: src/Admin/SettingsPage.php:236
+#, php-format
+msgid "Texte für %s"
+msgstr "Texts for %s"
+
+#: src/Admin/SettingsPage.php:239
+msgid "Leer = Text der Standardsprache."
+msgstr "Empty = text of the default language."
+
+#: src/Admin/SettingsPage.php:244
+msgid "Vorschau mit den gespeicherten Einstellungen:"
+msgstr "Preview with the saved settings:"
+
+#: src/Admin/SettingsPage.php:244
+msgid "PDF"
+msgstr "PDF"
+
+#: src/Admin/SettingsPage.php:485
+#: src/Admin/SettingsPage.php:490
+msgid "Zusätzliche Einwilligungen im Checkout"
+msgstr "Additional consents at checkout"
+
+#: src/Admin/SettingsPage.php:487
+msgid "Weitere Kästchen im eigenen Checkout und im WooCommerce-Checkout, z. B. Einwilligung in Foto- und Videoaufnahmen. Nie vorangekreuzt; Pflicht-Kästchen prüft der Server. Jede erteilte Einwilligung wird mit Textfassung, Sprache, Zeitpunkt und Quelle bei der Bestellung gespeichert. Rechtsprüfung: Formulierungen und Pflicht rechtlich prüfen lassen."
+msgstr "Additional checkboxes in the own checkout and the WooCommerce checkout, e.g. consent to photo and video recordings. Never pre-ticked; the server checks required boxes. Every consent given is stored with the order together with text version, language, time and source. Legal review: have the wording and the required flag checked by a lawyer."
+
+#: src/Admin/SettingsPage.php:490
+msgid "Je Zeile: Kennung (Kleinbuchstaben, Ziffern, Unterstrich; bleibt der Nachweis-Schlüssel), Text in der Standardsprache und je Sprache (höchstens 190 Zeichen, nur Text), Pflicht, Reihenfolge, Events (Event-IDs, leer = alle Events) und aktiv. Ein geänderter Text gilt als neue Fassung. Leere Zeile = keine Einwilligung."
+msgstr "Per row: identifier (lowercase letters, digits, underscore; remains the proof key), text in the default language and per language (at most 190 characters, plain text), required, order, events (event IDs, empty = all events) and active. A changed text counts as a new version. Empty row = no consent."
+
+#: src/Admin/SettingsPage.php:696
+#: src/Admin/SettingsPage.php:701
+msgid "Rechnungslayout und Pflichtangaben"
+msgstr "Invoice layout and mandatory details"
+
+#: src/Admin/SettingsPage.php:698
+msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Applies to new invoices including their corrections and reversal documents (view and PDF); invoices already issued stay unchanged. All empty = invoice as before. Legal review: which details are mandatory on an invoice depends on the country."
+
+#: src/Admin/SettingsPage.php:701
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
+msgstr "Logo (media library ID, JPEG or PNG), footer, payment term in days and payment note (placeholders {due_date}, {days}, {invoice_number}), freely named seller identifiers (e.g. commercial register), invoice language and texts per language. Logo, footer and identifiers apply only to invoices of the platform, not in the agent model."
+
+#: src/CheckoutConsents.php:133
+msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
+msgstr "“Additional consents at checkout” expects a list of values."
+
+#. translators: %d: row number
+#: src/CheckoutConsents.php:147
+#, php-format
+msgid "Einwilligung %d"
+msgstr "Consent %d"
+
+#. translators: %s: row name
+#: src/CheckoutConsents.php:150
+#, php-format
+msgid "%s: Die Kennung darf nur Kleinbuchstaben, Ziffern und Unterstriche enthalten, muss mit einem Buchstaben beginnen und höchstens 40 Zeichen lang sein."
+msgstr "%s: The identifier may only contain lowercase letters, digits and underscores, must start with a letter and be at most 40 characters long."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:155
+#, php-format
+msgid "%s: Bitte einen Text eingeben."
+msgstr "%s: Please enter a text."
+
+#. translators: 1: row name or identifier, 2: maximum number of characters
+#: src/CheckoutConsents.php:170
+#, php-format
+msgid "%1$s: Ein Text ist länger als %2$d Zeichen."
+msgstr "%1$s: A text is longer than %2$d characters."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:181
+#, php-format
+msgid "%s: Die Reihenfolge muss eine ganze Zahl sein."
+msgstr "%s: The order must be a whole number."
+
+#. translators: %s: identifier
+#: src/CheckoutConsents.php:195
+#, php-format
+msgid "Die Kennung „%s“ ist doppelt vergeben."
+msgstr "The identifier “%s” is used twice."
+
+#. translators: %d: maximum number of consents
+#: src/CheckoutConsents.php:207
+#, php-format
+msgid "Höchstens %d zusätzliche Einwilligungen sind möglich."
+msgstr "At most %d additional consents are possible."
+
+#: src/CheckoutConsents.php:224
+msgid "Events bitte als Event-IDs angeben, durch Komma getrennt."
+msgstr "Please enter events as event IDs, separated by commas."
+
+#. translators: %s: list of event ids
+#: src/CheckoutConsents.php:235
+#, php-format
+msgid "Diese Events gibt es nicht: %s."
+msgstr "These events do not exist: %s."
+
+#. translators: %s: consent text
+#: src/CheckoutConsents.php:374
+#: src/Integrations/WooCommerce/Attendees.php:574
+#, php-format
+msgid "Bitte bestätige: „%s“"
+msgstr "Please confirm: “%s”"
+
+#: src/CheckoutConsents.php:594
+msgid "Einwilligungen im Checkout"
+msgstr "Consents at checkout"
+
+#: src/CheckoutConsents.php:610
+#: src/CheckoutConsents.php:615
+#: src/CheckoutConsents.php:630
+msgid "Pass Captain Einwilligungen im Checkout"
+msgstr "Pass Captain consents at checkout"
+
+#: src/Integrations/WooCommerce/Attendees.php:480
+msgid "Zusätzliche Einwilligungen: Kennung, Text, Textversion und Pflicht."
+msgstr "Additional consents: identifier, text, text version and required."
+
+#: src/Integrations/WooCommerce/Attendees.php:509
+msgid "Angekreuzte zusätzliche Einwilligungen: Kennung => Textversion."
+msgstr "Ticked additional consents: identifier => text version."
+
+#: src/InvoiceLayout.php:105
+msgid "„Rechnungslayout“ erwartet eine Liste von Werten."
+msgstr "“Invoice layout” expects a list of values."
+
+#: src/InvoiceLayout.php:111
+msgid "Rechnungslogo: Bitte die ID eines JPEG- oder PNG-Bildes aus der Mediathek angeben."
+msgstr "Invoice logo: please enter the ID of a JPEG or PNG image from the media library."
+
+#. translators: %d: maximum number of days
+#: src/InvoiceLayout.php:116
+#, php-format
+msgid "Zahlungsziel: Bitte eine Zahl von 0 bis %d Tagen angeben."
+msgstr "Payment term: please enter a number from 0 to %d days."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:123
+#, php-format
+msgid "Unbekannte Sprache „%s“."
+msgstr "Unknown language “%s”."
+
+#. translators: 1: field name, 2: maximum number of characters
+#: src/InvoiceLayout.php:132
+#, php-format
+msgid "%1$s: höchstens %2$d Zeichen."
+msgstr "%1$s: at most %2$d characters."
+
+#: src/InvoiceLayout.php:143
+msgid "Verkäufer-Kennungen: Bitte jeweils Bezeichnung und Wert angeben."
+msgstr "Seller identifiers: please enter both label and value."
+
+#. translators: 1: maximum characters of the label, 2: maximum characters of the value
+#: src/InvoiceLayout.php:146
+#, php-format
+msgid "Verkäufer-Kennungen: Bezeichnung höchstens %1$d, Wert höchstens %2$d Zeichen."
+msgstr "Seller identifiers: label at most %1$d, value at most %2$d characters."
+
+#. translators: %d: maximum number of identifiers
+#: src/InvoiceLayout.php:151
+#, php-format
+msgid "Verkäufer-Kennungen: höchstens %d Einträge."
+msgstr "Seller identifiers: at most %d entries."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:157
+#, php-format
+msgid "Sprache der Rechnung: Unbekannte Sprache „%s“."
+msgstr "Invoice language: unknown language “%s”."
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Person, die die Rechnung ansieht (bisheriges Verhalten)"
+msgstr "Language of the person viewing the invoice (previous behaviour)"
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Bestellung"
+msgstr "Language of the order"
+
+#. translators: 1: number of days, 2: due date
+#: src/InvoiceLayout.php:261
+#, php-format
+msgid "Zahlungsziel: %1$d Tag, fällig am %2$s."
+msgid_plural "Zahlungsziel: %1$d Tage, fällig am %2$s."
+msgstr[0] "Payment term: %1$d day, due on %2$s."
+msgstr[1] "Payment term: %1$d days, due on %2$s."
+
+#: src/InvoiceLayout.php:299
+msgid "Beispiel GmbH"
+msgstr "Example Ltd"
+
+#: src/InvoiceLayout.php:300
+msgid "Max Mustermann"
+msgstr "John Doe"
+
+#: src/InvoiceLayout.php:301
+msgid "Musterstraße 1"
+msgstr "1 Sample Street"
+
+#: src/InvoiceLayout.php:303
+msgid "Musterstadt"
+msgstr "Sampletown"
+
+#: src/InvoiceLayout.php:306
+msgid "VORSCHAU"
+msgstr "PREVIEW"
+
+#: src/InvoiceLayout.php:308
+msgid "Beispielkonzert – Stehplatz"
+msgstr "Sample concert – standing"
