@@ -1705,6 +1705,8 @@ Umtausch, Mehrzweckgutscheine, Erstattungen):
 - Umsatzsteuer je Satz (nach Erstattungen);
 - Kasse (Abendkasse) je Zahlungsart (Bar, Karte, Rechnung);
 - Freikarten (Gästeliste, Kassen-Freikarte) je Ticketart, getrennt und nicht im Umsatz;
+- No-Show-Gebühren (E18-3), deren Zahlungsbestellung die Ticketart einer Ressource dieses Termins trägt:
+  getrennt nach Erstattungen (brutto, davon netto), nicht im Ticketumsatz und nicht Teil der Deal-Basis;
 - Besucher: Kapazität, gültige Tickets (inkl. Freikarten), eingecheckt, No-Shows (gültig − eingecheckt);
 - Deal: vom Netto-Umsatz nach Erstattungen wird zuerst der Fixbetrag abgezogen, vom Rest erhält der
   Künstler/Veranstalter den Anteil (kaufmännisch gerundet), der Rest verbleibt beim Haus. Beispiel: Netto
@@ -1803,7 +1805,8 @@ auch je Währung und je Steuersatz: Bericht und Rechnungskorrektur teilen eine E
 auf Positionen und Steuersätze auf (`Invoices::refund_line_parts()`: Ticket-Erstattungen nach dem bezahlten
 Positionswert nach Rabatt, Betragserstattungen über alle Positionen; USt nach der Positions-USt, 0-%-Positionen
 erhalten keine USt). Abweichungen entstehen nur durch später ausgestellte Belege (Rechnung/Korrektur an einem
-anderen Tag).
+anderen Tag). No-Show-Gebühren (E18-3) stehen im Bericht in einer eigenen Zeile außerhalb des Ticketumsatzes;
+für die Abstimmung gilt „Umsatz nach Erstattungen“ plus „No-Show-Gebühren“.
 
 ### Buchungsstapel (DATEV-Format)
 

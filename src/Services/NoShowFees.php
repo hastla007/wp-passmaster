@@ -44,6 +44,13 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class NoShowFees {
 	const STATUSES = array( 'open', 'paid', 'cancelled' );
 
+	/**
+	 * E18-3: order type of a fee payment order in webhook payloads (`order_type`) and the key of its own
+	 * block in the reports (`noshow_fees`, not ticket revenue). Every other order is ORDER_TYPE_STANDARD.
+	 */
+	const ORDER_TYPE = 'noshow_fee';
+	const ORDER_TYPE_STANDARD = 'standard';
+
 	/** Default and limits of the due date (days after sending). */
 	const DUE_DAYS = 14;
 	const DUE_DAYS_MAX = 90;
@@ -318,8 +325,19 @@ final class NoShowFees {
 	/** Fee id named by an order's price snapshot (0 for other orders). */
 	public static function fee_of_order( $order ) {
 		if ( ! $order ) { return 0; }
-		$snapshot = json_decode( (string) ( $order->price_snapshot ?? '' ), true );
+		$raw = (string) ( $order->price_snapshot ?? '' );
+		// Cheap pre-check (reports call this for every order of a period): only fee orders name the key.
+		if ( false === strpos( $raw, '"noshow_fee"' ) ) { return 0; }
+		$snapshot = json_decode( $raw, true );
 		return is_array( $snapshot ) && is_array( $snapshot['noshow_fee'] ?? null ) ? absint( $snapshot['noshow_fee']['fee_id'] ?? 0 ) : 0;
+	}
+
+	/**
+	 * E18-3: order type of an order row (needs price_snapshot): ORDER_TYPE for the payment order of a
+	 * no-show fee, else ORDER_TYPE_STANDARD.
+	 */
+	public static function order_type( $order ) {
+		return self::fee_of_order( $order ) ? self::ORDER_TYPE : self::ORDER_TYPE_STANDARD;
 	}
 
 	/**
