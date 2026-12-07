@@ -272,8 +272,9 @@ final class ShiftClosing {
 		$next = wp_next_scheduled( self::RETRY_HOOK, $args );
 		if ( $next ) { return (int) $next; }
 		$minutes = self::BACKOFF_MINUTES[ min( (int) $event['auto'], count( self::BACKOFF_MINUTES ) - 1 ) ];
-		$at = \PassCaptain\Clock::real() + $minutes * MINUTE_IN_SECONDS;
-		wp_schedule_single_event( $at, self::RETRY_HOOK, $args );
+		// Retry due time is a business rule (follows wpcap_now like the other queue due times, A607).
+		$at = \PassCaptain\Clock::now() + $minutes * MINUTE_IN_SECONDS;
+		wp_schedule_single_event( $at, self::RETRY_HOOK, array( absint( $z_id ), absint( $seller_id ) ) );
 		return $at;
 	}
 
