@@ -2168,7 +2168,11 @@ final class Orders {
 			return $result;
 		}
 		// The recipient's language is unknown; the order's locale is the best available guess.
-		if ( ! Mail\Mailer::send( 'ticket_transfer_recipient', $recipient_email, $vars, array(), (string) $order->locale, (int) $order->order_id ) ) {
+		// PASS-FE-21: the new holder gets the date as .ics, like the buyer with the ticket mail.
+		$ics_files = Notifications::holder_ics_files( (int) $ticket->ticket_id );
+		$recipient_mailed = Mail\Mailer::send( 'ticket_transfer_recipient', $recipient_email, $vars, $ics_files, (string) $order->locale, (int) $order->order_id );
+		Mail\TempFiles::release( $ics_files );
+		if ( ! $recipient_mailed ) {
 			if ( $admin ) { Audit::record( 'ticket_transferred', 'ticket', $ticket->ticket_id, $audit + array( 'mailed' => false ) ); }
 			return $result;
 		}
