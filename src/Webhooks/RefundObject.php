@@ -56,25 +56,28 @@ final class RefundObject {
 		return array( 'refund_id' => null, 'order_id' => (string) $o->public_id, 'kind' => 'full', 'amount_minor' => null, 'currency' => (string) $o->currency, 'source' => sanitize_key( (string) $reason ), 'status' => 'completed', 'ticket_ids' => $public, 'lines' => $lines );
 	}
 
-	/** Order line of a ticket type (lines are per ticket type; 0 when the line is gone). */
-	private static function line_of( $order_id, $ticket_type_id ) {
-		global $wpdb;
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM %i WHERE order_id=%d AND ticket_type_id=%d ORDER BY item_id LIMIT 1", $wpdb->prefix . 'wpcap_order_items', $order_id, $ticket_type_id ) );
-	}
-
-	/** Public ids of tickets and their grouping per order line: [public ids, lines]. */
+	/**
+	 * Public ids of tickets and their grouping per order line: [public ids, lines]. Each ticket counts for
+	 * its own line (OrderLines::for_tickets(); packages follow-up 1: a ticket type may have several lines,
+	 * so two entries may name the same ticket_type_id); line_id 0 when the order has no line of its type.
+	 */
 	private static function ticket_lines( $order_id, array $ticket_ids ) {
 		global $wpdb;
 		if ( ! $ticket_ids ) { return array( array(), array() ); }
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,public_id,ticket_type_id FROM ' . $wpdb->prefix . 'wpcap_tickets WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_map( 'absint', $ticket_ids ) ) . ') ORDER BY ticket_id', $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer list.
+		$line_of = \PassCaptain\OrderLines::for_tickets( $order_id, $ticket_ids );
 		$public = array();
-		$per_type = array();
+		$per_line = array();
 		foreach ( (array) $rows as $row ) {
 			$public[] = (string) $row->public_id;
-			$per_type[ (int) $row->ticket_type_id ] = ( $per_type[ (int) $row->ticket_type_id ] ?? 0 ) + 1;
+			$key = (int) ( $line_of[ (int) $row->ticket_id ] ?? 0 ) . '|' . (int) $row->ticket_type_id;
+			$per_line[ $key ] = ( $per_line[ $key ] ?? 0 ) + 1;
 		}
 		$lines = array();
-		foreach ( $per_type as $type_id => $quantity ) { $lines[] = array( 'line_id' => self::line_of( $order_id, $type_id ), 'ticket_type_id' => $type_id, 'quantity' => $quantity ); }
+		foreach ( $per_line as $key => $quantity ) {
+			list( $line_id, $type_id ) = array_map( 'intval', explode( '|', $key ) );
+			$lines[] = array( 'line_id' => $line_id, 'ticket_type_id' => $type_id, 'quantity' => $quantity );
+		}
 		return array( $public, $lines );
 	}
 }

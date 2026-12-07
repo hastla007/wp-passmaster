@@ -15,6 +15,7 @@ use PassCaptain\HelpCode;
 use PassCaptain\Jobs;
 use PassCaptain\Log;
 use PassCaptain\Mail;
+use PassCaptain\OrderLines;
 use PassCaptain\Orders;
 use PassCaptain\ParticipantFields;
 use PassCaptain\Sales;
@@ -109,21 +110,27 @@ final class Issuance {
 		$issued = array();
 		// Attendee data collected at checkout, applied once to the issued tickets.
 		$pending_attendees = $order->attendee_data ? (array) json_decode( $order->attendee_data, true ) : array();
+		// Tickets per order line (packages follow-up 1: a type may have several lines); an unknown count
+		// would issue the tickets a second time.
+		$line_tickets = self::existing_per_line( $order_id, $lines );
+		if ( false === $line_tickets ) { return self::issue_aborted( $order, $issued, 'count' ); }
+		$with_line = OrderLines::tickets_ready();
 		foreach ( $lines as $line ) {
-			$existing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE order_id=%d AND ticket_type_id=%d', $wpdb->prefix . 'wpcap_tickets', $order_id, $line->ticket_type_id ) );
-			// An unknown count would issue the tickets a second time.
-			if ( '' !== $wpdb->last_error ) { return self::issue_aborted( $order, $issued, 'count' ); }
+			$existing = (int) ( $line_tickets[ (int) $line->item_id ] ?? 0 );
 			for ( $i = $existing; $i < (int) $line->quantity; $i++ ) {
 				$token = bin2hex( random_bytes( 32 ) );
 				$public_id = bin2hex( random_bytes( 16 ) );
-				$inserted = $wpdb->insert( $wpdb->prefix . 'wpcap_tickets', array(
+				$ticket_row = array(
 					'public_id' => $public_id,
 					'order_id' => $order_id,
 					'ticket_type_id' => (int) $line->ticket_type_id,
 					'token_hash' => hash( 'sha256', $token ),
 					'status' => 'valid',
 					'issued_at' => Clock::mysql(),
-				), array( '%s', '%d', '%d', '%s', '%s', '%s' ) );
+				);
+				// The ticket names its order line (schema 3.18.7).
+				if ( $with_line ) { $ticket_row['item_id'] = (int) $line->item_id; }
+				$inserted = $wpdb->insert( $wpdb->prefix . 'wpcap_tickets', $ticket_row, $with_line ? array( '%s', '%d', '%d', '%s', '%s', '%s', '%d' ) : array( '%s', '%d', '%d', '%s', '%s', '%s' ) );
 				$ticket_id = (int) $wpdb->insert_id;
 				if ( ! $inserted || '' !== $wpdb->last_error || ! $ticket_id ) {
 					// Nothing of this issuance is kept (the attendee data stays on the order for a retry).
@@ -214,6 +221,42 @@ final class Issuance {
 			self::finish_delivery( $delivery_key, $order_id, (bool) $delivered, array_map( 'intval', array_column( $issued, 'ticket_id' ) ) );
 		}
 		return true;
+	}
+
+	/**
+	 * Tickets already issued per order line (item_id => count). Tickets that name their line (schema 3.18.7)
+	 * count for it; older tickets (item_id 0) count for the lines of their type in line order, up to each
+	 * line's quantity (before 3.18.7 an order had one line per type, so they fill exactly that line).
+	 *
+	 * @param object[] $lines Lines that receive tickets (item_id, ticket_type_id, quantity).
+	 * @return array<int,int>|false False on a database error.
+	 */
+	private static function existing_per_line( $order_id, array $lines ) {
+		global $wpdb;
+		$with_line = OrderLines::tickets_ready();
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ' . ( $with_line ? 'item_id' : '0 AS item_id' ) . ',ticket_type_id,COUNT(*) AS n FROM %i WHERE order_id=%d GROUP BY ' . ( $with_line ? 'item_id,' : '' ) . 'ticket_type_id', $wpdb->prefix . 'wpcap_tickets', absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal fragments.
+		if ( '' !== $wpdb->last_error ) { return false; }
+		$own = array();
+		$legacy = array();
+		foreach ( (array) $rows as $row ) {
+			if ( (int) $row->item_id ) {
+				$own[ (int) $row->item_id ] = ( $own[ (int) $row->item_id ] ?? 0 ) + (int) $row->n;
+			} else {
+				$legacy[ (int) $row->ticket_type_id ] = ( $legacy[ (int) $row->ticket_type_id ] ?? 0 ) + (int) $row->n;
+			}
+		}
+		$sorted = array_values( $lines );
+		usort( $sorted, static function ( $a, $b ) { return (int) $a->item_id <=> (int) $b->item_id; } );
+		$out = array();
+		foreach ( $sorted as $line ) {
+			$item_id = (int) $line->item_id;
+			$type = (int) $line->ticket_type_id;
+			$have = $own[ $item_id ] ?? 0;
+			$take = min( $legacy[ $type ] ?? 0, max( 0, (int) $line->quantity - $have ) );
+			$legacy[ $type ] = ( $legacy[ $type ] ?? 0 ) - $take;
+			$out[ $item_id ] = $have + $take;
+		}
+		return $out;
 	}
 
 	/**
