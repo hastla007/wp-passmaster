@@ -36420,3 +36420,167 @@ msgstr[1] "No-showkosten: %1$d betalingen, %2$s bruto, terugbetaald %3$s, na ter
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "waarvan no-showkosten (geen tickets, geen ticketomzet)"
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:101
+#, php-format
+msgid "„Bargeld-Rundung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 0,05“ mit 0,05, 0,10 oder „aus“, nur für Währungen mit zwei Nachkommastellen."
+msgstr "\"Contante afronding per valuta\" is ongeldig (%s). Verwacht per regel bijv. \"CHF = 0,05\" met 0,05, 0,10 of \"aus\" (uit), alleen voor valuta met twee decimalen."
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:183
+#, php-format
+msgid "„Stückelung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“."
+msgstr "\"Coupures per valuta\" is ongeldig (%s). Verwacht per regel bijv. \"CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05\"."
+
+#: src/BoxOffice/Page.php:182
+msgid "Bar zu zahlen (gerundet):"
+msgstr "Contant te betalen (afgerond):"
+
+#: src/BoxOffice/Page.php:261
+#: src/Modules/BoxOffice.php:453
+msgid "Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses"
+msgstr "Automatische herhalingen van een mislukte kassa-afsluiting"
+
+#: src/BoxOffice/Page.php:264
+msgid "Bargeld-Rundung und Stückelung"
+msgstr "Contante afronding en coupures"
+
+#: src/BoxOffice/Page.php:265
+#: src/Modules/BoxOffice.php:454
+msgid "Bargeld-Rundung je Währung"
+msgstr "Contante afronding per valuta"
+
+#: src/BoxOffice/Page.php:267
+msgid "Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert."
+msgstr "De contante afronding is momenteel uitgeschakeld, omdat een fiscaliseringsoplossing de kassabonnen ondertekent."
+
+#: src/BoxOffice/Page.php:269
+#: src/Modules/BoxOffice.php:455
+msgid "Stückelung je Währung"
+msgstr "Coupures per valuta"
+
+#: src/BoxOffice/Service.php:1663
+#: src/BoxOffice/ZReport.php:415
+#: src/BoxOffice/ZReport.php:463
+msgid "Rundung"
+msgstr "Afronding"
+
+#: src/BoxOffice/Service.php:1663
+#: src/BoxOffice/ZReport.php:463
+msgid "AUSZAHLUNG BAR"
+msgstr "CONTANTE UITBETALING"
+
+#: src/BoxOffice/Service.php:1663
+msgid "ZU ZAHLEN BAR"
+msgstr "CONTANT TE BETALEN"
+
+#: src/BoxOffice/ZReport.php:395
+msgid "Rundung (Bargeld)"
+msgstr "Afronding (contant)"
+
+#: src/Fiscalization/ProfileTemplates.php:34
+msgid "Vorschlag aus der Fähigkeitsliste der Dokumentation, keine rechtliche Festlegung. Rechtsprüfung je Land: Regelwerksversion, Rechtsreferenz und Prüfvermerk trägt die prüfende Person ein."
+msgstr "Voorstel uit de lijst met mogelijkheden in de documentatie, geen juridische vaststelling. Juridische toetsing per land: de beoordelaar vult de versie van de regelset, de juridische referentie en de toetsingsnotitie in."
+
+#: src/Fiscalization/ProfileTemplates.php:37
+msgid "Österreich – Registrierkasse (RKSV), Kasse"
+msgstr "Oostenrijk – kassasysteem (RKSV), kassa"
+
+#: src/Fiscalization/ProfileTemplates.php:47
+msgid "Deutschland – TSE (KassenSichV), Kasse"
+msgstr "Duitsland – TSE (KassenSichV), kassa"
+
+#: src/Fiscalization/ProfileTemplates.php:57
+msgid "Ungarn – Belegdatenmeldung (NAV), Kasse"
+msgstr "Hongarije – melding van bongegevens (NAV), kassa"
+
+#: src/Fiscalization/ProfileTemplates.php:139
+msgid "Die Profilvorlage ist unbekannt."
+msgstr "Het profielsjabloon is onbekend."
+
+#: src/Fiscalization/ProfileTemplates.php:143
+msgid "Die Profilvorlage passt nicht zu Land oder Kanal des Profils."
+msgstr "Het profielsjabloon past niet bij het land of kanaal van het profiel."
+
+#: src/Fiscalization/ShiftClosing.php:243
+msgid "Z-Bericht oder Schicht nicht gefunden."
+msgstr "Z-rapport of dienst niet gevonden."
+
+#: src/Fiscalization/ShiftClosing.php:247
+msgid "Dieser Kassenabschluss wird gerade gesendet. Bitte kurz warten und die Seite neu laden."
+msgstr "Deze kassa-afsluiting wordt nu verzonden. Wacht even en laad de pagina opnieuw."
+
+#: src/Fiscalization/ShiftClosing.php:251
+msgid "Für diesen Rechtsträger ist kein fehlgeschlagener Kassenabschluss offen."
+msgstr "Voor deze rechtspersoon staat geen mislukte kassa-afsluiting open."
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+msgid "Sendeversuche"
+msgstr "Verzendpogingen"
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+#, php-format
+msgid "%1$d, zuletzt %2$s"
+msgstr "%1$d, laatste %2$s"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+#, php-format
+msgid "automatisch am %s; sonst unter Fiskalisierung „Erneut senden“"
+msgstr "automatisch op %s; anders \"Opnieuw verzenden\" onder Fiscalisering"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+msgid "unter Fiskalisierung „Erneut senden“"
+msgstr "\"Opnieuw verzenden\" onder Fiscalisering"
+
+#: src/Modules/BoxOffice.php:461
+msgid "Wie oft ein fehlgeschlagener Kassenabschluss beim Fiskal-Anbieter automatisch erneut gesendet wird (Abstände 5, 15, 60, 240, 720 Minuten, derselbe Idempotenzschlüssel). 0 = nie automatisch; unter Fiskalisierung kann ein fehlgeschlagener Abschluss jederzeit mit „Erneut senden“ wiederholt werden."
+msgstr "Hoe vaak een mislukte kassa-afsluiting automatisch opnieuw naar de fiscale aanbieder wordt verzonden (tussenpozen van 5, 15, 60, 240, 720 minuten, dezelfde idempotentiesleutel). 0 = nooit automatisch; onder Fiscalisering kan een mislukte afsluiting altijd met \"Opnieuw verzenden\" worden herhaald."
+
+#: src/Modules/BoxOffice.php:466
+msgid "Je Zeile eine Währung und der Rundungsschritt für Barzahlungen an der Kasse, z. B. „CHF = 0,05“ oder „EUR = 0,10“ („aus“ = keine Rundung; nur Währungen mit zwei Nachkommastellen). Leer = keine Rundung. Gerundet wird nur der bar gezahlte bzw. bar ausgezahlte Betrag; Bestellung, Umsatzsteuer und Rechnung behalten den genauen Betrag. Bon, Auszahlungsbeleg und Z-Bericht (auch CSV) zeigen eine Zeile „Rundung“, der Soll-Bestand enthält sie. Solange eine Fiskalisierung die Kassenbelege signiert oder eine Bestellung Fiskalbelege hat, wird nicht gerundet. Rechtsprüfung und Steuerberatung: Ob und wie gerundet werden darf, ist je Land zu prüfen."
+msgstr "Per regel een valuta met de afrondingsstap voor contante betalingen aan de kassa, bijv. \"CHF = 0,05\" of \"EUR = 0,10\" (\"aus\" = geen afronding; alleen valuta met twee decimalen). Leeg = geen afronding. Alleen het contant betaalde of uitbetaalde bedrag wordt afgerond; bestelling, btw en factuur houden het exacte bedrag. Bon, uitbetalingsbewijs en Z-rapport (ook CSV) tonen een regel \"Afronding\", en het verwachte saldo bevat die. Zolang een fiscaliseringsoplossing de kassabonnen ondertekent of een bestelling fiscale documenten heeft, wordt niet afgerond. Juridische toetsing en belastingadvies: of en hoe afgerond mag worden, moet per land worden gecontroleerd."
+
+#: src/Modules/BoxOffice.php:471
+msgid "Je Zeile eine Währung und ihre Scheine und Münzen für die Bargeldzählung, durch Semikolon getrennt, z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“. Leer = eingebaute Liste (EUR-Stückelung, für CHF ohne 1- und 2-Rappen-Münzen)."
+msgstr "Per regel een valuta met haar biljetten en munten voor het tellen van contant geld, gescheiden door puntkomma's, bijv. \"CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05\". Leeg = ingebouwde lijst (EUR-coupures; voor CHF zonder munten van 1 en 2 rappen)."
+
+#: src/Modules/Fiscalization.php:1374
+msgid "Der Kassenabschluss wurde erneut gesendet und vom Anbieter bestätigt."
+msgstr "De kassa-afsluiting is opnieuw verzonden en door de aanbieder bevestigd."
+
+#: src/Modules/Fiscalization.php:1375
+msgid "Der Kassenabschluss konnte nicht gesendet werden. Ergebnis und Fehlercode stehen im Fiskal-Ereignisprotokoll und im Z-Bericht."
+msgstr "De kassa-afsluiting kon niet worden verzonden. Resultaat en foutcode staan in het fiscale gebeurtenissenlogboek en in het Z-rapport."
+
+#: src/Modules/Fiscalization.php:1394
+msgid "Vorlage (optional)"
+msgstr "Sjabloon (optioneel)"
+
+#: src/Modules/Fiscalization.php:1398
+msgid "Eine Vorlage füllt leere Felder (Regelwerk, Regelwerksversion, Adapterfähigkeiten). Status, Umgebung, Rechts-/Prüfreferenz und die Bestätigung der fachlichen Prüfung setzt sie nie: Die Produktivfreigabe bleibt an den Prüfvermerk gebunden. Rechtsprüfung je Land: Vorlagen sind Vorschläge, keine rechtliche Festlegung."
+msgstr "Een sjabloon vult lege velden (regelset, versie van de regelset, adaptermogelijkheden). Status, omgeving, juridische/toetsingsreferentie en de bevestiging van de inhoudelijke toetsing stelt het nooit in: de vrijgave voor productie blijft gebonden aan de toetsingsnotitie. Juridische toetsing per land: sjablonen zijn voorstellen, geen juridische vaststelling."
+
+#: src/Modules/Fiscalization.php:1551
+msgid "Fehlgeschlagene Kassenabschlüsse"
+msgstr "Mislukte kassa-afsluitingen"
+
+#: src/Modules/Fiscalization.php:1551
+msgid "„Erneut senden“ übermittelt denselben Abschluss mit demselben Idempotenzschlüssel noch einmal; ein Anbieter, der ihn schon erhalten hat, legt ihn nicht doppelt an."
+msgstr "\"Opnieuw verzenden\" verstuurt dezelfde afsluiting nogmaals met dezelfde idempotentiesleutel; een aanbieder die haar al heeft ontvangen, maakt haar niet dubbel aan."
+
+#. translators: 1: Z number, 2: register id, 3: shift id
+#: src/Modules/Fiscalization.php:1556
+#, php-format
+msgid "Z %1$d (Kasse %2$d, Schicht %3$d)"
+msgstr "Z %1$d (kassa %2$d, dienst %3$d)"
+
+#. translators: %s: date and time
+#: src/Modules/Fiscalization.php:1559
+#, php-format
+msgid "Nächster automatischer Versuch: %s"
+msgstr "Volgende automatische poging: %s"

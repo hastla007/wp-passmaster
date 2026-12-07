@@ -148,6 +148,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
 | `wp_pass_captain_invoice_number_v1` | 1.7.0 |
 | `wp_pass_captain_boxoffice_fiscal_required_v1` | 1.7.0 |
+| `wp_pass_captain_fiscal_profile_templates_v1` | 1.7.0 (Vertragsversion wird mit dem nächsten Vertragsschritt vergeben) |
 | `wp_pass_captain_ticket_mail_inline_max_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_read_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_mail_list_max_v1` | 1.5.0 |

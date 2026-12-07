@@ -36420,3 +36420,167 @@ msgstr[1] "Penali per mancata presentazione: %1$d pagamenti, %2$s lordi, rimbors
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "di cui penali per mancata presentazione (nessun biglietto, nessun fatturato biglietti)"
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:101
+#, php-format
+msgid "„Bargeld-Rundung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 0,05“ mit 0,05, 0,10 oder „aus“, nur für Währungen mit zwei Nachkommastellen."
+msgstr "«Arrotondamento contanti per valuta» non è valido (%s). È attesa una riga per valuta, ad es. «CHF = 0,05» con 0,05, 0,10 o «aus» (disattivato), solo per valute con due decimali."
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:183
+#, php-format
+msgid "„Stückelung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“."
+msgstr "«Tagli per valuta» non è valido (%s). È attesa una riga per valuta, ad es. «CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05»."
+
+#: src/BoxOffice/Page.php:182
+msgid "Bar zu zahlen (gerundet):"
+msgstr "Da pagare in contanti (arrotondato):"
+
+#: src/BoxOffice/Page.php:261
+#: src/Modules/BoxOffice.php:453
+msgid "Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses"
+msgstr "Tentativi automatici di una chiusura di cassa non riuscita"
+
+#: src/BoxOffice/Page.php:264
+msgid "Bargeld-Rundung und Stückelung"
+msgstr "Arrotondamento contanti e tagli"
+
+#: src/BoxOffice/Page.php:265
+#: src/Modules/BoxOffice.php:454
+msgid "Bargeld-Rundung je Währung"
+msgstr "Arrotondamento contanti per valuta"
+
+#: src/BoxOffice/Page.php:267
+msgid "Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert."
+msgstr "L’arrotondamento dei contanti è attualmente sospeso perché una soluzione di fiscalizzazione firma gli scontrini di cassa."
+
+#: src/BoxOffice/Page.php:269
+#: src/Modules/BoxOffice.php:455
+msgid "Stückelung je Währung"
+msgstr "Tagli per valuta"
+
+#: src/BoxOffice/Service.php:1663
+#: src/BoxOffice/ZReport.php:415
+#: src/BoxOffice/ZReport.php:463
+msgid "Rundung"
+msgstr "Arrotondamento"
+
+#: src/BoxOffice/Service.php:1663
+#: src/BoxOffice/ZReport.php:463
+msgid "AUSZAHLUNG BAR"
+msgstr "RIMBORSO IN CONTANTI"
+
+#: src/BoxOffice/Service.php:1663
+msgid "ZU ZAHLEN BAR"
+msgstr "DA PAGARE IN CONTANTI"
+
+#: src/BoxOffice/ZReport.php:395
+msgid "Rundung (Bargeld)"
+msgstr "Arrotondamento (contanti)"
+
+#: src/Fiscalization/ProfileTemplates.php:34
+msgid "Vorschlag aus der Fähigkeitsliste der Dokumentation, keine rechtliche Festlegung. Rechtsprüfung je Land: Regelwerksversion, Rechtsreferenz und Prüfvermerk trägt die prüfende Person ein."
+msgstr "Proposta tratta dall’elenco delle funzionalità della documentazione, non una determinazione giuridica. Verifica legale per paese: la persona incaricata inserisce versione del regolamento, riferimento normativo e nota di verifica."
+
+#: src/Fiscalization/ProfileTemplates.php:37
+msgid "Österreich – Registrierkasse (RKSV), Kasse"
+msgstr "Austria – registratore di cassa (RKSV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:47
+msgid "Deutschland – TSE (KassenSichV), Kasse"
+msgstr "Germania – TSE (KassenSichV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:57
+msgid "Ungarn – Belegdatenmeldung (NAV), Kasse"
+msgstr "Ungheria – trasmissione dati scontrini (NAV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:139
+msgid "Die Profilvorlage ist unbekannt."
+msgstr "Il modello di profilo è sconosciuto."
+
+#: src/Fiscalization/ProfileTemplates.php:143
+msgid "Die Profilvorlage passt nicht zu Land oder Kanal des Profils."
+msgstr "Il modello di profilo non corrisponde al paese o al canale del profilo."
+
+#: src/Fiscalization/ShiftClosing.php:243
+msgid "Z-Bericht oder Schicht nicht gefunden."
+msgstr "Report Z o turno non trovato."
+
+#: src/Fiscalization/ShiftClosing.php:247
+msgid "Dieser Kassenabschluss wird gerade gesendet. Bitte kurz warten und die Seite neu laden."
+msgstr "Questa chiusura di cassa è in fase di invio. Attendi un momento e ricarica la pagina."
+
+#: src/Fiscalization/ShiftClosing.php:251
+msgid "Für diesen Rechtsträger ist kein fehlgeschlagener Kassenabschluss offen."
+msgstr "Non c’è alcuna chiusura di cassa non riuscita in sospeso per questo soggetto giuridico."
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+msgid "Sendeversuche"
+msgstr "Tentativi di invio"
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+#, php-format
+msgid "%1$d, zuletzt %2$s"
+msgstr "%1$d, ultimo %2$s"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+#, php-format
+msgid "automatisch am %s; sonst unter Fiskalisierung „Erneut senden“"
+msgstr "automaticamente il %s; altrimenti «Invia di nuovo» in Fiscalizzazione"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+msgid "unter Fiskalisierung „Erneut senden“"
+msgstr "«Invia di nuovo» in Fiscalizzazione"
+
+#: src/Modules/BoxOffice.php:461
+msgid "Wie oft ein fehlgeschlagener Kassenabschluss beim Fiskal-Anbieter automatisch erneut gesendet wird (Abstände 5, 15, 60, 240, 720 Minuten, derselbe Idempotenzschlüssel). 0 = nie automatisch; unter Fiskalisierung kann ein fehlgeschlagener Abschluss jederzeit mit „Erneut senden“ wiederholt werden."
+msgstr "Quante volte una chiusura di cassa non riuscita viene inviata di nuovo automaticamente al fornitore fiscale (intervalli di 5, 15, 60, 240, 720 minuti, stessa chiave di idempotenza). 0 = mai automaticamente; in Fiscalizzazione una chiusura non riuscita può essere ripetuta in qualsiasi momento con «Invia di nuovo»."
+
+#: src/Modules/BoxOffice.php:466
+msgid "Je Zeile eine Währung und der Rundungsschritt für Barzahlungen an der Kasse, z. B. „CHF = 0,05“ oder „EUR = 0,10“ („aus“ = keine Rundung; nur Währungen mit zwei Nachkommastellen). Leer = keine Rundung. Gerundet wird nur der bar gezahlte bzw. bar ausgezahlte Betrag; Bestellung, Umsatzsteuer und Rechnung behalten den genauen Betrag. Bon, Auszahlungsbeleg und Z-Bericht (auch CSV) zeigen eine Zeile „Rundung“, der Soll-Bestand enthält sie. Solange eine Fiskalisierung die Kassenbelege signiert oder eine Bestellung Fiskalbelege hat, wird nicht gerundet. Rechtsprüfung und Steuerberatung: Ob und wie gerundet werden darf, ist je Land zu prüfen."
+msgstr "Una valuta per riga con il passo di arrotondamento per i pagamenti in contanti alla cassa, ad es. «CHF = 0,05» o «EUR = 0,10» («aus» = nessun arrotondamento; solo valute con due decimali). Vuoto = nessun arrotondamento. Viene arrotondato solo l’importo pagato o rimborsato in contanti; ordine, IVA e fattura mantengono l’importo esatto. Scontrino, ricevuta di rimborso e report Z (anche CSV) mostrano una riga «Arrotondamento», e il saldo atteso la include. Finché una soluzione di fiscalizzazione firma gli scontrini di cassa o un ordine ha documenti fiscali, non si arrotonda. Verifica legale e consulenza fiscale: se e come si possa arrotondare va verificato per paese."
+
+#: src/Modules/BoxOffice.php:471
+msgid "Je Zeile eine Währung und ihre Scheine und Münzen für die Bargeldzählung, durch Semikolon getrennt, z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“. Leer = eingebaute Liste (EUR-Stückelung, für CHF ohne 1- und 2-Rappen-Münzen)."
+msgstr "Una valuta per riga con banconote e monete per il conteggio dei contanti, separate da punto e virgola, ad es. «CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05». Vuoto = elenco integrato (tagli EUR; per CHF senza monete da 1 e 2 centesimi)."
+
+#: src/Modules/Fiscalization.php:1374
+msgid "Der Kassenabschluss wurde erneut gesendet und vom Anbieter bestätigt."
+msgstr "La chiusura di cassa è stata inviata di nuovo e confermata dal fornitore."
+
+#: src/Modules/Fiscalization.php:1375
+msgid "Der Kassenabschluss konnte nicht gesendet werden. Ergebnis und Fehlercode stehen im Fiskal-Ereignisprotokoll und im Z-Bericht."
+msgstr "Non è stato possibile inviare la chiusura di cassa. Risultato e codice di errore sono nel registro degli eventi fiscali e nel report Z."
+
+#: src/Modules/Fiscalization.php:1394
+msgid "Vorlage (optional)"
+msgstr "Modello (facoltativo)"
+
+#: src/Modules/Fiscalization.php:1398
+msgid "Eine Vorlage füllt leere Felder (Regelwerk, Regelwerksversion, Adapterfähigkeiten). Status, Umgebung, Rechts-/Prüfreferenz und die Bestätigung der fachlichen Prüfung setzt sie nie: Die Produktivfreigabe bleibt an den Prüfvermerk gebunden. Rechtsprüfung je Land: Vorlagen sind Vorschläge, keine rechtliche Festlegung."
+msgstr "Un modello compila i campi vuoti (regolamento, versione del regolamento, funzionalità dell’adattatore). Non imposta mai stato, ambiente, riferimento normativo/di verifica né la conferma della verifica tecnica: l’abilitazione in produzione resta legata alla nota di verifica. Verifica legale per paese: i modelli sono proposte, non una determinazione giuridica."
+
+#: src/Modules/Fiscalization.php:1551
+msgid "Fehlgeschlagene Kassenabschlüsse"
+msgstr "Chiusure di cassa non riuscite"
+
+#: src/Modules/Fiscalization.php:1551
+msgid "„Erneut senden“ übermittelt denselben Abschluss mit demselben Idempotenzschlüssel noch einmal; ein Anbieter, der ihn schon erhalten hat, legt ihn nicht doppelt an."
+msgstr "«Invia di nuovo» trasmette di nuovo la stessa chiusura con la stessa chiave di idempotenza; un fornitore che l’ha già ricevuta non la crea due volte."
+
+#. translators: 1: Z number, 2: register id, 3: shift id
+#: src/Modules/Fiscalization.php:1556
+#, php-format
+msgid "Z %1$d (Kasse %2$d, Schicht %3$d)"
+msgstr "Z %1$d (cassa %2$d, turno %3$d)"
+
+#. translators: %s: date and time
+#: src/Modules/Fiscalization.php:1559
+#, php-format
+msgid "Nächster automatischer Versuch: %s"
+msgstr "Prossimo tentativo automatico: %s"
