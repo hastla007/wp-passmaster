@@ -36285,6 +36285,10 @@ msgstr "Pacchetti e biglietti combinati"
 msgid "inkl. USt."
 msgstr "IVA incl."
 
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "I dati dei partecipanti riguardano i biglietti del pacchetto, non il pacchetto stesso. Indicali per ogni tipo di biglietto incluso."
+
 #. translators: %s: currency code
 #: src/Reports/Page.php
 #, php-format

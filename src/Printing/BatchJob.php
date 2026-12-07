@@ -225,7 +225,8 @@ final class BatchJob {
 		if ( (int) $batch->done >= (int) $batch->total ) { return self::finalize( $batch, $pdf_bytes ); }
 		$slice = self::lines( self::path( $batch, 'ids' ), (int) $batch->done, self::block_size( (string) $batch->kind ) );
 		if ( ! $slice ) { return self::fail( $batch, 'ids' ); }
-		$rows = Templates::attach_fields( Templates::tickets_by_ids( array_map( static fn( $l ) => (int) $l[0], $slice ) ) );
+		// PASS-FE-05: field rights of the person who started the batch (the job may run without a user).
+		$rows = Templates::attach_fields( Templates::tickets_by_ids( array_map( static fn( $l ) => (int) $l[0], $slice ) ), (int) ( $batch->user_id ?? 0 ) );
 		$items = array();
 		$codes = '';
 		foreach ( $slice as $line ) {

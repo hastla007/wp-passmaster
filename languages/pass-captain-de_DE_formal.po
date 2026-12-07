@@ -36286,6 +36286,10 @@ msgstr "Pakete & Kombi-Tickets"
 msgid "inkl. USt."
 msgstr "inkl. USt."
 
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte geben Sie sie je enthaltener Ticketart an."
+
 #. translators: %s: currency code
 #: src/Reports/Page.php
 #, php-format

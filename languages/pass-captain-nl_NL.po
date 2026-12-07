@@ -36285,6 +36285,10 @@ msgstr "Pakketten & combitickets"
 msgid "inkl. USt."
 msgstr "incl. btw"
 
+#: src/Orders/Attendees.php:124
+msgid "Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an."
+msgstr "Deelnemersgegevens horen bij de tickets in het pakket, niet bij het pakket zelf. Geef ze op per inbegrepen tickettype."
+
 #. translators: %s: currency code
 #: src/Reports/Page.php
 #, php-format

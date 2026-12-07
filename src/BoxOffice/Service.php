@@ -450,7 +450,9 @@ final class Service {
 	 */
 	public static function ticket_types( $occurrence_id ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) );
+		// kind/components (schema 3.18.5/3.18.6): add-on products and packages are marked in the sale table.
+		$extra = \PassCaptain\Sales\Addons::column_sql( '' ) . ( \PassCaptain\Sales\Packages::ready() ? ',components' : '' );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end$extra FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal columns.
 		$seated = self::seated_types( $occurrence_id );
 		$occurrence = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id=%d", absint( $occurrence_id ) ) );
 		// Display batch: capacity, holds, pools and rules of all types in grouped queries (PERF-1).
@@ -474,10 +476,15 @@ final class Service {
 				$fields_by_type[ (int) $f['ticket_type_id'] ][] = $f;
 			}
 		}
+		// Packages: contents for the sale table ("enthält 1 × …"), one query for all packages.
+		$contents = \PassCaptain\Sales\Packages::describe( $rows );
 		foreach ( $rows as $r ) {
 			$out[] = array(
 				'ticket_type_id' => (int) $r->ticket_type_id,
 				'name' => $r->name,
+				// Follow-up 8 (packages): kind ticket|addon|package and, for a package, its contents.
+				'kind' => \PassCaptain\Sales\Addons::kind( $r ),
+				'contents' => isset( $contents[ (int) $r->ticket_type_id ] ) ? \PassCaptain\Sales\Packages::contents_label( $contents[ (int) $r->ticket_type_id ] ) : '',
 				// Effective server-side price (series price tiers); sales without a price override charge it.
 				'price_minor' => Orders::unit_price( (int) $r->ticket_type_id, null, 1, array( 'source' => 'pos' ) ),
 				'currency' => $r->currency,

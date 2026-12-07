@@ -238,6 +238,10 @@
 		var count = 0;
 		form.querySelectorAll('tr[data-type]').forEach(function (row) {
 			var type = row.getAttribute('data-type');
+			// Add-on products and package lines get no ticket of their own, so no participant block (the
+			// tickets of a package are its components; their data can be added in the order afterwards).
+			var kind = row.getAttribute('data-kind');
+			if (kind === 'addon' || kind === 'package') { return; }
 			var n = Math.max(0, parseInt(row.querySelector('.wpcap-pos-qty').value, 10) || 0);
 			var fields;
 			try { fields = JSON.parse(row.getAttribute('data-fields') || '[]'); } catch (e) { fields = []; }

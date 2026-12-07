@@ -892,7 +892,20 @@ final class Service {
 			'ticket_link' => Mail\Mailer::link( add_query_arg( 'wpcap_ticket', $done['token'], home_url( '/' ) ) ),
 			'ticket_extras' => Mail\Blocks::extra( Orders::code_mail_section( $new_id, (string) $order->locale ) ),
 		);
-		return (bool) Mail\Mailer::send( 'ticket_exchanged', $recipient, $vars, array(), (string) $order->locale, (int) $order->order_id );
+		// PASS-FE-21: the new date as .ics and, when nobody in the order holds a ticket of the old date any
+		// more, the old date's withdrawal (METHOD:CANCEL, needs an organizer address).
+		$old_occ = (int) ( $old->occurrence_id ?? 0 );
+		$withdraw = $old_occ && $old_occ !== (int) $occ->occurrence_id && ! self::order_attends( (int) $order->order_id, $old_occ ) ? $old_occ : 0;
+		$files = \PassCaptain\Notifications::holder_ics_files( $new_id, $withdraw );
+		$sent = (bool) Mail\Mailer::send( 'ticket_exchanged', $recipient, $vars, $files, (string) $order->locale, (int) $order->order_id );
+		Mail\TempFiles::release( $files );
+		return $sent;
+	}
+
+	/** Whether an order still holds a valid (or checked-in) ticket of an occurrence. */
+	private static function order_attends( $order_id, $occurrence_id ) {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->prefix}wpcap_tickets t INNER JOIN {$wpdb->prefix}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id WHERE t.order_id=%d AND tt.occurrence_id=%d AND t.status IN ('valid','checked_in') LIMIT 1", absint( $order_id ), absint( $occurrence_id ) ) );
 	}
 
 	private static function event_name( $event_id ) {
