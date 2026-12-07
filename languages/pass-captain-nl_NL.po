@@ -36563,6 +36563,7 @@ msgstr "Factuurlay-out en verplichte gegevens"
 msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
 msgstr "Geldt voor nieuwe facturen met hun correcties en stornobewijzen (weergave en pdf); al uitgereikte facturen blijven ongewijzigd. Alles leeg = factuur zoals voorheen. Juridische controle: welke gegevens verplicht zijn op een factuur, hangt af van het land."
 
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
 msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
 msgstr "Logo (mediabibliotheek-ID, JPEG of PNG), voettekst, betalingstermijn in dagen en betalingsinstructie (plaatshouders {due_date}, {days}, {invoice_number}), vrij te benoemen kenmerken van de verkoper (bijv. handelsregister), taal van de factuur en teksten per taal. Logo, voettekst en kenmerken gelden alleen voor facturen van het platform, niet in het bemiddelingsmodel."

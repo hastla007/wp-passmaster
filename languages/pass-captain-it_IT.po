@@ -36563,6 +36563,7 @@ msgstr "Layout della fattura e dati obbligatori"
 msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
 msgstr "Vale per le nuove fatture con le relative note di rettifica e documenti di storno (vista e PDF); le fatture già emesse restano invariate. Tutto vuoto = fattura come finora. Verifica legale: i dati obbligatori di una fattura dipendono dal paese."
 
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
 msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
 msgstr "Logo (ID della libreria media, JPEG o PNG), piè di pagina, termine di pagamento in giorni e nota di pagamento (segnaposto {due_date}, {days}, {invoice_number}), identificativi del venditore con nome libero (ad es. registro delle imprese), lingua della fattura e testi per lingua. Logo, piè di pagina e identificativi valgono solo per le fatture della piattaforma, non nel modello di intermediazione."

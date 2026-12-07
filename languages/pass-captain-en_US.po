@@ -36564,6 +36564,7 @@ msgstr "Invoice layout and mandatory details"
 msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
 msgstr "Applies to new invoices including their corrections and reversal documents (view and PDF); invoices already issued stay unchanged. All empty = invoice as before. Legal review: which details are mandatory on an invoice depends on the country."
 
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
 msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
 msgstr "Logo (media library ID, JPEG or PNG), footer, payment term in days and payment note (placeholders {due_date}, {days}, {invoice_number}), freely named seller identifiers (e.g. commercial register), invoice language and texts per language. Logo, footer and identifiers apply only to invoices of the platform, not in the agent model."

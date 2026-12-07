@@ -698,7 +698,7 @@ final class SettingsPage {
 				'description' => __( 'Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab.', 'pass-captain' ),
 				'render' => array( __CLASS__, 'render_invoice_layout' ),
 				'fields' => array(
-					'invoice_layout' => array( 'type' => 'group', 'label' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ), 'description' => __( 'Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\InvoiceLayout::class, 'sanitize' ) ),
+					'invoice_layout' => array( 'type' => 'group', 'label' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ), 'description' => /* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */ __( 'Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\InvoiceLayout::class, 'sanitize' ) ),
 				),
 			),
 			// SET-PC-03: number patterns of the document sequences (table, see render_number_table()).

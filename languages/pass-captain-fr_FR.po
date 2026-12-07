@@ -36563,6 +36563,7 @@ msgstr "Mise en page de la facture et mentions obligatoires"
 msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
 msgstr "S’applique aux nouvelles factures ainsi qu’à leurs factures rectificatives et documents d’annulation (affichage et PDF) ; les factures déjà émises restent inchangées. Tout vide = facture comme avant. Vérification juridique : les mentions obligatoires d’une facture dépendent du pays."
 
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
 msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
 msgstr "Logo (ID de la médiathèque, JPEG ou PNG), pied de page, délai de paiement en jours et mention de paiement (variables {due_date}, {days}, {invoice_number}), identifiants du vendeur librement nommés (p. ex. registre du commerce), langue de la facture et textes par langue. Logo, pied de page et identifiants ne s’appliquent qu’aux factures de la plateforme, pas dans le modèle d’intermédiaire."
