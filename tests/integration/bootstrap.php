@@ -423,7 +423,7 @@ function wpcap_test_run_hooks( $hook, array $args, $is_filter ) {
 	return $value;
 }
 function current_filter() { return 'test_filter'; }
-/* Outbound DNS is faked (Security\OutboundHttp): every host resolves to a public address unless tests map it in $GLOBALS['wpcap_test_dns']. */
+/* Outbound DNS is faked (OutboundHttp): every host resolves to a public address unless tests map it in $GLOBALS['wpcap_test_dns']. */
 $GLOBALS['wpcap_test_dns'] = array();
 add_filter( 'wpcap_outbound_resolve', static function ( $ips, $host ) { return $GLOBALS['wpcap_test_dns'][ $host ] ?? array( '93.184.215.14' ); }, 10, 2 );
 /* The suite creates hundreds of unpaid orders from one (empty) client address; the per-network limit of unpaid orders (Sales\CheckoutThrottle) is tested on its own with this filter removed. */

@@ -62,14 +62,15 @@ Wer Datenbank und `wp-config.php` gemeinsam erbeutet, kann die Werte entschlüss
 
 ## Ausgehende Verbindungen (SSRF)
 
-Für vom Admin konfigurierbare Ziele – Webhooks, HTTP/JSON-Connectors, generischer SMS-Anbieter, Fiskaldienste – gilt `Security\OutboundHttp`:
+Für vom Admin konfigurierbare Ziele – Webhooks, HTTP/JSON-Connectors, generischer SMS-Anbieter, Fiskaldienste, der REST-Selbsttest des Website-Zustands – gelten `PassCaptain\OutboundHttp::validate_url()` (beim Speichern) und `OutboundHttp::fetch()` (beim Versand). Das ist derselbe Guard wie für alle übrigen Aufrufe (Abschnitt „Ausgehende HTTP-Aufrufe (A202)“ unten); es gibt nur noch diese eine Implementierung (N03). `PassCaptain\Security\OutboundHttp` ist ein veralteter Wrapper darum (gleiche Rückgaben und Fehlercodes `wpcap_outbound_*`, Hinweis per `_deprecated_function()` bei `WP_DEBUG`) und wird in einer späteren Hauptversion entfernt. Für diese Ziele gilt:
 
-- nur `https`; keine Zugangsdaten in der URL; nicht-kanonische IP-Schreibweisen (`0x7f.1`, `2130706433`) werden abgelehnt;
-- der Host wird aufgelöst, **jede** Adresse muss öffentlich sein: Loopback, RFC 1918, CGNAT (100.64/10), Link-Local inkl. Cloud-Metadaten (169.254.169.254), ULA (fc00::/7), fe80::/10, Multicast, reservierte und Dokumentationsnetze, IPv4-mapped und NAT64-IPv6 sowie `localhost`, `*.local`, `*.internal` sind gesperrt. Die Adressprüfung ist dieselbe wie beim zentralen Guard `PassCaptain\OutboundHttp` (Liste unten, u. a. 168.63.129.16, 2001::/23, 64:ff9b:1::/48 und `::ffff:0:a.b.c.d`; N03);
-- die Prüfung läuft beim Speichern **und** vor jedem Versand (DNS-Rebinding nach dem Anlegen wird erkannt); zusätzlich `wp_safe_remote_*`;
-- keine Weiterleitungen (3xx = Fehlversuch), Timeout max. 15 s, Antwortgröße begrenzt (Webhooks/SMS 64 KB, Fiskal 512 KB), optionale JSON-Prüfung;
+- nur `https`; keine Zugangsdaten in der URL; nicht-kanonische IP-Schreibweisen (`0x7f.1`, `2130706433`) und Hostnamen mit anderen Zeichen als Buchstaben, Ziffern und Bindestrich werden abgelehnt;
+- der Host wird aufgelöst, **jede** Adresse muss öffentlich sein: Loopback, RFC 1918, CGNAT (100.64/10), Link-Local inkl. Cloud-Metadaten (169.254.169.254), ULA (fc00::/7), fe80::/10, Multicast, reservierte und Dokumentationsnetze, IPv4-mapped und NAT64-IPv6 sowie `localhost`, `*.local`, `*.internal`, `*.lan` und einteilige Hostnamen sind gesperrt (vollständige Liste unten, u. a. 168.63.129.16, 2001::/23, 64:ff9b:1::/48 und `::ffff:0:a.b.c.d`);
+- die Prüfung läuft beim Speichern **und** vor jedem Versand (DNS-Rebinding nach dem Anlegen wird erkannt); die Verbindung wird per `CURLOPT_RESOLVE` auf die geprüfte Adresse festgelegt; zusätzlich `reject_unsafe_urls` (wie `wp_safe_remote_*`), TLS-Prüfung immer an;
+- Ausnahme-Origins (Filter `wpcap_outbound_http_exceptions`) gelten für diese Ziele **nicht**; lokale Dienste nur über die Freigabe unten;
+- keine Weiterleitungen (3xx = Fehlversuch), Timeout max. 15 s, Antwortgröße begrenzt (Webhooks/SMS 64 KB, Fiskal 512 KB; eine größere Antwort ist ein Fehler, sie wird nicht abgeschnitten), optionale JSON-Prüfung;
 - Fehlermeldungen enthalten weder URL-Parameter noch Header oder Bodies.
-- Lokale Fiskaldienste (z. B. efsta EFR unter `http://127.0.0.1:5618`) sind nur erreichbar, wenn „Lokalen Fiskaldienst erlauben“ (`fiscal_allow_local_service`, Filter `wpcap_fiscal_allow_local_service`) aktiv ist – und auch dann nur Loopback/private Adressen, nie Klartext-HTTP ins Internet. In einem Multisite-Netz schaltet nur ein Netzwerk-Admin (oder WP-CLI) die Freigabe ein, auch per Import nicht ein Website-Admin; `define( 'WPCAP_FISCAL_ALLOW_LOCAL_SERVICE', true );` in der `wp-config.php` erlaubt es allen Website-Admins, `false` sperrt die Freigabe im ganzen Netz (SET-PC-P4-09). Ausschalten darf jeder mit Zugriff auf die Einstellungen.
+- Lokale Fiskaldienste (z. B. efsta EFR unter `http://127.0.0.1:5618`) sind nur erreichbar, wenn „Lokalen Fiskaldienst erlauben“ (`fiscal_allow_local_service`, Filter `wpcap_fiscal_allow_local_service`) aktiv ist – und auch dann nur Loopback/private Adressen (127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7; nie Link-Local/Metadaten, CGNAT oder NAT64), Klartext-HTTP nur, wenn **jede** Adresse des Hosts lokal ist, nie ins Internet. Die Verbindung wird auch dann festgelegt. Der REST-Selbsttest des Website-Zustands darf die TLS-Prüfung (Core-Filter `https_local_ssl_verify`) nur abschalten, wenn die Website-Adresse ausschließlich lokal auflöst. In einem Multisite-Netz schaltet nur ein Netzwerk-Admin (oder WP-CLI) die Freigabe ein, auch per Import nicht ein Website-Admin; `define( 'WPCAP_FISCAL_ALLOW_LOCAL_SERVICE', true );` in der `wp-config.php` erlaubt es allen Website-Admins, `false` sperrt die Freigabe im ganzen Netz (SET-PC-P4-09). Ausschalten darf jeder mit Zugriff auf die Einstellungen.
 - APNs: das Pass-Type-Zertifikat wird nur `api.push.apple.com`/`api.sandbox.push.apple.com` vorgelegt (nur HTTPS, keine Redirects). Google Wallet: der Token-Endpunkt ist fest (`https://oauth2.googleapis.com/token`, Filter `wpcap_wallet_google_token_uris`); ein abweichendes `token_uri` im Servicekonto-JSON wird ignoriert.
 - Zahlungsanbieter (Stripe, PayPal, Mollie, Twilio) verwenden feste Anbieter-Hosts.
 
@@ -362,12 +363,13 @@ Noch ausstehend (ursprünglich „vor 1.0“ geplant, die aktuelle Version ist b
 ## Ausgehende HTTP-Aufrufe (A202)
 
 Alle ausgehenden HTTP-Aufrufe in `src/` laufen über den zentralen Guard `PassCaptain\OutboundHttp`
-(`request()` bzw. `check()` für den rohen HTTP/2-Client von APNs):
+(`request()`, `fetch()`/`validate_url()` für vom Admin konfigurierte Ziele, `check()` für den rohen HTTP/2-Client von APNs):
 
 | Aufrufer | Ziel | Regel |
 |---|---|---|
 | Webhooks (`Webhooks\Dispatcher`) | konfigurierbare URL | HTTPS, öffentliche Adresse nach DNS, festgelegt; Antwort ≤ 64 KB, 10 s |
-| Fiskal-Anbieter (`Fiscalization\Providers\HttpClient`: fiskaltrust, efsta) | konfigurierbare `base_url` (fiskaltrust: Pflicht; die Sandbox nur mit `environment` = `sandbox`, kein stiller Rückfall, A655) | HTTPS, öffentliche Adresse; einzige Ausnahme die feste lokale efsta-EFR-Adresse `http://127.0.0.1:5618`; Antwort ≤ 512 KB, 15 s |
+| Fiskal-Anbieter (`Fiscalization\ProviderHttp` über `fetch()`: fiskaly, fiskaltrust, efsta, Fremd-Adapter) | konfigurierbare `base_url` (fiskaltrust: Pflicht; die Sandbox nur mit `environment` = `sandbox`, kein stiller Rückfall, A655) | HTTPS, öffentliche Adresse; lokaler Dienst (efsta EFR) nur mit „Lokalen Fiskaldienst erlauben“ (`allow_local`, siehe oben); Antwort ≤ 512 KB, 15 s |
+| HTTP/JSON-Connectors, REST-Selbsttest (Website-Zustand) | konfigurierbare URL bzw. eigene Website | über `fetch()`: HTTPS, öffentliche Adresse (Selbsttest: auch lokal), festgelegt; Antwort ≤ 64 KB bzw. 256 KB |
 | SMS über generischen HTTP-Anbieter (`Sms\HttpProvider`) | konfigurierbarer Endpunkt | HTTPS, öffentliche Adresse; Antwort ≤ 64 KB, 15 s; ein abgelehntes Ziel ist ein dauerhafter Fehler |
 | SMS über Twilio | `api.twilio.com` | fester Host |
 | Google Wallet | `walletobjects.googleapis.com`; `token_uri` des Dienstkontos nur `oauth2.googleapis.com`, `accounts.google.com`, `www.googleapis.com` | feste Hosts |
@@ -380,11 +382,12 @@ läuft im selben WordPress); der Affiliate-Captain-Adapter ebenso.
 Der Guard erzwingt:
 
 - **Nur HTTPS.** HTTP (oder eine private Adresse) nur für exakte Origins `schema://host:port`, die ein
-  Anbieter-Adapter fest mitgibt (efsta lokal) oder die die Site per Filter `wpcap_outbound_http_exceptions`
-  freigibt (z. B. efsta EFR auf einem Kassenrechner im LAN). Keine Platzhalter, keine Benutzerdaten in der URL.
+  Aufrufer fest mitgibt (z. B. der Varnish-Purge-Endpunkt) oder die die Site per Filter `wpcap_outbound_http_exceptions`
+  freigibt; nicht für `fetch()`/`validate_url()` (dort nur `allow_local`). Keine Platzhalter, keine Benutzerdaten in der URL.
 - **Feste Hosts** für Anbieter-Aufrufe: jeder andere Host wird abgelehnt (`wpcap_http_host_not_allowed`).
-- **Keine internen Ziele.** `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.localdomain`, `*.home.arpa`,
-  einteilige Hostnamen und nicht-kanonische IP-Schreibweisen (`2130706433`, `0x7f.1`, `127.1`) werden abgelehnt.
+- **Keine internen Ziele.** `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.localdomain`, `*.home.arpa`, `*.lan`,
+  einteilige Hostnamen und nicht-kanonische IP-Schreibweisen (`2130706433`, `0x7f.1`, `127.1`) werden abgelehnt,
+  ebenso Hostnamen mit Unterstrich oder anderen Zeichen außer Buchstaben, Ziffern und Bindestrich (N03).
   Der Host wird **einmal** aufgelöst (A und AAAA); **jede** Adresse muss öffentlich sein. Gesperrt sind u. a.
   0/8, 10/8, 100.64/10, 127/8, 169.254/16 (inkl. Metadaten 169.254.169.254), 172.16/12, 192.0.0/24,
   192.168/16, 198.18/15, Dokumentationsnetze, Multicast, 240/4, 168.63.129.16 (Azure) sowie ::, ::1,

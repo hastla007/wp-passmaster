@@ -64,6 +64,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.13.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.11.0): `not_valid_today` und `daily_limit_reached` ohne weiteren gültigen Tag dauerhaft (`retry_later` false, `retry_after` null); Konstante `Actions::SCAN_RESULTS_MAY_BE_FINAL` nennt die `later`-Ergebnisse, die dauerhaft werden können |
 | 1.14.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.12.0/1.13.0): Einstellungsfelder von Add-ons (Quelle `addon`/`unknown`) ohne eigene `capability` verlangen `manage_options`; `wpcap_create_order()` nennt den Grund `package_component_conflict` (`actions` 1.3.0, vorher `not_allowed`); `wpcap_get_event_catalog()` liefert je Ticketart `components`; Rechnungslinks von Add-ons (`wp_pass_captain_invoice_links_v1`, Ziel `account_tickets` mit `user_id`) in „Mein Konto → Tickets“ und Prüfung `Api\Invoices::for_account_user()` (Entscheidung der Inhaberin vom 07.12.2026) |
 | 1.15.0 | 1.7.0 | Webhook-Bestellfeld `order_type` (E18-3), Berichtsdaten `noshow_fees`, `swiss_qr` mit `payable` in `Api\Invoices::get()`, Leistungsdatum an Korrektur- und Stornopositionen (PASS-INV-15); Teilnehmereinträge mit Paket-ID abgelehnt (`reason` `package_attendee`), Druck-Platzhalter `{field:}` folgen `wpcap_pii_can_view_answer`, .ics bei Übertragung, Zuweisung und Umbuchung, Kassenzeilen `kind`/`contents` |
+| 1.16.0 | 1.7.0 | eine Schutzklasse für ausgehende Anfragen `OutboundHttp` (`validate_url()`, `fetch()`, `pin_entries()`, `is_local_ip()`, Richtlinien `allow_local`/`no_exceptions`/`max_timeout`; `Security\OutboundHttp` veraltet; `wpcap_outbound_http_exceptions` gilt nicht für vom Admin eingetragene Ziele) (N03); WooCommerce-Zeitfenster: `ServiceSlotPicker`, `ServiceSlotOrders`, Store-API-Produktdaten `extensions.wpcap.service_slots`, REST-Bestellposition `_wpcap_service_slot_id` (`wpcap_service_slot_invalid`, `wpcap_service_slot_locked`), Teilnehmerfelder für Zeitfensterzeilen (FE17-W1 bis W3) |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -570,7 +571,7 @@ aktive Endpunkt ist ein eigener Connector mit dem Schlüssel `http_json_{id}`, w
 ausgetragen. Zustellung also über die Job-Queue (ein Job je Ereignis und Endpunkt, Backoff, nach acht Versuchen
 `dead_letter`); nicht gewählte Ereignisse werden ohne Anfrage quittiert.
 
-- **Ziel:** nur HTTPS über `Security\OutboundHttp` (öffentliche Adressen, keine Weiterleitungen, Prüfung beim
+- **Ziel:** nur HTTPS über den Ausgangs-Guard `OutboundHttp::fetch()` (öffentliche Adressen, festgelegte Verbindung, keine Weiterleitungen, Prüfung beim
   Speichern und vor jedem Versand, Antwort max. 64 KB, Timeout 10 s). Erfolg = HTTP 2xx.
 - **Authentifizierung:** ein frei benannter Header (Standard `Authorization`, reservierte Header wie `Host`,
   `Content-Type`, `Idempotency-Key` sind gesperrt); der Wert (z. B. `Bearer …`) liegt im Vault (Kontext

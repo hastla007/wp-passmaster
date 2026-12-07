@@ -12,6 +12,9 @@
  *   answers as checkout extension data; validated and stored in
  *   woocommerce_store_api_checkout_update_order_from_request.
  *
+ * Time-slot lines (ServiceSlots, FE17-W2) count with the price position (ticket type) of their resource,
+ * so required participant fields of that ticket type are asked like for ticket products.
+ *
  * The answers are kept on the WooCommerce order only until the tickets are issued
  * (OrderAdapter::reserve passes them to Orders::create as `attendees`).
  *
@@ -310,7 +313,7 @@ final class Attendees {
 
 	/** Renders one fieldset per ticket after the order notes. */
 	public static function render_classic( $checkout = null ) {
-		$requirements = self::requirements( OrderAdapter::cart_quantities() );
+		$requirements = self::requirements( OrderAdapter::checkout_quantities() );
 		if ( ! $requirements ) {
 			return;
 		}
@@ -409,7 +412,7 @@ final class Attendees {
 	/** Normalised participant data of the current classic checkout POST. */
 	private static function posted_classic() {
 		$raw = isset( $_POST[ self::POST_KEY ] ) && is_array( $_POST[ self::POST_KEY ] ) ? wp_unslash( $_POST[ self::POST_KEY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- normalize() sanitises.
-		return self::normalize( $raw, OrderAdapter::cart_quantities() );
+		return self::normalize( $raw, OrderAdapter::checkout_quantities() );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -444,7 +447,8 @@ final class Attendees {
 	public static function cart_data() {
 		$quantities = OrderAdapter::cart_quantities();
 		// marketing_optin: label and text version of the optional opt-in (null while off or without tickets).
-		return array( 'attendee_types' => self::requirements( $quantities ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
+		// FE17-W2: participant fields also for the price position of time-slot lines.
+		return array( 'attendee_types' => self::requirements( OrderAdapter::checkout_quantities() ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
 	}
 
 	/** Schema of the cart extension data. */

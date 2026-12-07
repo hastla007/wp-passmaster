@@ -252,7 +252,10 @@ unbezahlte Stornierung gibt frei, Komplett-Erstattung beendet. Eine WooCommerce-
 oder storniert die Buchung ihrer Position (`release_refunded_tickets()`, keine zweite Erstattung). Stornierungen und
 günstigere Umbuchungen in Pass Captain erstatten über eine WooCommerce-Erstattung der Buchungsposition (Filter
 `wpcap_service_refund_external`); Zahlarten ohne automatische Erstattung bekommen eine Bestellnotiz. Die
-Buchungsliste verlinkt die WooCommerce-Bestellung. Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
+Buchungsliste verlinkt die WooCommerce-Bestellung. Block-Produktseiten bekommen dieselbe Auswahl als Formular (mit
+JavaScript über die Store API), Teilnehmerfelder der Preis-Ticketart fragt der WooCommerce-Checkout ab, und im Admin
+oder per REST angelegte Bestellungen bekommen das Zeitfenster im Bestelleditor bzw. als Positionsmeta
+`_wpcap_service_slot_id` (FE17-W1 bis W3). Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
 „Zeitfenster (Servicebuchungen) verkaufen“.
 
 ### Zugang für Kund:innen
@@ -364,7 +367,7 @@ des Passes.
 ## Audit-Log (Auszug)
 
 `service_booking_reserved|confirmed|pending_confirmation|capacity_lost|cancelled|declined|rebooked|checked_in|no_show|refund_failed|partner_confirmed|order_attached|expired|reduced`,
-`woocommerce_service_refund_manual`,
+`woocommerce_service_refund_manual`, `woocommerce_order_slot_chosen`,
 `service_noshow_fee_sent|cancelled|payment_started|paid|payment_unmatched`,
 `service_resource_partner_changed`, `service_waitlist_joined|offered|accepted|declined|left|removed|offer_expired`,
 `waitlist_confirmed`, `waitlist_offer_made|offer_accepted|offer_declined|offer_expired|unsubscribed`, `member_pass_service_redeemed`,
@@ -390,16 +393,20 @@ Connector-Ereignissen; Leistungszeitraum der Abrechnungsdokumente),
 Hinzufügen klassisch und per Store API, doppeltes Hinzufügen und Überbuchung abgelehnt, Mengenänderung, Entfernen,
 abgelaufener Hold, Checkout mit Rechnungsadresse und erneutem Versuch, Zahlung genau einmal trotz wiederholter
 Statuswechsel, Storno/fehlgeschlagene Zahlung, Erstattung mit Menge je Position, Komplett-Erstattung, Stornierung in
-Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS).
+Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS);
+`zzzz_services_i_woocommerce_fe17w.php` (FE17-W1 bis W3: Konfiguration des Wählers, Formular der Block-Produktseite
+auch ohne JavaScript, Store-API-Produktdaten, Teilnehmerfelder klassisch und im Block bis zu den Tickets, Bestelleditor
+mit Nonce, Berechtigung, Prüfungen und Buchung bei Zahlung, sofortige Buchung einer schon bezahlten Bestellung,
+REST-Positionsmeta mit Fehlern 400/409) und `tests/js/wc-service-slots.test.js`.
 
 ## Offene Punkte
 
 - **No-Show-Gebühr bei kostenlosen Ressourcen**: Der Zahlungslink braucht eine Ressource mit Ticketart; ohne
   Preis wird die Gebühr weiterhin nur vermerkt.
-- **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben. Offen: ein Zeitfenster-Wähler
-  als Block bzw. für reine Store-API-Frontends (heute das klassische Produktformular; die Store API nimmt
-  `wpcap_service` an), Nachladen der Wochen ohne Seitenwechsel, Teilnehmerfelder der Preis-Ticketart im
-  WooCommerce-Checkout und eine Zeitfenster-Auswahl für im Admin angelegte WooCommerce-Bestellungen.
+- **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben, einschließlich der Folgepunkte
+  FE17-W1 bis W3 (Wähler auf Block-Produktseiten mit Nachladen der Wochen und Store API, Produktdaten für reine
+  Store-API-Frontends, Teilnehmerfelder der Preis-Ticketart im WooCommerce-Checkout, Zeitfenster-Auswahl im
+  Bestelleditor und als REST-Positionsmeta). Offen: nichts aus dieser Liste.
 - Die Verwaltungsansicht der Buchungsseite (Buchungs-Token) bietet nur Ziele zum gleichen Preis an; eine
   Umbuchung auf ein teureres Zeitfenster mit Zuzahlung geht über das Bestellportal bzw. die REST-Routen mit
   Bestellzugang.

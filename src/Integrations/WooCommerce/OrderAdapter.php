@@ -525,6 +525,17 @@ final class OrderAdapter {
 	}
 
 	/**
+	 * Quantities per ticket type of everything the cart sells through Pass Captain: ticket products
+	 * plus the price positions (ticket types) of time-slot lines (ServiceSlots). The checkout asks the
+	 * participant fields for these (FE17-W2); limits and stock checks keep using cart_quantities().
+	 *
+	 * @return array<int,int>
+	 */
+	public static function checkout_quantities() {
+		return ServiceSlots::cart_types();
+	}
+
+	/**
 	 * Returns a customer facing error if $quantity units of the ticket type cannot be bought now.
 	 * This check is non-locking; the binding check happens when the hold is placed.
 	 */

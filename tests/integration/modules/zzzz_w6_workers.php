@@ -26,7 +26,7 @@ use PassCaptain\Webhooks\Dispatcher;
 global $wpdb;
 $p = $wpdb->prefix;
 
-// HTTP goes through Security\OutboundHttp and the scripted wp_remote_request() of payments.php.
+// HTTP goes through OutboundHttp and the scripted wp_remote_request() of payments.php.
 /** Requests sent for a webhook event id. */
 function w6_sent( $event_id ) { return count( array_filter( $GLOBALS['wpcap_test_http_requests'], static fn( $r ) => ( $r['headers']['X-WPCAP-Event-Id'] ?? '' ) === $event_id ) ); }
 /** Scripted receiver answers for the next requests to the test hosts. */
