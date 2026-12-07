@@ -486,7 +486,7 @@ final class Sms {
 			return Forms::error( 'wpcap_sms_endpoint', __( 'Der SMS-Endpunkt muss HTTPS verwenden.', 'pass-captain' ) );
 		}
 		if ( '' !== $endpoint ) {
-			$valid = \PassCaptain\Security\OutboundHttp::validate_url( $endpoint );
+			$valid = \PassCaptain\OutboundHttp::validate_url( $endpoint, array( 'context' => 'sms_http' ) );
 			if ( is_wp_error( $valid ) ) { return Forms::error( 'wpcap_sms_endpoint', $valid->get_error_message() ); }
 		}
 		$prefix = trim( (string) ( $in['default_country_code'] ?? '' ) );
@@ -577,7 +577,7 @@ final class Sms {
 				return new \WP_Error( 'wpcap_sms_endpoint', __( 'Der SMS-Endpunkt muss HTTPS verwenden.', 'pass-captain' ) );
 			}
 			if ( '' !== $endpoint ) {
-				$valid = \PassCaptain\Security\OutboundHttp::validate_url( $endpoint );
+				$valid = \PassCaptain\OutboundHttp::validate_url( $endpoint, array( 'context' => 'sms_http' ) );
 				if ( is_wp_error( $valid ) ) { return new \WP_Error( 'wpcap_sms_endpoint', $valid->get_error_message() ); }
 			}
 			$out['http_endpoint'] = esc_url_raw( $endpoint );

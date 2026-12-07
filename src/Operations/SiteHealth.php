@@ -516,14 +516,14 @@ final class SiteHealth {
 		$cached = $fresh ? false : get_transient( self::REST_PROBE_TRANSIENT );
 		if ( is_array( $cached ) && isset( $cached['code'] ) ) { return $cached; }
 		// Through the outbound guard (A202); allow_local: the site may reach itself on a private/loopback address.
-		$response = \PassCaptain\Security\OutboundHttp::request( rest_url( 'pass-captain/v1/events' ), array(
+		$response = \PassCaptain\OutboundHttp::fetch( rest_url( 'pass-captain/v1/events' ), array(
 			'method'    => 'GET',
 			'timeout'   => 5,
 			'cookies'   => array(),
 			'headers'   => array( 'Cache-Control' => 'no-cache', 'Accept' => 'application/json' ),
 			// Loopback: core's own Site Health loopback test uses the same filter.
 			'sslverify' => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter.
-		), array( 'allow_local' => true, 'max_bytes' => 262144 ) );
+		), array( 'allow_local' => true, 'max_bytes' => 262144, 'context' => 'site_health' ) );
 		$probe = array( 'code' => 0, 'error' => '', 'time' => \PassCaptain\Clock::real() );
 		if ( is_wp_error( $response ) ) {
 			$data = $response->get_error_data();

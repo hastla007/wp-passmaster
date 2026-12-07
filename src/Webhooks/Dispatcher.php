@@ -131,7 +131,7 @@ final class Dispatcher {
 		global $wpdb;
 		$url = esc_url_raw( trim( (string) $url ) );
 		$events = array_values( array_intersect( self::EVENTS, $events ) );
-		if ( ! self::valid_url( $url ) || is_wp_error( \PassCaptain\Security\OutboundHttp::validate_url( $url ) ) ) {
+		if ( ! self::valid_url( $url ) || is_wp_error( \PassCaptain\OutboundHttp::validate_url( $url, array( 'context' => 'webhook' ) ) ) ) {
 			return new \WP_Error( 'wpcap_webhook_url', __( 'Bitte eine öffentlich erreichbare HTTPS-URL angeben.', 'pass-captain' ), array( 'status' => 400 ) );
 		}
 		if ( ! $events ) {
