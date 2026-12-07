@@ -37,11 +37,16 @@ final class InvoicePdf {
 		return \PassCaptain\Frontend\Format::local( $utc, null, 'date' );
 	}
 
-	/** Header block with seller data; returns the y position below it. */
-	private static function header( PdfWriter $pdf, array $seller ) {
+	/**
+	 * Header block with seller data; returns the y position below it. SET-PC-14: the layout of the document
+	 * adds the logo (top right) and the seller identifiers (below VAT ID and tax number).
+	 */
+	private static function header( PdfWriter $pdf, array $seller, array $layout = array() ) {
 		$y = 790;
+		$logo = ! empty( $layout['logo'] ) ? Templates::logo( (int) $layout['logo'] ) : null;
+		if ( $logo ) { $pdf->image( 395, 752, 150, 60, $logo, 'right' ); }
 		// Seller = platform (own_name) or organizer (agent model), see Invoices::seller_lines().
-		$lines = Invoices::seller_lines( $seller );
+		$lines = array_merge( Invoices::seller_lines( $seller ), \PassCaptain\InvoiceLayout::seller_id_lines( $layout ) );
 		$pdf->text( 50, $y, 12, (string) array_shift( $lines ), true );
 		foreach ( $lines as $line ) {
 			$y -= 13;
@@ -83,10 +88,10 @@ final class InvoicePdf {
 	 * Invoices::reversal_html(): own number and date, references, positive amounts per VAT rate).
 	 * Wording: legal review pending (TODO P2-05).
 	 */
-	private static function reversal_page( PdfWriter $pdf, $credit, $invoice, array $seller, array $snapshot, callable $footer ) {
+	private static function reversal_page( PdfWriter $pdf, $credit, $invoice, array $seller, array $snapshot, callable $footer, array $layout = array() ) {
 		$cur = (string) $credit->currency;
 		$pdf->add_page( 595.28, 841.89 );
-		$y = self::header( $pdf, $seller );
+		$y = self::header( $pdf, $seller, $layout );
 		$pdf->text( 50, $y, 18, _x( 'Stornobeleg', 'reversal of an invoice correction', 'pass-captain' ) . ' ' . $credit->reversal_number, true );
 		$y -= 22;
 		/* translators: 1: correction number, 2: correction date, 3: invoice number */
@@ -141,20 +146,53 @@ final class InvoicePdf {
 			: $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $p . 'wpcap_credit_notes', $invoice->invoice_id ) );
 		if ( $credit_note_id && ! $credits ) { return ''; }
 		$snapshot = (array) json_decode( (string) $invoice->buyer_snapshot, true );
+		return self::render_document( $invoice, (array) $lines, (array) $credits, $snapshot, $credit_note_id );
+	}
+
+	/**
+	 * PDF of an invoice document from its rows (render(); the layout preview of SET-PC-14 passes a sample
+	 * invoice), in the language of its layout (InvoiceLayout::of()).
+	 *
+	 * @param object   $invoice        Invoice row.
+	 * @param object[] $lines          Invoice lines.
+	 * @param object[] $credits        Credit notes to print.
+	 * @param array    $snapshot       Buyer snapshot of the invoice.
+	 * @param int      $credit_note_id Only this credit note (0 = the invoice with all its credit notes).
+	 * @return string PDF bytes.
+	 */
+	public static function render_document( $invoice, array $lines, array $credits, array $snapshot, $credit_note_id = 0 ) {
+		$layout = \PassCaptain\InvoiceLayout::of( $snapshot );
+		return (string) \PassCaptain\InvoiceLayout::in_locale( $layout, static function () use ( $invoice, $lines, $credits, $snapshot, $credit_note_id, $layout ) {
+			return self::document_pdf( $invoice, $lines, $credits, $snapshot, $credit_note_id, $layout );
+		} );
+	}
+
+	/** render_document() in the language of the document. */
+	private static function document_pdf( $invoice, array $lines, array $credits, array $snapshot, $credit_note_id, array $layout ) {
 		$seller = (array) ( $snapshot['seller'] ?? Invoices::seller() );
 		$cur = $invoice->currency;
 		$pdf = new PdfWriter();
 		// Page label and rule above it keep the print margin (setting print_margin_mm); the text column
 		// starts 50 pt (17.6 mm) from the edge, more than the largest allowed margin.
 		$foot = max( 38.0, Templates::margin_mm() * PdfWriter::MM + 2 );
-		$footer = static function ( PdfWriter $pdf, $page_label ) use ( $foot ) {
-			$pdf->line( 50, $foot + 12, 545, $foot + 12 );
+		// SET-PC-14: footer text of the layout (at most PDF_FOOTER_LINES lines, 7 pt) between the rule and the page label.
+		$footer_lines = array();
+		foreach ( \PassCaptain\InvoiceLayout::footer_lines( $layout ) as $footer_line ) {
+			$footer_lines = array_merge( $footer_lines, PdfWriter::wrap( $footer_line, 7, 400 ) );
+		}
+		$footer_lines = array_slice( $footer_lines, 0, \PassCaptain\InvoiceLayout::PDF_FOOTER_LINES );
+		$footer = static function ( PdfWriter $pdf, $page_label ) use ( $foot, $footer_lines ) {
+			$rule = $foot + 12 + 8 * max( 0, count( $footer_lines ) - 1 );
+			$pdf->line( 50, $rule, 545, $rule );
 			$pdf->text( 545, $foot, 8, $page_label, false, 'right' );
+			foreach ( $footer_lines as $i => $footer_line ) {
+				$pdf->text( 50, $rule - 12 - 8 * $i, 7, $footer_line );
+			}
 		};
 
 		if ( ! $credit_note_id ) {
 			$pdf->add_page( 595.28, 841.89 );
-			$y = self::header( $pdf, $seller );
+			$y = self::header( $pdf, $seller, $layout );
 			$pdf->text( 50, $y, 18, __( 'Rechnung', 'pass-captain' ) . ' ' . $invoice->invoice_number, true );
 			$y -= 22;
 			$pdf->text( 50, $y, 10, __( 'Rechnungsdatum:', 'pass-captain' ) . ' ' . self::date( $invoice->issued_at ) );
@@ -221,6 +259,21 @@ final class InvoicePdf {
 			$pdf->text( 300, $y, 11, __( 'Rechnungsbetrag', 'pass-captain' ), true );
 			$pdf->text( 545, $y, 11, self::money( $invoice->total_minor, $cur ), true, 'right' );
 			$y = self::payments( $pdf, $y, $invoice, $snapshot, $page, $footer );
+			// SET-PC-14: payment term / note below the totals.
+			$payment_text = \PassCaptain\InvoiceLayout::payment_text( $layout, (string) $invoice->invoice_number );
+			if ( '' !== $payment_text ) {
+				$parts = PdfWriter::wrap( $payment_text, 10, 495 );
+				if ( $y - 30 - 13 * count( $parts ) < 90 ) {
+					$footer( $pdf, sprintf( /* translators: %d: page number */ __( 'Seite %d', 'pass-captain' ), $page++ ) );
+					$pdf->add_page( 595.28, 841.89 );
+					$y = 820;
+				}
+				$y -= 30;
+				foreach ( $parts as $part ) {
+					$pdf->text( 50, $y, 10, $part );
+					$y -= 13;
+				}
+			}
 			if ( Invoices::seller_notes( $snapshot ) && $y - 30 - 24 * count( Invoices::seller_notes( $snapshot ) ) < 60 ) {
 				$footer( $pdf, sprintf( /* translators: %d: page number */ __( 'Seite %d', 'pass-captain' ), $page++ ) );
 				$pdf->add_page( 595.28, 841.89 );
@@ -238,7 +291,7 @@ final class InvoicePdf {
 
 		foreach ( $credits as $credit ) {
 			$pdf->add_page( 595.28, 841.89 );
-			$y = self::header( $pdf, $seller );
+			$y = self::header( $pdf, $seller, $layout );
 			$pdf->text( 50, $y, 18, __( 'Rechnungskorrektur', 'pass-captain' ) . ' ' . $credit->credit_note_number, true );
 			$y -= 22;
 			$pdf->text( 50, $y, 10, sprintf( /* translators: 1: invoice number, 2: invoice date */ __( 'Korrektur zu Rechnung %1$s vom %2$s', 'pass-captain' ), $invoice->invoice_number, self::date( $invoice->issued_at ) ) );
@@ -282,7 +335,7 @@ final class InvoicePdf {
 			}
 			$footer( $pdf, $credit->credit_note_number );
 			if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) {
-				self::reversal_page( $pdf, $credit, $invoice, $seller, $snapshot, $footer );
+				self::reversal_page( $pdf, $credit, $invoice, $seller, $snapshot, $footer, $layout );
 			}
 		}
 		return $pdf->output( $credit_note_id ? $credits[0]->credit_note_number : $invoice->invoice_number );
