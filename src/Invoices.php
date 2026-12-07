@@ -232,7 +232,7 @@ final class Invoices {
 		$total = max( 0, (int) $total );
 		$tax = max( 0, min( (int) $tax, $total ) );
 		$order = Orders::get( (int) ( $refund['order_id'] ?? 0 ) );
-		$items = $order ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,quantity,line_total_minor,tax_minor,tax_rate_bp' . ServiceFee::columns( '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$items = $order ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,line_total_minor,tax_minor,tax_rate_bp' . ServiceFee::columns( '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
 		$fee_weights = array();
 		if ( ! $items ) {
 			return array( array( 'tax_rate_bp' => 0, 'net_minor' => $total - $tax, 'tax_minor' => $tax, 'total_minor' => $total ) );
@@ -250,11 +250,15 @@ final class Invoices {
 			$fee_weights = ServiceFee::refund_weights( $items, $counts, $refund );
 		}
 		$weights = array();
+		// Package follow-up 2: units of lines without tickets (add-on components, package line) of a package refund.
+		$units = $ticket_ids ? Sales\PackageRefunds::units( $refund ) : array();
 		foreach ( $items as $index => $item ) {
 			$type = (int) $item->ticket_type_id;
 			$discount = null !== $stored && isset( $stored[ $type ] ) ? min( (int) $item->line_total_minor, $stored[ $type ] ) : $split[ $index ];
 			$line = max( 0, (int) $item->line_total_minor - $discount );
-			if ( isset( $fee_weights[ $index ] ) ) {
+			if ( isset( $units[ (int) $item->item_id ] ) ) {
+				$line = (int) round( $line * min( (int) $item->quantity, $units[ (int) $item->item_id ] ) / max( 1, (int) $item->quantity ) );
+			} elseif ( isset( $fee_weights[ $index ] ) ) {
 				$line = (int) $fee_weights[ $index ][1];
 			} elseif ( $counts ) {
 				$used = min( (int) $item->quantity, $counts[ $type ] ?? 0 );
@@ -452,13 +456,21 @@ final class Invoices {
 			// The refund itself is part of the history (refund_history()): reuse its resolved ticket types.
 			foreach ( (array) $history as $row ) {
 				$row = (array) $row;
-				if ( (int) ( $row['refund_id'] ?? 0 ) === $refund_id && isset( $row['ticket_type_ids'] ) ) { $refund['ticket_type_ids'] = $row['ticket_type_ids']; break; }
+				if ( (int) ( $row['refund_id'] ?? 0 ) === $refund_id && isset( $row['ticket_type_ids'] ) ) {
+					$refund['ticket_type_ids'] = $row['ticket_type_ids'];
+					if ( ! isset( $refund['line_units'] ) && isset( $row['line_units'] ) ) { $refund['line_units'] = $row['line_units']; }
+					break;
+				}
 			}
+		}
+		if ( $refund_id && ! array_key_exists( 'line_units', $refund ) && '' !== Sales\PackageRefunds::column( '' ) ) {
+			// Package follow-up 2: a refund row read without its line units (older callers) gets them here.
+			$refund['line_units'] = (string) $wpdb->get_var( $wpdb->prepare( "SELECT line_units FROM {$wpdb->prefix}wpcap_refunds WHERE refund_id=%d", $refund_id ) );
 		}
 		if ( $order_id && $refund_id ) {
 			$earlier = null !== $history
 				? array_values( array_filter( array_map( static function ( $r ) { return (array) $r; }, (array) $history ), static function ( $r ) use ( $refund_id ) { return (int) $r['refund_id'] < $refund_id; } ) )
-				: (array) $wpdb->get_results( $wpdb->prepare( "SELECT refund_id,order_id,amount_minor,tax_minor,ticket_ids" . Refunds::fee_columns( '' ) . " FROM {$wpdb->prefix}wpcap_refunds WHERE order_id=%d AND refund_id<%d AND status='completed' ORDER BY refund_id", $order_id, $refund_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() is a fixed column list.
+				: (array) $wpdb->get_results( $wpdb->prepare( "SELECT refund_id,order_id,amount_minor,tax_minor,ticket_ids" . Refunds::fee_columns( '' ) . Sales\PackageRefunds::column( '' ) . " FROM {$wpdb->prefix}wpcap_refunds WHERE order_id=%d AND refund_id<%d AND status='completed' ORDER BY refund_id", $order_id, $refund_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() and PackageRefunds::column() are fixed column lists.
 			foreach ( $earlier as $previous ) {
 				$amounts = Integrations\Vouchers\Checkout::refund_amounts( $previous );
 				foreach ( self::line_parts( $previous, $items, $discount, (int) $amounts['amount_minor'], (int) $amounts['tax_minor'], $used_gross, $used_tax ) as $part ) {
@@ -483,7 +495,7 @@ final class Invoices {
 			$out += array_fill_keys( $chunk, array() );
 			// has_voucher and the ticket types of the refunded tickets come along, so refund_line_parts()
 			// needs no query per refund (PERF: reports over many refunds).
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . Refunds::fee_columns() . ",(o.voucher_snapshot IS NOT NULL AND o.voucher_snapshot<>'') AS has_voucher FROM {$wpdb->prefix}wpcap_refunds r INNER JOIN {$wpdb->prefix}wpcap_orders o ON o.order_id=r.order_id WHERE r.order_id IN (" . implode( ',', array_fill( 0, count( $chunk ), '%d' ) ) . ") AND r.status='completed' ORDER BY r.refund_id", $chunk ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() is a fixed column list.
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . Refunds::fee_columns() . Sales\PackageRefunds::column() . ",(o.voucher_snapshot IS NOT NULL AND o.voucher_snapshot<>'') AS has_voucher FROM {$wpdb->prefix}wpcap_refunds r INNER JOIN {$wpdb->prefix}wpcap_orders o ON o.order_id=r.order_id WHERE r.order_id IN (" . implode( ',', array_fill( 0, count( $chunk ), '%d' ) ) . ") AND r.status='completed' ORDER BY r.refund_id", $chunk ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() is a fixed column list.
 			$ticket_ids = array();
 			foreach ( $rows as $row ) { $ticket_ids = array_merge( $ticket_ids, array_filter( array_map( 'absint', (array) json_decode( (string) $row['ticket_ids'], true ) ) ) ); }
 			$types = array();
@@ -547,6 +559,11 @@ final class Invoices {
 			}
 			// A425: the per-ticket service fee of the refunded tickets (own lines, possibly with an own tax rate).
 			foreach ( ServiceFee::refund_weights( $items, $counts, $refund ) as $i => $fee_weight ) { $weights[ $i ] = $fee_weight; }
+			// Package follow-up 2: units of lines without tickets (add-on components, package line).
+			foreach ( self::unit_lines( $items, Sales\PackageRefunds::decode( $refund )['lines'] ) as $i => $count ) {
+				$q = max( 1, (int) $items[ $i ]->quantity );
+				$weights[ $i ] = array( $count, $count >= $q ? (int) $after_discount[ $i ] : intdiv( (int) $after_discount[ $i ] * $count, $q ), $count >= $q ? (int) $items[ $i ]->tax_minor : intdiv( (int) $items[ $i ]->tax_minor * $count, $q ) );
+			}
 		}
 		if ( ! array_filter( array_column( $weights, 1 ) ) ) {
 			// Amount-only refund: weighted by what is left of each line (all paid lines when nothing is left).
@@ -589,6 +606,27 @@ final class Invoices {
 			$tax_parts = self::apportion_capped( (int) $tax_by_rate[ $rate ], $line_tax, array_intersect_key( $left_tax, $lines ) );
 			foreach ( array_keys( $lines ) as $i ) {
 				$out[] = array( 'index' => (int) $i, 'rate_bp' => (int) $rate, 'tickets' => (int) $weights[ $i ][0], 'gross' => (int) $gross_parts[ $i ], 'tax' => (int) $tax_parts[ $i ] );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Line index => units of the line units of a package refund (Sales\PackageRefunds): by item_id where the
+	 * lines carry it, else the first line of the ticket type with a quantity (lines are per ticket type).
+	 *
+	 * @param object[] $items Order lines in item order.
+	 * @param array[]  $lines Decoded units [{item_id, ticket_type_id, quantity}].
+	 * @return array<int,int>
+	 */
+	private static function unit_lines( array $items, array $lines ) {
+		$out = array();
+		foreach ( $lines as $line ) {
+			foreach ( $items as $i => $item ) {
+				$match = isset( $item->item_id ) ? (int) $item->item_id === (int) $line['item_id'] : ( (int) $item->ticket_type_id === (int) $line['ticket_type_id'] && (int) $item->quantity > 0 && ! ServiceFee::is_fee_line( $item ) );
+				if ( ! $match ) { continue; }
+				$out[ $i ] = min( max( 0, (int) $item->quantity ), ( $out[ $i ] ?? 0 ) + (int) $line['quantity'] );
+				break;
 			}
 		}
 		return $out;

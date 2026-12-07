@@ -44,7 +44,10 @@ final class Refunds {
 	 *                                checked – the caller verified the access token – and the refund always
 	 *                                waits for a staff approval; same as system + require_approval);
 	 *                                expect_minor (int: amount the buyer confirmed; a different amount under
-	 *                                the lock refuses the request with wpcap_refund_amount_changed, SET-PC-16).
+	 *                                the lock refuses the request with wpcap_refund_amount_changed, SET-PC-16);
+	 *                                packages (array: package ticket type id => number of packages; refunds
+	 *                                whole packages with the share of their add-on components, schema 3.18.7,
+	 *                                Sales\PackageRefunds; $ticket_ids must then be empty).
 	 * @return array|\WP_Error Refund row as array.
 	 */
 	public static function request( $order_id, array $ticket_ids, $reason, $idempotency_key, array $args = array() ) {
@@ -67,6 +70,8 @@ final class Refunds {
 		$existing = self::find_by_key( $order_id, $idempotency_key );
 		if ( $existing ) { return $self_service ? $existing : self::resume( $existing ); }
 		$key_hash = self::key_hash( $order_id, $idempotency_key );
+		$packages = self::packages_arg( $args, $ticket_ids );
+		if ( is_wp_error( $packages ) ) { return $packages; }
 		$order = Orders::get( $order_id );
 		if ( ! $order && '' !== $wpdb->last_error ) { return self::busy(); }
 		if ( ! $order || 'paid' !== $order->payment_status ) {
@@ -93,6 +98,15 @@ final class Refunds {
 		if ( $requested && array_intersect( $requested, $open['ticket_ids'] ) ) {
 			$wpdb->query( 'ROLLBACK' );
 			return new \WP_Error( 'wpcap_refund_overlap', __( 'Für mindestens eines der gewählten Tickets läuft bereits eine Erstattung oder sie wartet auf Freigabe.', 'pass-captain' ), array( 'status' => 409 ) );
+		}
+		$plan = null;
+		if ( $packages ) {
+			// Package follow-up 2: whole packages → their tickets plus the units of their lines without tickets.
+			$plan = Sales\PackageRefunds::plan( $order, $packages, $open['ticket_ids'] );
+			if ( false === Orders::transaction_alive() ) { return self::busy(); }
+			if ( is_wp_error( $plan ) ) { $wpdb->query( 'ROLLBACK' ); return $plan; }
+			$requested = $plan['ticket_ids'];
+			$args['line_units'] = $plan;
 		}
 		$calc = self::calculate( $order, $requested, $open['ticket_ids'], $open['amount_minor'], $args );
 		// The reads above are plain reads: one that failed lost the connection (and the transaction),
@@ -185,6 +199,7 @@ final class Refunds {
 		}
 		$source = sanitize_key( (string) ( $args['source'] ?? '' ) );
 		if ( '' !== $source && self::source_ready() ) { $row['source'] = substr( $source, 0, 20 ); }
+		if ( $plan ) { $row['line_units'] = Sales\PackageRefunds::encode( $plan ); }
 		if ( false === Orders::transaction_alive() ) { return self::busy(); }
 		$inserted = $wpdb->insert( "{$p}wpcap_refunds", $row );
 		if ( false === $inserted ) {
@@ -200,7 +215,7 @@ final class Refunds {
 		// that wpdb re-ran after a reconnect committed nothing (A183).
 		$saved = $wpdb->get_var( $wpdb->prepare( "SELECT refund_id FROM {$p}wpcap_refunds WHERE refund_id=%d AND idempotency_key=%s", $refund_id, $key_hash ) );
 		if ( (int) $saved !== $refund_id ) { return self::busy(); }
-		Audit::record( 'refund_requested', 'order', $order_id, array( 'refund_id' => $refund_id, 'amount_minor' => $calc['amount_minor'], 'deducted_minor' => $calc['deducted_minor'], 'service_fee_minor' => $calc['fee_minor'], 'service_fee_kept_minor' => $calc['fee_kept_minor'], 'needs_approval' => $needs_approval, 'source' => '' !== $source ? $source : 'admin', 'checked_in_tickets' => count( $used ), 'checkin_policy' => $checkin_policy, 'self_service' => $self_service ) );
+		Audit::record( 'refund_requested', 'order', $order_id, array( 'refund_id' => $refund_id, 'amount_minor' => $calc['amount_minor'], 'deducted_minor' => $calc['deducted_minor'], 'service_fee_minor' => $calc['fee_minor'], 'service_fee_kept_minor' => $calc['fee_kept_minor'], 'needs_approval' => $needs_approval, 'source' => '' !== $source ? $source : 'admin', 'checked_in_tickets' => count( $used ), 'checkin_policy' => $checkin_policy, 'self_service' => $self_service ) + ( $plan ? array( 'packages' => $plan['packages'] ) : array() ) );
 		if ( '' !== $used_basis ) {
 			self::record_checkin_override( $order_id, $refund_id, $used, 'exception' === $used_basis ? $used_override : $reason, $used_basis, $checkin_policy, $needs_approval );
 		}
@@ -580,8 +595,12 @@ final class Refunds {
 		}
 		$ticket_ids = array_values( array_filter( array_map( 'absint', (array) json_decode( $refund['ticket_ids'], true ) ) ) );
 		$revoked_ids = array();
-		$released = array();
 		$ids = implode( ',', $ticket_ids );
+		// Package follow-up 2: units of add-on components and of the package line count as refunded on their
+		// lines (idempotent; capacity of the add-ons and the package is released with the counters below).
+		$released = Sales\PackageRefunds::book( $refund );
+		if ( false === $released ) { return $failed(); }
+		if ( $released && ! $ticket_ids && false === CapacityCounters::sync_order_now( $order_id ) ) { return $failed(); }
 		if ( $ticket_ids ) {
 			$tickets = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_id,ticket_type_id,status,refunded FROM {$p}wpcap_tickets WHERE ticket_id IN ($ids) AND order_id=%d ORDER BY ticket_id FOR UPDATE", $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
 			if ( '' !== $wpdb->last_error ) { return $failed(); }
@@ -602,8 +621,9 @@ final class Refunds {
 			// One rule for every flow (CapacityRelease, A579): the ticket is flagged refunded and its
 			// unit is released only if no earlier flow (revoke, exchange) released it – a repeat never
 			// counts a ticket twice.
-			$released = CapacityRelease::release_tickets( $order_id, $counted, array( 'refund' => true ) );
-			if ( false === $released ) { return $failed(); }
+			$released_tickets = CapacityRelease::release_tickets( $order_id, $counted, array( 'refund' => true ) );
+			if ( false === $released_tickets ) { return $failed(); }
+			foreach ( $released_tickets as $type_id => $quantity ) { $released[ $type_id ] = ( $released[ $type_id ] ?? 0 ) + $quantity; }
 			if ( $flag_only && false === $wpdb->query( "UPDATE {$p}wpcap_tickets SET refunded=1 WHERE ticket_id IN (" . implode( ',', $flag_only ) . ') AND refunded=0' ) ) { return $failed(); } // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
 			// Refunded units leave the sold counters (CapacityCounters).
 			if ( false === CapacityCounters::sync_order_now( $order_id ) ) { return $failed(); }
@@ -1551,6 +1571,10 @@ final class Refunds {
 		} else {
 			$running = self::open_refunds( (int) $refund['order_id'], array( 'processing' ), (int) $refund['refund_id'] );
 		}
+		// Package follow-up 2: the add-on and package units of the refund are still on their lines.
+		$units_conflict = Sales\PackageRefunds::conflict( $refund );
+		if ( null === $units_conflict ) { return self::CONFLICT_UNKNOWN; }
+		if ( '' !== $units_conflict ) { return $units_conflict; }
 		$remaining = (int) $order->total_minor - (int) $order->refunded_minor - $running['amount_minor'];
 		if ( (int) $refund['amount_minor'] > $remaining ) {
 			return __( 'Der Erstattungsbetrag übersteigt den noch offenen Bestellbetrag; die Erstattung wurde nicht ausgeführt.', 'pass-captain' );
@@ -1699,7 +1723,8 @@ final class Refunds {
 	 * @param object|int $order      Order row or id.
 	 * @param int[]      $ticket_ids Tickets (empty = all open).
 	 * @param array      $options    deduct_minor, deduct_bp, max_minor (see apply_deduction()), service_fee,
-	 *                               system (true: a buyer's request, which never approves itself).
+	 *                               system (true: a buyer's request, which never approves itself), packages
+	 *                               (package id => number; then $ticket_ids must be empty, see request()).
 	 * @return array|\WP_Error {ticket_ids, value_minor, deducted_minor, amount_minor, tax_minor, currency, needs_approval}
 	 */
 	public static function preview( $order, array $ticket_ids = array(), array $options = array() ) {
@@ -1707,15 +1732,42 @@ final class Refunds {
 		if ( ! $order || 'paid' !== $order->payment_status ) {
 			return new \WP_Error( 'wpcap_refund_state', __( 'Nur bezahlte Bestellungen können erstattet werden.', 'pass-captain' ), array( 'status' => 409 ) );
 		}
+		$packages = self::packages_arg( $options, $ticket_ids );
+		if ( is_wp_error( $packages ) ) { return $packages; }
 		$open = self::open_refunds( (int) $order->order_id );
 		$requested = array_values( array_unique( array_filter( array_map( 'absint', $ticket_ids ) ) ) );
+		if ( $packages ) {
+			$plan = Sales\PackageRefunds::plan( $order, $packages, $open['ticket_ids'] );
+			if ( is_wp_error( $plan ) ) { return $plan; }
+			$requested = $plan['ticket_ids'];
+			$options['line_units'] = $plan;
+		}
 		$calc = self::calculate( $order, $requested, $open['ticket_ids'], $open['amount_minor'], $options );
 		if ( is_wp_error( $calc ) ) { return $calc; }
+		if ( $packages ) { $calc['packages'] = $packages; }
 		$calc = self::apply_deduction( $calc, $options ) + array( 'currency' => (string) $order->currency );
 		$threshold = (int) Settings::get( 'refund_approval_threshold' );
 		$cumulative = (int) $order->refunded_minor + $open['amount_minor'] + $calc['amount_minor'];
 		$calc['needs_approval'] = $threshold > 0 && $cumulative > $threshold && ! self::may_self_approve( ! empty( $options['system'] ) );
 		return $calc;
+	}
+
+	/**
+	 * Option `packages` of request()/preview() (package follow-up 2): package id => number of packages, or []
+	 * without it. Tickets and packages in one request are refused (one or the other).
+	 *
+	 * @param array $args       Request options.
+	 * @param int[] $ticket_ids Requested tickets.
+	 * @return array|\WP_Error
+	 */
+	private static function packages_arg( array $args, array $ticket_ids ) {
+		if ( ! isset( $args['packages'] ) ) { return array(); }
+		$packages = is_array( $args['packages'] ) ? $args['packages'] : array();
+		if ( ! $packages ) { return array(); }
+		if ( array_filter( array_map( 'absint', $ticket_ids ) ) ) {
+			return new \WP_Error( 'wpcap_refund_package_mixed', __( 'Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt.', 'pass-captain' ), array( 'status' => 400 ) );
+		}
+		return $packages;
 	}
 
 	/**
@@ -1728,7 +1780,10 @@ final class Refunds {
 	 * fee is not refunded (amount and VAT without it) and is reported as fee_kept_minor (apply_deduction()
 	 * books it as kept, so later refunds never return it).
 	 *
-	 * @param array $options service_fee ('refund', 'retain', '' = automatic).
+	 * Package follow-up 2: option line_units (a Sales\PackageRefunds::plan()) adds the units of lines without
+	 * tickets (add-on components, package line) with their discounted line value and VAT.
+	 *
+	 * @param array $options service_fee ('refund', 'retain', '' = automatic), line_units (plan).
 	 * @return array|\WP_Error ticket_ids, amount_minor, tax_minor, fee_minor, fee_tax_minor, fee_kept_minor, fee_kept_tax_minor.
 	 */
 	public static function calculate( $order, array $ticket_ids, array $reserved_ids = array(), $reserved_minor = 0, array $options = array() ) {
@@ -1752,6 +1807,7 @@ final class Refunds {
 		$retained_minor = $retained ? self::scaled_value( $order, $retained ) : 0;
 		$remaining_total = max( 0, (int) $order->total_minor - (int) $order->refunded_minor - max( 0, (int) $reserved_minor ) - $retained_minor - self::deducted_total( (int) $order->order_id ) );
 		$full = count( $ticket_ids ) === count( $open_ids );
+		$units = is_array( $options['line_units'] ?? null ) ? Sales\PackageRefunds::units( array( 'line_units' => $options['line_units'] ) ) : array();
 		if ( $full ) {
 			// The last remaining tickets receive the rounding remainder.
 			$amount = $remaining_total;
@@ -1759,15 +1815,15 @@ final class Refunds {
 			// Discount split per line known: each ticket refunds its own line's discounted price, scaled to
 			// the cash part of the order (a multi-purpose voucher paid the rest; its share goes back to the
 			// voucher, Vouchers\Checkout::refund_plan()).
-			$amount = min( $remaining_total, self::discounted_share( $order, $ticket_ids, true ) );
+			$amount = min( $remaining_total, self::discounted_share( $order, $ticket_ids, true, $units ) );
 		} else {
-			$amount = min( $remaining_total, self::scaled_value( $order, $ticket_ids ) );
+			$amount = min( $remaining_total, self::scaled_value( $order, $ticket_ids, $units ) );
 		}
 		$kept_tax_before = $full ? self::fee_kept_tax_total( (int) $order->order_id ) : 0;
 		$tax = $kept_tax_before > 0 && ! $retained && $amount >= $remaining_total
 			// The rest of the order after refunds that kept a fee: its VAT is what is left without the kept fees' VAT.
 			? min( $amount, max( 0, self::remaining_tax( $order ) - $kept_tax_before ) )
-			: self::tax_for( $order, $full && ! $retained ? null : $ticket_ids, $amount );
+			: self::tax_for( $order, $full && ! $retained ? null : $ticket_ids, $amount, $units );
 		$fee = ServiceFee::refund_part( $order, $ticket_ids, $full, sanitize_key( (string) ( $options['service_fee'] ?? '' ) ) );
 		$kept = min( $amount, $fee['kept'] );
 		$kept_tax = min( $tax, $fee['kept_tax'] );
@@ -1809,9 +1865,9 @@ final class Refunds {
 	 * The tickets' share of the gross after their own discount (a discount for another event does not
 	 * reduce it), scaled to the amount paid (a multi-purpose voucher pays the rest).
 	 */
-	private static function scaled_value( $order, array $ticket_ids ) {
+	private static function scaled_value( $order, array $ticket_ids, array $units = array() ) {
 		if ( ! $ticket_ids ) { return 0; }
-		list( , , $base ) = self::line_shares( $order, $ticket_ids );
+		list( , , $base ) = self::line_shares( $order, $ticket_ids, $units );
 		$after_discount = max( 1, ( (int) $order->subtotal_minor ?: (int) $order->total_minor ) - (int) $order->discount_minor );
 		return (int) round( $base * (int) $order->total_minor / $after_discount );
 	}
@@ -1914,7 +1970,7 @@ final class Refunds {
 	 * once. $cash: scaled to the amount due (orders.total_minor) over all discounted lines – the part paid
 	 * in cash when a multi-purpose voucher paid the rest (factor 1 without voucher).
 	 */
-	private static function discounted_share( $order, array $ticket_ids, $cash = false ) {
+	private static function discounted_share( $order, array $ticket_ids, $cash = false, array $units = array() ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$discounts = (array) Orders::snapshot_line_discounts( $order );
@@ -1943,6 +1999,13 @@ final class Refunds {
 		foreach ( $ids ? self::checked( $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ids ) ) ) ) : array() as $type_id ) {
 			$sum += $unit[ (int) $type_id ] ?? 0;
 		}
+		if ( $units ) {
+			// Package follow-up 2: units of lines without tickets, at their own line's discounted price.
+			foreach ( self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,line_total_minor FROM %i WHERE order_id=%d AND item_id IN (' . implode( ',', array_map( 'intval', array_keys( $units ) ) ) . ')', $p . 'wpcap_order_items', (int) $order->order_id ) ) ) as $item ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer list.
+				$line = max( 0, (int) $item->line_total_minor - (int) ( $discounts[ (int) $item->ticket_type_id ] ?? 0 ) );
+				$sum += $line * (int) $units[ (int) $item->item_id ] / max( 1, (int) $item->quantity );
+			}
+		}
 		if ( $cash && $all > 0 && (int) $order->total_minor < $all ) { $sum = $sum * (int) $order->total_minor / $all; }
 		return (int) round( $sum );
 	}
@@ -1952,13 +2015,13 @@ final class Refunds {
 	 *
 	 * @return int[] [gross, tax, base]
 	 */
-	private static function line_shares( $order, array $ticket_ids ) {
+	private static function line_shares( $order, array $ticket_ids, array $units = array() ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
-		if ( ! $ticket_ids ) { return array( 0, 0, 0 ); }
+		if ( ! $ticket_ids && ! $units ) { return array( 0, 0, 0 ); }
 		$unit = array();
 		$fees = ServiceFee::ready();
-		$items = (array) self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,quantity,unit_price_minor,line_total_minor,tax_minor' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( $fees ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$items = (array) self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,unit_price_minor,line_total_minor,tax_minor' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( $fees ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
 		// Line totals are stored before the order discount, the line VAT after it: the gross that carries this VAT
 		// is the discounted line total (same allocation as in reports and settlements).
 		$discount = isset( $order->discount_minor ) ? (int) $order->discount_minor : (int) $wpdb->get_var( $wpdb->prepare( "SELECT discount_minor FROM {$p}wpcap_orders WHERE order_id=%d", (int) $order->order_id ) );
@@ -1983,10 +2046,9 @@ final class Refunds {
 			$unit[ $type ][2] += (int) $discounted[ $i ] / $n;
 		}
 		$ids = array_values( array_map( 'absint', $ticket_ids ) );
-		$gross = 0.0;
-		$tax = 0.0;
-		$net_of_discount = 0.0;
-		foreach ( self::checked( $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ids ) ) ) ) as $type_id ) {
+		// Package follow-up 2: units of lines without tickets (add-on components, package line).
+		list( $gross, $tax, $net_of_discount ) = Sales\PackageRefunds::shares( $items, $discounted, $units );
+		foreach ( ! $ids ? array() : self::checked( $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ids ) ) ) ) as $type_id ) {
 			$gross += $unit[ (int) $type_id ][0] ?? 0;
 			$tax += $unit[ (int) $type_id ][1] ?? 0;
 			$net_of_discount += $unit[ (int) $type_id ][2] ?? 0;
@@ -2000,9 +2062,10 @@ final class Refunds {
 	 * rates), scaled like the amount; a refund of everything left takes the remaining VAT; an
 	 * amount-only refund is pro rata over the order.
 	 *
-	 * @param int[]|null $ticket_ids Refunded tickets, null = all remaining.
+	 * @param int[]|null     $ticket_ids Refunded tickets, null = all remaining.
+	 * @param array<int,int> $units      Units of lines without tickets (item id => units, package refunds).
 	 */
-	private static function tax_for( $order, $ticket_ids, $amount ) {
+	private static function tax_for( $order, $ticket_ids, $amount, array $units = array() ) {
 		global $wpdb;
 		$total = (int) $order->total_minor;
 		if ( $total <= 0 || $amount <= 0 ) { return 0; }
@@ -2024,7 +2087,7 @@ final class Refunds {
 			}
 			return min( $remaining_tax, $amount, (int) round( (int) $order->tax_minor * $amount / $gross ) );
 		}
-		list( , $tax, $base ) = self::line_shares( $order, $ticket_ids );
+		list( , $tax, $base ) = self::line_shares( $order, $ticket_ids, $units );
 		if ( $base <= 0 ) { return min( $remaining_tax, (int) round( (int) $order->tax_minor * $amount / $gross ) ); }
 		return min( $remaining_tax, $amount, (int) round( $tax * $amount / $base ) );
 	}

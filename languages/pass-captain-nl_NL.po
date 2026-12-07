@@ -36420,3 +36420,90 @@ msgstr[1] "No-showkosten: %1$d betalingen, %2$s bruto, terugbetaald %3$s, na ter
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "waarvan no-showkosten (geen tickets, geen ticketomzet)"
+
+#: src/Admin/OrdersPage.php
+#: src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Betaal ofwel losse tickets ofwel hele pakketten terug – niet beide in één stap."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s voor %2$d hele pakketten"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s voor %2$d heel pakket"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Hele pakketten terugbetalen"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Betaalt per pakket de tickets en het aandeel van de extra producten in één stap terug (in plaats van tickets afzonderlijk te kiezen)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Pakket"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Gekocht"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Terugbetaald / bezig"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Bedrag per pakket"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Aantal terugbetalen"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Aantal hele pakketten ‘%s’ terugbetalen"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d heel pakket"
+msgstr[1] "%d hele pakketten"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "Terugbetalingen van pakketten zijn pas na de database-update beschikbaar."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "De terugbetaling kon nu niet worden berekend. Probeer het opnieuw."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "Dit pakket hoort niet bij de bestelling."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "Er staan in deze bestelling niet meer zoveel pakketten open (al terugbetaald of een terugbetaling loopt)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Voor een heel pakket ontbreken open tickets (afzonderlijk terugbetaald, ingetrokken of in terugbetaling). Betaal de overige tickets afzonderlijk terug."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "Ten minste één pakket is intussen al terugbetaald; de terugbetaling is niet uitgevoerd."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Geef het aantal terug te betalen pakketten op (geheel getal groter dan 0)."

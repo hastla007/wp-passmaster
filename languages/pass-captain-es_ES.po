@@ -36420,3 +36420,90 @@ msgstr[1] "Tasas por no presentación: %1$d pagos, %2$s brutos, reembolsado %3$s
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "de ellas, tasas por no presentación (sin entradas, sin ingresos por entradas)"
+
+#: src/Admin/OrdersPage.php
+#: src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Reembolsa entradas sueltas o paquetes completos, no ambos en un mismo paso."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s por %2$d paquetes completos"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s por %2$d paquete completo"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Reembolsar paquetes completos"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Reembolsa en un solo paso las entradas de cada paquete y la parte de sus productos adicionales (en lugar de elegir las entradas una a una)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Paquete"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Comprados"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Reembolsados / en curso"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Importe por paquete"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Cantidad a reembolsar"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Cantidad de paquetes completos «%s» a reembolsar"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d paquete completo"
+msgstr[1] "%d paquetes completos"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "Los reembolsos de paquetes solo están disponibles tras la actualización de la base de datos."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "No se ha podido calcular el reembolso en este momento. Inténtalo de nuevo."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "Este paquete no pertenece al pedido."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "En este pedido ya no quedan tantos paquetes abiertos (ya reembolsados o con un reembolso en curso)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Faltan entradas abiertas para un paquete completo (reembolsadas por separado, revocadas o en reembolso). Reembolsa las entradas restantes por separado."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "Al menos un paquete ya se ha reembolsado entretanto; el reembolso no se ha realizado."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Indica el número de paquetes a reembolsar (un número entero mayor que 0)."
