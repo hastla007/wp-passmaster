@@ -36284,3 +36284,23 @@ msgstr "Forfaits et billets combinés"
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr "TVA incl."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "Frais de non-présentation (%s, hors chiffre d'affaires billetterie)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s sur %2$d paiements (TVA %3$s, remboursé %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "Frais de non-présentation (hors chiffre d'affaires billetterie)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "Frais de non-présentation après remboursements (hors chiffre d'affaires billetterie, hors base du deal)"

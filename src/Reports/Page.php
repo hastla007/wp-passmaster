@@ -182,6 +182,13 @@ final class Page {
 				$summary[ $refund_label ] = sprintf( __( 'erstattet %1$s, einbehalten %2$s', 'pass-captain' ), Scope::money( (int) $fee['refunded'], (string) $fee_currency ), Scope::money( (int) $fee['kept'], (string) $fee_currency ) );
 			}
 		}
+		foreach ( (array) ( $report['noshow_fees'] ?? array() ) as $noshow_currency => $noshow ) {
+			// E18-3: no-show fee payments are not ticket revenue; they are not part of the figures above.
+			/* translators: %s: currency code */
+			$noshow_label = sprintf( __( 'No-Show-Gebühren (%s, nicht im Ticketumsatz)', 'pass-captain' ), $noshow_currency );
+			/* translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees */
+			$summary[ $noshow_label ] = sprintf( __( '%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)', 'pass-captain' ), Scope::money( (int) $noshow['revenue'], (string) $noshow_currency ), (int) $noshow['orders'], Scope::money( (int) $noshow['revenue_tax'], (string) $noshow_currency ), Scope::money( (int) $noshow['refunded'], (string) $noshow_currency ) );
+		}
 		$summary = self::metrics( $summary, $report, $filters );
 		foreach ( $summary as $k => $v ) { echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>'; }
 		echo '</tbody></table>';

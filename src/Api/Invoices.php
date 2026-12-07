@@ -21,7 +21,8 @@
  *
  * The arrays returned by get() only change compatibly within version 1 (new keys may be added).
  * Since contract 1.2.0 (WPCAP_CONTRACT_VERSION): service_date / service_period per document and service_date /
- * service_date_end per line (PASS-INV-15; local dates Y-m-d of the occurrences).
+ * service_date_end per line (PASS-INV-15; local dates Y-m-d of the occurrences). Lines of corrections and their
+ * reversal documents carry them too (period of the invoice lines with the same VAT rate; additive, E18 round).
  * Amounts are integers in minor units of `currency`; `currency_decimals` says how many decimals that is.
  *
  * @package PassCaptain
@@ -277,6 +278,10 @@ final class Invoices {
 			'totals' => array( 'net_minor' => $gross - $vat, 'vat_minor' => $vat, 'gross_minor' => $gross, 'discount_minor' => (int) ( $snapshot['discount_minor'] ?? 0 ), 'voucher_payments_minor' => $voucher_minor, 'paid_minor' => $gross, 'due_minor' => 0 ),
 			'references' => array( 'order_id' => (int) $invoice->order_id, 'order_public_id' => (string) $invoice->order_public_id, 'buyer_reference' => (string) ( $snapshot['po_number'] ?? '' ), 'terms_version' => (string) ( $snapshot['terms_version'] ?? '' ) ),
 			'notes' => array_values( array_map( 'strval', \PassCaptain\Invoices::seller_notes( $snapshot ) ) ),
+			// Swiss QR-bill payment data (SET-PC-42; owner decision 07.12.2026: for ZUGFeRD/XRechnung of add-ons):
+			// the data of the payment part, independent of the payment state (payable = still shown on the
+			// invoice view); null when the invoice has no QR-bill at all.
+			'swiss_qr' => self::swiss_qr( \PassCaptain\Payments\SwissQrBill::invoice_data( $invoice, (array) ( $snapshot['seller'] ?? \PassCaptain\Invoices::seller() ), $snapshot ) ),
 			'corrections' => array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT credit_note_id FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $wpdb->prefix . 'wpcap_credit_notes', $id ) ) ),
 			// P2-05: ids (= credit_note_id) of the reversal documents of its corrections.
 			'correction_reversals' => \PassCaptain\Invoices::credit_reversal_ready()
@@ -335,11 +340,25 @@ final class Invoices {
 		}
 		$parts = $parts ? $parts : array( '0' => array( $gross, $vat ) );
 		uksort( $parts, static function ( $a, $b ) { return (float) $a <=> (float) $b; } );
+		// PASS-INV-15: service dates per correction line = the period of the invoice lines with that VAT rate
+		// (the invoice period when no line has that rate); '' when unknown.
+		$rate_dates = array();
+		foreach ( $invoice['lines'] as $invoice_line ) {
+			if ( '' === (string) $invoice_line['service_date'] ) { continue; }
+			$key = number_format( (float) $invoice_line['vat_rate'], 2, '.', '' );
+			$rate_dates[ $key ] = array(
+				'start' => min( $rate_dates[ $key ]['start'] ?? $invoice_line['service_date'], $invoice_line['service_date'] ),
+				'end' => max( $rate_dates[ $key ]['end'] ?? $invoice_line['service_date_end'], $invoice_line['service_date_end'] ),
+			);
+		}
 		$lines = array();
 		$position = 0;
 		foreach ( $parts as $rate => $part ) {
 			list( $part_gross, $part_vat ) = $part;
+			$dates = $rate_dates[ number_format( (float) $rate, 2, '.', '' ) ] ?? $invoice['service_period'];
 			$lines[] = array(
+				'service_date' => (string) $dates['start'],
+				'service_date_end' => (string) $dates['end'],
 				'position' => ++$position,
 				/* translators: %s: invoice number */
 				'description' => sprintf( __( 'Korrektur zu Rechnung %s', 'pass-captain' ), $invoice['number'] ),
@@ -623,6 +642,39 @@ final class Invoices {
 		if ( ! $starts ) { return array( '', array( 'start' => '', 'end' => '' ) ); }
 		$period = array( 'start' => min( $starts ), 'end' => max( array_merge( $starts, $ends ) ) );
 		return array( $period['start'] === $period['end'] ? $period['start'] : '', $period );
+	}
+
+	/**
+	 * Stable shape of the Swiss QR-bill data (SwissQrBill::invoice_data(), already validated and filtered by
+	 * wpcap_swiss_qr_bill_data), or null.
+	 *
+	 * @param array|null $bill Normalised QR-bill data (iban, creditor, debtor, amount_minor, currency, reference_type, reference, message, payable).
+	 * @return array<string,mixed>|null
+	 */
+	private static function swiss_qr( $bill ) {
+		if ( ! is_array( $bill ) ) { return null; }
+		$party = static function ( $address ) {
+			if ( ! is_array( $address ) || ! $address ) { return null; }
+			return array(
+				'name' => (string) ( $address['name'] ?? '' ),
+				'street' => (string) ( $address['street'] ?? '' ),
+				'building_number' => (string) ( $address['building'] ?? '' ),
+				'postal_code' => (string) ( $address['postcode'] ?? '' ),
+				'city' => (string) ( $address['town'] ?? '' ),
+				'country' => strtoupper( (string) ( $address['country'] ?? '' ) ),
+			);
+		};
+		return array(
+			'iban' => (string) $bill['iban'],
+			'reference_type' => (string) $bill['reference_type'],
+			'reference' => (string) $bill['reference'],
+			'amount_minor' => isset( $bill['amount_minor'] ) ? (int) $bill['amount_minor'] : null,
+			'currency' => (string) $bill['currency'],
+			'creditor' => $party( $bill['creditor'] ?? null ),
+			'debtor' => $party( $bill['debtor'] ?? null ),
+			'additional_information' => (string) ( $bill['message'] ?? '' ),
+			'payable' => ! empty( $bill['payable'] ),
+		);
 	}
 
 	private static function local_date( $utc ) {

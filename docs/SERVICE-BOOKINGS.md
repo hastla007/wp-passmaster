@@ -214,8 +214,17 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Nachprüfung verspäteter Zahlungen keinen offenen Verkauf und keine Kapazität (`Orders\Payment`).
   Zahlt jemand eine nicht mehr offene Gebühr (bereits bezahlt, storniert), bleibt sie unverändert; Audit
   `service_noshow_fee_payment_unmatched` und Support-Log, die Erstattung erfolgt über die Bestellung.
-- Die Zahlungsbestellung erscheint wie andere Bestellungen in Bestellliste, Berichten und Exporten (Umsatz des
-  Events der Ressource) und löst die üblichen Bestell-Ereignisse aus (z. B. Webhook `order.paid` ohne Tickets).
+- Die Zahlungsbestellung erscheint wie andere Bestellungen in Bestellliste, Buchhaltungsexport und Belegen und
+  löst die üblichen Bestell-Ereignisse aus (Webhook `order.paid` ohne Tickets). **Kennzeichnung (E18-3):** Das
+  Bestellobjekt der Webhooks trägt `order_type` = `noshow_fee` (sonst `standard`; [WEBHOOKS.md](WEBHOOKS.md)).
+  Der Umsatzbericht zählt die Zahlung **nicht** als Ticketumsatz (nicht in Summen, Events, Terminen, Ticketarten,
+  Kanälen, Steuersätzen, Kampagnen), sondern zeigt je Währung eine eigene Zeile „No-Show-Gebühren (…, nicht im
+  Ticketumsatz)“ mit Zahlungen, Betrag nach Erstattungen, USt und Erstattungen (CSV: Abschnitt
+  „No-Show-Gebühren“ je Steuersatz; Daten `noshow_fees`). Das Abrechnungsblatt je Termin weist sie ebenfalls
+  getrennt aus, außerhalb der Deal-Basis. Die USt wird so ausgewiesen, wie sie berechnet wurde (Satz der Ticketart);
+  die steuerliche Behandlung der Gebühr ist offen (E18-2, Steuerberatung). Nicht umgestellt: Partnerabrechnungen
+  (`Partners\Settlements`), der Netzwerkbericht und die Summen der Partner-API `/reports` (dort fehlt die Gebühr
+  jetzt in den Ticketzahlen, eine eigene Zeile gibt es nicht).
 
 ### Verkauf über WooCommerce (PASS-FE-17)
 

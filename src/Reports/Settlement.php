@@ -134,6 +134,10 @@ final class Settlement {
 		$currencies = array();
 		// A425: service fee lines (part of the figures above), shown separately; operator's revenue unless passed on.
 		$service_fee = self::bucket();
+		// E18-3: no-show fee payment orders whose fee line uses a ticket type of this occurrence: no ticket
+		// revenue, not part of the figures above or of the deal basis; shown separately.
+		$noshow = self::bucket();
+		$noshow_orders = array();
 
 		$add = static function ( $line, $provider, array $values ) use ( &$type_channel, &$type_names, &$channels, &$rates, &$providers, &$total ) {
 			$type = (int) $line->ticket_type_id;
@@ -158,10 +162,20 @@ final class Settlement {
 		foreach ( array_chunk( $order_ids, Data::BLOCK ) as $block ) {
 			$sale_orders = array();
 			$block_lines = array();
-			foreach ( Data::order_blocks( $block, 'order_id,payment_provider,currency,discount_minor' ) as list( $order_id, $order, $lines ) ) {
+			foreach ( Data::order_blocks( $block, 'order_id,payment_provider,currency,discount_minor,price_snapshot' ) as list( $order_id, $order, $lines ) ) {
 				if ( in_array( (string) $order->payment_provider, $comp_providers, true ) ) { continue; }
 				$sale_orders[] = $order_id;
 				$block_lines[ $order_id ] = $lines;
+				if ( \PassCaptain\Services\NoShowFees::fee_of_order( $order ) ) {
+					$noshow_orders[ $order_id ] = true;
+					foreach ( $lines as $line ) {
+						if ( (int) $line->occurrence_id !== $occurrence_id ) { continue; }
+						$currencies[ $order->currency ] = true;
+						$noshow['gross'] += (int) $line->line_total_minor;
+						$noshow['tax'] += (int) $line->tax_minor;
+					}
+					continue;
+				}
 				$gross_lines = Data::allocate_discount( $lines, (int) $order->discount_minor );
 				$supplement = \PassCaptain\Exchange\Service::is_supplement( (int) $order_id );
 				foreach ( $lines as $i => $line ) {
@@ -183,6 +197,11 @@ final class Settlement {
 				foreach ( Data::refund_split( $refund, $lines, $history[ (int) $refund->order_id ] ?? array() ) as $part ) {
 					$line = $lines[ $part['index'] ];
 					if ( (int) $line->occurrence_id !== $occurrence_id ) { continue; }
+					if ( isset( $noshow_orders[ (int) $refund->order_id ] ) ) {
+						$noshow['refunded'] += (int) $part['amount'];
+						$noshow['refunded_tax'] += (int) $part['tax'];
+						continue;
+					}
 					$add( $line, (string) $refund->payment_provider, array( 'refunded_tickets' => $part['tickets'], 'refunded' => $part['amount'], 'refunded_tax' => $part['tax'] ) );
 					if ( \PassCaptain\ServiceFee::is_fee_line( $line ) ) {
 						$service_fee['refunded'] += (int) $part['amount'];
@@ -250,6 +269,7 @@ final class Settlement {
 			'total' => $total,
 			'attendance' => array( 'issued' => $issued, 'checked_in' => $checked_in, 'no_shows' => max( 0, $issued - $checked_in ) ),
 			'service_fee' => $service_fee,
+			'noshow_fees' => self::finish( $noshow ),
 			'deal' => self::deal( $deal_basis, $deal['fixed'], $deal['share_bp'] ),
 		);
 	}
@@ -295,6 +315,13 @@ final class Settlement {
 			$rows[] = array( __( 'Servicegebühren nach Erstattungen (in den Summen oben enthalten)', 'pass-captain' ), $m( (int) $fee['revenue'] ) );
 			$rows[] = array( __( 'davon netto', 'pass-captain' ), $m( (int) $fee['revenue_net'] ) );
 			$rows[] = array( __( 'Zurechnung', 'pass-captain' ), ! empty( $fee['to_partner'] ) ? __( 'an den Veranstalter weitergegeben (Teil der Deal-Basis)', 'pass-captain' ) : __( 'Umsatz des Betreibers (nicht Teil der Deal-Basis)', 'pass-captain' ) );
+			$rows[] = array();
+		}
+		// E18-3: no-show fees (not ticket revenue, not part of the deal basis).
+		$noshow = (array) ( $sheet['noshow_fees'] ?? array() );
+		if ( (int) ( $noshow['gross'] ?? 0 ) || (int) ( $noshow['refunded'] ?? 0 ) ) {
+			$rows[] = array( __( 'No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)', 'pass-captain' ), $m( (int) $noshow['revenue'] ) );
+			$rows[] = array( __( 'davon netto', 'pass-captain' ), $m( (int) $noshow['revenue_net'] ) );
 			$rows[] = array();
 		}
 		$d = $sheet['deal'];
@@ -373,6 +400,12 @@ final class Settlement {
 				. '<tr><th scope="row">' . $e( __( 'Servicegebühren nach Erstattungen (in den Summen oben enthalten)', 'pass-captain' ) ) . '</th><td class="n">' . $e( $money( (int) $fee['revenue'] ) ) . '</td></tr>'
 				. '<tr><th scope="row">' . $e( __( 'davon netto', 'pass-captain' ) ) . '</th><td class="n">' . $e( $money( (int) $fee['revenue_net'] ) ) . '</td></tr>'
 				. '<tr><th scope="row">' . $e( __( 'Zurechnung', 'pass-captain' ) ) . '</th><td>' . $e( ! empty( $fee['to_partner'] ) ? __( 'an den Veranstalter weitergegeben (Teil der Deal-Basis)', 'pass-captain' ) : __( 'Umsatz des Betreibers (nicht Teil der Deal-Basis)', 'pass-captain' ) ) . '</td></tr></tbody></table>';
+		}
+		$noshow = (array) ( $sheet['noshow_fees'] ?? array() );
+		if ( (int) ( $noshow['gross'] ?? 0 ) || (int) ( $noshow['refunded'] ?? 0 ) ) {
+			$html .= '<h2>' . $e( __( 'No-Show-Gebühren', 'pass-captain' ) ) . '</h2><table><tbody>'
+				. '<tr><th scope="row">' . $e( __( 'No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)', 'pass-captain' ) ) . '</th><td class="n">' . $e( $money( (int) $noshow['revenue'] ) ) . '</td></tr>'
+				. '<tr><th scope="row">' . $e( __( 'davon netto', 'pass-captain' ) ) . '</th><td class="n">' . $e( $money( (int) $noshow['revenue_net'] ) ) . '</td></tr></tbody></table>';
 		}
 		$d = $sheet['deal'];
 		$html .= '<h2>' . $e( __( 'Deal', 'pass-captain' ) ) . '</h2><table><tbody>'

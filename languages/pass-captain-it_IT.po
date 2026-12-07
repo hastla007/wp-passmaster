@@ -36284,3 +36284,23 @@ msgstr "Pacchetti e biglietti combinati"
 #: templates/event-card.php:127
 msgid "inkl. USt."
 msgstr "IVA incl."
+
+#. translators: %s: currency code
+#: src/Reports/Page.php
+#, php-format
+msgid "No-Show-Gebühren (%s, nicht im Ticketumsatz)"
+msgstr "Penali per mancata presenza (%s, escluse dai ricavi dei biglietti)"
+
+#. translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees
+#: src/Reports/Page.php
+#, php-format
+msgid "%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)"
+msgstr "%1$s da %2$d pagamenti (IVA %3$s, rimborsato %4$s)"
+
+#: src/Reports/Data.php
+msgid "No-Show-Gebühren (nicht im Ticketumsatz)"
+msgstr "Penali per mancata presenza (escluse dai ricavi dei biglietti)"
+
+#: src/Reports/Settlement.php
+msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
+msgstr "Penali per mancata presenza dopo i rimborsi (escluse dai ricavi dei biglietti e dalla base dell'accordo)"

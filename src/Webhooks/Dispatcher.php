@@ -22,12 +22,13 @@ final class Dispatcher {
 
 	/**
 	 * Payload schema version per event type (A674, field schema_version of every payload). A minor step
-	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675).
+	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675). E18-3
+	 * added order_type to the order object (order.paid/order.cancelled/refund.reversed 1.1, order.refunded 1.2).
 	 */
 	const SCHEMA_VERSIONS = array(
-		'order.paid' => '1.0',
-		'order.refunded' => '1.1',
-		'order.cancelled' => '1.0',
+		'order.paid' => '1.1',
+		'order.refunded' => '1.2',
+		'order.cancelled' => '1.1',
 		'ticket.issued' => '1.0',
 		'ticket.checked_in' => '1.0',
 		'ticket.revoked' => '1.0',
@@ -39,7 +40,7 @@ final class Dispatcher {
 		'attendance.confirmed' => '1.0',
 		'occurrence.changed' => '1.0',
 		'event.cancelled' => '1.0',
-		'refund.reversed' => '1.0',
+		'refund.reversed' => '1.1',
 		'consent.granted' => '1.0', // A612: consent records of participant fields.
 		'consent.withdrawn' => '1.0',
 	);
