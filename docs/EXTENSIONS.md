@@ -562,7 +562,7 @@ aktive Endpunkt ist ein eigener Connector mit dem Schlüssel `http_json_{id}`, w
 ausgetragen. Zustellung also über die Job-Queue (ein Job je Ereignis und Endpunkt, Backoff, nach acht Versuchen
 `dead_letter`); nicht gewählte Ereignisse werden ohne Anfrage quittiert.
 
-- **Ziel:** nur HTTPS über `Security\OutboundHttp` (öffentliche Adressen, keine Weiterleitungen, Prüfung beim
+- **Ziel:** nur HTTPS über den Ausgangs-Guard `OutboundHttp::fetch()` (öffentliche Adressen, festgelegte Verbindung, keine Weiterleitungen, Prüfung beim
   Speichern und vor jedem Versand, Antwort max. 64 KB, Timeout 10 s). Erfolg = HTTP 2xx.
 - **Authentifizierung:** ein frei benannter Header (Standard `Authorization`, reservierte Header wie `Host`,
   `Content-Type`, `Idempotency-Key` sind gesperrt); der Wert (z. B. `Bearer …`) liegt im Vault (Kontext
