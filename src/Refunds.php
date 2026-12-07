@@ -1918,37 +1918,39 @@ final class Refunds {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$discounts = (array) Orders::snapshot_line_discounts( $order );
+		$fees = ServiceFee::ready();
+		// Per order line (packages follow-up 1: a ticket type may have several lines, each with its own
+		// price and discount); the per-type discounts of the snapshot are split over the lines of a type.
+		$items = (array) self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,unit_price_minor,line_total_minor,line_snapshot' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( $fees ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$split = OrderLines::split_per_type( $items, $discounts );
 		$unit = array();
 		$all = 0;
-		// A425: the per-ticket service fee is part of the ticket's share (grouped with its type); the
-		// per-order fee belongs to no ticket and goes back with the last one (calculate()).
-		$fees = ServiceFee::ready();
-		$sql = $fees
-			? "SELECT ticket_type_id,SUM(quantity) AS quantity,SUM(line_total_minor) AS line_total,MAX(unit_price_minor) AS fee_unit,fee_kind FROM %i WHERE order_id=%d GROUP BY ticket_type_id,fee_kind ORDER BY fee_kind='ticket'"
-			: 'SELECT ticket_type_id,SUM(quantity) AS quantity,SUM(line_total_minor) AS line_total FROM %i WHERE order_id=%d GROUP BY ticket_type_id';
-		foreach ( self::checked( $wpdb->get_results( $wpdb->prepare( $sql, $p . 'wpcap_order_items', (int) $order->order_id ) ) ) as $item ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- one of two literal queries.
-			$type = (int) $item->ticket_type_id;
-			$kind = (string) ( $item->fee_kind ?? '' );
-			if ( '' !== $kind ) {
-				$all += (int) $item->line_total;
-				if ( ServiceFee::KIND_TICKET === $kind && isset( $unit[ $type ] ) ) { $unit[ $type ] += (int) $item->fee_unit; }
+		foreach ( $items as $i => $item ) {
+			if ( ServiceFee::is_fee_line( $item ) ) {
+				$all += (int) $item->line_total_minor;
 				continue;
 			}
-			$line = max( 0, (int) $item->line_total - (int) ( $discounts[ $type ] ?? 0 ) );
+			$line = max( 0, (int) $item->line_total_minor - (int) ( $split[ $i ] ?? 0 ) );
 			$all += $line;
-			$unit[ $type ] = $line / max( 1, (int) $item->quantity );
+			$unit[ (int) $item->item_id ] = $line / max( 1, (int) $item->quantity );
 		}
-		$ids = array_values( array_map( 'absint', $ticket_ids ) );
+		// A425: the per-ticket service fee is part of the ticket's share (with its ticket line); the
+		// per-order fee belongs to no ticket and goes back with the last one (calculate()).
+		foreach ( OrderLines::fee_parents( $items ) as $i => $parent ) {
+			$parent_id = (int) $items[ $parent ]->item_id;
+			if ( ServiceFee::KIND_TICKET === (string) $items[ $i ]->fee_kind && isset( $unit[ $parent_id ] ) ) { $unit[ $parent_id ] += (int) $items[ $i ]->unit_price_minor; }
+		}
 		$sum = 0.0;
-		foreach ( $ids ? self::checked( $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ids ) ) ) ) : array() as $type_id ) {
-			$sum += $unit[ (int) $type_id ] ?? 0;
+		foreach ( OrderLines::for_tickets( (int) $order->order_id, $ticket_ids ) as $item_id ) {
+			$sum += $unit[ (int) $item_id ] ?? 0;
 		}
 		if ( $cash && $all > 0 && (int) $order->total_minor < $all ) { $sum = $sum * (int) $order->total_minor / $all; }
 		return (int) round( $sum );
 	}
 
 	/**
-	 * Gross, VAT and base shares (minor units) of the given tickets, from the order lines they belong to.
+	 * Gross, VAT and base shares (minor units) of the given tickets, from the order lines they belong to
+	 * (OrderLines::for_tickets(): their own line, packages follow-up 1).
 	 *
 	 * @return int[] [gross, tax, base]
 	 */
@@ -1958,38 +1960,39 @@ final class Refunds {
 		if ( ! $ticket_ids ) { return array( 0, 0, 0 ); }
 		$unit = array();
 		$fees = ServiceFee::ready();
-		$items = (array) self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,quantity,unit_price_minor,line_total_minor,tax_minor' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( $fees ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$items = (array) self::checked( $wpdb->get_results( $wpdb->prepare( 'SELECT item_id,ticket_type_id,quantity,unit_price_minor,line_total_minor,tax_minor,line_snapshot' . ( OrderLines::ready() ? ',discount_minor' : '' ) . ( $fees ? ',fee_kind' : '' ) . ' FROM %i WHERE order_id=%d ORDER BY item_id', $p . 'wpcap_order_items', (int) $order->order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$items = array_values( $items );
 		// Line totals are stored before the order discount, the line VAT after it: the gross that carries this VAT
 		// is the discounted line total (same allocation as in reports and settlements).
 		$discount = isset( $order->discount_minor ) ? (int) $order->discount_minor : (int) $wpdb->get_var( $wpdb->prepare( "SELECT discount_minor FROM {$p}wpcap_orders WHERE order_id=%d", (int) $order->order_id ) );
 		$discounted = \PassCaptain\Reports\Data::allocate_discount( $items, $discount );
 		$fee_lines = array();
-		foreach ( array_values( $items ) as $i => $item ) {
+		foreach ( $items as $i => $item ) {
 			if ( ServiceFee::is_fee_line( $item ) ) {
 				$fee_lines[ $i ] = $item;
 				continue;
 			}
 			$q = max( 1, (int) $item->quantity );
-			$unit[ (int) $item->ticket_type_id ] = array( (int) $item->line_total_minor / $q, (int) $item->tax_minor / $q, (int) $discounted[ $i ] / $q );
+			$unit[ (int) $item->item_id ] = array( (int) $item->line_total_minor / $q, (int) $item->tax_minor / $q, (int) $discounted[ $i ] / $q );
 		}
 		// A425: a ticket's share includes its per-ticket service fee (same VAT rate as the ticket line); the
 		// per-order fee is no ticket's share.
-		foreach ( $fee_lines as $i => $item ) {
-			$type = (int) $item->ticket_type_id;
-			if ( ServiceFee::KIND_TICKET !== (string) $item->fee_kind || ! isset( $unit[ $type ] ) ) { continue; }
+		foreach ( OrderLines::fee_parents( $items ) as $i => $parent ) {
+			$item = $items[ $i ];
+			$parent_id = (int) $items[ $parent ]->item_id;
+			if ( ServiceFee::KIND_TICKET !== (string) $item->fee_kind || ! isset( $unit[ $parent_id ] ) ) { continue; }
 			$n = ServiceFee::covered( $item );
-			$unit[ $type ][0] += (int) $item->line_total_minor / $n;
-			$unit[ $type ][1] += (int) $item->tax_minor / $n;
-			$unit[ $type ][2] += (int) $discounted[ $i ] / $n;
+			$unit[ $parent_id ][0] += (int) $item->line_total_minor / $n;
+			$unit[ $parent_id ][1] += (int) $item->tax_minor / $n;
+			$unit[ $parent_id ][2] += (int) $discounted[ $i ] / $n;
 		}
-		$ids = array_values( array_map( 'absint', $ticket_ids ) );
 		$gross = 0.0;
 		$tax = 0.0;
 		$net_of_discount = 0.0;
-		foreach ( self::checked( $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE order_id=%d AND ticket_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $p . 'wpcap_tickets', (int) $order->order_id ), $ids ) ) ) ) as $type_id ) {
-			$gross += $unit[ (int) $type_id ][0] ?? 0;
-			$tax += $unit[ (int) $type_id ][1] ?? 0;
-			$net_of_discount += $unit[ (int) $type_id ][2] ?? 0;
+		foreach ( OrderLines::for_tickets( (int) $order->order_id, $ticket_ids ) as $item_id ) {
+			$gross += $unit[ (int) $item_id ][0] ?? 0;
+			$tax += $unit[ (int) $item_id ][1] ?? 0;
+			$net_of_discount += $unit[ (int) $item_id ][2] ?? 0;
 		}
 		// [gross before discount, VAT, gross after discount (the base of that VAT)].
 		return array( (int) round( $gross ), (int) round( $tax ), (int) round( $net_of_discount ) );
