@@ -17,8 +17,18 @@ Auf `document`, `event.detail`:
 | `items` | `[{ item_id (Ticketart-ID), item_name, price, quantity }]` |
 | `transaction_id` | nur `purchase`: kurze Bestellnummer (`3F2A-9C1E`), nicht die Bestell-ID des Portallinks |
 
-Keine E-Mail-Adressen, Namen, Teilnehmerdaten oder Zugangstokens. Bei Zahlungen mit Weiterleitung
-(Stripe, PayPal, Mollie) gibt es `begin_checkout`, aber kein `purchase` im Browser.
+Keine E-Mail-Adressen, Namen, Teilnehmerdaten oder Zugangstokens.
+
+**Zahlungen mit Weiterleitung (Stripe, PayPal, Mollie):** Der Checkout löst `begin_checkout` aus; `purchase`
+kommt von der Rückkehrseite. Kommt die Käuferin mit dem Zustand „Erfolg“ (`?wpcap_payment=success`) und
+dem Schlüssel der Rückkehradresse zurück, trägt der Zahlungshinweis die Daten des Kaufs im Attribut
+`data-wpcap-purchase` (kurze Bestellnummer, Währung, Gesamtbetrag und Ticketpositionen in kleinsten
+Einheiten; ein Paket als eine Position mit Paketpreis, Servicegebühren nur im Gesamtbetrag) und
+`assets/tracking.js` löst daraus `purchase` aus – je Bestellung einmal pro Browsersitzung
+(`sessionStorage`), ein Neuladen zählt den Kauf also nicht doppelt. Nicht bei abgebrochener,
+fehlgeschlagener oder noch ausstehender Zahlung, nicht für stornierte, abgelaufene oder erstattete
+Bestellungen und nicht für WooCommerce-Bestellungen (dort misst der Shop selbst). Ohne
+`sessionStorage` (blockiert) wird je Seitenaufruf gezählt.
 
 Beispiel (Weitergabe an einen vorhandenen Tag-Manager, erst nach Einwilligung):
 
