@@ -112,10 +112,14 @@ final class Pools {
 	 * Usage.
 	 * ------------------------------------------------------------------------------------------- */
 
-	/** All ticket type ids of a pool (every occurrence of the series, filtered by type name). */
+	/**
+	 * All ticket type ids of a pool (every occurrence of the series, filtered by type name). Add-on products
+	 * and package lines (Sales\Addons::NON_ADMISSION) are no tickets and never members: the tickets of a
+	 * package count through its ticket components.
+	 */
 	public static function member_type_ids( $pool ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT tt.ticket_type_id,tt.name FROM %i tt INNER JOIN %i so ON so.occurrence_id=tt.occurrence_id WHERE so.series_id=%d', $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_series_occurrences', (int) $pool->series_id ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT tt.ticket_type_id,tt.name FROM %i tt INNER JOIN %i so ON so.occurrence_id=tt.occurrence_id WHERE so.series_id=%d' . \PassCaptain\Sales\Addons::not_addon_sql( 'tt' ), $wpdb->prefix . 'wpcap_ticket_types', $wpdb->prefix . 'wpcap_series_occurrences', (int) $pool->series_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal kind condition.
 		$ids = array();
 		foreach ( $rows as $row ) {
 			if ( Pricing::name_matches( $pool->type_name, $row->name ) ) { $ids[] = (int) $row->ticket_type_id; }
@@ -183,6 +187,7 @@ final class Pools {
 		foreach ( $pools as $pool ) {
 			$member = array();
 			foreach ( $types as $type ) {
+				if ( ! \PassCaptain\Sales\Addons::admits( $type ) ) { continue; } // No ticket (add-on product, package line).
 				if ( ( $series_of[ (int) $type->occurrence_id ] ?? 0 ) === (int) $pool->series_id && Pricing::name_matches( $pool->type_name, $type->name ) ) {
 					$member[] = (int) $type->ticket_type_id;
 				}
