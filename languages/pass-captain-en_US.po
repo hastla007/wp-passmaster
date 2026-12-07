@@ -36309,3 +36309,23 @@ msgstr "No-show fees (not in ticket revenue)"
 #: src/Reports/Settlement.php
 msgid "No-Show-Gebühren nach Erstattungen (nicht im Ticketumsatz, nicht Teil der Deal-Basis)"
 msgstr "No-show fees after refunds (not in ticket revenue, not part of the deal basis)"
+
+#. translators: %s: service period, e.g. 01.11.2026 – 30.11.2026
+#: src/Partners/Settlements.php
+#, php-format
+msgid "Leistungszeitraum: %s"
+msgstr "Service period: %s"
+
+#: src/Partners/Settlements.php
+msgid "Leistungszeitraum"
+msgstr "Service period"
+
+#. translators: 1: number of payments, 2: gross no-show fees paid, 3: refunded, 4: after refunds
+#: src/Partners/Settlements.php
+#, php-format
+msgid "No-Show-Gebühren: %1$d Zahlung(en), %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten."
+msgstr "No-show fees: %1$d payment(s), %2$s gross, refunded %3$s, after refunds %4$s – not in ticket revenue, no commission or ticket fee, not included in the amounts or the payout of this settlement."
+
+#: src/Ops/Network.php
+msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
+msgstr "of which no-show fees (no tickets, no ticket revenue)"
