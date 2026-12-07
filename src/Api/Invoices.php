@@ -23,6 +23,8 @@
  * Since contract 1.2.0 (WPCAP_CONTRACT_VERSION): service_date / service_period per document and service_date /
  * service_date_end per line (PASS-INV-15; local dates Y-m-d of the occurrences). Lines of corrections and their
  * reversal documents carry them too (period of the invoice lines with the same VAT rate; additive, E18 round).
+ * Settlement documents (D07a, additive): service_date / service_period (the settled month, also per line and in
+ * settlement.self_billing) and settlement.noshow_fees (E18-3, no-show fees apart from the ticket revenue).
  * Amounts are integers in minor units of `currency`; `currency_decimals` says how many decimals that is.
  *
  * @package PassCaptain
@@ -482,11 +484,15 @@ final class Invoices {
 		);
 		$lines = array();
 		$position = 0;
+		// PASS-INV-15: service period of the settlement document = the settled month (Settlements::service_period()),
+		// on every line and – through the invoice rule (service_period()) – on the document.
+		$month = Settlements::service_period( $s );
 		foreach ( $fee_net as $key => $net ) {
 			if ( 0 === $net ) { continue; }
 			$vat = $fee_vat[ $key ] * ( $net < 0 ? -1 : 1 );
-			$lines[] = array( 'position' => ++$position, 'description' => $labels[ $key ], 'quantity' => 1, 'unit_gross_minor' => $net + $vat, 'discount_minor' => 0, 'net_minor' => $net, 'vat_rate' => $rate, 'vat_minor' => $vat, 'gross_minor' => $net + $vat );
+			$lines[] = array( 'position' => ++$position, 'description' => $labels[ $key ], 'quantity' => 1, 'unit_gross_minor' => $net + $vat, 'discount_minor' => 0, 'net_minor' => $net, 'vat_rate' => $rate, 'vat_minor' => $vat, 'gross_minor' => $net + $vat, 'service_date' => $month['start'], 'service_date_end' => $month['end'] );
 		}
+		list( $service_date, $service_period ) = self::service_period( array( array( 'service_date' => $month['start'], 'service_date_end' => $month['end'] ) ), 0 );
 		$self_billing = null;
 		if ( ! empty( $s->self_billing_number ) && is_array( $totals['self_billing'] ?? null ) ) {
 			$sb = $totals['self_billing'];
@@ -502,6 +508,9 @@ final class Invoices {
 				'totals' => array( 'net_minor' => (int) ( $sb['net'] ?? 0 ), 'vat_minor' => (int) ( $sb['tax'] ?? 0 ), 'gross_minor' => (int) ( $sb['gross'] ?? 0 ) ),
 				'reverse_charge' => ! empty( $sb['reverse_charge'] ),
 				'small_business' => ! empty( $sb['small_business'] ),
+				// PASS-INV-15: the organizer's supply is settled for the same month.
+				'service_date' => $service_date,
+				'service_period' => $service_period,
 			);
 		}
 		return array(
@@ -511,6 +520,8 @@ final class Invoices {
 			'number' => (string) $s->document_number,
 			'date' => self::local_date( $s->finalized_at ? $s->finalized_at : $s->updated_at ),
 			'issued_at' => self::iso( $s->finalized_at ? $s->finalized_at : $s->updated_at ),
+			'service_date' => $service_date,
+			'service_period' => $service_period,
 			'status' => (string) $s->status,
 			'currency' => $currency,
 			'currency_decimals' => Localization::currency_decimals( $currency ),
@@ -530,6 +541,9 @@ final class Invoices {
 				'ticket_revenue_vat_minor' => (int) $s->tax_minor,
 				'payout_minor' => (int) $s->payout_minor,
 				'self_billing' => $self_billing,
+				// E18-3 (owner decision 07.12.2026): no-show fees of the organizer's events in the period – no ticket
+				// revenue, not part of any amount of this document (orders, gross, tax, refunded, revenue … in minor units).
+				'noshow_fees' => Settlements::noshow_payload( Settlements::noshow_fees( $s ) ),
 			),
 		);
 	}

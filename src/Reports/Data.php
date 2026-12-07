@@ -193,14 +193,7 @@ final class Data {
 		// E18-3: no-show fee payment orders, per currency (not ticket revenue).
 		$noshow = array();
 		$noshow_add = static function ( $currency, $line, array $values ) use ( &$noshow ) {
-			$cur = (string) $currency;
-			if ( ! isset( $noshow[ $cur ] ) ) { $noshow[ $cur ] = self::noshow_bucket(); }
-			$rate = (int) $line->tax_rate_bp;
-			if ( ! isset( $noshow[ $cur ]['rates'][ $rate ] ) ) { $noshow[ $cur ]['rates'][ $rate ] = array( 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0 ); }
-			foreach ( $values as $f => $v ) {
-				$noshow[ $cur ][ $f ] += $v;
-				if ( isset( $noshow[ $cur ]['rates'][ $rate ][ $f ] ) ) { $noshow[ $cur ]['rates'][ $rate ][ $f ] += $v; }
-			}
+			self::noshow_add( $noshow, $currency, $line, $values );
 		};
 
 		// Per currency (amounts of different currencies are never added up in these buckets).
@@ -546,8 +539,28 @@ final class Data {
 	}
 
 	/** Empty no-show fee bucket of one currency (E18-3). */
-	private static function noshow_bucket() {
+	public static function noshow_bucket() {
 		return array( 'orders' => 0, 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0, 'rates' => array() );
+	}
+
+	/**
+	 * E18-3: adds amounts of a no-show fee line (gross/tax of the payment, refunded/refunded_tax of a refund) to
+	 * the bucket of its currency and VAT rate; shared by the sales report and the partner settlements.
+	 *
+	 * @param array  $noshow   currency => noshow_bucket() (changed in place).
+	 * @param string $currency Order currency.
+	 * @param object $line     Order line (tax_rate_bp).
+	 * @param array  $values   field => minor amount (gross, tax, refunded, refunded_tax).
+	 */
+	public static function noshow_add( array &$noshow, $currency, $line, array $values ) {
+		$cur = (string) $currency;
+		if ( ! isset( $noshow[ $cur ] ) ) { $noshow[ $cur ] = self::noshow_bucket(); }
+		$rate = (int) $line->tax_rate_bp;
+		if ( ! isset( $noshow[ $cur ]['rates'][ $rate ] ) ) { $noshow[ $cur ]['rates'][ $rate ] = array( 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0 ); }
+		foreach ( $values as $f => $v ) {
+			$noshow[ $cur ][ $f ] += (int) $v;
+			if ( isset( $noshow[ $cur ]['rates'][ $rate ][ $f ] ) ) { $noshow[ $cur ]['rates'][ $rate ][ $f ] += (int) $v; }
+		}
 	}
 
 	/**

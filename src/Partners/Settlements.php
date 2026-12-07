@@ -38,6 +38,12 @@
  *               gapless series "credit-self"), part B invoice for the platform fees (series "partner"),
  *               part C netting/payout.
  * Settlements finalized before sales models existed keep document_type '' (legacy "Veranstalter-Abrechnung").
+ *
+ * No-show fees (E18-3, owner decision 07.12.2026): payment orders of no-show fees (Services\NoShowFees) are no
+ * ticket revenue. They never become settlement lines (no commission, no ticket fee, not in the payout) and are
+ * shown as their own line (totals.noshow_fees: payments of orders created in the period, refunds completed in the
+ * period; document note, CSV section). Their tax treatment and whether the organizer receives them are open (E18-2).
+ * Service period (PASS-INV-15): the settled month (service_period()), on the document, in the CSV and the read API.
  */
 namespace PassCaptain\Partners;
 
@@ -118,6 +124,7 @@ final class Settlements {
 		// A425: service fee of the partner's orders (shown separately; part of the lines only when passed on).
 		$service_fee = array( 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0, 'to_partner' => \PassCaptain\ServiceFee::to_partner() );
 		$self_orders = array();
+		$noshow = array(); // E18-3: currency => Data::noshow_bucket().
 		if ( $events ) {
 			$in = implode( ',', array_map( 'absint', $events ) );
 			$assignments = Repository::assignments( $events );
@@ -129,6 +136,12 @@ final class Settlements {
 			$fees_out = \PassCaptain\ServiceFee::ready() && ! \PassCaptain\ServiceFee::to_partner();
 			$open_items = $event_items . ( $fees_out ? " AND xi.fee_kind=''" : '' );
 			$lower_sql = '' !== $lower ? $wpdb->prepare( ' AND ord.created_at >= %s', $lower ) : '';
+			// E18-3 (owner decision 07.12.2026): payment orders of no-show fees are no ticket revenue – never a
+			// settlement line (no commission, no ticket fee, not in the payout); shown apart (totals.noshow_fees).
+			// Refunds of a fee whose sale was settled before this change still follow that sale (correction).
+			$noshow_like = \PassCaptain\Services\NoShowFees::snapshot_like();
+			$settled_sale = "SELECT 1 FROM {$p}wpcap_partner_settlement_lines ss WHERE ss.order_id=r.order_id AND ss.kind IN ('sale','late_sale') AND ss.source_key IS NOT NULL";
+			$noshow_refunds_out = $wpdb->prepare( " AND NOT (COALESCE(ord.price_snapshot,'') LIKE %s AND NOT EXISTS ($settled_sale))", $noshow_like ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table prefix only.
 			$comp_providers = Data::comp_providers();
 			$comp_in = $comp_providers ? implode( ',', array_map( static function ( $c ) use ( $wpdb ) { return $wpdb->prepare( '%s', $c ); }, $comp_providers ) ) : "''";
 
@@ -136,8 +149,8 @@ final class Settlements {
 			// whose sale nobody settled (source key "sale:<item>", unique index) and completed refunds this
 			// partner has not settled; complimentary orders only from the period (they are only counted).
 			// Settled history is never read again; the rest is processed in blocks.
-			$order_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ord.order_id FROM {$p}wpcap_orders ord WHERE ord.order_id IN ($open_items AND NOT EXISTS (SELECT 1 FROM {$p}wpcap_partner_settlement_lines sl WHERE sl.source_key=CONCAT('sale:',xi.item_id))) AND ord.payment_status IN ('paid','refunded') AND ord.currency=%s AND ord.created_at < %s{$lower_sql} AND (ord.payment_provider NOT IN ($comp_in) OR ord.created_at >= %s) ORDER BY ord.order_id", $partner->currency, $end, $start ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list / prepared fragments.
-			$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . ",r.updated_at,ord.created_at AS order_created_at,ord.discount_minor,ord.price_snapshot,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM {$p}wpcap_refunds r INNER JOIN {$p}wpcap_orders ord ON ord.order_id=r.order_id WHERE r.status='completed' AND ord.currency=%s AND r.updated_at < %s AND ord.created_at < %s{$lower_sql} AND r.order_id IN ($event_items) AND NOT EXISTS (SELECT 1 FROM {$p}wpcap_partner_settlement_lines sl WHERE sl.order_id=r.order_id AND sl.refund_id=r.refund_id AND sl.partner_id=%d AND sl.source_key IS NOT NULL) ORDER BY r.refund_id", $partner->currency, $end, $end, $partner_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() is a fixed column list.
+			$order_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ord.order_id FROM {$p}wpcap_orders ord WHERE ord.order_id IN ($open_items AND NOT EXISTS (SELECT 1 FROM {$p}wpcap_partner_settlement_lines sl WHERE sl.source_key=CONCAT('sale:',xi.item_id))) AND ord.payment_status IN ('paid','refunded') AND ord.currency=%s AND ord.created_at < %s{$lower_sql} AND (ord.payment_provider NOT IN ($comp_in) OR ord.created_at >= %s) AND COALESCE(ord.price_snapshot,'') NOT LIKE %s ORDER BY ord.order_id", $partner->currency, $end, $start, $noshow_like ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list / prepared fragments.
+			$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . ",r.updated_at,ord.created_at AS order_created_at,ord.discount_minor,ord.price_snapshot,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM {$p}wpcap_refunds r INNER JOIN {$p}wpcap_orders ord ON ord.order_id=r.order_id WHERE r.status='completed' AND ord.currency=%s AND r.updated_at < %s AND ord.created_at < %s{$lower_sql} AND r.order_id IN ($event_items) AND NOT EXISTS (SELECT 1 FROM {$p}wpcap_partner_settlement_lines sl WHERE sl.order_id=r.order_id AND sl.refund_id=r.refund_id AND sl.partner_id=%d AND sl.source_key IS NOT NULL){$noshow_refunds_out} ORDER BY r.refund_id", $partner->currency, $end, $end, $partner_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Refunds::fee_columns() is a fixed column list.
 			$is_own = static function ( array $settled, $line, $order_created_at ) use ( $assignments, $partner_id ) {
 				$by = $settled[ 'sale:' . (int) $line->item_id ] ?? 0;
 				if ( $by ) { return $by === $partner_id; }
@@ -258,12 +271,120 @@ final class Settlements {
 					}
 				}
 			}
+
+			// E18-3: no-show fees of the period on this organizer's events (informative own line): payments of orders
+			// created in the period, refunds completed in the period; attributed like the sales (A448).
+			$fee_orders = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ord.order_id FROM {$p}wpcap_orders ord WHERE ord.order_id IN ($event_items) AND ord.payment_status IN ('paid','refunded') AND ord.currency=%s AND ord.created_at >= %s AND ord.created_at < %s{$lower_sql} AND COALESCE(ord.price_snapshot,'') LIKE %s ORDER BY ord.order_id", $partner->currency, $start, $end, $noshow_like ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list / prepared fragments.
+			foreach ( array_chunk( $fee_orders, Data::BLOCK ) as $block ) {
+				$settled = self::settled_keys( $block );
+				foreach ( Data::order_blocks( $block, 'order_id,created_at,currency,price_snapshot', $line_sql ) as list( , $order, $order_lines ) ) {
+					$counted = false;
+					foreach ( $order_lines as $line ) {
+						if ( ! $is_own( $settled, $line, $order->created_at ) ) { continue; }
+						Data::noshow_add( $noshow, (string) $order->currency, $line, array( 'gross' => (int) $line->line_total_minor, 'tax' => (int) $line->tax_minor ) );
+						$counted = true;
+					}
+					if ( $counted ) { ++$noshow[ (string) $order->currency ]['orders']; }
+				}
+			}
+			$fee_refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids,ord.created_at AS order_created_at,ord.currency FROM {$p}wpcap_refunds r INNER JOIN {$p}wpcap_orders ord ON ord.order_id=r.order_id WHERE r.status='completed' AND ord.currency=%s AND r.updated_at >= %s AND r.updated_at < %s{$lower_sql} AND r.order_id IN ($event_items) AND COALESCE(ord.price_snapshot,'') LIKE %s AND NOT EXISTS ($settled_sale) ORDER BY r.refund_id", $partner->currency, $start, $end, $noshow_like ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list / prepared fragments.
+			foreach ( array_chunk( (array) $fee_refunds, Data::BLOCK ) as $refund_block ) {
+				$refund_orders = array_values( array_unique( array_map( static function ( $r ) { return (int) $r->order_id; }, $refund_block ) ) );
+				$settled = self::settled_keys( $refund_orders );
+				$refund_lines = self::lines_by_order( $refund_orders, $line_sql );
+				foreach ( $refund_block as $refund ) {
+					$order_lines = $refund_lines[ (int) $refund->order_id ] ?? array();
+					foreach ( self::allocate_refund( $refund, $order_lines ) as $i => $share ) {
+						if ( ! $is_own( $settled, $order_lines[ $i ], $refund->order_created_at ) ) { continue; }
+						Data::noshow_add( $noshow, (string) $refund->currency, $order_lines[ $i ], array( 'refunded' => (int) $share['amount'], 'refunded_tax' => (int) $share['tax'] ) );
+					}
+				}
+			}
 		}
 		usort( $lines, static function ( $a, $b ) { return array( $a['occurred_at'], $a['item_key'] ) <=> array( $b['occurred_at'], $b['item_key'] ); } );
 		$totals = self::totals( $lines, $partner, array( 'collected_self' => $collected_self, 'carry_in' => self::carry_in( $partner, $period ), 'terms_at' => $end ) );
 		$totals['comp_tickets'] = $comp_tickets;
 		$totals['service_fee'] = $service_fee;
+		// E18-3: no-show fees apart from the ticket revenue (not part of any amount above or of the payout).
+		$totals['noshow_fees'] = self::noshow_block( $noshow, (string) $partner->currency );
 		return array( 'lines' => $lines, 'totals' => $totals );
+	}
+
+	/**
+	 * E18-3: no-show fee figures of the settlement currency (Data::noshow_totals() shape: orders, gross, tax, net,
+	 * refunded, refunded_tax, revenue, revenue_tax, revenue_net, rates); zeros without fees.
+	 *
+	 * @param array $noshow currency => Data::noshow_bucket().
+	 */
+	private static function noshow_block( array $noshow, $currency ) {
+		$all = Data::noshow_totals( array( $currency => $noshow[ $currency ] ?? Data::noshow_bucket() ) );
+		return $all[ $currency ];
+	}
+
+	/**
+	 * E18-3: no-show fee block of a stored settlement (totals.noshow_fees); zeros for settlements computed before
+	 * the block existed.
+	 *
+	 * @return array{orders:int,gross:int,tax:int,net:int,refunded:int,refunded_tax:int,revenue:int,revenue_tax:int,revenue_net:int,rates:array}
+	 */
+	public static function noshow_fees( $s ) {
+		$block = (array) ( self::decoded_totals( $s )['noshow_fees'] ?? array() );
+		$out = array();
+		foreach ( array( 'orders', 'gross', 'tax', 'net', 'refunded', 'refunded_tax', 'revenue', 'revenue_tax', 'revenue_net' ) as $key ) { $out[ $key ] = (int) ( $block[ $key ] ?? 0 ); }
+		$out['rates'] = array();
+		foreach ( (array) ( $block['rates'] ?? array() ) as $bp => $r ) {
+			$out['rates'][ (int) $bp ] = array( 'gross' => (int) ( $r['gross'] ?? 0 ), 'tax' => (int) ( $r['tax'] ?? 0 ), 'refunded' => (int) ( $r['refunded'] ?? 0 ), 'refunded_tax' => (int) ( $r['refunded_tax'] ?? 0 ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * E18-3: stable shape of a no-show fee block for the APIs (Partners\Api /reports and /settlements, settlement
+	 * read API): amounts in minor units, VAT per rate as charged (tax treatment open, E18-2).
+	 *
+	 * @param array $fee orders, gross, tax, net, refunded, refunded_tax, revenue, revenue_tax, revenue_net, rates.
+	 * @return array<string,mixed>
+	 */
+	public static function noshow_payload( array $fee ) {
+		$rates = array();
+		foreach ( (array) ( $fee['rates'] ?? array() ) as $bp => $r ) {
+			$rates[] = array( 'tax_rate_bp' => (int) $bp, 'gross_minor' => (int) ( $r['gross'] ?? 0 ), 'tax_minor' => (int) ( $r['tax'] ?? 0 ), 'refunded_minor' => (int) ( $r['refunded'] ?? 0 ), 'refunded_tax_minor' => (int) ( $r['refunded_tax'] ?? 0 ) );
+		}
+		return array(
+			'orders' => (int) ( $fee['orders'] ?? 0 ),
+			'gross_minor' => (int) ( $fee['gross'] ?? 0 ),
+			'tax_minor' => (int) ( $fee['tax'] ?? 0 ),
+			'net_minor' => (int) ( $fee['net'] ?? 0 ),
+			'refunded_minor' => (int) ( $fee['refunded'] ?? 0 ),
+			'refunded_tax_minor' => (int) ( $fee['refunded_tax'] ?? 0 ),
+			'revenue_minor' => (int) ( $fee['revenue'] ?? 0 ),
+			'revenue_tax_minor' => (int) ( $fee['revenue_tax'] ?? 0 ),
+			'revenue_net_minor' => (int) ( $fee['revenue_net'] ?? 0 ),
+			'rates' => $rates,
+		);
+	}
+
+	/**
+	 * PASS-INV-15: service period of a settlement document – the settled calendar month as local dates (Y-m-d,
+	 * site timezone): the platform's service (sale and handling) is rendered in that month; late sales and
+	 * corrections of earlier months are named by their origin period on the lines.
+	 *
+	 * @return array{start:string,end:string}
+	 */
+	public static function service_period( $s ) {
+		$period = (string) ( $s->period ?? '' );
+		if ( ! self::valid_period( $period ) ) { return array( 'start' => '', 'end' => '' ); }
+		$first = $period . '-01';
+		return array( 'start' => $first, 'end' => gmdate( 'Y-m-t', (int) strtotime( $first . ' 00:00:00 UTC' ) ) );
+	}
+
+	/** PASS-INV-15: service period of a settlement as display text ("01.11.2026 – 30.11.2026", document date format). */
+	public static function service_period_label( $s ) {
+		$sp = self::service_period( $s );
+		if ( '' === $sp['start'] ) { return (string) ( $s->period ?? '' ); }
+		$utc = new \DateTimeZone( 'UTC' );
+		$day = static function ( $ymd ) use ( $utc ) { return wp_date( \PassCaptain\Frontend\Format::date_format(), (int) strtotime( $ymd . ' 00:00:00 UTC' ), $utc ); };
+		return $day( $sp['start'] ) . ' – ' . $day( $sp['end'] );
 	}
 
 	private static function line( $kind, $key, $line, $order_id, $refund_id, $occurred_at, $order_created_at, $tickets, $gross, $tax, $partner, $tz ) {
@@ -852,6 +973,22 @@ final class Settlements {
 		$rows[] = array( __( 'Erstattete Tickets', 'pass-captain' ), (int) $s->tickets_refunded );
 		if ( ! empty( $t['comp_tickets'] ) ) { $rows[] = array( __( 'Freikarten (nicht abgerechnet)', 'pass-captain' ), (int) $t['comp_tickets'] ); }
 		foreach ( self::summary( $s ) as $label => $minor ) { $rows[] = array( $label, self::m( $minor, $s->currency ) ); }
+		// PASS-INV-15: service period of the document (local dates Y-m-d).
+		$service = self::service_period( $s );
+		$rows[] = array( __( 'Leistungszeitraum', 'pass-captain' ), $service['start'], $service['end'] );
+		// E18-3: no-show fees as their own section (not ticket revenue, not part of the amounts above).
+		$fee = self::noshow_fees( $s );
+		if ( $fee['gross'] || $fee['refunded'] ) {
+			$cur = (string) $s->currency;
+			$rows[] = array();
+			$rows[] = array( __( 'No-Show-Gebühren (nicht im Ticketumsatz)', 'pass-captain' ) );
+			$rows[] = array( __( 'USt-Satz %', 'pass-captain' ), __( 'Zahlungen', 'pass-captain' ), __( 'Brutto', 'pass-captain' ), __( 'USt', 'pass-captain' ), __( 'Erstattet brutto', 'pass-captain' ), __( 'Erstattet USt', 'pass-captain' ), __( 'Umsatz nach Erstattung', 'pass-captain' ), __( 'USt nach Erstattung', 'pass-captain' ), __( 'Netto nach Erstattung', 'pass-captain' ) );
+			foreach ( $fee['rates'] as $bp => $r ) {
+				$rows[] = array( number_format( (int) $bp / 100, 2, '.', '' ), '', self::m( $r['gross'], $cur ), self::m( $r['tax'], $cur ), self::m( $r['refunded'], $cur ), self::m( $r['refunded_tax'], $cur ), self::m( $r['gross'] - $r['refunded'], $cur ), self::m( $r['tax'] - $r['refunded_tax'], $cur ), self::m( $r['gross'] - $r['refunded'] - $r['tax'] + $r['refunded_tax'], $cur ) );
+			}
+			$rows[] = array( __( 'Gesamt', 'pass-captain' ), $fee['orders'], self::m( $fee['gross'], $cur ), self::m( $fee['tax'], $cur ), self::m( $fee['refunded'], $cur ), self::m( $fee['refunded_tax'], $cur ), self::m( $fee['revenue'], $cur ), self::m( $fee['revenue_tax'], $cur ), self::m( $fee['revenue_net'], $cur ) );
+			$rows[] = array();
+		}
 		$payout = self::payout_details_for_export( $s );
 		if ( '' !== $payout ) {
 			// One cell, line breaks flattened (the operator copies it into the bank transfer).
@@ -916,6 +1053,8 @@ final class Settlements {
 		}
 		if ( 'draft' === $s->status ) { $h .= '<p class="draft">' . esc_html__( 'Entwurf – nicht abgeschlossen, Werte können sich noch ändern', 'pass-captain' ) . '</p>'; }
 		$h .= '<h1>' . esc_html( $title ) . '</h1><p>' . esc_html( sprintf( /* translators: 1: period, 2: date */ __( 'Zeitraum: %1$s · Erstellt: %2$s', 'pass-captain' ), $s->period, $date ) );
+		// PASS-INV-15: service period of the document (the settled month).
+		$h .= '<br>' . esc_html( sprintf( /* translators: %s: service period, e.g. 01.11.2026 – 30.11.2026 */ __( 'Leistungszeitraum: %s', 'pass-captain' ), self::service_period_label( $s ) ) );
 		if ( 'paid' === $s->status ) { $h .= '<br>' . esc_html( sprintf( /* translators: 1: date, 2: reference */ __( 'Ausgezahlt am %1$s %2$s', 'pass-captain' ), \PassCaptain\Frontend\Format::local( $s->paid_at, Scope::site_timezone(), 'date' ), $s->payment_reference ) ); }
 		$h .= '<br>' . esc_html( sprintf( /* translators: 1: commission, 2: fee, 3: VAT */ __( 'Konditionen: Provision %1$s vom Nettoumsatz, Ticketgebühr %2$s pro Ticket, USt auf Plattformgebühr %3$s', 'pass-captain' ), $pct( $terms['commission_bp'] ?? 0 ), $money( $terms['fee_per_ticket_minor'] ?? 0 ), $pct( $terms['fee_tax_rate_bp'] ?? 0 ) ) ) . '</p>';
 
@@ -957,6 +1096,7 @@ final class Settlements {
 			$h .= '<p>' . esc_html( sprintf( /* translators: %s: amount */ __( 'Enthält Korrekturen und Nachträge aus bereits abgeschlossenen Vorperioden: %s brutto.', 'pass-captain' ), $money( $s->corrections_minor ) ) ) . '</p>';
 		}
 		$h .= self::service_fee_note( $t, $money );
+		$h .= self::noshow_fee_note( $s, $money );
 
 		$h .= '' !== $type ? '<section class="part"><h2>' . esc_html__( 'Anlage: Einzelaufstellung', 'pass-captain' ) . '</h2>' : '';
 		$h .= '<h2>' . esc_html__( 'Übersicht nach Art', 'pass-captain' ) . '</h2><table><thead><tr><th>' . esc_html__( 'Art', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Tickets', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'USt', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Brutto', 'pass-captain' ) . '</th></tr></thead><tbody>';
@@ -998,6 +1138,18 @@ final class Settlements {
 		return '<p class="wpcap-service-fee-note">' . esc_html( sprintf( $text, $money( (int) $fee['gross'] ), $money( (int) $fee['refunded'] ) ) ) . '</p>';
 	}
 
+	/**
+	 * E18-3 (owner decision 07.12.2026): no-show fees of the organizer's events in the period, shown as their own
+	 * line – no ticket revenue, no commission or ticket fee, not part of the amounts or the payout above ('' without fees).
+	 */
+	public static function noshow_fee_note( $s, $money ) {
+		$fee = self::noshow_fees( $s );
+		if ( ! $fee['gross'] && ! $fee['refunded'] ) { return ''; }
+		/* translators: 1: number of payments, 2: gross no-show fees paid, 3: refunded, 4: after refunds */
+		$text = __( 'No-Show-Gebühren: %1$d Zahlung(en), %2$s brutto, erstattet %3$s, nach Erstattungen %4$s – nicht im Ticketumsatz, ohne Provision und Ticketgebühr, nicht in den Beträgen und im Auszahlungsbetrag dieser Abrechnung enthalten.', 'pass-captain' );
+		return '<p class="wpcap-noshow-fee-note">' . esc_html( sprintf( $text, $fee['orders'], $money( $fee['gross'] ), $money( $fee['refunded'] ), $money( $fee['revenue'] ) ) ) . '</p>';
+	}
+
 	private static function payout_row( $s, $money ) {
 		$t = (array) json_decode( (string) ( $s->totals ?? '' ), true );
 		$h = '';
@@ -1026,7 +1178,7 @@ final class Settlements {
 		$h .= '<p>' . esc_html__( 'Abrechnung im Gutschriftsverfahren: Der Leistungsempfänger rechnet über die Leistung des Veranstalters ab (§ 14 Abs. 2 Satz 2 UStG; Österreich: § 11 Abs. 7 UStG). Der Veranstalter kann der Gutschrift widersprechen; sie verliert damit ihre Wirkung als Rechnung.', 'pass-captain' ) . '</p>';
 		$h .= '<div class="cols"><div class="addr"><small>' . esc_html__( 'Leistender Unternehmer (Gutschriftsempfänger)', 'pass-captain' ) . '</small>' . "\n" . esc_html( implode( "\n", \PassCaptain\Invoices::seller_lines( $supplier ) ) ) . '</div>';
 		$h .= '<div class="addr"><small>' . esc_html__( 'Leistungsempfänger (Gutschriftsaussteller)', 'pass-captain' ) . '</small>' . "\n" . esc_html( implode( "\n", \PassCaptain\Invoices::seller_lines( $seller ) ) ) . '</div></div>';
-		$h .= '<p>' . esc_html( sprintf( /* translators: 1: period, 2: date */ __( 'Leistung: Durchführung der Veranstaltungen und Einräumung der Eintrittsberechtigungen laut Anlage (Leistungskommission, Verkauf durch die Plattform im eigenen Namen für Rechnung des Veranstalters). Leistungszeitraum: %1$s. Gutschriftsdatum: %2$s.', 'pass-captain' ), $s->period, $date ) ) . '</p>';
+		$h .= '<p>' . esc_html( sprintf( /* translators: 1: period, 2: date */ __( 'Leistung: Durchführung der Veranstaltungen und Einräumung der Eintrittsberechtigungen laut Anlage (Leistungskommission, Verkauf durch die Plattform im eigenen Namen für Rechnung des Veranstalters). Leistungszeitraum: %1$s. Gutschriftsdatum: %2$s.', 'pass-captain' ), self::service_period_label( $s ), $date ) ) . '</p>';
 		$h .= '<table><thead><tr><th>' . esc_html__( 'USt-Satz', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Netto', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'USt', 'pass-captain' ) . '</th><th class="n">' . esc_html__( 'Brutto', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		$no_vat = ! empty( $sb['small_business'] ) || ! empty( $sb['reverse_charge'] );
 		foreach ( (array) ( $sb['rates'] ?? array() ) as $bp => $r ) {
@@ -1054,7 +1206,7 @@ final class Settlements {
 		} else {
 			$h .= '<h2>' . esc_html__( 'Rechnung über Vermittlungsleistungen', 'pass-captain' ) . '</h2>';
 		}
-		$h .= '<p>' . esc_html( sprintf( /* translators: %s: period */ __( 'Leistung: Vermittlung und Abwicklung des Ticketverkaufs für die Veranstaltungen laut Anlage. Leistungszeitraum: %s.', 'pass-captain' ), $s->period ) ) . '</p><table><tbody>';
+		$h .= '<p>' . esc_html( sprintf( /* translators: %s: period */ __( 'Leistung: Vermittlung und Abwicklung des Ticketverkaufs für die Veranstaltungen laut Anlage. Leistungszeitraum: %s.', 'pass-captain' ), self::service_period_label( $s ) ) ) . '</p><table><tbody>';
 		$h .= '<tr><td>' . esc_html( sprintf( /* translators: 1: percent, 2: net revenue */ __( 'Provision %1$s auf Netto-Ticketumsatz %2$s', 'pass-captain' ), $pct( $terms['commission_bp'] ?? 0 ), $money( (int) $s->net_minor ) ) ) . '</td><td class="n">' . esc_html( $money( (int) $s->commission_minor ) ) . '</td></tr>';
 		$h .= '<tr><td>' . esc_html( sprintf( /* translators: %s: fee per ticket */ __( 'Ticketgebühren (%s je Ticket)', 'pass-captain' ), $money( $terms['fee_per_ticket_minor'] ?? 0 ) ) ) . '</td><td class="n">' . esc_html( $money( (int) $s->fee_minor ) ) . '</td></tr>';
 		$h .= '<tr><td>' . esc_html__( 'Nettobetrag', 'pass-captain' ) . '</td><td class="n">' . esc_html( $money( (int) $s->platform_fee_net_minor ) ) . '</td></tr>';
