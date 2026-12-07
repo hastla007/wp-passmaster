@@ -184,7 +184,8 @@ $p1f_pay = static function ( $order_id ) use ( &$cancelled_seen, $e1, $e2, $wpdb
 	}
 };
 add_action( 'wpcap_order_cancelled', $p1f_pay, 1, 1 );
-$expired = Orders::expire_holds();
+// Only these two orders: a hold of an earlier module that lapses during a long run must not be expired here too.
+$expired = Orders::expire_holds( 200, array( (int) $e1['order_id'], (int) $e2['order_id'] ) );
 remove_action( 'wpcap_order_cancelled', $p1f_pay, 1 );
 check( 'order paid between selection and update keeps its state and gets no side effects', 1 === $expired && array( (int) $e1['order_id'] ) === $cancelled_seen && 'paid' === Orders::get( $e2['order_id'] )->payment_status && 'expired' === Orders::get( $e1['order_id'] )->payment_status );
 $batch = array();
