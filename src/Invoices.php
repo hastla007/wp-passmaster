@@ -452,15 +452,15 @@ final class Invoices {
 		$used_tax = $used_gross;
 		$order_id = (int) ( $refund['order_id'] ?? 0 );
 		$refund_id = (int) ( $refund['refund_id'] ?? 0 );
-		if ( null !== $history && $refund_id && ! isset( $refund['ticket_type_ids'] ) ) {
-			// The refund itself is part of the history (refund_history()): reuse its resolved ticket types.
+		if ( null !== $history && $refund_id && ( ! isset( $refund['ticket_type_ids'] ) || ! array_key_exists( 'line_units', $refund ) ) ) {
+			// The refund itself is part of the history (refund_history()): reuse its resolved ticket types and
+			// line units (no query per refund in reports).
 			foreach ( (array) $history as $row ) {
 				$row = (array) $row;
-				if ( (int) ( $row['refund_id'] ?? 0 ) === $refund_id && isset( $row['ticket_type_ids'] ) ) {
-					$refund['ticket_type_ids'] = $row['ticket_type_ids'];
-					if ( ! isset( $refund['line_units'] ) && isset( $row['line_units'] ) ) { $refund['line_units'] = $row['line_units']; }
-					break;
-				}
+				if ( (int) ( $row['refund_id'] ?? 0 ) !== $refund_id ) { continue; }
+				if ( ! isset( $refund['ticket_type_ids'] ) && isset( $row['ticket_type_ids'] ) ) { $refund['ticket_type_ids'] = $row['ticket_type_ids']; }
+				if ( ! array_key_exists( 'line_units', $refund ) && array_key_exists( 'line_units', $row ) ) { $refund['line_units'] = (string) $row['line_units']; }
+				break;
 			}
 		}
 		if ( $refund_id && ! array_key_exists( 'line_units', $refund ) && '' !== Sales\PackageRefunds::column( '' ) ) {
