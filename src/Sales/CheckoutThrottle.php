@@ -33,7 +33,6 @@ namespace PassCaptain\Sales;
 
 use PassCaptain\Orders;
 use PassCaptain\RateLimit;
-use PassCaptain\Security\OutboundHttp;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -79,7 +78,7 @@ final class CheckoutThrottle {
 	public static function is_proxy_address( $ip ) {
 		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) { return false; }
 		foreach ( self::PROXY_RANGES as $range ) {
-			if ( OutboundHttp::ip_in_cidr( $ip, $range ) ) { return true; }
+			if ( \PassCaptain\ClientIp::in_ranges( $ip, array( $range ) ) ) { return true; }
 		}
 		return false;
 	}

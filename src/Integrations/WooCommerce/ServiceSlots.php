@@ -86,6 +86,9 @@ final class ServiceSlots {
 		add_action( 'woocommerce_store_api_cart_errors', array( __CLASS__, 'store_api_cart_errors' ), 10, 1 );
 		// Checkout: booking on the order line.
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'order_line_item' ), 10, 3 );
+		// Block product pages and Store API frontends (FE17-W1); orders created in the admin or over REST (FE17-W3).
+		ServiceSlotPicker::register();
+		ServiceSlotOrders::register();
 		// Refunds in both directions.
 		add_action( 'wpcap_refund_completed', array( __CLASS__, 'on_refund_completed' ), 20, 2 );
 		add_filter( 'wpcap_service_refund_external', array( __CLASS__, 'refund_external' ), 10, 7 );
@@ -280,8 +283,14 @@ final class ServiceSlots {
 		);
 	}
 
-	/** Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product. */
-	public static function render_picker() {
+	/**
+	 * Slot choice, week navigation and e-mail field in the add-to-cart form of a slot product. The
+	 * fieldset carries the configuration of assets/woocommerce/service-slots.js (ServiceSlotPicker):
+	 * $mode 'store' (form of a block product page, added through the Store API) or the classic form.
+	 *
+	 * @param string $mode 'store' or '' (classic; the hook passes no argument).
+	 */
+	public static function render_picker( $mode = '' ) {
 		global $product;
 		$resource = self::product_resource( $product );
 		if ( ! $resource ) {
@@ -297,18 +306,20 @@ final class ServiceSlots {
 			$email = (string) wp_get_current_user()->user_email;
 		}
 		$chosen = absint( wp_unslash( $_REQUEST['wpcap_service_slot'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- keeps the choice after a refused add-to-cart.
-		echo '<fieldset class="wpcap-wc-service" id="wpcap-wc-service">';
+		$config = ServiceSlotPicker::config( $product, $resource, $data, (string) $mode );
+		echo '<fieldset class="wpcap-wc-service" id="wpcap-wc-service" data-wpcap-wc-service="' . esc_attr( (string) wp_json_encode( $config ) ) . '" data-prev-label="' . esc_attr__( '← Vorherige Woche', 'pass-captain' ) . '" data-next-label="' . esc_attr__( 'Nächste Woche →', 'pass-captain' ) . '">';
 		echo '<legend>' . esc_html__( 'Zeitfenster wählen', 'pass-captain' ) . '</legend>';
 		echo '<p class="wpcap-wc-service-week">';
 		if ( '' !== $data['prev'] ) {
-			echo '<a href="' . esc_url( add_query_arg( 'wpcap_week', $data['prev'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( '← Vorherige Woche', 'pass-captain' ) . '</a> ';
+			echo '<a class="wpcap-wc-service-prev" data-week="' . esc_attr( $data['prev'] ) . '" href="' . esc_url( add_query_arg( 'wpcap_week', $data['prev'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( '← Vorherige Woche', 'pass-captain' ) . '</a> ';
 		}
 		/* translators: 1: first day of the week, 2: last day of the week */
 		echo '<strong>' . esc_html( sprintf( __( 'Woche vom %1$s bis %2$s', 'pass-captain' ), wp_date( 'd.m.Y', $start->getTimestamp(), $zone ), wp_date( 'd.m.Y', $start->modify( '+6 days' )->getTimestamp(), $zone ) ) ) . '</strong>';
 		if ( '' !== $data['next'] ) {
-			echo ' <a href="' . esc_url( add_query_arg( 'wpcap_week', $data['next'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( 'Nächste Woche →', 'pass-captain' ) . '</a>';
+			echo ' <a class="wpcap-wc-service-next" data-week="' . esc_attr( $data['next'] ) . '" href="' . esc_url( add_query_arg( 'wpcap_week', $data['next'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( 'Nächste Woche →', 'pass-captain' ) . '</a>';
 		}
 		echo '</p>';
+		echo '<div class="wpcap-wc-service-list">';
 		if ( ! $data['slots'] ) {
 			echo '<p>' . esc_html( '' !== $data['next'] ? __( 'In dieser Woche sind keine Zeitfenster frei. Wähle eine andere Woche.', 'pass-captain' ) : __( 'Für dieses Angebot sind derzeit keine Zeitfenster frei.', 'pass-captain' ) ) . '</p>';
 		} else {
@@ -322,6 +333,8 @@ final class ServiceSlots {
 			}
 			echo '</ul>';
 		}
+		echo '</div>';
+		echo '<p class="screen-reader-text wpcap-wc-service-live" aria-live="polite"></p>';
 		echo '<p><label for="wpcap-service-email">' . esc_html__( 'E-Mail-Adresse für die Buchung', 'pass-captain' ) . '</label> ';
 		echo '<input type="email" id="wpcap-service-email" name="wpcap_service_email" value="' . esc_attr( $email ) . '" autocomplete="email" required></p>';
 		echo '<input type="hidden" name="wpcap_service_form" value="' . esc_attr( wp_generate_uuid4() ) . '">';
@@ -480,7 +493,7 @@ final class ServiceSlots {
 	}
 
 	/** Ticket types (tickets and slot price positions) in the cart => quantity. */
-	private static function cart_types() {
+	public static function cart_types() {
 		$types = OrderAdapter::cart_quantities();
 		foreach ( self::cart_items() as $item ) {
 			$type_id = is_array( $item ) && ! empty( $item['data'] ) ? self::product_ticket_type_id( $item['data'] ) : 0;
@@ -704,12 +717,17 @@ final class ServiceSlots {
 			$name     = is_callable( array( $item, 'get_name' ) ) ? (string) $item->get_name() : '';
 			if ( ! $slot_id ) {
 				/* translators: %s: product name */
-				return new \WP_Error( 'wpcap_service_slot_missing', sprintf( __( 'Für „%s“ fehlt die Auswahl des Zeitfensters.', 'pass-captain' ), '' !== $name ? $name : '#' . (int) $item->get_id() ) );
+				return new \WP_Error( 'wpcap_service_slot_missing', sprintf( __( 'Für „%s“ fehlt die Auswahl des Zeitfensters. Wähle es in der Bestellung bei der Position und speichere die Bestellung.', 'pass-captain' ), '' !== $name ? $name : '#' . (int) $item->get_id() ) );
 			}
 			$slot     = ServiceResources::slot( $slot_id );
 			$resource = $slot ? ServiceResources::resource( (int) $slot->resource_id ) : null;
 			if ( ! $slot || ! $resource || ! (int) $resource->ticket_type_id || ! $quantity ) {
 				return new \WP_Error( 'wpcap_slot_unavailable', __( 'Dieses Zeitfenster ist nicht mehr buchbar.', 'pass-captain' ), array( 'status' => 409 ) );
+			}
+			// FE17-W3: a slot set from outside the checkout (REST line meta) must belong to the product's resource.
+			$own = self::product_resource_id( $product );
+			if ( $own && $own !== (int) $slot->resource_id ) {
+				return new \WP_Error( 'wpcap_service_slot_invalid', __( 'Dieses Zeitfenster gehört nicht zu diesem Produkt.', 'pass-captain' ), array( 'status' => 400 ) );
 			}
 			$booking = ServiceBookings::get( absint( $item->get_meta( self::ITEM_BOOKING, true ) ) );
 			$usable  = $booking && 'held' === $booking->status && ! (int) $booking->order_id && ServiceBookings::is_active( $booking ) && (int) $booking->slot_id === $slot_id && (int) $booking->quantity === $quantity;

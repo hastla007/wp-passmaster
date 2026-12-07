@@ -8,7 +8,7 @@
  * selected domain events through the job queue with retries/backoff (ConnectorEvents); one job per
  * event and endpoint.
  *
- * Request: POST JSON to the target URL through Security\OutboundHttp (https only, public addresses,
+ * Request: POST JSON to the target URL through PassCaptain\OutboundHttp::fetch() (https only, public addresses,
  * no redirects, bounded size/time). Headers: Content-Type application/json, Idempotency-Key (stable per
  * event and endpoint, also in the body), X-PassCaptain-Event, and optionally one auth header whose value
  * (e.g. "Bearer …") is stored Vault-encrypted (context connector_http_secret).
@@ -27,7 +27,7 @@
 namespace PassCaptain\Integrations\HttpJson;
 
 use PassCaptain\Jobs;
-use PassCaptain\Security\OutboundHttp;
+use PassCaptain\OutboundHttp;
 use PassCaptain\Security\Redact;
 use PassCaptain\Security\Vault;
 
@@ -204,7 +204,7 @@ final class Endpoints {
 		if ( '' === $name ) { return new \WP_Error( 'wpcap_connector_name', __( 'Bitte einen Namen angeben.', 'pass-captain' ), array( 'status' => 400 ) ); }
 		$url = trim( (string) ( $in['url'] ?? '' ) );
 		if ( strlen( $url ) > 500 ) { return new \WP_Error( 'wpcap_outbound_url_invalid', __( 'Die Ziel-URL ist ungültig.', 'pass-captain' ), array( 'status' => 400 ) ); }
-		$valid = OutboundHttp::validate_url( $url );
+		$valid = OutboundHttp::validate_url( $url, array( 'context' => 'connector' ) );
 		if ( is_wp_error( $valid ) ) { return $valid; }
 		$header = trim( (string) ( $in['auth_header'] ?? '' ) );
 		if ( '' === $header ) { $header = 'Authorization'; }
@@ -443,7 +443,7 @@ final class Endpoints {
 		);
 		$secret = self::secret( $endpoint );
 		if ( '' !== $secret ) { $headers[ (string) $endpoint->auth_header ] = $secret; }
-		$result = OutboundHttp::request( (string) $endpoint->url, array( 'method' => 'POST', 'headers' => $headers, 'body' => (string) wp_json_encode( $body ), 'timeout' => 10 ), array( 'max_bytes' => 65536 ) );
+		$result = OutboundHttp::fetch( (string) $endpoint->url, array( 'method' => 'POST', 'headers' => $headers, 'body' => (string) wp_json_encode( $body ), 'timeout' => 10 ), array( 'max_bytes' => 65536, 'context' => 'connector' ) );
 		if ( ! is_wp_error( $result ) && ( $result['code'] < 200 || $result['code'] >= 300 ) ) {
 			return new \WP_Error( 'wpcap_connector_http_status', sprintf( /* translators: %d: HTTP status code */ __( 'Der Empfänger antwortete mit HTTP %d.', 'pass-captain' ), (int) $result['code'] ), array( 'status' => 502, 'response_code' => (int) $result['code'] ) );
 		}
