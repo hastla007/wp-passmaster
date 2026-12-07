@@ -214,6 +214,7 @@
                 "service_fee_minor": "int",
                 "total_minor": "int",
                 "ticket_count": "int",
+                "admission_ticket_count": "int",
                 "hold_expires_at": "string|null",
                 "payment_instructions": "string|null"
             },

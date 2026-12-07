@@ -433,7 +433,7 @@ final class Actions {
 	 * @param array $args  idempotency_key (required), user_id or api_request, legacy_idempotency.
 	 * @return array|\WP_Error {action, replayed, order_id (public), order_reference, status, payment_status,
 	 *                        currency, subtotal_minor, discount_minor, service_fee_minor, total_minor,
-	 *                        ticket_count, hold_expires_at, payment_instructions}
+	 *                        ticket_count, admission_ticket_count, hold_expires_at, payment_instructions}
 	 */
 	public static function create_order( array $order, array $args = array() ) {
 		$check = self::check_args( $args, array( 'api_request', 'legacy_idempotency' ) );
@@ -1102,6 +1102,8 @@ final class Actions {
 			'service_fee_minor' => $items['service_fee_minor'],
 			'total_minor' => $state['total_minor'],
 			'ticket_count' => $items['ticket_count'],
+			// Tickets with admission: without package lines and add-on products (ticket_count counts them).
+			'admission_ticket_count' => $items['admission_ticket_count'],
 			// Always present: the end of the reservation while the payment is open, else null (free, paid, cancelled).
 			'hold_expires_at' => $pending ? $items['hold_expires_at'] : null,
 			'payment_instructions' => $pending ? OrderInfo::payment_instructions( (int) $order_id ) : null,
