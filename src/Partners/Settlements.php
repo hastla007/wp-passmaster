@@ -38,12 +38,6 @@
  *               gapless series "credit-self"), part B invoice for the platform fees (series "partner"),
  *               part C netting/payout.
  * Settlements finalized before sales models existed keep document_type '' (legacy "Veranstalter-Abrechnung").
- *
- * No-show fees (E18-3, owner decision 07.12.2026): payment orders of no-show fees (Services\NoShowFees) are no
- * ticket revenue. They never become settlement lines (no commission, no ticket fee, not in the payout) and are
- * shown as their own line (totals.noshow_fees: payments of orders created in the period, refunds completed in the
- * period; document note, CSV section). Their tax treatment and whether the organizer receives them are open (E18-2).
- * Service period (PASS-INV-15): the settled month (service_period()), on the document, in the CSV and the read API.
  */
 namespace PassCaptain\Partners;
 
@@ -57,6 +51,12 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
  * @internal Not part of the public add-on API (A402): may change in any release.
+ *
+ * No-show fees (E18-3, owner decision 07.12.2026): payment orders of no-show fees (Services\NoShowFees) are no
+ * ticket revenue. They never become settlement lines (no commission, no ticket fee, not in the payout) and are
+ * shown as their own line (totals.noshow_fees: payments of orders created in the period, refunds completed in the
+ * period; document note, CSV section). Their tax treatment and whether the organizer receives them are open (E18-2).
+ * Service period (PASS-INV-15): the settled month (service_period()), on the document, in the CSV and the read API.
  */
 final class Settlements {
 	const STATUSES = array( 'draft', 'finalized', 'paid' );
