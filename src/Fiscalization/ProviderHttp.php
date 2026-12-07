@@ -3,7 +3,7 @@
  * The single HTTP transport of all fiscal provider adapters (fiskaly, efsta, fiskaltrust and
  * third-party adapters registered via `wpcap_fiscal_adapters`).
  *
- * Hardening (Security\OutboundHttp):
+ * Hardening (PassCaptain\OutboundHttp::validate_url()/fetch(), N03):
  * - https only to public addresses; the host is resolved and loopback, private, link-local/metadata,
  *   CGNAT, reserved and documentation ranges are refused (SSRF). Credentials in the URL are refused.
  * - a local fiscal service (e.g. efsta EFR on http://127.0.0.1:5618) is only reachable when the setting
@@ -19,7 +19,7 @@
 namespace PassCaptain\Fiscalization;
 
 use PassCaptain\Log;
-use PassCaptain\Security\OutboundHttp;
+use PassCaptain\OutboundHttp;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -61,7 +61,7 @@ final class ProviderHttp {
 	 */
 	public static function validate_endpoint( $url ) {
 		$url = esc_url_raw( (string) $url, array( 'http', 'https' ) );
-		$valid = '' !== $url ? OutboundHttp::validate_url( $url, array( 'allow_local' => self::allow_local( $url ) ) ) : false;
+		$valid = '' !== $url ? OutboundHttp::validate_url( $url, array( 'allow_local' => self::allow_local( $url ), 'context' => 'fiscal_provider' ) ) : false;
 		if ( true !== $valid ) {
 			return new \WP_Error( 'provider_endpoint_invalid', __( 'Der Fiskal-Anbieter-Endpunkt ist ungültig oder nicht erlaubt (nur öffentliche HTTPS-Endpunkte; lokale Dienste nur nach Freigabe in den Einstellungen).', 'pass-captain' ), array( 'status' => 400 ) );
 		}
@@ -95,7 +95,7 @@ final class ProviderHttp {
 			$args['headers']['Content-Type'] = 'application/json';
 			$args['body'] = wp_json_encode( $body );
 		}
-		$response = OutboundHttp::request( $url, $args, array( 'allow_local' => self::allow_local( $url ), 'max_bytes' => self::MAX_BYTES ) );
+		$response = OutboundHttp::fetch( $url, $args, array( 'allow_local' => self::allow_local( $url ), 'max_bytes' => self::MAX_BYTES, 'context' => 'fiscal_provider' ) );
 		if ( is_wp_error( $response ) ) {
 			$code = (string) $response->get_error_code();
 			$data = (array) $response->get_error_data();
