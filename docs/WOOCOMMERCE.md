@@ -211,6 +211,17 @@ Abfrage im Woo-Checkout war nur eine fehlende Mengenquelle. Mengen- und Bestands
 weiter nur mit Ticketprodukten (`cart_quantities()`); die freiwillige Werbe-Einwilligung erscheint wie bisher nur mit
 Ticketprodukten.
 
+**Zusätzliche Einwilligungen (SET-PC-17):** Die Kästchen der Einstellung „Zusätzliche Einwilligungen im Checkout“
+erscheinen im klassischen Checkout vor dem Bestellknopf (`woocommerce_review_order_before_submit`, Felder
+`wpcap_checkout_consents[kennung]`, Prüfung in `woocommerce_after_checkout_validation`) und im Checkout-Block im
+Pass-Captain-Block (Warenkorb-Daten `extensions.wpcap.checkout_consents`, Antwort als Checkout-Daten
+`extensions.wpcap.checkout_consents`; eine fehlende Pflicht-Einwilligung sperrt „Bestellung aufgeben“ und wird von
+der Store API mit `wpcap_consent_required` abgelehnt). Nur für die Events der Ticketprodukte im Warenkorb, nie
+vorangekreuzt. Die angekreuzten Einwilligungen liegen als Bestellmeta `_wpcap_checkout_consents` an der
+WooCommerce-Bestellung und werden mit der Pass-Captain-Bestellung nachgewiesen (Quelle `woocommerce`). Eine eigene
+Anzeige im WooCommerce-Bestelleditor gibt es nicht; der Nachweis steht in der Pass-Captain-Bestellung. Bestellungen
+ohne Checkout (Admin, REST) haben keine Einwilligungen.
+
 **Bestellungen ohne Checkout (FE17-W3):** Im Admin oder über die REST-API angelegte Bestellungen haben keinen Warenkorb.
 - **Bestelleditor:** Unter jeder Position eines Zeitfenster-Produkts steht eine Auswahl „Zeitfenster (Pass Captain)“
   mit den freien Zeitfenstern der Ressource (Hinweis, solange keines gewählt ist). Gespeichert wird mit „Speichern“

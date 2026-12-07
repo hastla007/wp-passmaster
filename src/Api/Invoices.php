@@ -284,6 +284,9 @@ final class Invoices {
 			// the data of the payment part, independent of the payment state (payable = still shown on the
 			// invoice view); null when the invoice has no QR-bill at all.
 			'swiss_qr' => self::swiss_qr( \PassCaptain\Payments\SwissQrBill::invoice_data( $invoice, (array) ( $snapshot['seller'] ?? \PassCaptain\Invoices::seller() ), $snapshot ) ),
+			// SET-PC-14: layout and mandatory data frozen with the invoice (language, logo, footer, payment term and
+			// note, seller identifiers); null for invoices issued without one (additive, contract minor version).
+			'layout' => self::layout( $snapshot, (string) $invoice->invoice_number, true ),
 			'corrections' => array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT credit_note_id FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $wpdb->prefix . 'wpcap_credit_notes', $id ) ) ),
 			// P2-05: ids (= credit_note_id) of the reversal documents of its corrections.
 			'correction_reversals' => \PassCaptain\Invoices::credit_reversal_ready()
@@ -397,6 +400,8 @@ final class Invoices {
 			'totals' => array( 'net_minor' => -( $gross - $vat ), 'vat_minor' => -$vat, 'gross_minor' => -$gross, 'discount_minor' => 0, 'voucher_payments_minor' => 0, 'paid_minor' => 0, 'due_minor' => 0 ),
 			'references' => array( 'order_id' => $invoice['references']['order_id'], 'order_public_id' => $invoice['references']['order_public_id'], 'buyer_reference' => $invoice['references']['buyer_reference'], 'invoice_id' => $invoice['id'], 'invoice_number' => $invoice['number'], 'invoice_date' => $invoice['date'], 'refund_id' => (int) $credit->refund_id, 'reason' => $refund ? (string) $refund->reason : '' ),
 			'notes' => $invoice['notes'],
+			// SET-PC-14: layout of the invoice, without payment term and note (a correction is not payable).
+			'layout' => self::without_payment( $invoice['layout'] ),
 			'lines_allocated' => count( $lines ) > 1,
 		);
 	}
@@ -458,6 +463,7 @@ final class Invoices {
 				)
 			),
 			'notes' => $correction['notes'],
+			'layout' => $correction['layout'],
 			'lines_allocated' => $correction['lines_allocated'],
 		);
 	}
@@ -549,6 +555,33 @@ final class Invoices {
 	}
 
 	/* ------------------------------------------------------------------ Helpers */
+
+	/**
+	 * SET-PC-14: layout of a document from the invoice snapshot, null without one: language ('' = language of
+	 * the viewer), logo_id (media id, 0 = none), footer, payment_days, due_date (Y-m-d, '' = none),
+	 * payment_terms (the printed payment line in the document language, '' = none) and seller_identifiers
+	 * (list of label/value).
+	 */
+	private static function layout( array $snapshot, $number, $with_payment ) {
+		if ( empty( $snapshot['layout'] ) || ! is_array( $snapshot['layout'] ) ) { return null; }
+		$layout = \PassCaptain\InvoiceLayout::of( $snapshot );
+		$terms = \PassCaptain\InvoiceLayout::in_locale( $layout, static function () use ( $layout, $number ) { return \PassCaptain\InvoiceLayout::payment_text( $layout, $number ); } );
+		return self::without_payment( array(
+			'language' => $layout['locale'],
+			'logo_id' => $layout['logo'],
+			'footer' => $layout['footer'],
+			'payment_days' => $layout['payment_days'],
+			'due_date' => $layout['due_date'],
+			'payment_terms' => (string) $terms,
+			'seller_identifiers' => $layout['seller_ids'],
+		), ! $with_payment );
+	}
+
+	/** Layout without payment term and note (corrections and reversal documents); null stays null. */
+	private static function without_payment( $layout, $strip = true ) {
+		if ( ! is_array( $layout ) || ! $strip ) { return $layout; }
+		return array_merge( $layout, array( 'payment_days' => 0, 'due_date' => '', 'payment_terms' => '' ) );
+	}
 
 	/** Seller-like party (free-text address split into lines). */
 	private static function seller_party( array $seller ) {

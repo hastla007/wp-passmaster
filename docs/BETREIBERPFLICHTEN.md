@@ -671,3 +671,25 @@ Widerruf wird der Personenbezug mit der Frist für Käuferdaten in Bestellungen 
 
 - [ ] Text rechtlich prüfen lassen (Rechtsprüfung) und in der Datenschutzerklärung erwähnen.
 - [ ] Werbe-E-Mails nur an Adressen mit Einwilligung senden (`wpcap_has_marketing_consent()`, Workflow Captain).
+
+### 5.7 Zusätzliche Einwilligungen im Checkout (SET-PC-17)
+
+Einstellungen → Rechtstexte → „Zusätzliche Einwilligungen im Checkout“ (Standard leer = keine zusätzlichen
+Kästchen). Je Einwilligung: Kennung, Text (Übersetzungen je Sprache), Pflicht ja/nein, Reihenfolge, Events (leer =
+alle) und aktiv. Der eigene Checkout und der WooCommerce-Checkout (klassisch und Block) zeigen die Kästchen der
+Events im Warenkorb, **nie vorangekreuzt**; eine Pflicht-Einwilligung muss angekreuzt sein, sonst wird nicht
+bestellt. Gespeichert wird je Bestellung und angekreuzter Einwilligung: Zeitpunkt (UTC), exakter Text samt Version,
+Sprache, Quelle (Checkout/WooCommerce), Pflicht ja/nein; die E-Mail-Adresse nur als verschlüsselter Hash. Sichtbar in
+der Bestellung („Einwilligungen im Checkout“) und im Datenschutz-Export; die Datenschutz-Löschung und die Frist für
+Käuferdaten in Bestellungen entfernen den Personenbezug, der Nachweis bleibt anonym. Kasse, Gästeliste,
+Wartelisten-Angebote und Bestellungen über die API fragen die Kästchen nicht ab. Einen Widerruf in der Oberfläche
+gibt es für diese Einwilligungen nicht.
+
+Das Plugin legt keine Texte und keine Pflicht fest: Ob eine Bestätigung eine echte, freiwillige Einwilligung ist
+(dann keine Pflicht, Widerruf erklären) oder eine Vertragsbedingung (dann eher in die AGB), entscheidet der Betreiber
+nach Rechtsprüfung. Ein geänderter Text ist eine neue Version; ältere Bestellungen behalten den Text, dem zugestimmt
+wurde.
+
+- [ ] Texte und Pflicht-Kennzeichen rechtlich prüfen lassen (Rechtsprüfung, je Sprache).
+- [ ] Freiwillige Einwilligungen nicht als Pflicht markieren (Kopplungsverbot); Widerruf in der Datenschutzerklärung beschreiben.
+- [ ] Ablauf für Widerrufe festlegen (derzeit außerhalb des Plugins dokumentieren).

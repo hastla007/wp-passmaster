@@ -36673,3 +36673,314 @@ msgstr "Z %1$d (kassa %2$d, dienst %3$d)"
 #, php-format
 msgid "Nächster automatischer Versuch: %s"
 msgstr "Volgende automatische poging: %s"
+
+#: src/Admin/SettingsPage.php:187 src/CheckoutConsents.php:634
+msgid "Kennung"
+msgstr "Kenmerk"
+
+#: src/Admin/SettingsPage.php:187
+msgid "Events (IDs)"
+msgstr "Evenementen (ID’s)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:191
+#, php-format
+msgid "Kennung der Einwilligung %d"
+msgstr "Kenmerk van toestemming %d"
+
+#. translators: 1: row number, 2: locale code
+#: src/Admin/SettingsPage.php:192
+#, php-format
+msgid "Text der Einwilligung %1$d (%2$s)"
+msgstr "Tekst van toestemming %1$d (%2$s)"
+
+#: src/Admin/SettingsPage.php:194
+msgid "leer = Text der Standardsprache"
+msgstr "leeg = tekst van de standaardtaal"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:196
+#, php-format
+msgid "Einwilligung %d ist Pflicht"
+msgstr "Toestemming %d is verplicht"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:197
+#, php-format
+msgid "Reihenfolge der Einwilligung %d"
+msgstr "Volgorde van toestemming %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:198
+#, php-format
+msgid "Events der Einwilligung %d (IDs, leer = alle)"
+msgstr "Evenementen van toestemming %d (ID’s, leeg = alle)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:199
+#, php-format
+msgid "Einwilligung %d aktiv"
+msgstr "Toestemming %d actief"
+
+#: src/Admin/SettingsPage.php:219
+msgid "Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo."
+msgstr "Rechtsboven op factuur, correctie en stornobewijs; leeg = geen logo."
+
+#: src/Admin/SettingsPage.php:220
+msgid "Verkäufer-Kennungen"
+msgstr "Kenmerken van de verkoper"
+
+#: src/Admin/SettingsPage.php:223
+msgid "Bezeichnung, z. B. Handelsregister"
+msgstr "Omschrijving, bijv. handelsregister"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:223
+#, php-format
+msgid "Bezeichnung der Kennung %d"
+msgstr "Omschrijving van kenmerk %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:224
+#, php-format
+msgid "Wert der Kennung %d"
+msgstr "Waarde van kenmerk %d"
+
+#: src/Admin/SettingsPage.php:226
+msgid "Erscheinen im Verkäuferblock unter USt-IdNr. und Steuernummer, z. B. Handelsregister, Geschäftsführung, Registernummer. Leere Zeilen werden ignoriert."
+msgstr "Verschijnen in het verkopersblok onder btw-nummer en fiscaal nummer, bijv. handelsregister, directie, registratienummer. Lege regels worden genegeerd."
+
+#: src/Admin/SettingsPage.php:227
+msgid "Zahlungsziel (Tage)"
+msgstr "Betalingstermijn (dagen)"
+
+#: src/Admin/SettingsPage.php:227
+msgid "0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage."
+msgstr "0 = geen betalingstermijn. Vervaldatum = factuurdatum plus dagen."
+
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
+#: src/Admin/SettingsPage.php:229
+msgid "Unter den Summen. Platzhalter {due_date}, {days}, {invoice_number}. Leer = mit Zahlungsziel ein eingebauter Satz, sonst nichts."
+msgstr "Onder de totalen. Plaatshouders {due_date}, {days}, {invoice_number}. Leeg = met betalingstermijn een ingebouwde zin, anders niets."
+
+#: src/Admin/SettingsPage.php:231
+msgid "Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft."
+msgstr "Aan het einde van de factuur, in de pdf op elke pagina (maximaal drie regels), bijv. bankgegevens of vestigingsplaats."
+
+#: src/Admin/SettingsPage.php:232
+msgid "Sprache der Rechnung"
+msgstr "Taal van de factuur"
+
+#: src/Admin/SettingsPage.php:234
+msgid "Wird beim Ausstellen festgelegt und gilt dann auch für Korrektur und Stornobeleg."
+msgstr "Wordt bij het uitreiken vastgelegd en geldt dan ook voor correctie en stornobewijs."
+
+#. translators: %s: locale code
+#: src/Admin/SettingsPage.php:236
+#, php-format
+msgid "Texte für %s"
+msgstr "Teksten voor %s"
+
+#: src/Admin/SettingsPage.php:239
+msgid "Leer = Text der Standardsprache."
+msgstr "Leeg = tekst van de standaardtaal."
+
+#: src/Admin/SettingsPage.php:244
+msgid "Vorschau mit den gespeicherten Einstellungen:"
+msgstr "Voorbeeld met de opgeslagen instellingen:"
+
+#: src/Admin/SettingsPage.php:244
+msgid "PDF"
+msgstr "PDF"
+
+#: src/Admin/SettingsPage.php:485 src/Admin/SettingsPage.php:490
+msgid "Zusätzliche Einwilligungen im Checkout"
+msgstr "Extra toestemmingen bij het afrekenen"
+
+#: src/Admin/SettingsPage.php:487
+msgid "Weitere Kästchen im eigenen Checkout und im WooCommerce-Checkout, z. B. Einwilligung in Foto- und Videoaufnahmen. Nie vorangekreuzt; Pflicht-Kästchen prüft der Server. Jede erteilte Einwilligung wird mit Textfassung, Sprache, Zeitpunkt und Quelle bei der Bestellung gespeichert. Rechtsprüfung: Formulierungen und Pflicht rechtlich prüfen lassen."
+msgstr "Extra vakjes in de eigen checkout en in de WooCommerce-checkout, bijv. toestemming voor foto- en video-opnamen. Nooit vooraf aangevinkt; verplichte vakjes controleert de server. Elke gegeven toestemming wordt met tekstversie, taal, tijdstip en bron bij de bestelling opgeslagen. Juridische controle: laat formuleringen en verplichting juridisch controleren."
+
+#: src/Admin/SettingsPage.php:490
+msgid "Je Zeile: Kennung (Kleinbuchstaben, Ziffern, Unterstrich; bleibt der Nachweis-Schlüssel), Text in der Standardsprache und je Sprache (höchstens 190 Zeichen, nur Text), Pflicht, Reihenfolge, Events (Event-IDs, leer = alle Events) und aktiv. Ein geänderter Text gilt als neue Fassung. Leere Zeile = keine Einwilligung."
+msgstr "Per regel: kenmerk (kleine letters, cijfers, underscore; blijft de bewijssleutel), tekst in de standaardtaal en per taal (maximaal 190 tekens, alleen tekst), verplicht, volgorde, evenementen (evenement-ID’s, leeg = alle) en actief. Een gewijzigde tekst geldt als nieuwe versie. Lege regel = geen toestemming."
+
+#: src/Admin/SettingsPage.php:696 src/Admin/SettingsPage.php:701
+msgid "Rechnungslayout und Pflichtangaben"
+msgstr "Factuurlay-out en verplichte gegevens"
+
+#: src/Admin/SettingsPage.php:698
+msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Geldt voor nieuwe facturen met hun correcties en stornobewijzen (weergave en pdf); al uitgereikte facturen blijven ongewijzigd. Alles leeg = factuur zoals voorheen. Juridische controle: welke gegevens verplicht zijn op een factuur, hangt af van het land."
+
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
+#: src/Admin/SettingsPage.php:701
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
+msgstr "Logo (mediabibliotheek-ID, JPEG of PNG), voettekst, betalingstermijn in dagen en betalingsinstructie (plaatshouders {due_date}, {days}, {invoice_number}), vrij te benoemen kenmerken van de verkoper (bijv. handelsregister), taal van de factuur en teksten per taal. Logo, voettekst en kenmerken gelden alleen voor facturen van het platform, niet in het bemiddelingsmodel."
+
+#: src/CheckoutConsents.php:133
+msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
+msgstr "“Extra toestemmingen bij het afrekenen” verwacht een lijst met waarden."
+
+#. translators: %d: row number
+#: src/CheckoutConsents.php:147
+#, php-format
+msgid "Einwilligung %d"
+msgstr "Toestemming %d"
+
+#. translators: %s: row name
+#: src/CheckoutConsents.php:150
+#, php-format
+msgid "%s: Die Kennung darf nur Kleinbuchstaben, Ziffern und Unterstriche enthalten, muss mit einem Buchstaben beginnen und höchstens 40 Zeichen lang sein."
+msgstr "%s: het kenmerk mag alleen kleine letters, cijfers en underscores bevatten, moet met een letter beginnen en mag maximaal 40 tekens lang zijn."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:155
+#, php-format
+msgid "%s: Bitte einen Text eingeben."
+msgstr "%s: voer een tekst in."
+
+#. translators: 1: row name or identifier, 2: maximum number of characters
+#: src/CheckoutConsents.php:170
+#, php-format
+msgid "%1$s: Ein Text ist länger als %2$d Zeichen."
+msgstr "%1$s: een tekst is langer dan %2$d tekens."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:181
+#, php-format
+msgid "%s: Die Reihenfolge muss eine ganze Zahl sein."
+msgstr "%s: de volgorde moet een geheel getal zijn."
+
+#. translators: %s: identifier
+#: src/CheckoutConsents.php:195
+#, php-format
+msgid "Die Kennung „%s“ ist doppelt vergeben."
+msgstr "Het kenmerk “%s” is dubbel gebruikt."
+
+#. translators: %d: maximum number of consents
+#: src/CheckoutConsents.php:207
+#, php-format
+msgid "Höchstens %d zusätzliche Einwilligungen sind möglich."
+msgstr "Er zijn maximaal %d extra toestemmingen mogelijk."
+
+#: src/CheckoutConsents.php:224
+msgid "Events bitte als Event-IDs angeben, durch Komma getrennt."
+msgstr "Geef evenementen op als evenement-ID’s, gescheiden door komma’s."
+
+#. translators: %s: list of event ids
+#: src/CheckoutConsents.php:235
+#, php-format
+msgid "Diese Events gibt es nicht: %s."
+msgstr "Deze evenementen bestaan niet: %s."
+
+#. translators: %s: consent text
+#: src/CheckoutConsents.php:374 src/Integrations/WooCommerce/Attendees.php:574
+#, php-format
+msgid "Bitte bestätige: „%s“"
+msgstr "Bevestig: “%s”"
+
+#: src/CheckoutConsents.php:594
+msgid "Einwilligungen im Checkout"
+msgstr "Toestemmingen bij het afrekenen"
+
+#: src/CheckoutConsents.php:610 src/CheckoutConsents.php:615
+#: src/CheckoutConsents.php:630
+msgid "Pass Captain Einwilligungen im Checkout"
+msgstr "Pass Captain toestemmingen bij het afrekenen"
+
+#: src/Integrations/WooCommerce/Attendees.php:480
+msgid "Zusätzliche Einwilligungen: Kennung, Text, Textversion und Pflicht."
+msgstr "Extra toestemmingen: kenmerk, tekst, tekstversie en verplicht."
+
+#: src/Integrations/WooCommerce/Attendees.php:509
+msgid "Angekreuzte zusätzliche Einwilligungen: Kennung => Textversion."
+msgstr "Aangevinkte extra toestemmingen: kenmerk => tekstversie."
+
+#: src/InvoiceLayout.php:105
+msgid "„Rechnungslayout“ erwartet eine Liste von Werten."
+msgstr "“Factuurlay-out” verwacht een lijst met waarden."
+
+#: src/InvoiceLayout.php:111
+msgid "Rechnungslogo: Bitte die ID eines JPEG- oder PNG-Bildes aus der Mediathek angeben."
+msgstr "Factuurlogo: geef de ID van een JPEG- of PNG-afbeelding uit de mediabibliotheek op."
+
+#. translators: %d: maximum number of days
+#: src/InvoiceLayout.php:116
+#, php-format
+msgid "Zahlungsziel: Bitte eine Zahl von 0 bis %d Tagen angeben."
+msgstr "Betalingstermijn: geef een getal van 0 tot %d dagen op."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:123
+#, php-format
+msgid "Unbekannte Sprache „%s“."
+msgstr "Onbekende taal “%s”."
+
+#. translators: 1: field name, 2: maximum number of characters
+#: src/InvoiceLayout.php:132
+#, php-format
+msgid "%1$s: höchstens %2$d Zeichen."
+msgstr "%1$s: maximaal %2$d tekens."
+
+#: src/InvoiceLayout.php:143
+msgid "Verkäufer-Kennungen: Bitte jeweils Bezeichnung und Wert angeben."
+msgstr "Kenmerken van de verkoper: geef telkens omschrijving en waarde op."
+
+#. translators: 1: maximum characters of the label, 2: maximum characters of the value
+#: src/InvoiceLayout.php:146
+#, php-format
+msgid "Verkäufer-Kennungen: Bezeichnung höchstens %1$d, Wert höchstens %2$d Zeichen."
+msgstr "Kenmerken van de verkoper: omschrijving maximaal %1$d, waarde maximaal %2$d tekens."
+
+#. translators: %d: maximum number of identifiers
+#: src/InvoiceLayout.php:151
+#, php-format
+msgid "Verkäufer-Kennungen: höchstens %d Einträge."
+msgstr "Kenmerken van de verkoper: maximaal %d items."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:157
+#, php-format
+msgid "Sprache der Rechnung: Unbekannte Sprache „%s“."
+msgstr "Taal van de factuur: onbekende taal “%s”."
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Person, die die Rechnung ansieht (bisheriges Verhalten)"
+msgstr "Taal van de persoon die de factuur bekijkt (bestaand gedrag)"
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Bestellung"
+msgstr "Taal van de bestelling"
+
+#. translators: 1: number of days, 2: due date
+#: src/InvoiceLayout.php:261
+#, php-format
+msgid "Zahlungsziel: %1$d Tag, fällig am %2$s."
+msgid_plural "Zahlungsziel: %1$d Tage, fällig am %2$s."
+msgstr[0] "Betalingstermijn: %1$d dag, te betalen op %2$s."
+msgstr[1] "Betalingstermijn: %1$d dagen, te betalen op %2$s."
+
+#: src/InvoiceLayout.php:299
+msgid "Beispiel GmbH"
+msgstr "Voorbeeld B.V."
+
+#: src/InvoiceLayout.php:300
+msgid "Max Mustermann"
+msgstr "Jan Jansen"
+
+#: src/InvoiceLayout.php:301
+msgid "Musterstraße 1"
+msgstr "Voorbeeldstraat 1"
+
+#: src/InvoiceLayout.php:303
+msgid "Musterstadt"
+msgstr "Voorbeeldstad"
+
+#: src/InvoiceLayout.php:306
+msgid "VORSCHAU"
+msgstr "VOORBEELD"
+
+#: src/InvoiceLayout.php:308
+msgid "Beispielkonzert – Stehplatz"
+msgstr "Voorbeeldconcert – staanplaats"

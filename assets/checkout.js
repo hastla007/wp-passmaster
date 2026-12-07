@@ -981,6 +981,15 @@
 			extra.marketing_optin = marketing.checked;
 			extra.marketing_optin_version = marketingVersion ? marketingVersion.value : '';
 		}
+		// SET-PC-17: additional consents of the card (CheckoutConsents): ticked boxes as key => text version shown.
+		const consentBoxes = form.querySelectorAll('input[type="checkbox"][data-consent-key]');
+		if (consentBoxes.length) {
+			const consents = {};
+			consentBoxes.forEach(function (box) {
+				if (box.checked) consents[box.dataset.consentKey] = box.dataset.consentVersion || '1';
+			});
+			extra.checkout_consents = consents;
+		}
 		// Modules (e.g. seat selection) add fields here; they may set detail.error (and detail.field) to block submission.
 		const hook = new CustomEvent('wpcap:checkout-payload', { detail: { form: form, items: items, payload: extra, error: '', field: null } });
 		document.dispatchEvent(hook);

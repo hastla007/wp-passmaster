@@ -250,6 +250,7 @@ $pm_admin = array(
 	'wpcap_connector_action' => 'manage_options',
 	// Registered outside Menu::handlers().
 	'wpcap_print_invoice' => 'wpcap_view_finance', 'wpcap_export_accounting' => 'wpcap_view_finance',
+	'wpcap_invoice_layout_preview' => 'wpcap_manage_settings', // SET-PC-14: invoice layout preview (sample invoice, nothing stored).
 	'wpcap_accept_waitlist' => 'token:waitlist offer token from the e-mail (admin_post_nopriv)',
 	'wpcap_payment_retry' => 'token:order return token from the payment return URL (admin_post_nopriv)',
 	'wpcap_payment_release' => 'token:order return token from the payment return URL (admin_post_nopriv)',
@@ -573,6 +574,7 @@ check( 'REST: administrators pass every capability route (positive control)' . (
 
 $pm_handlers = \PassCaptain\Admin\Menu::handlers() + array(
 	'wpcap_print_invoice' => array( \PassCaptain\Invoices::class, 'handle_admin_print' ),
+	'wpcap_invoice_layout_preview' => array( \PassCaptain\InvoiceLayout::class, 'handle_preview' ),
 	'wpcap_export_accounting' => array( \PassCaptain\Invoices::class, 'handle_export' ),
 	'wpcap_accept_waitlist' => array( \PassCaptain\Waitlists::class, 'handle_accept_request' ),
 	'wpcap_payment_retry' => array( \PassCaptain\Payments\ReturnNotice::class, 'handle_retry' ),

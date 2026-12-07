@@ -167,6 +167,83 @@ final class SettingsPage {
 		echo '<p class="description" id="wpcap-set-datev_accounts-desc">' . esc_html( (string) $def['fields']['datev_accounts']['description'] ) . '</p>';
 	}
 
+	/**
+	 * SET-PC-17: consent checkboxes of the checkout as one table (rows of checkout_consents[i][…]) plus two
+	 * empty rows for new consents; the texts of further languages below each row.
+	 *
+	 * @param array $def    Section definition.
+	 * @param array $values Current settings.
+	 */
+	public static function render_consent_table( array $def, array $values ) {
+		$consents = \PassCaptain\CheckoutConsents::all( is_array( $values['checkout_consents'] ?? null ) ? $values['checkout_consents'] : array() );
+		$locales = array_values( array_diff( Settings::legal_locales(), array( Settings::legal_default_locale() ) ) );
+		$error = isset( self::$field_errors['checkout_consents'] );
+		$attrs = 'aria-describedby="' . esc_attr( 'wpcap-set-checkout_consents-desc' . ( $error ? ' wpcap-set-checkout_consents-error' : '' ) ) . '"';
+		$rows = array();
+		foreach ( $consents as $key => $consent ) { $rows[] = array( 'key' => $key ) + $consent; }
+		$rows[] = array( 'key' => '', 'label' => '', 'translations' => array(), 'required' => 0, 'position' => count( $rows ) + 1, 'events' => array(), 'active' => 1 );
+		$rows[] = array( 'key' => '', 'label' => '', 'translations' => array(), 'required' => 0, 'position' => count( $rows ) + 1, 'events' => array(), 'active' => 1 );
+		Forms::scroll_open( (string) ( $def['title'] ?? '' ) );
+		echo '<table class="widefat striped wpcap-consent-table"><thead><tr><th scope="col">' . esc_html__( 'Kennung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Text', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Pflicht', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Reihenfolge', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Events (IDs)', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Aktiv', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $rows as $i => $row ) {
+			$name = 'checkout_consents[' . $i . ']';
+			$n = $i + 1;
+			echo '<tr><td><input type="text" ' . ( 0 === $i ? 'id="wpcap-set-checkout_consents" ' : '' ) . 'name="' . esc_attr( $name . '[key]' ) . '" value="' . esc_attr( (string) $row['key'] ) . '" size="14" maxlength="40" pattern="[a-z][a-z0-9_]{0,39}" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Kennung der Einwilligung %d', 'pass-captain' ), $n ) ) . '" ' . $attrs . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped.
+			echo '<td><input type="text" class="large-text" name="' . esc_attr( $name . '[label]' ) . '" value="' . esc_attr( (string) $row['label'] ) . '" maxlength="' . esc_attr( (string) \PassCaptain\CheckoutConsents::MAX_LABEL ) . '" aria-label="' . esc_attr( sprintf( /* translators: 1: row number, 2: locale code */ __( 'Text der Einwilligung %1$d (%2$s)', 'pass-captain' ), $n, Settings::legal_default_locale() ) ) . '" ' . $attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped.
+			foreach ( $locales as $locale ) {
+				echo '<br><label>' . esc_html( $locale ) . ' <input type="text" class="regular-text" name="' . esc_attr( $name . '[translations][' . $locale . ']' ) . '" value="' . esc_attr( (string) ( $row['translations'][ $locale ] ?? '' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\CheckoutConsents::MAX_LABEL ) . '" placeholder="' . esc_attr__( 'leer = Text der Standardsprache', 'pass-captain' ) . '"></label>';
+			}
+			echo '</td><td><input type="hidden" name="' . esc_attr( $name . '[required]' ) . '" value="0"><input type="checkbox" name="' . esc_attr( $name . '[required]' ) . '" value="1"' . checked( ! empty( $row['required'] ), true, false ) . ' aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Einwilligung %d ist Pflicht', 'pass-captain' ), $n ) ) . '"></td>';
+			echo '<td><input type="number" class="small-text" min="-999" max="9999" name="' . esc_attr( $name . '[position]' ) . '" value="' . esc_attr( (string) (int) $row['position'] ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Reihenfolge der Einwilligung %d', 'pass-captain' ), $n ) ) . '"></td>';
+			echo '<td><input type="text" size="12" name="' . esc_attr( $name . '[events]' ) . '" value="' . esc_attr( implode( ', ', array_map( 'intval', (array) $row['events'] ) ) ) . '" placeholder="' . esc_attr__( 'alle', 'pass-captain' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Events der Einwilligung %d (IDs, leer = alle)', 'pass-captain' ), $n ) ) . '"></td>';
+			echo '<td><input type="hidden" name="' . esc_attr( $name . '[active]' ) . '" value="0"><input type="checkbox" name="' . esc_attr( $name . '[active]' ) . '" value="1"' . checked( ! empty( $row['active'] ), true, false ) . ' aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Einwilligung %d aktiv', 'pass-captain' ), $n ) ) . '"></td></tr>';
+		}
+		echo '</tbody></table>';
+		Forms::scroll_close();
+		if ( $error ) { echo '<p class="wpcap-field-error" id="wpcap-set-checkout_consents-error"><strong>' . esc_html( self::$field_errors['checkout_consents'] ) . '</strong></p>'; }
+		echo '<p class="description" id="wpcap-set-checkout_consents-desc">' . esc_html( (string) $def['fields']['checkout_consents']['description'] ) . '</p>';
+	}
+
+	/**
+	 * SET-PC-14: invoice layout and mandatory data as one group (invoice_layout[…]) with the preview links.
+	 *
+	 * @param array $def    Section definition.
+	 * @param array $values Current settings.
+	 */
+	public static function render_invoice_layout( array $def, array $values ) {
+		$layout = \PassCaptain\InvoiceLayout::get( is_array( $values['invoice_layout'] ?? null ) ? $values['invoice_layout'] : array() );
+		$error = isset( self::$field_errors['invoice_layout'] );
+		$attrs = 'aria-describedby="' . esc_attr( 'wpcap-set-invoice_layout-desc' . ( $error ? ' wpcap-set-invoice_layout-error' : '' ) ) . '"';
+		$name = static function ( $sub ) { return 'invoice_layout[' . $sub . ']'; };
+		echo '<table class="form-table"><tbody>';
+		echo '<tr><th scope="row"><label for="wpcap-set-invoice_layout">' . esc_html__( 'Logo (Mediathek-ID, JPEG oder PNG)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" step="1" class="small-text" id="wpcap-set-invoice_layout" name="' . esc_attr( $name( 'logo' ) ) . '" value="' . esc_attr( $layout['logo'] ? (string) $layout['logo'] : '' ) . '" ' . $attrs . '><p class="description">' . esc_html__( 'Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo.', 'pass-captain' ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped.
+		echo '<tr><th scope="row">' . esc_html__( 'Verkäufer-Kennungen', 'pass-captain' ) . '</th><td>';
+		$pairs = array_merge( $layout['seller_ids'], array_fill( 0, max( 2, 3 - count( $layout['seller_ids'] ) ), array( 'label' => '', 'value' => '' ) ) );
+		foreach ( array_slice( $pairs, 0, \PassCaptain\InvoiceLayout::MAX_IDS ) as $i => $pair ) {
+			echo '<p><input type="text" size="20" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_ID_LABEL ) . '" name="' . esc_attr( 'invoice_layout[seller_ids][' . $i . '][label]' ) . '" value="' . esc_attr( $pair['label'] ) . '" placeholder="' . esc_attr__( 'Bezeichnung, z. B. Handelsregister', 'pass-captain' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Bezeichnung der Kennung %d', 'pass-captain' ), $i + 1 ) ) . '"> ';
+			echo '<input type="text" size="30" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_ID_VALUE ) . '" name="' . esc_attr( 'invoice_layout[seller_ids][' . $i . '][value]' ) . '" value="' . esc_attr( $pair['value'] ) . '" placeholder="' . esc_attr__( 'Wert', 'pass-captain' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Wert der Kennung %d', 'pass-captain' ), $i + 1 ) ) . '"></p>';
+		}
+		echo '<p class="description">' . esc_html__( 'Erscheinen im Verkäuferblock unter USt-IdNr. und Steuernummer, z. B. Handelsregister, Geschäftsführung, Registernummer. Leere Zeilen werden ignoriert.', 'pass-captain' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-days">' . esc_html__( 'Zahlungsziel (Tage)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" max="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_DAYS ) . '" class="small-text" id="wpcap-invoice-layout-days" name="' . esc_attr( $name( 'payment_days' ) ) . '" value="' . esc_attr( (string) $layout['payment_days'] ) . '"><p class="description">' . esc_html__( '0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage.', 'pass-captain' ) . '</p></td></tr>';
+		/* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */
+		$note_help = __( 'Unter den Summen. Platzhalter {due_date}, {days}, {invoice_number}. Leer = mit Zahlungsziel ein eingebauter Satz, sonst nichts.', 'pass-captain' );
+		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-note">' . esc_html__( 'Zahlungshinweis', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="2" id="wpcap-invoice-layout-note" name="' . esc_attr( $name( 'payment_note' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_NOTE ) . '">' . esc_textarea( $layout['payment_note'] ) . '</textarea><p class="description">' . esc_html( $note_help ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-footer">' . esc_html__( 'Fußzeile', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="3" id="wpcap-invoice-layout-footer" name="' . esc_attr( $name( 'footer' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_FOOTER ) . '">' . esc_textarea( $layout['footer'] ) . '</textarea><p class="description">' . esc_html__( 'Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft.', 'pass-captain' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-language">' . esc_html__( 'Sprache der Rechnung', 'pass-captain' ) . '</label></th><td>';
+		Forms::select( $name( 'language' ), \PassCaptain\InvoiceLayout::language_options(), $layout['language'], 'wpcap-invoice-layout-language' );
+		echo '<p class="description">' . esc_html__( 'Wird beim Ausstellen festgelegt und gilt dann auch für Korrektur und Stornobeleg.', 'pass-captain' ) . '</p></td></tr>';
+		foreach ( array_values( array_diff( Settings::legal_locales(), array( Settings::legal_default_locale() ) ) ) as $locale ) {
+			echo '<tr><th scope="row">' . esc_html( sprintf( /* translators: %s: locale code */ __( 'Texte für %s', 'pass-captain' ), $locale ) ) . '</th><td>';
+			echo '<label>' . esc_html__( 'Zahlungshinweis', 'pass-captain' ) . '<br><textarea class="large-text" rows="2" name="' . esc_attr( 'invoice_layout[translations][' . $locale . '][payment_note]' ) . '">' . esc_textarea( (string) ( $layout['translations'][ $locale ]['payment_note'] ?? '' ) ) . '</textarea></label>';
+			echo '<label>' . esc_html__( 'Fußzeile', 'pass-captain' ) . '<br><textarea class="large-text" rows="2" name="' . esc_attr( 'invoice_layout[translations][' . $locale . '][footer]' ) . '">' . esc_textarea( (string) ( $layout['translations'][ $locale ]['footer'] ?? '' ) ) . '</textarea></label>';
+			echo '<p class="description">' . esc_html__( 'Leer = Text der Standardsprache.', 'pass-captain' ) . '</p></td></tr>';
+		}
+		echo '</tbody></table>';
+		if ( $error ) { echo '<p class="wpcap-field-error" id="wpcap-set-invoice_layout-error"><strong>' . esc_html( self::$field_errors['invoice_layout'] ) . '</strong></p>'; }
+		echo '<p class="description" id="wpcap-set-invoice_layout-desc">' . esc_html( (string) $def['fields']['invoice_layout']['description'] ) . '</p>';
+		echo '<p>' . esc_html__( 'Vorschau mit den gespeicherten Einstellungen:', 'pass-captain' ) . ' <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'html' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ansicht', 'pass-captain' ) . '</a> · <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'pdf' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'PDF', 'pass-captain' ) . '</a></p>';
+	}
+
 	/** Service fee tax rate fallback: '' or a percent ("19", "7,7"); invalid input is refused. */
 	public static function sanitize_fee_tax_rate( $value ) {
 		$value = trim( (string) $value );
@@ -403,6 +480,16 @@ final class SettingsPage {
 					'marketing_optin_text' => array( 'type' => 'text', 'label' => __( 'Text der Werbe-Einwilligung', 'pass-captain' ), 'description' => __( 'Leer = eingebauter Text in der Sprache der Käufer („Ja, ich möchte per E-Mail über künftige Veranstaltungen informiert werden. Abmelden ist jederzeit möglich.“). Höchstens 190 Zeichen; jede Fassung wird mit der Einwilligung gespeichert. Übersetzungen unter „Rechtstexte je Sprache“.', 'pass-captain' ) ),
 				),
 			),
+			// SET-PC-17: additional consent checkboxes in the checkout (table, see render_consent_table()).
+			'checkout_consents' => array(
+				'title' => __( 'Zusätzliche Einwilligungen im Checkout', 'pass-captain' ),
+				'tab' => 'legal',
+				'description' => __( 'Weitere Kästchen im eigenen Checkout und im WooCommerce-Checkout, z. B. Einwilligung in Foto- und Videoaufnahmen. Nie vorangekreuzt; Pflicht-Kästchen prüft der Server. Jede erteilte Einwilligung wird mit Textfassung, Sprache, Zeitpunkt und Quelle bei der Bestellung gespeichert. Rechtsprüfung: Formulierungen und Pflicht rechtlich prüfen lassen.', 'pass-captain' ),
+				'render' => array( __CLASS__, 'render_consent_table' ),
+				'fields' => array(
+					'checkout_consents' => array( 'type' => 'group', 'label' => __( 'Zusätzliche Einwilligungen im Checkout', 'pass-captain' ), 'description' => __( 'Je Zeile: Kennung (Kleinbuchstaben, Ziffern, Unterstrich; bleibt der Nachweis-Schlüssel), Text in der Standardsprache und je Sprache (höchstens 190 Zeichen, nur Text), Pflicht, Reihenfolge, Events (Event-IDs, leer = alle Events) und aktiv. Ein geänderter Text gilt als neue Fassung. Leere Zeile = keine Einwilligung.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\CheckoutConsents::class, 'sanitize' ) ),
+				),
+			),
 			'refunds' => array(
 				'title' => __( 'Erstattungen', 'pass-captain' ),
 				'tab' => 'general',
@@ -602,6 +689,16 @@ final class SettingsPage {
 						),
 						'description' => __( 'Gilt für neue Rechnungen mit Positionen ohne Veranstaltungstermin (z. B. Pässe, Gutscheine, Gebühren). Gültigkeitsbeginn und -zeitraum kommen von der Position; fehlen sie, gilt das Zahlungsdatum. Rechtlich prüfen lassen, welches Datum in deinem Land als Leistungsdatum gilt.', 'pass-captain' ),
 					),
+				),
+			),
+			// SET-PC-14: invoice layout and mandatory data (see render_invoice_layout()).
+			'invoice_layout' => array(
+				'title' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ),
+				'tab' => 'invoices',
+				'description' => __( 'Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab.', 'pass-captain' ),
+				'render' => array( __CLASS__, 'render_invoice_layout' ),
+				'fields' => array(
+					'invoice_layout' => array( 'type' => 'group', 'label' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ), 'description' => /* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */ __( 'Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\InvoiceLayout::class, 'sanitize' ) ),
 				),
 			),
 			// SET-PC-03: number patterns of the document sequences (table, see render_number_table()).

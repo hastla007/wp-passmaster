@@ -99,6 +99,7 @@ final class Plugin {
 		UserAccess::register();
 		Consents::register();
 		MarketingConsent::register(); // Marketing opt-in at purchase: privacy, retention, Workflow Captain consent bridge.
+		CheckoutConsents::register(); // SET-PC-17: additional checkout consents – order detail, privacy, retention.
 		ServiceBookingFlow::register();
 		// Public booking page for service slots: [wpcap_service_booking] / block pass-captain/service-booking (A268).
 		Frontend\ServiceBooking::register();
