@@ -4,7 +4,7 @@
  * - follow-up 5: a ticket of a package is exchanged only within its own ticket type (same name and list price,
  *   another date); the package reference moves to the new order line; other exchanges are refused
  *   (wpcap_exchange_package), and a unit never merges into a line of another package or a single line
- *   (reason package_line_conflict);
+ *   (since pk1/schema 3.18.7 it gets a line of its own; before: reason package_line_conflict);
  * - follow-up 6 (interim, tax review pending): a WooCommerce package product is taxed by its components – the
  *   line amount is split by the components' single prices and each share carries the component's rate
  *   (Integrations\WooCommerce\PackageTax); the core split stays exact and deterministic;
@@ -105,14 +105,18 @@ check( 'd07b exchange: the new ticket counts as package ticket (further exchange
 $x1_back = Exchange::request( $t1_new, $f['day_a'], array( 'channel' => 'admin' ) );
 check( 'd07b exchange: back to the first date merges into the old line of the same package', is_array( $x1_back ) && 'completed' === $x1_back['status'] && 1 === (int) d7_line( $o1, $f['day_a'] )->quantity && is_array( Packages::line_package( d7_line( $o1, $f['day_a'] ) ) ) );
 
-// A package unit never merges into a line sold on its own, a single ticket never into a package line.
-$o2 = d7_buy( array( $f['package'] => 1, $f['day_b'] => 1, $f['std_b'] => 1 ) );
+// A package unit never merges into a line sold on its own, a single ticket never into a package line. Since
+// packages follow-up 1 (pk1, schema 3.18.7) the unit gets a line of its own instead of 409 package_line_conflict.
+$o2 = d7_buy( array( $f['package'] => 1, $f['day_b'] => 1, $f['std_b'] => 2 ) );
 $t2_pkg = d7_ticket( $o2, $f['day_a'] );
 $x2 = Exchange::request( $t2_pkg, $f['day_b'], array( 'channel' => 'admin' ) );
-check( 'd07b exchange: a package ticket into a type the order also has on its own is refused (package_line_conflict), nothing changes', is_wp_error( $x2 ) && 'package_line_conflict' === $d7_reason( $x2 ) && 'valid' === ex_ticket( $t2_pkg )->status && 1 === (int) d7_line( $o2, $f['day_a'] )->quantity && 1 === (int) d7_line( $o2, $f['day_b'] )->quantity );
+$d7_lines = static fn( $order_id, $type_id ) => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$p}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d AND fee_kind='' ORDER BY item_id", (int) $order_id, (int) $type_id ) );
+$x2_lines = $d7_lines( $o2, $f['day_b'] );
+$x2_new = is_array( $x2 ) ? (int) $x2['new_ticket_id'] : 0;
+check( 'd07b exchange (pk1): a package ticket into a type the order also has on its own gets a line of its own with the package mark (no package_line_conflict)', is_array( $x2 ) && 'completed' === $x2['status'] && 2 === count( $x2_lines ) && null === Packages::line_package( $x2_lines[0] ) && 1 === (int) $x2_lines[0]->quantity && $f['package'] === (int) ( Packages::line_package( $x2_lines[1] )['package_id'] ?? 0 ) && 1 === (int) $x2_lines[1]->quantity && (int) $x2_lines[1]->item_id === (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM {$p}wpcap_tickets WHERE ticket_id=%d", $x2_new ) ) && is_array( Exchange::package_mark( Exchange::ticket( $x2_new ) ) ) );
 $t2_std = d7_ticket( $o2, $f['std_b'] );
-$x3 = Exchange::request( $t2_std, $f['day_a'], array( 'channel' => 'admin' ) );
-check( 'd07b exchange: a single ticket into the type of a package line of the same order is refused (package_line_conflict)', is_wp_error( $x3 ) && 'package_line_conflict' === $d7_reason( $x3 ) && 'valid' === ex_ticket( $t2_std )->status );
+$x3 = Exchange::quote( $t2_std, $f['day_a'] );
+check( 'd07b exchange (pk1): a single ticket into the type of a package line of the same order is possible (would get a line of its own)', ! is_wp_error( $x3 ) && null === Exchange::package_mark( Exchange::ticket( $t2_std ) ) );
 $x4 = Exchange::quote( $t2_std, $f['vip_b'] );
 check( 'd07b exchange: tickets sold on their own keep the usual rules (into another type with a difference)', ! is_wp_error( $x4 ) && 1500 === (int) $x4['difference_minor'] );
 $x4_line = Exchange::request( d7_ticket( $o2, $f['day_b'] ), $f['vip_b'], array( 'channel' => 'admin', 'waive' => true ) );
@@ -172,7 +176,7 @@ check( 'd07b core split: deterministic (same input, same split) and exact to the
 $items = wpcap_get_order_items( $o6 );
 check( 'd07b contract: wpcap_get_order_items() keeps ticket_count (all units: 3 packages + 3 tickets + 3 parking = 9) and adds admission_ticket_count 3', is_array( $items ) && 9 === $items['ticket_count'] && 3 === $items['admission_ticket_count'] );
 $items2 = wpcap_get_order_items( $o2 );
-check( 'd07b contract: single tickets count as admission too (package + 2 single tickets → 3 of 5)', is_array( $items2 ) && 3 === $items2['admission_ticket_count'] && 5 === $items2['ticket_count'] );
+check( 'd07b contract: single tickets count as admission too (package + 3 single tickets → 4 of 6)', is_array( $items2 ) && 4 === $items2['admission_ticket_count'] && 6 === $items2['ticket_count'] );
 $free = d7_setup( 0 );
 $wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_ticket_types SET price_minor=0 WHERE ticket_type_id IN (%d,%d)", $free['day_a'], $free['parking'] ) );
 $created = wpcap_create_order( array( 'email' => 'd7-api@example.com', 'payment_provider' => 'free', 'items' => array( array( 'ticket_type_id' => $free['package'], 'quantity' => 2 ) ) ), array( 'idempotency_key' => 'd7-api-' . substr( md5( uniqid( '', true ) ), 0, 12 ) ) );
