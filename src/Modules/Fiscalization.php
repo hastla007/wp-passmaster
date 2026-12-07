@@ -177,7 +177,8 @@ final class Fiscalization {
 		$table = $wpdb->prefix . 'wpcap_fiscal_documents';
 		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', addcslashes( $table, '_%\\' ) ) ) ) { return 0; }
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT order_id,MIN(next_attempt_at) AS due FROM %i WHERE status='retry' GROUP BY order_id LIMIT 1000", $table ) );
-		$count = 0;
+		// Automatic retries of failed shift closings (setting boxoffice_fiscal_closing_retries).
+		$count = \PassCaptain\Fiscalization\ShiftClosing::reschedule_retries();
 		foreach ( (array) $rows as $row ) {
 			$args = array( (int) $row->order_id );
 			if ( wp_next_scheduled( 'wpcap_process_fiscal_order', $args ) ) { continue; }
@@ -1206,6 +1207,7 @@ final class Fiscalization {
 			'wpcap_fiscal_save_profile' => array( __CLASS__, 'handle_admin_save_profile' ),
 			'wpcap_fiscal_assign_seller' => array( __CLASS__, 'handle_admin_assign_seller' ),
 			'wpcap_fiscal_retry_order' => array( __CLASS__, 'handle_admin_retry_order' ),
+			'wpcap_fiscal_retry_closing' => array( __CLASS__, 'handle_admin_retry_closing' ),
 			'wpcap_fiscal_health_check' => array( __CLASS__, 'handle_admin_health_check' ),
 			'wpcap_fiscal_reconcile' => array( __CLASS__, 'handle_admin_reconcile' ),
 			'wpcap_fiscal_export' => array( ArchiveExporter::class, 'handle_admin_export' ),
@@ -1333,6 +1335,16 @@ final class Fiscalization {
 		self::admin_redirect( is_wp_error( $result ) ? 'error' : 'retried' );
 	}
 
+	/** admin-post wpcap_fiscal_retry_closing: sends a failed shift closing again ("Erneut senden"). */
+	public static function handle_admin_retry_closing() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ) ); }
+		$z_id = absint( $_POST['z_id'] ?? 0 );
+		$seller_id = absint( $_POST['seller_id'] ?? 0 );
+		check_admin_referer( 'wpcap_fiscal_retry_closing_' . $z_id . '_' . $seller_id );
+		$result = \PassCaptain\Fiscalization\ShiftClosing::retry( $z_id, $seller_id, 'admin' );
+		self::admin_redirect( 'submitted' === $result ? 'closing_retried' : 'closing_retry_failed' );
+	}
+
 	public static function handle_admin_assign_seller() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ) ); }
 		$type_id = absint( $_POST['ticket_type_id'] ?? 0 );
@@ -1359,6 +1371,8 @@ final class Fiscalization {
 		echo '<div class="wrap"><h1>' . esc_html__( 'Fiskalisierung', 'pass-captain' ) . '</h1>';
 		if ( in_array( $result, array( 'saved', 'retried', 'health_ok', 'reconciled', 'credentials_saved', 'void_submitted' ), true ) ) { echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Änderung gespeichert.', 'pass-captain' ) . '</p></div>'; }
 		if ( in_array( $result, array( 'error', 'invalid_json', 'health_error', 'reconcile_error', 'credentials_error', 'void_error' ), true ) ) { echo '<div class="notice notice-error"><p>' . esc_html__( 'Änderung fehlgeschlagen. Eingaben, Adapter und Länderunterstützung prüfen.', 'pass-captain' ) . '</p></div>'; }
+		if ( 'closing_retried' === $result ) { echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Der Kassenabschluss wurde erneut gesendet und vom Anbieter bestätigt.', 'pass-captain' ) . '</p></div>'; }
+		if ( 'closing_retry_failed' === $result ) { echo '<div class="notice notice-error"><p>' . esc_html__( 'Der Kassenabschluss konnte nicht gesendet werden. Ergebnis und Fehlercode stehen im Fiskal-Ereignisprotokoll und im Z-Bericht.', 'pass-captain' ) . '</p></div>'; }
 		echo '<p>' . esc_html__( 'Fiskalbelege werden je Rechtsträger erstellt. Ein zugeordnetes Ticket wird erst ausgegeben, wenn der konfigurierte Adapter den Beleg bestätigt.', 'pass-captain' ) . '</p>';
 		echo '<h2>' . esc_html__( 'Rechtsträger anlegen', 'pass-captain' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'wpcap_fiscal_save_seller' );
@@ -1464,6 +1478,7 @@ final class Fiscalization {
 			}
 			echo '</tbody></table>';
 		}
+		self::render_failed_closings();
 		$export_until = gmdate( 'Y-m-d', \PassCaptain\Clock::now() );
 		$export_from = gmdate( 'Y-m-d', \PassCaptain\Clock::now() - 29 * DAY_IN_SECONDS );
 		echo '<hr><h2>' . esc_html__( 'Fiskaldaten exportieren', 'pass-captain' ) . '</h2><p>' . esc_html__( 'Normalisierter CSV-Export für Archiv- und Betriebszwecke; kein länderspezifisches Behördenformat. Zeitraum in UTC, maximal 50.000 Dokumente.', 'pass-captain' ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
@@ -1526,6 +1541,29 @@ final class Fiscalization {
 			echo '</tbody></table>';
 		}
 		echo '</div>';
+	}
+
+	/** Section "Fehlgeschlagene Kassenabschlüsse" with the button "Erneut senden" (Fiscalization\ShiftClosing::retry()). */
+	private static function render_failed_closings() {
+		$failed = \PassCaptain\Fiscalization\ShiftClosing::failed( 50 );
+		if ( ! $failed ) { return; }
+		global $wpdb;
+		echo '<hr><h2>' . esc_html__( 'Fehlgeschlagene Kassenabschlüsse', 'pass-captain' ) . '</h2><p>' . esc_html__( '„Erneut senden“ übermittelt denselben Abschluss mit demselben Idempotenzschlüssel noch einmal; ein Anbieter, der ihn schon erhalten hat, legt ihn nicht doppelt an.', 'pass-captain' ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Z-Bericht', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Rechtsträger', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Anbieter', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Versuche / letzter Fehler', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Aktion', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $failed as $row ) {
+			$name = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT legal_name FROM %i WHERE seller_id=%d', $wpdb->prefix . 'wpcap_legal_sellers', (int) $row['seller_id'] ) );
+			/* translators: 1: Z number, 2: register id, 3: shift id */
+			echo '<tr><td>' . esc_html( sprintf( __( 'Z %1$d (Kasse %2$d, Schicht %3$d)', 'pass-captain' ), (int) $row['z_number'], (int) $row['register_id'], (int) $row['shift_id'] ) ) . '</td><td>' . esc_html( ( '' !== $name ? $name . ' ' : '' ) . '#' . (int) $row['seller_id'] ) . '</td><td>' . esc_html( $row['provider_id'] ) . '</td><td>' . (int) $row['attempts'] . ' / ' . esc_html( $row['error_code'] );
+			if ( $row['next_retry'] ) {
+				/* translators: %s: date and time */
+				echo '<br><small>' . esc_html( sprintf( __( 'Nächster automatischer Versuch: %s', 'pass-captain' ), \PassCaptain\Frontend\Format::local( gmdate( 'Y-m-d H:i:s', (int) $row['next_retry'] ) ) ) ) . '</small>';
+			}
+			echo '</td><td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="wpcap_fiscal_retry_closing"><input type="hidden" name="z_id" value="' . (int) $row['z_id'] . '"><input type="hidden" name="seller_id" value="' . (int) $row['seller_id'] . '">';
+			wp_nonce_field( 'wpcap_fiscal_retry_closing_' . (int) $row['z_id'] . '_' . (int) $row['seller_id'] );
+			submit_button( __( 'Erneut senden', 'pass-captain' ), 'secondary', 'submit', false );
+			echo '</form></td></tr>';
+		}
+		echo '</tbody></table>';
 	}
 
 	/** Admin-only REST endpoints for managing seller records, provider selection, and ticket mapping. */
