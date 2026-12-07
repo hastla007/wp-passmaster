@@ -192,8 +192,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.12.0 = plugin 1.7.0 plus the owner decisions of 30.11. (cancellation fee and self-cancellation REST, packages with public REST contract 1.4, offline contract 1.2 with passes, cash-register lock and Swiss QR-bill hooks, settings capability and network defaults, service refund and ticket CSV hooks)
  * 1.13.0 = plugin 1.7.0 plus permanent not_valid_today/daily_limit_reached without a later valid day and Actions::SCAN_RESULTS_MAY_BE_FINAL
  * 1.14.0 = plugin 1.7.0 plus add-on settings administrator-only by default, order reason package_component_conflict (actions 1.3.0), package components in the event catalogue, add-on invoice links in the account ticket list (Api\Invoices::for_account_user())
+ * 1.15.0 = plugin 1.7.0 plus webhook order field order_type (E18-3), report data noshow_fees, swiss_qr with payable in Api\Invoices::get(), service dates on correction/reversal lines (PASS-INV-15); package attendee entries rejected (reason package_attendee), {field:} print placeholders follow wpcap_pii_can_view_answer, .ics on transfer/assignment/exchange, box office rows kind/contents
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.14.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.15.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );
