@@ -766,6 +766,34 @@ E-Rechnungsformate (Peppol, FatturaPA, ebInterface) sind Pro (`pass.e_invoicing`
   von SIX zertifiziert. Ob die QR-Rechnung den Anforderungen des Betreibers (Bank, Rechnungsstellung) genügt, ist vom
   Betreiber zu prüfen; vor dem Livebetrieb mit einer Testzahlung bzw. dem Validierungsportal der Bank prüfen.
 
+### Rechnungslayout und Pflichtangaben (SET-PC-14)
+
+**Einstellungen → Rechnungen → Rechnungslayout und Pflichtangaben** (`invoice_layout`, im Einstellungsregister mit **Rechtsprüfung**
+markiert). Standard leer: Rechnungen sehen aus wie bisher. Felder:
+
+- **Logo** (Mediathek-ID eines JPEG- oder PNG-Bildes; im PDF oben rechts, in der Rechnungsansicht rechts oben).
+- **Verkäufer-Kennungen:** bis zu 10 frei benannte Paare aus Bezeichnung und Wert (z. B. Handelsregister,
+  Geschäftsführung, Steuernummer eines anderen Landes); erscheinen unter Anschrift, USt-IdNr. und Steuernummer.
+- **Zahlungsziel** in Tagen (0–365; Fälligkeit = Rechnungsdatum in der Zeitzone der Website plus Tage) und
+  **Zahlungshinweis** (Platzhalter `{due_date}`, `{days}`, `{invoice_number}`; ohne Hinweis druckt ein Zahlungsziel
+  den Satz „Zahlungsziel: N Tage, fällig am …“).
+- **Fußzeile** (mehrzeilig; im PDF die ersten drei Zeilen klein über dem Seitenende).
+- **Sprache der Rechnung:** Sprache der Person, die sie ansieht (bisheriges Verhalten), Sprache der Bestellung oder
+  eine feste Sprache; dazu Übersetzungen von Fußzeile und Zahlungshinweis je Sprache.
+- **Vorschau:** „Vorschau mit den gespeicherten Einstellungen: Ansicht · PDF“ zeigt eine Beispielrechnung mit den gespeicherten
+  Werten (es wird nichts gespeichert oder nummeriert).
+
+Das Layout wird beim Ausstellen in die Rechnung geschrieben (`buyer_snapshot.layout`); spätere Änderungen der
+Einstellung ändern ausgestellte Rechnungen nicht. Rechnungskorrekturen und Stornobelege nutzen das Layout ihrer
+Rechnung (ohne Zahlungsziel). Im Vermittlungsmodell gelten nur Sprache und Zahlungsziel – Logo, Fußzeile und
+Kennungen der Plattform erscheinen nicht auf Rechnungen im Namen eines Veranstalters. Vom Logo wird nur die
+Mediathek-ID festgeschrieben: Wird das Bild in der Mediathek ersetzt oder gelöscht, zeigen auch ältere Rechnungen das
+neue bzw. kein Logo – ein Rechnungslogo deshalb nicht austauschen, sondern ein neues Bild hochladen. Die Beleg-API
+liefert die Angaben als `layout` ([EXTENSIONS.md](EXTENSIONS.md)).
+
+- **Rechtsprüfung:** Welche Pflichtangaben (z. B. Handelsregister, Geschäftsführung), welches Zahlungsziel und welche
+  Formulierungen nötig sind, hängt vom Land ab; das Plugin gibt keine Inhalte vor.
+
 ## Vorverkaufs-/Servicegebühr (A425)
 
 Standardmäßig aus. Unter **Einstellungen → Allgemein → Servicegebühr** gibt es eine Gebühr **je Ticket** und
