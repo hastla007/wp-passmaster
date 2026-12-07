@@ -66,6 +66,9 @@ final class Orders {
 	 *                        marketing_optin (WooCommerce adapter only: the opt-in of the WooCommerce checkout,
 	 *                        MarketingConsent::store_woo()); the own checkout sends payload marketing_optin and
 	 *                        marketing_optin_version instead.
+	 *                        checkout_consents (WooCommerce adapter only: the additional consents of the
+	 *                        WooCommerce checkout, CheckoutConsents::store_woo()); the own checkout sends payload
+	 *                        checkout_consents (key => text version shown) instead (SET-PC-17).
 	 *
 	 * Deadlocks and lock wait timeouts (busy database) are retried internally up to DB_RETRIES times
 	 * with a short random pause (the idempotency key makes a retry safe); after that the result is a
@@ -98,6 +101,7 @@ final class Orders {
 		$early = self::checkout_existing_order( $s )
 			?? self::checkout_clean_lines( $s )
 			?? self::checkout_age_confirmation( $s )
+			?? self::checkout_extra_consents( $s )
 			?? self::checkout_buyer_checks( $s )
 			?? self::checkout_prepare_transaction( $s );
 		if ( null !== $early ) { return $early; }
@@ -273,6 +277,17 @@ final class Orders {
 		if ( $min_age < 1 || Http::accepted( $s->payload['confirm_age'] ?? null ) ) { return null; }
 		/* translators: %d: minimum age in years */
 		return new \WP_Error( 'wpcap_age_confirmation_required', sprintf( __( 'Bitte bestätige, dass alle Ticketinhaber mindestens %d Jahre alt sind.', 'pass-captain' ), $min_age ), array( 'status' => 400, 'min_age' => $min_age ) );
+	}
+
+	/**
+	 * SET-PC-17: required additional consents (setting checkout_consents) of the events of the lines must be
+	 * ticked in the own online checkout (payload checkout_consents: key => text version shown). Same channels
+	 * as the age confirmation: box office, waitlist offers, guest lists and trusted adapters are not asked
+	 * (WooCommerce checks in its own checkout). WP_Error, or null to go on.
+	 */
+	private static function checkout_extra_consents( Orders\CheckoutState $s ) {
+		if ( $s->external || $s->comp || '' !== $s->namespace ) { return null; }
+		return CheckoutConsents::check_checkout( $s->payload, array_keys( $s->clean_lines ), '' !== $s->legal_locale ? $s->legal_locale : null );
 	}
 
 	private static function checkout_buyer_checks( Orders\CheckoutState $s ) {
@@ -846,6 +861,8 @@ final class Orders {
 		do_action( 'wpcap_order_created', $s->order_id, array( 'source' => sanitize_key( $s->internal['source'] ?? ( '' !== $s->namespace ? $s->namespace : 'native' ) ), 'external' => $s->external, 'pending_payment' => (bool) $pending, 'total_minor' => (int) $s->total, 'currency' => (string) $s->currency ) );
 		// Marketing opt-in at purchase (optional checkbox; proof per order and e-mail, MarketingConsent).
 		MarketingConsent::record_checkout( (int) $s->order_id, $s->email, $s->payload, $s->internal, $s->legal_locale, array( 'external' => $s->external, 'comp' => $s->comp, 'namespace' => $s->namespace ) );
+		// SET-PC-17: additional checkout consents (proof per order: text version, language, time, source).
+		CheckoutConsents::record_checkout( (int) $s->order_id, $s->email, $s->payload, $s->internal, $s->legal_locale, array( 'external' => $s->external, 'comp' => $s->comp, 'namespace' => $s->namespace ) );
 		$issued = null;
 		if ( ! $pending ) {
 			Campaigns::commit_for_order( $s->order_id );
