@@ -134,13 +134,17 @@ final class ZReport {
 		$counts = array( 'sales' => 0, 'stornos' => 0, 'refunds' => 0, 'comps' => 0, 'comp_tickets' => 0, 'tickets' => 0, 'voided_sales' => 0 );
 		$vat_sales = array();
 		$vat_refunds = array();
-		$sales = $wpdb->get_results( $wpdb->prepare( 'SELECT sale_id,order_id,payment_method,total_minor,tax_minor,status FROM ' . self::t( 'sales' ) . " WHERE session_id=%d AND status IN ('completed','voided','storno_pending') ORDER BY sale_id", absint( $shift_id ) ) );
+		$rounding_ready = CashRounding::ready(); // SET-PC-23
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed column list (optional rounding_minor) and the table name of self::t().
+		$sales = $wpdb->get_results( $wpdb->prepare( 'SELECT sale_id,order_id,payment_method,total_minor,tax_minor,status' . ( $rounding_ready ? ',rounding_minor' : '' ) . ' FROM ' . self::t( 'sales' ) . " WHERE session_id=%d AND status IN ('completed','voided','storno_pending') ORDER BY sale_id", absint( $shift_id ) ) );
+		$rounding = 0;
 		$lines = self::order_lines( array_map( static function ( $s ) { return (int) $s->order_id; }, $sales ) );
 		foreach ( $sales as $s ) {
 			$m = $s->payment_method;
 			if ( ! isset( $methods[ $m ] ) ) { $methods[ $m ] = $blank; }
 			$methods[ $m ]['sales_count']++;
 			$methods[ $m ]['sales_gross'] += (int) $s->total_minor;
+			if ( 'cash' === $m ) { $rounding += (int) ( $s->rounding_minor ?? 0 ); }
 			$counts['sales']++;
 			$order_lines = $lines[ (int) $s->order_id ] ?? array();
 			$qty = array_sum( array_map( static function ( $l ) { return (int) $l[2]; }, $order_lines ) );
@@ -155,7 +159,8 @@ final class ZReport {
 		$movement_list = array();
 		foreach ( Shifts::movements( $shift_id ) as $mv ) {
 			$amount = (int) $mv->amount_minor;
-			$movement_list[] = array( 'movement_id' => (int) $mv->movement_id, 'kind' => $mv->kind, 'method' => $mv->method, 'amount' => $amount, 'receipt' => (string) $mv->receipt_number, 'sale_id' => (int) $mv->sale_id, 'refund_id' => (int) $mv->refund_id, 'reason' => $mv->reason, 'override' => $mv->override_reason, 'user' => (int) $mv->created_by, 'at' => $mv->created_at );
+			if ( 'cash' === $mv->method ) { $rounding += (int) ( $mv->rounding_minor ?? 0 ); }
+			$movement_list[] = array( 'movement_id' => (int) $mv->movement_id, 'kind' => $mv->kind, 'method' => $mv->method, 'amount' => $amount, 'receipt' => (string) $mv->receipt_number, 'sale_id' => (int) $mv->sale_id, 'refund_id' => (int) $mv->refund_id, 'reason' => $mv->reason, 'override' => $mv->override_reason, 'user' => (int) $mv->created_by, 'at' => $mv->created_at ) + ( (int) ( $mv->rounding_minor ?? 0 ) ? array( 'rounding' => (int) $mv->rounding_minor ) : array() );
 			switch ( $mv->kind ) {
 				case 'storno':
 				case 'refund':
@@ -195,7 +200,9 @@ final class ZReport {
 		ksort( $vat_refunds );
 		$cash['sales'] = $methods['cash']['sales_gross'];
 		$cash['refunds'] = $methods['cash']['refund_amount'];
-		$cash['expected'] = $cash['opening'] + $cash['sales'] - $cash['refunds'] + $cash['in'] - $cash['out'] + $cash['corrections'];
+		// SET-PC-23: cash rounding of sales and payouts (key only when there is any, so other Z reports stay unchanged).
+		if ( $rounding ) { $cash['rounding'] = $rounding; }
+		$cash['expected'] = $cash['opening'] + $cash['sales'] - $cash['refunds'] + $cash['in'] - $cash['out'] + $cash['corrections'] + $rounding;
 		return array(
 			'currency' => $shift ? $shift->currency : 'EUR',
 			'methods' => $methods,
@@ -386,7 +393,7 @@ final class ZReport {
 		$rows[] = array( $cs, __( 'Tickets', 'pass-captain' ), (int) ( $c['tickets'] ?? 0 ) );
 		$cash = (array) ( $t['cash'] ?? array() );
 		$bs = __( 'Bargeld', 'pass-captain' );
-		foreach ( array( 'opening' => __( 'Anfangsbestand (Wechselgeld)', 'pass-captain' ), 'sales' => __( 'Barumsatz', 'pass-captain' ), 'refunds' => __( 'Barauszahlungen (Storno/Erstattung)', 'pass-captain' ), 'in' => __( 'Einlagen', 'pass-captain' ), 'out' => __( 'Entnahmen', 'pass-captain' ), 'corrections' => __( 'Korrekturen', 'pass-captain' ), 'expected' => __( 'Soll-Bestand', 'pass-captain' ), 'counted' => __( 'Ist-Bestand (gezählt)', 'pass-captain' ), 'difference' => __( 'Kassendifferenz', 'pass-captain' ), 'handover' => __( 'Übergeben an nächste Schicht', 'pass-captain' ), 'to_safe' => __( 'Abgeschöpft (Tresor/Bank)', 'pass-captain' ) ) as $k => $label ) {
+		foreach ( array( 'opening' => __( 'Anfangsbestand (Wechselgeld)', 'pass-captain' ), 'sales' => __( 'Barumsatz', 'pass-captain' ), 'refunds' => __( 'Barauszahlungen (Storno/Erstattung)', 'pass-captain' ), 'in' => __( 'Einlagen', 'pass-captain' ), 'out' => __( 'Entnahmen', 'pass-captain' ), 'corrections' => __( 'Korrekturen', 'pass-captain' ), 'rounding' => __( 'Rundung (Bargeld)', 'pass-captain' ), 'expected' => __( 'Soll-Bestand', 'pass-captain' ), 'counted' => __( 'Ist-Bestand (gezählt)', 'pass-captain' ), 'difference' => __( 'Kassendifferenz', 'pass-captain' ), 'handover' => __( 'Übergeben an nächste Schicht', 'pass-captain' ), 'to_safe' => __( 'Abgeschöpft (Tresor/Bank)', 'pass-captain' ) ) as $k => $label ) {
 			if ( array_key_exists( $k, $cash ) ) { $rows[] = array( $bs, $label, self::money( $cash[ $k ], $cur ) ); }
 		}
 		foreach ( (array) ( $cash['denominations'] ?? array() ) as $value => $qty ) {
@@ -406,7 +413,7 @@ final class ZReport {
 		$ms = __( 'Buchungen', 'pass-captain' );
 		$kinds = self::kind_labels();
 		foreach ( (array) ( $t['movements'] ?? array() ) as $mv ) {
-			$rows[] = array( $ms, ( $kinds[ $mv['kind'] ] ?? $mv['kind'] ) . ( '' !== $mv['receipt'] ? ' ' . $mv['receipt'] : '' ) . ' (' . Service::method_label( $mv['method'] ) . '): ' . $mv['reason'] . ( '' !== (string) $mv['override'] ? ' [' . __( 'Override:', 'pass-captain' ) . ' ' . $mv['override'] . ']' : '' ), self::money( $mv['amount'], $cur ) );
+			$rows[] = array( $ms, ( $kinds[ $mv['kind'] ] ?? $mv['kind'] ) . ( '' !== $mv['receipt'] ? ' ' . $mv['receipt'] : '' ) . ' (' . Service::method_label( $mv['method'] ) . '): ' . $mv['reason'] . ( '' !== (string) $mv['override'] ? ' [' . __( 'Override:', 'pass-captain' ) . ' ' . $mv['override'] . ']' : '' ) . ( ! empty( $mv['rounding'] ) ? ' [' . __( 'Rundung', 'pass-captain' ) . ' ' . self::money( $mv['rounding'], $cur ) . ']' : '' ), self::money( $mv['amount'], $cur ) );
 		}
 		$gs = __( 'Summen', 'pass-captain' );
 		$rows[] = array( $gs, __( 'Nettoumsatz dieser Schicht', 'pass-captain' ), self::money( $z->net_total_minor, $cur ) );
@@ -451,7 +458,12 @@ final class ZReport {
 		$h .= '<p>' . esc_html( __( 'Beleg-Nr.:', 'pass-captain' ) . ' ' . $mv->receipt_number ) . '<br>' . ( $sale ? esc_html( __( 'zu Beleg', 'pass-captain' ) . ' ' . $sale->receipt_number ) . '<br>' : '' );
 		$h .= esc_html( __( 'Datum:', 'pass-captain' ) . ' ' . Scope::local( $mv->created_at, Scope::site_timezone(), 'd.m.Y H:i' ) ) . '<br>' . esc_html( __( 'Kasse/Schicht/Bediener:', 'pass-captain' ) . ' ' . Service::register_label( $mv->shift_id ) . ' / ' . (int) $mv->shift_id . ' / ' . Service::receipt_cashier( $mv->created_by ) ) . '</p><div class="sep"></div><table>';
 		foreach ( $items as $i ) { $h .= '<tr><td>' . esc_html( (int) $i->n . ' x ' . $i->name ) . '</td></tr>'; }
-		$h .= '</table><table class="big"><tr><td>' . esc_html__( 'AUSZAHLUNG', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( (int) $mv->amount_minor ) ) . '</td></tr></table><table class="small">';
+		$h .= '</table><table class="big"><tr><td>' . esc_html__( 'AUSZAHLUNG', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( (int) $mv->amount_minor ) ) . '</td></tr></table>';
+		$rounding = (int) ( $mv->rounding_minor ?? 0 ); // SET-PC-23: cash effect of the rounding.
+		if ( $rounding ) {
+			$h .= '<table><tr><td>' . esc_html__( 'Rundung', 'pass-captain' ) . '</td><td class="n">' . esc_html( ( $rounding > 0 ? '+' : '' ) . $m( $rounding ) ) . '</td></tr></table><table class="big"><tr><td>' . esc_html__( 'AUSZAHLUNG BAR', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( (int) $mv->amount_minor + $rounding ) ) . '</td></tr></table>';
+		}
+		$h .= '<table class="small">';
 		foreach ( (array) json_decode( (string) $mv->vat, true ) as $rate => $v ) {
 			$h .= '<tr><td>' . esc_html( sprintf( /* translators: 1: rate, 2: net */ __( 'USt %1$s %%: Netto %2$s', 'pass-captain' ), number_format_i18n( (int) $rate / 100, 2 ), $m( (int) $v['net'] ) ) ) . '</td><td class="n">' . esc_html( $m( (int) $v['tax'] ) ) . '</td></tr>';
 		}

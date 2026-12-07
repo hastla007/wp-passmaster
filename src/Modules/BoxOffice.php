@@ -270,6 +270,7 @@ final class BoxOffice {
 				z_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				receipt_number varchar(40) NULL,
 				ticket_ids text NULL,
+				rounding_minor bigint(20) NOT NULL DEFAULT 0,
 				reason varchar(255) NOT NULL DEFAULT '',
 				override_reason varchar(255) NOT NULL DEFAULT '',
 				created_by bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -366,6 +367,7 @@ final class BoxOffice {
 				total_minor bigint(20) unsigned NOT NULL DEFAULT 0,
 				tax_minor bigint(20) unsigned NOT NULL DEFAULT 0,
 				tendered_minor bigint(20) unsigned NULL,
+				rounding_minor bigint(20) NOT NULL DEFAULT 0,
 				occurrence_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				cashier_id bigint(20) unsigned NOT NULL,
 				status varchar(20) NOT NULL DEFAULT 'completed',
@@ -423,6 +425,13 @@ final class BoxOffice {
 			// With the fiscalization module: closing a shift also closes it at the fiscal provider (adapters with
 			// ClosingAdapterInterface only). Off by default: no provider call that was not configured.
 			'boxoffice_fiscal_closing' => 0,
+			// Automatic retries of a failed provider closing (Fiscalization\ShiftClosing; 0 = none, the
+			// behaviour before; failed closings can always be sent again by hand on the fiscalization page).
+			'boxoffice_fiscal_closing_retries' => 0,
+			// SET-PC-23: cash rounding per currency ("CHF = 0.05" per line; empty = no rounding) and own
+			// denominations per currency (empty = built-in lists). See BoxOffice\CashRounding.
+			'boxoffice_cash_rounding' => '',
+			'boxoffice_denominations' => '',
 		);
 	}
 
@@ -441,7 +450,25 @@ final class BoxOffice {
 			'boxoffice_receipt_locale' => array( 'type' => 'text', 'label' => __( 'Sprache der Kassenbons', 'pass-captain' ), 'help' => __( 'Sprachcode wie de_DE oder en_US. Leer = Sprache der Kassenoberfläche.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_blind_default' => array( 'type' => 'bool', 'label' => __( 'Blindzählung als Standard für neue Kassen', 'pass-captain' ), 'help' => __( 'Neue Kassen werden mit Blindzählung vorgeschlagen; je Kasse änderbar.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
 			'boxoffice_fiscal_closing' => array( 'type' => 'bool', 'label' => __( 'Schichtabschluss an den Fiskal-Anbieter melden', 'pass-captain' ), 'help' => __( 'Beim Kassenabschluss wird der Abschluss je Rechtsträger an den Fiskal-Anbieter übermittelt, sofern dessen Adapter das unterstützt. Ergebnis, Referenz und Signatur stehen im Z-Bericht und im Fiskal-Ereignisprotokoll. Nur mit aktivem Modul Fiskalisierung.', 'pass-captain' ), 'page' => 'wpcap-boxoffice' ),
+			'boxoffice_fiscal_closing_retries' => array( 'type' => 'int', 'min' => 0, 'max' => \PassCaptain\Fiscalization\ShiftClosing::MAX_AUTO_RETRIES, 'label' => __( 'Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses', 'pass-captain' ), 'help' => self::closing_retries_help(), 'page' => 'wpcap-boxoffice' ),
+			'boxoffice_cash_rounding' => array( 'type' => 'textarea', 'legal' => true, 'max_length' => \PassCaptain\BoxOffice\CashRounding::MAX_LENGTH, 'sanitize' => array( \PassCaptain\BoxOffice\CashRounding::class, 'sanitize_setting' ), 'label' => __( 'Bargeld-Rundung je Währung', 'pass-captain' ), 'help' => self::cash_rounding_help(), 'page' => 'wpcap-boxoffice' ),
+			'boxoffice_denominations' => array( 'type' => 'textarea', 'max_length' => \PassCaptain\BoxOffice\CashRounding::MAX_LENGTH, 'sanitize' => array( \PassCaptain\BoxOffice\CashRounding::class, 'sanitize_denominations' ), 'label' => __( 'Stückelung je Währung', 'pass-captain' ), 'help' => self::denominations_help(), 'page' => 'wpcap-boxoffice' ),
 		);
+	}
+
+	/** Help of `boxoffice_fiscal_closing_retries`. */
+	public static function closing_retries_help() {
+		return __( 'Wie oft ein fehlgeschlagener Kassenabschluss beim Fiskal-Anbieter automatisch erneut gesendet wird (Abstände 5, 15, 60, 240, 720 Minuten, derselbe Idempotenzschlüssel). 0 = nie automatisch; unter Fiskalisierung kann ein fehlgeschlagener Abschluss jederzeit mit „Erneut senden“ wiederholt werden.', 'pass-captain' );
+	}
+
+	/** Help of `boxoffice_cash_rounding` (SET-PC-23). */
+	public static function cash_rounding_help() {
+		return __( 'Je Zeile eine Währung und der Rundungsschritt für Barzahlungen an der Kasse, z. B. „CHF = 0,05“ oder „EUR = 0,10“ („aus“ = keine Rundung; nur Währungen mit zwei Nachkommastellen). Leer = keine Rundung. Gerundet wird nur der bar gezahlte bzw. bar ausgezahlte Betrag; Bestellung, Umsatzsteuer und Rechnung behalten den genauen Betrag. Bon, Auszahlungsbeleg und Z-Bericht (auch CSV) zeigen eine Zeile „Rundung“, der Soll-Bestand enthält sie. Solange eine Fiskalisierung die Kassenbelege signiert oder eine Bestellung Fiskalbelege hat, wird nicht gerundet. Rechtsprüfung und Steuerberatung: Ob und wie gerundet werden darf, ist je Land zu prüfen.', 'pass-captain' );
+	}
+
+	/** Help of `boxoffice_denominations` (SET-PC-23). */
+	public static function denominations_help() {
+		return __( 'Je Zeile eine Währung und ihre Scheine und Münzen für die Bargeldzählung, durch Semikolon getrennt, z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“. Leer = eingebaute Liste (EUR-Stückelung, für CHF ohne 1- und 2-Rappen-Münzen).', 'pass-captain' );
 	}
 
 	/** Help of `boxoffice_fiscal_required_countries` with the proposal list (SET-PC-05). */
