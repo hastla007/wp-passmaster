@@ -76,7 +76,7 @@ $sp27_addon_defaults = static fn( $d ) => (array) $d + array( 'sp27_addon_flag' 
 add_filter( 'wp_pass_captain_settings_sections_v1', $sp27_addon );
 add_filter( 'wp_pass_captain_settings_defaults_v1', $sp27_addon_defaults );
 Settings::flush();
-check( 'SET-PC-27: an add-on field can mark itself administrator-only with the field attribute capability', 'manage_options' === $sp27_cap( 'sp27_addon_flag' ) && 'wpcap_manage_settings' === $sp27_cap( 'sp27_addon_text' ) );
+check( 'SET-PC-27: an add-on field is administrator-only, also without the field attribute capability (contract 1.14.0)', 'manage_options' === $sp27_cap( 'sp27_addon_flag' ) && 'manage_options' === $sp27_cap( 'sp27_addon_text' ) );
 remove_filter( 'wp_pass_captain_settings_sections_v1', $sp27_addon );
 remove_filter( 'wp_pass_captain_settings_defaults_v1', $sp27_addon_defaults );
 Settings::flush();

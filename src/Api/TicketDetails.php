@@ -57,7 +57,7 @@ final class TicketDetails {
 	const DEFAULT_TICKET_STATUSES = array( 'valid', 'checked_in' );
 	const CATALOG_KEYS = array( 'version', 'events', 'next_after' );
 	const CATALOG_EVENT_KEYS = array( 'event_id', 'name', 'status', 'cancelled', 'occurrence_count', 'next_starts_at', 'ticket_types' );
-	const CATALOG_TYPE_KEYS = array( 'ticket_type_id', 'occurrence_id', 'name', 'status', 'kind', 'visibility', 'currency', 'price_minor' );
+	const CATALOG_TYPE_KEYS = array( 'ticket_type_id', 'occurrence_id', 'name', 'status', 'kind', 'visibility', 'currency', 'price_minor', 'components' );
 
 	/** Check-in results that change admission (rejected scans are not listed). */
 	const CHECKIN_RESULTS = array( 'checked_in', 'checked_out', 'undone' );
@@ -309,9 +309,11 @@ final class TicketDetails {
 		if ( $events ) {
 			$ids = array_map( static fn( $row ) => (int) $row->event_id, $events );
 			$rows = (array) $wpdb->get_results( $wpdb->prepare(
-				'SELECT tt.ticket_type_id,tt.occurrence_id,tt.name,tt.status,tt.kind,tt.visibility,tt.currency,tt.price_minor,oc.event_id FROM %i tt INNER JOIN %i oc ON oc.occurrence_id=tt.occurrence_id WHERE oc.event_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY oc.event_id,tt.ticket_type_id LIMIT %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer placeholders only.
+				'SELECT tt.*,oc.event_id FROM %i tt INNER JOIN %i oc ON oc.occurrence_id=tt.occurrence_id WHERE oc.event_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY oc.event_id,tt.ticket_type_id LIMIT %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer placeholders only.
 				array_merge( array( $p . 'wpcap_ticket_types', $p . 'wpcap_occurrences' ), $ids, array( self::MAX_CATALOG_TYPES ) )
 			) );
+			// Sales\Packages: contents of the listed packages (contract 1.14.0), [] for every other kind.
+			$components_of = \PassCaptain\Sales\Packages::describe( $rows );
 			foreach ( $rows as $row ) {
 				$types[ (int) $row->event_id ][] = array(
 					'ticket_type_id' => (int) $row->ticket_type_id,
@@ -322,6 +324,7 @@ final class TicketDetails {
 					'visibility' => (string) $row->visibility,
 					'currency' => strtoupper( (string) $row->currency ),
 					'price_minor' => (int) $row->price_minor,
+					'components' => $components_of[ (int) $row->ticket_type_id ] ?? array(),
 				);
 			}
 		}

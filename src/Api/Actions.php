@@ -36,7 +36,7 @@ use PassCaptain\Audit;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Actions {
-	const VERSION = '1.2.0'; // 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b). 1.2.0: revoke_ticket release_capacity / capacity_released, retry_after.
+	const VERSION = '1.3.0'; // 1.3.0: order reason package_component_conflict (contract 1.14.0). 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b). 1.2.0: revoke_ticket release_capacity / capacity_released, retry_after.
 
 	/** Seconds of retry_after where the core knows no better moment: busy database (503), full area, person inside. */
 	const RETRY_AFTER_UNAVAILABLE = 30;
@@ -87,6 +87,7 @@ final class Actions {
 		'campaign_redeem_failed'  => 'rejected',
 		'addon_requires_ticket'   => 'rejected',
 		'addon_limit'             => 'rejected',
+		'package_component_conflict' => 'rejected',
 		'small_business_vat'      => 'rejected',
 		'manual_hold_limit'       => 'rejected',
 		'manual_event_hold_limit' => 'rejected',
