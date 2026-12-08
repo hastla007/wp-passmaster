@@ -81,6 +81,30 @@
 		return detail;
 	}
 
+	/**
+	 * Return page after a hosted payment (Stripe, PayPal, Mollie): the payment notice carries the order's
+	 * conversion data (data-wpcap-purchase, minor units, short order number only). Fires `purchase` once
+	 * per order and browser session, so reloading the return page does not count the sale twice.
+	 */
+	function returnPurchase(win) {
+		const doc = win.document;
+		doc.querySelectorAll('[data-wpcap-purchase]').forEach(function (node) {
+			let data;
+			try { data = JSON.parse(node.getAttribute('data-wpcap-purchase') || ''); } catch (e) { return; }
+			if (!data || typeof data !== 'object' || !data.transaction_id) return;
+			const seen = 'wpcap_purchase_' + clean(data.transaction_id);
+			try {
+				if (win.sessionStorage.getItem(seen)) return;
+				win.sessionStorage.setItem(seen, '1');
+			} catch (e) { /* Storage blocked: fire for this page view. */ }
+			const currency = String(data.currency || '');
+			const list = (Array.isArray(data.items) ? data.items : []).map(function (item) {
+				return { item_id: String(item.item_id), item_name: String(item.item_name || ''), price: major(item.price_minor, currency), quantity: Number(item.quantity) || 0, currency: currency };
+			});
+			fire(doc, 'purchase', list, { transaction_id: String(data.transaction_id), value: major(data.value_minor, currency), currency: currency });
+		});
+	}
+
 	function init(win) {
 		const doc = win.document;
 		const attribution = captureAttribution(win);
@@ -89,6 +113,7 @@
 			fire(doc, 'view_item', items(form, true));
 			last.set(form, {});
 		});
+		returnPurchase(win);
 		doc.addEventListener('input', function (event) {
 			const qty = event.target;
 			if (!qty.classList || !qty.classList.contains('wpcap-qty')) return;

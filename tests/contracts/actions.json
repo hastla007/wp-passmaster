@@ -1,6 +1,6 @@
 {
     "contract": "actions",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Öffentliche Aktionsfunktionen (PC-7, 1.1.0: P6-06 und P6-06b; 1.2.0: release_capacity/capacity_released, retry_after; PassCaptain\\Api\\Actions, wpcap_resend_ticket_mail() …): request = Argumente der Funktion (? = optional; args = Optionen im letzten Array-Argument), response = Antwort bei Erfolg. Fehler sind WP_Error mit status (400, 403, 404, 409, 429, 503).",
     "endpoints": {
         "resend_ticket_mail": {
@@ -189,7 +189,8 @@
                     ],
                     "?locale": "string",
                     "?buyer_locale": "string",
-                    "?buyer_name": "string"
+                    "?buyer_name": "string",
+                    "?seats": "object|array"
                 },
                 "args": {
                     "idempotency_key": "string",
@@ -232,6 +233,8 @@
                 "addon_requires_ticket": "rejected",
                 "addon_limit": "rejected",
                 "package_component_conflict": "rejected",
+                "seat_unavailable": "rejected",
+                "seat_sold_out": "rejected",
                 "small_business_vat": "rejected",
                 "manual_hold_limit": "rejected",
                 "manual_event_hold_limit": "rejected",
@@ -249,6 +252,11 @@
                 "attendee_field_required": "invalid",
                 "attendee_field_invalid": "invalid",
                 "provider_unavailable": "invalid",
+                "seat_selection_invalid": "invalid",
+                "seat_quantity_mismatch": "invalid",
+                "seat_zone_mismatch": "invalid",
+                "seat_companion_only": "invalid",
+                "seat_package_type": "invalid",
                 "invalid": "invalid"
             }
         },

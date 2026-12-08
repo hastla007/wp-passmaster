@@ -457,7 +457,8 @@ final class Controller {
 				$types_of[ (int) $type['occurrence_id'] ][] = $type;
 			}
 			// Sales\Packages: contents of the listed packages (one query).
-			$components_of = \PassCaptain\Sales\Packages::describe( $type_rows );
+			// Packages follow-up 4: `seated` per component (checkout `seats` keyed by the component's ticket_type_id).
+			$components_of = \PassCaptain\Seating\PackageSeats::annotate( \PassCaptain\Sales\Packages::describe( $type_rows ) );
 			foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id IN ($occ_in)" ) as $occurrence ) {
 				$occurrences[ (int) $occurrence->occurrence_id ] = $occurrence;
 			}
@@ -523,7 +524,7 @@ final class Controller {
 					// Sales\Addons: "ticket" or "addon" (add-on product: only with a ticket of the same date, at most addon_max_per_ticket per ticket, 0 = no limit).
 					'kind' => \PassCaptain\Sales\Addons::kind( (object) $type ),
 					'addon_max_per_ticket' => \PassCaptain\Sales\Addons::max_per_ticket( (object) $type ),
-					// Sales\Packages: contents of a package (kind "package"): [{ticket_type_id, name, kind, quantity}]; [] for other kinds.
+					// Sales\Packages: contents of a package (kind "package"): [{ticket_type_id, name, kind, quantity, seated}]; [] for other kinds.
 					'components' => $components_of[ (int) $type['ticket_type_id'] ] ?? array(),
 				); }, $types ),
 			), $row, $request );

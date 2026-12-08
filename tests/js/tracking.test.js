@@ -117,3 +117,39 @@ test('TODO L915: the checkout configuration (wpcap_currency_decimals) wins over 
 	assert.equal(fallback.env.exports.decimals('ISK'), 0);
 	assert.equal(fallback.env.exports.decimals('CHF'), 2);
 });
+
+function returnPage(data, store) {
+	const env = load('assets/tracking.js', {
+		url: 'https://example.test/konzert/?wpcap_payment=success&order=abc&wpcap_rk=k',
+		window: { sessionStorage: store || storage() },
+		setup(doc, h) {
+			doc.body.appendChild(h('div.wpcap-payment-notice', { 'data-wpcap-purchase': typeof data === 'string' ? data : JSON.stringify(data) }));
+		},
+	});
+	const events = [];
+	env.document.addEventListener('wpcap:track', (e) => events.push(e.detail));
+	env.exports.init(env.window);
+	return events;
+}
+
+test('return page after a hosted payment fires purchase once per order and session', () => {
+	const data = { transaction_id: '3F2A-9C1E', currency: 'EUR', value_minor: 4550, items: [{ item_id: '11', item_name: 'Standard', price_minor: 2000, quantity: 2 }] };
+	const store = storage();
+	const first = returnPage(data, store);
+	assert.equal(first.length, 1);
+	assert.equal(first[0].event, 'purchase');
+	assert.equal(first[0].transaction_id, '3F2A-9C1E');
+	assert.equal(first[0].value, 45.5, 'order total including fees');
+	assert.equal(first[0].currency, 'EUR');
+	assert.deepEqual(first[0].items, [{ item_id: '11', item_name: 'Standard', price: 20, quantity: 2 }]);
+	assert.equal(returnPage(data, store).length, 0, 'a reload of the return page does not count the sale again');
+	assert.equal(returnPage(data).length, 1, 'another browser session counts it');
+});
+
+test('return page purchase uses the minor unit of the currency; broken data fires nothing', () => {
+	const jpy = returnPage({ transaction_id: 'AB12-CD34', currency: 'JPY', value_minor: 3000, items: [{ item_id: '5', item_name: 'S', price_minor: 1500, quantity: 2 }] });
+	assert.equal(jpy[0].value, 3000);
+	assert.equal(jpy[0].items[0].price, 1500);
+	assert.equal(returnPage('{broken').length, 0);
+	assert.equal(returnPage({ currency: 'EUR', value_minor: 1 }).length, 0, 'no transaction id, no event');
+});

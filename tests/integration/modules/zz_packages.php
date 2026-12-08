@@ -168,7 +168,9 @@ check( 'PKG atomic: one component sold out (parking) → package refused with so
 check( 'PKG atomic: nothing of the refused package was reserved (Saturday, Sunday, package counters unchanged)', $pk_before === array( pk_units( $f['sat'] ), pk_units( $f['sun'] ), pk_units( $f['package'] ) ) );
 Orders::flush_availability_cache();
 check( 'PKG availability: sold-out parking → package availability 0, single tickets still on sale', 0 === Orders::availability( $f['package'] ) && 8 === Orders::availability( $f['sat'] ) );
-check( 'PKG checkout: a component bought on its own and in a package in one order is refused (package_component_conflict, 409)', 'package_component_conflict' === pk_reason( $pk_conflict = pk_order( array( $f['sun'] => 1, $f['package'] => 1 ), false ) ) && 409 === (int) $pk_conflict->get_error_data()['status'] );
+// Packages follow-up 1 (pk1, schema 3.18.7): no longer refused (package_component_conflict); each gets a line of its own
+// (details in zz_pk1_package_mixed_orders). Here the sold-out parking component still refuses the package.
+check( 'PKG checkout (pk1): a component on its own and in a package in one order is no package_component_conflict any more', 'package_component_conflict' !== pk_reason( $pk_conflict = pk_order( array( $f['sun'] => 1, $f['package'] => 1 ), false ) ) && 'sold_out' === pk_reason( $pk_conflict ) );
 $pk_two = pk_setup();
 check( 'PKG checkout: max_per_order of the package applies (5 > 4 refused)', 'quantity_limit' === pk_reason( pk_order( array( $pk_two['package'] => 5 ), false ) ) );
 $pk_ok2 = pk_order( array( $pk_two['package'] => 2 ) );

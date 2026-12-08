@@ -36267,10 +36267,6 @@ msgstr "%s (package)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (in package “%2$s”)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "A ticket type was chosen both on its own and in a package (or in two packages). Please order them in separate orders."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Packages & combo tickets"
@@ -36415,3 +36411,107 @@ msgstr[1] "No-show fees: %1$d payments, %2$s gross, refunded %3$s, after refunds
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "of which no-show fees (no tickets, no ticket revenue)"
+
+#: src/Admin/OrdersPage.php src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Please refund either single tickets or whole packages – not both in one step."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s for %2$d whole packages"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s for %2$d whole package"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Refund whole packages"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Refunds the tickets of each package and the share of its add-on products in one step (instead of selecting tickets one by one)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Package"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Bought"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Refunded / in progress"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Amount per package"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Number to refund"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Number of whole packages “%s” to refund"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d whole package"
+msgstr[1] "%d whole packages"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "Package refunds are only available after the database update."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "The refund could not be calculated right now. Please try again."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "This package does not belong to the order."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "Not that many packages are still open in this order (already refunded or a refund is in progress)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Open tickets are missing for a whole package (refunded individually, revoked or being refunded). Please refund the remaining tickets individually."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "At least one package has been refunded in the meantime; the refund was not carried out."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Please enter the number of packages to refund (a whole number greater than 0)."
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Package: no seats of its own. Seats are chosen per ticket of its components – map the ticket types of the components to areas at their own date."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "A package gets no seats of its own. Map the ticket types of its components to areas instead."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "Seats of a package are chosen per component, not for the package itself."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Seats for package tickets on %s"

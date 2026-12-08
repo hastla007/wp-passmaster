@@ -36266,10 +36266,6 @@ msgstr "%s (pacchetto)"
 msgid "%1$s (im Paket „%2$s“)"
 msgstr "%1$s (nel pacchetto «%2$s»)"
 
-#: src/Sales/Packages.php:346
-msgid "Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen."
-msgstr "Un tipo di biglietto è stato scelto sia singolarmente sia in un pacchetto (o in due pacchetti). Ordinali in ordini separati."
-
 #: templates/event-card.php:103
 msgid "Pakete & Kombi-Tickets"
 msgstr "Pacchetti e biglietti combinati"
@@ -36414,3 +36410,107 @@ msgstr[1] "Penali per mancata presentazione: %1$d pagamenti, %2$s lordi, rimbors
 #: src/Ops/Network.php
 msgid "davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)"
 msgstr "di cui penali per mancata presentazione (nessun biglietto, nessun fatturato biglietti)"
+
+#: src/Admin/OrdersPage.php src/Refunds.php
+msgid "Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt."
+msgstr "Rimborsa biglietti singoli oppure pacchetti interi, non entrambi in un unico passaggio."
+
+#. translators: 1: amount, 2: number of packages (not 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganze Pakete"
+msgstr "%1$s per %2$d pacchetti interi"
+
+#. translators: 1: amount, 2: number of packages (always 1)
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%1$s für %2$d ganzes Paket"
+msgstr "%1$s per %2$d pacchetto intero"
+
+#: src/Admin/OrdersPage.php
+msgid "Ganze Pakete erstatten"
+msgstr "Rimborsa pacchetti interi"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen)."
+msgstr "Rimborsa in un unico passaggio i biglietti di ogni pacchetto e la quota dei suoi prodotti aggiuntivi (invece di selezionare i biglietti uno per uno)."
+
+#: src/Admin/OrdersPage.php
+msgid "Paket"
+msgstr "Pacchetto"
+
+#: src/Admin/OrdersPage.php
+msgid "Gekauft"
+msgstr "Acquistati"
+
+#: src/Admin/OrdersPage.php
+msgid "Erstattet / läuft"
+msgstr "Rimborsati / in corso"
+
+#: src/Admin/OrdersPage.php
+msgid "Betrag je Paket"
+msgstr "Importo per pacchetto"
+
+#: src/Admin/OrdersPage.php
+msgid "Anzahl erstatten"
+msgstr "Quantità da rimborsare"
+
+#. translators: %s: package name
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "Anzahl ganzer Pakete „%s“ erstatten"
+msgstr "Numero di pacchetti interi «%s» da rimborsare"
+
+#. translators: %d: number of whole packages refunded
+#: src/Admin/OrdersPage.php
+#, php-format
+msgid "%d ganzes Paket"
+msgid_plural "%d ganze Pakete"
+msgstr[0] "%d pacchetto intero"
+msgstr[1] "%d pacchetti interi"
+
+#: src/Sales/PackageRefunds.php
+msgid "Paket-Erstattungen sind erst nach dem Datenbank-Update verfügbar."
+msgstr "I rimborsi dei pacchetti sono disponibili solo dopo l’aggiornamento del database."
+
+#: src/Sales/PackageRefunds.php
+msgid "Die Erstattung konnte gerade nicht berechnet werden. Bitte erneut versuchen."
+msgstr "Non è stato possibile calcolare il rimborso in questo momento. Riprova."
+
+#: src/Sales/PackageRefunds.php
+msgid "Dieses Paket gehört nicht zur Bestellung."
+msgstr "Questo pacchetto non appartiene all’ordine."
+
+#: src/Sales/PackageRefunds.php
+msgid "So viele Pakete sind in dieser Bestellung nicht mehr offen (bereits erstattet oder eine Erstattung läuft)."
+msgstr "In questo ordine non ci sono più così tanti pacchetti aperti (già rimborsati o con un rimborso in corso)."
+
+#: src/Sales/PackageRefunds.php
+msgid "Für ein ganzes Paket fehlen offene Tickets (einzeln erstattet, widerrufen oder in Erstattung). Bitte die übrigen Tickets einzeln erstatten."
+msgstr "Mancano biglietti aperti per un pacchetto intero (rimborsati singolarmente, revocati o in rimborso). Rimborsa singolarmente i biglietti rimanenti."
+
+#: src/Sales/PackageRefunds.php
+msgid "Mindestens ein Paket wurde inzwischen bereits erstattet; die Erstattung wurde nicht ausgeführt."
+msgstr "Nel frattempo almeno un pacchetto è già stato rimborsato; il rimborso non è stato eseguito."
+
+#: src/Sales/PackageRefunds.php
+msgid "Bitte die Anzahl der zu erstattenden Pakete angeben (ganze Zahl größer als 0)."
+msgstr "Indica il numero di pacchetti da rimborsare (numero intero maggiore di 0)."
+
+#: src/Seating/AdminPage.php
+msgid "Paket: keine eigenen Plätze. Plätze werden je Ticket der Bestandteile gewählt – ordne die Ticketarten der Bestandteile an ihrem Termin Bereichen zu."
+msgstr "Pacchetto: nessun posto proprio. I posti si scelgono per ogni biglietto dei suoi componenti: assegna i tipi di biglietto dei componenti alle aree nella loro data."
+
+#: src/Seating/Layouts.php
+msgid "Ein Paket bekommt keine eigenen Sitzplätze. Ordne stattdessen die Ticketarten seiner Bestandteile Bereichen zu."
+msgstr "Un pacchetto non ha posti propri. Assegna invece alle aree i tipi di biglietto dei suoi componenti."
+
+#: src/Seating/Reservations.php
+msgid "Sitzplätze eines Pakets werden je Bestandteil gewählt, nicht für das Paket selbst."
+msgstr "I posti di un pacchetto si scelgono per componente, non per il pacchetto stesso."
+
+#. translators: %s: date and time of the package component's occurrence
+#: src/Seating/Picker.php
+#, php-format
+msgid "Sitzplätze für Paket-Tickets am %s"
+msgstr "Posti per i biglietti del pacchetto il %s"

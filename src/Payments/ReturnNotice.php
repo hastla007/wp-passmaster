@@ -216,7 +216,14 @@ final class ReturnNotice {
 		$message = self::message( $state );
 		if ( '' === $message ) { return ''; }
 		$color = in_array( $state, array( 'success', 'pending', 'cancelled', 'released' ), true ) ? '#146c2e' : '#b32d2e';
-		$out = '<div class="wpcap-payment-notice" role="status" style="padding:1rem;margin:1rem;border-left:4px solid ' . esc_attr( $color ) . ';background:#f6f7f7"><p>' . esc_html( $message ) . '</p>';
+		$purchase = 'success' === $state ? self::purchase_data( $public_id, $key ) : null;
+		$purchase_attr = '';
+		if ( $purchase ) {
+			$purchase_attr = ' data-wpcap-purchase="' . esc_attr( (string) wp_json_encode( $purchase ) ) . '"';
+			// tracking.js fires the `purchase` event (docs/TRACKING.md); scripts are printed in the footer.
+			if ( function_exists( 'wp_enqueue_script' ) ) { wp_enqueue_script( 'wpcap-tracking' ); }
+		}
+		$out = '<div class="wpcap-payment-notice"' . $purchase_attr . ' role="status" style="padding:1rem;margin:1rem;border-left:4px solid ' . esc_attr( $color ) . ';background:#f6f7f7"><p>' . esc_html( $message ) . '</p>';
 		$reference = Format::order_reference( (string) $public_id );
 		if ( '' !== $reference ) {
 			/* translators: %s: short order number */
@@ -263,6 +270,42 @@ final class ReturnNotice {
 		$out .= '<input type="hidden" name="action" value="wpcap_payment_return"><input type="hidden" name="order" value="' . esc_attr( $order->public_id ) . '"><input type="hidden" name="wpcap_rk" value="' . esc_attr( $key ) . '"><input type="hidden" name="state" value="' . esc_attr( $state ) . '"><input type="hidden" name="back" value="' . esc_attr( self::current_base() ) . '">';
 		$out .= '<button type="submit" name="decision" value="portal_link" class="wp-element-button">' . esc_html__( 'Link zur Bestellung erneut per E-Mail senden', 'pass-captain' ) . '</button></form>';
 		return $out;
+	}
+
+	/**
+	 * Conversion data for the `purchase` event after a hosted payment (docs/TRACKING.md): the in-page
+	 * checkout fires it itself, after a redirect to Stripe, PayPal or Mollie the return page does. Only
+	 * with the keyed return URL, only for orders of the plugin's own checkout that are not cancelled,
+	 * expired or refunded. No personal data: the short order number (never the public id), currency,
+	 * total and the ticket lines in minor units. A package counts as one item with its package price
+	 * (its component lines are left out), service fee lines are left out (the total contains them),
+	 * as in the checkout form.
+	 *
+	 * @return array{transaction_id:string,currency:string,value_minor:int,items:array<int,array{item_id:string,item_name:string,price_minor:int,quantity:int}>}|null
+	 */
+	public static function purchase_data( $public_id, $key ) {
+		global $wpdb;
+		$public_id = preg_replace( '/[^a-f0-9]/', '', strtolower( (string) $public_id ) );
+		if ( 32 !== strlen( $public_id ) || ! is_string( $key ) || ! hash_equals( self::key( $public_id ), $key ) ) { return null; }
+		$order = $wpdb->get_row( $wpdb->prepare( "SELECT order_id,public_id,status,currency,total_minor,payment_provider FROM {$wpdb->prefix}wpcap_orders WHERE public_id=%s", $public_id ) );
+		if ( ! $order || 'woocommerce' === (string) $order->payment_provider || in_array( (string) $order->status, array( 'cancelled', 'expired', 'refunded' ), true ) ) { return null; }
+		$fee_column = \PassCaptain\ServiceFee::ready() ? ',oi.fee_kind' : '';
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT oi.ticket_type_id,oi.quantity,oi.unit_price_minor,oi.line_snapshot{$fee_column},tt.name FROM {$wpdb->prefix}wpcap_order_items oi LEFT JOIN {$wpdb->prefix}wpcap_ticket_types tt ON tt.ticket_type_id=oi.ticket_type_id WHERE oi.order_id=%d ORDER BY oi.item_id", (int) $order->order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed column list.
+		$items = array();
+		foreach ( (array) $rows as $row ) {
+			if ( '' !== (string) ( $row->fee_kind ?? '' ) ) { continue; }
+			$snapshot = json_decode( (string) $row->line_snapshot, true );
+			$package = is_array( $snapshot ) && is_array( $snapshot['package'] ?? null ) ? $snapshot['package'] : null;
+			if ( $package && isset( $package['package_id'] ) ) { continue; } // Component line of a package.
+			$price = $package && isset( $package['unit_minor'] ) ? (int) $package['unit_minor'] : (int) $row->unit_price_minor;
+			$items[] = array( 'item_id' => (string) (int) $row->ticket_type_id, 'item_name' => (string) ( $row->name ?? '' ), 'price_minor' => $price, 'quantity' => (int) $row->quantity );
+		}
+		return array(
+			'transaction_id' => Format::order_reference( (string) $order->public_id ),
+			'currency'       => (string) $order->currency,
+			'value_minor'    => (int) $order->total_minor,
+			'items'          => $items,
+		);
 	}
 
 	/** Order of a keyed return URL in any state, or null. */

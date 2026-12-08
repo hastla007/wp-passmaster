@@ -62,15 +62,16 @@ final class CapacityRelease {
 		$refund = ! empty( $args['refund'] );
 		$ready = self::ready();
 		$in = implode( ',', $ids );
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,ticket_type_id' . ( $ready ? ',capacity_released' : '' ) . ",refunded FROM {$p}wpcap_tickets WHERE ticket_id IN ($in) AND order_id=%d ORDER BY ticket_id FOR UPDATE", $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,ticket_type_id' . ( $ready ? ',capacity_released' : '' ) . ( OrderLines::tickets_ready() ? ',item_id' : '' ) . ",refunded FROM {$p}wpcap_tickets WHERE ticket_id IN ($in) AND order_id=%d ORDER BY ticket_id FOR UPDATE", $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list, literal column names.
 		if ( '' !== $wpdb->last_error ) { return false; }
 		$released = array();
 		foreach ( (array) $rows as $ticket ) {
 			$type_id = (int) $ticket->ticket_type_id;
 			$open = $ready ? ! (int) $ticket->capacity_released : ( ! $refund || ! (int) $ticket->refunded );
 			if ( $open ) {
-				// A line of the ticket's type that still counts a unit (an exchange may have emptied the first one).
-				$item_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM {$p}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d AND quantity>refunded_quantity ORDER BY item_id LIMIT 1 FOR UPDATE", $order_id, $type_id ) );
+				// A line of the ticket's type that still counts a unit: its own line (schema 3.18.7, packages
+				// follow-up 1), else the first one (an exchange may have emptied a line).
+				$item_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT item_id FROM {$p}wpcap_order_items WHERE order_id=%d AND ticket_type_id=%d AND quantity>refunded_quantity ORDER BY item_id=%d DESC,item_id LIMIT 1 FOR UPDATE", $order_id, $type_id, (int) ( $ticket->item_id ?? 0 ) ) );
 				if ( '' !== $wpdb->last_error ) { return false; }
 				$set = $ready ? 't.capacity_released=1' : 't.ticket_id=t.ticket_id';
 				$set .= $refund ? ',t.refunded=1' : '';

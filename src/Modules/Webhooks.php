@@ -123,6 +123,8 @@ final class Webhooks {
 	/**
 	 * Order object without PII; [object, pii]. `order_type` (E18-3, schema minor step): `noshow_fee` for the
 	 * payment order of a no-show fee (no tickets, not ticket revenue), `standard` for every other order.
+	 * `admission_ticket_count` (pk2, schema minor step): tickets with admission, without package lines and
+	 * add-on products (which `ticket_count` counts).
 	 */
 	public static function order_object( $order_id ) {
 		global $wpdb;
@@ -135,8 +137,15 @@ final class Webhooks {
 			(int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE order_id=%d', $p . 'wpcap_tickets', (int) $o->order_id ) ),
 			(int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(' . \PassCaptain\OrderLines::paid( 'quantity', '' ) . "),0) FROM {$p}wpcap_order_items WHERE order_id=%d", (int) $o->order_id ) )
 		);
+		// Tickets with admission (owner decision 07.12.2026, like admission_ticket_count of wpcap_get_order_items()):
+		// issued tickets (add-on products and package lines never get one), at least the paid quantity of the
+		// lines with admission (kind ticket) – ticket_count above also counts package lines and add-on products.
+		$admission = max(
+			(int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE order_id=%d', $p . 'wpcap_tickets', (int) $o->order_id ) ),
+			(int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(' . \PassCaptain\OrderLines::paid( 'quantity', 'oi' ) . '),0) FROM %i oi INNER JOIN %i tt ON tt.ticket_type_id=oi.ticket_type_id WHERE oi.order_id=%d' . \PassCaptain\Sales\Addons::not_addon_sql( 'tt' ), $p . 'wpcap_order_items', $p . 'wpcap_ticket_types', (int) $o->order_id ) ) // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal expression and kind fragment.
+		);
 		return array(
-			array( 'object' => 'order', 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'total_minor' => (int) $o->total_minor, 'refunded_minor' => (int) $o->refunded_minor, 'payment_provider' => $o->payment_provider, 'ticket_count' => $count, 'order_type' => \PassCaptain\Services\NoShowFees::order_type( $o ) ),
+			array( 'object' => 'order', 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'total_minor' => (int) $o->total_minor, 'refunded_minor' => (int) $o->refunded_minor, 'payment_provider' => $o->payment_provider, 'ticket_count' => $count, 'order_type' => \PassCaptain\Services\NoShowFees::order_type( $o ), 'admission_ticket_count' => $admission ),
 			array( 'customer_email' => $o->customer_email ),
 		);
 	}
@@ -179,12 +188,13 @@ final class Webhooks {
 	/**
 	 * refund object of order.refunded / refund.reversed: id, amount_minor, currency, ticket_ids (as
 	 * before) plus kind (tickets | amount | full), source and lines (line_id, ticket_type_id, quantity)
-	 * – the refund per order, line and ticket (A675).
+	 * – the refund per order, line and ticket (A675); packages ([{ticket_type_id, quantity}], package refunds,
+	 * schema order.refunded 1.3 / refund.reversed 1.2).
 	 */
 	private static function refund_object( $refund_id, $currency ) {
 		$r = RefundObject::refund( $refund_id );
-		if ( ! $r ) { return array( 'id' => (int) $refund_id, 'amount_minor' => 0, 'currency' => $currency, 'ticket_ids' => array(), 'kind' => 'amount', 'source' => '', 'lines' => array() ); }
-		return array( 'id' => (int) $refund_id, 'amount_minor' => (int) $r['amount_minor'], 'currency' => $r['currency'], 'ticket_ids' => $r['ticket_ids'], 'kind' => $r['kind'], 'source' => $r['source'], 'lines' => $r['lines'] );
+		if ( ! $r ) { return array( 'id' => (int) $refund_id, 'amount_minor' => 0, 'currency' => $currency, 'ticket_ids' => array(), 'kind' => 'amount', 'source' => '', 'lines' => array(), 'packages' => array() ); }
+		return array( 'id' => (int) $refund_id, 'amount_minor' => (int) $r['amount_minor'], 'currency' => $r['currency'], 'ticket_ids' => $r['ticket_ids'], 'kind' => $r['kind'], 'source' => $r['source'], 'lines' => $r['lines'], 'packages' => $r['packages'] );
 	}
 
 	public static function refund_completed( $refund_id, $order_id = 0 ) {

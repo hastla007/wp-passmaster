@@ -478,6 +478,8 @@ final class Service {
 		}
 		// Packages: contents for the sale table ("enthält 1 × …"), one query for all packages.
 		$contents = \PassCaptain\Sales\Packages::describe( $rows );
+		// Packages follow-up 4: a package with seated components gets the best free seats like a seated type.
+		$seated_packages = \PassCaptain\Seating\PackageSeats::seated_components( $rows );
 		foreach ( $rows as $r ) {
 			$out[] = array(
 				'ticket_type_id' => (int) $r->ticket_type_id,
@@ -493,7 +495,7 @@ final class Service {
 				'max_per_order' => (int) $r->max_per_order,
 				'available' => Orders::availability( $r->ticket_type_id ),
 				'fields' => self::participant_fields( $r->ticket_type_id, $fields_by_type[ (int) $r->ticket_type_id ] ?? array() ),
-				'seated' => isset( $seated[ (int) $r->ticket_type_id ] ),
+				'seated' => isset( $seated[ (int) $r->ticket_type_id ] ) || isset( $seated_packages[ (int) $r->ticket_type_id ] ),
 				// Why this price applies (automatic price rule, same explanation as the online checkout); '' = stored price.
 				'price_rule' => class_exists( \PassCaptain\Sales\PriceRules::class ) ? \PassCaptain\Sales\PriceRules::explanation_for( $r, $occurrence, array( 'source' => 'pos' ) ) : '',
 			);
@@ -1570,9 +1572,8 @@ final class Service {
 		$stored = Orders::snapshot_line_discounts( $order );
 		$line_discount_sum = array_sum( array_map( static function ( $line ) { return (int) ( $line->discount_minor ?? 0 ); }, $lines ) );
 		if ( null !== $stored && 0 === $line_discount_sum && $discount > 0 ) {
-			foreach ( $lines as $index => $line ) {
-				if ( isset( $stored[ (int) $line->ticket_type_id ] ) ) { $after[ $index ] = max( 0, (int) $line->line_total_minor - min( (int) $line->line_total_minor, (int) $stored[ (int) $line->ticket_type_id ] ) ); }
-			}
+			// Per-type discounts split over the lines of a type (packages follow-up 1, OrderLines::split_per_type()).
+			foreach ( \PassCaptain\OrderLines::split_per_type( $lines, $stored ) as $index => $line_discount ) { $after[ $index ] = max( 0, (int) $lines[ $index ]->line_total_minor - min( (int) $lines[ $index ]->line_total_minor, $line_discount ) ); }
 		}
 		return $after;
 	}
