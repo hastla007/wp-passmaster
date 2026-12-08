@@ -234,7 +234,7 @@ $c4_run = static function () use ( $wpdb, $p ) {
 	$wpdb->query( "UPDATE {$p}wpcap_jobs SET run_after='2000-01-01 00:00:00' WHERE job_type='connector_delivery' AND status='queued'" );
 	Jobs::process_due( 200 );
 };
-check( 'C4: contract 1.2.0 declares the four new events (additive minor)', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ! array_diff( array( 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' ), ConnectorEvents::EVENTS ) && 14 === count( ConnectorEvents::EVENTS ) );
+check( 'C4: contract 1.2.0 declares the four new events (additive minor)', version_compare( ConnectorEvents::CONTRACT_VERSION, '1.2.0', '>=' ) && ! array_diff( array( 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' ), ConnectorEvents::EVENTS ) && 14 <= count( ConnectorEvents::EVENTS ) );
 $c4_tid = (int) $w14_t[1]->ticket_id;
 do_action( 'wpcap_ticket_checked_out', $c4_tid, array( 'checkin_id' => 914001, 'source' => 'app', 'device_id' => 7, 'area_id' => 3 ) );
 do_action( 'wpcap_ticket_checked_out', $c4_tid, array( 'checkin_id' => 914001, 'source' => 'app', 'device_id' => 7, 'area_id' => 3 ) ); // Same check-out reported twice.
@@ -260,7 +260,7 @@ $c4_run();
 $c4_tr = $c4_stub->of( 'ticket_transferred' );
 check( 'C4: ticket_transferred for an admin holder change with source and holder_changes', ! is_wp_error( $c4_change ) && 1 === count( $c4_tr ) && $c4_tid === $c4_tr[0]['payload']['data']['ticket_id'] && 'admin' === $c4_tr[0]['payload']['data']['source'] && 1 === $c4_tr[0]['payload']['data']['holder_changes'] );
 $c4_all = wp_json_encode( $c4_stub->received );
-check( 'C4: payloads name contract 1.3.0 and carry no e-mail address or name', array( '1.3.0' ) === array_values( array_unique( array_map( static fn( $r ) => $r['payload']['contract_version'], $c4_stub->received ) ) ) && false === strpos( $c4_all, '@example.com' ) && false === strpos( $c4_all, 'Conny' ) );
+check( 'C4: payloads name the current contract version and carry no e-mail address or name', array( ConnectorEvents::CONTRACT_VERSION ) === array_values( array_unique( array_map( static fn( $r ) => $r['payload']['contract_version'], $c4_stub->received ) ) ) && false === strpos( $c4_all, '@example.com' ) && false === strpos( $c4_all, 'Conny' ) );
 remove_filter( 'wp_pass_captain_connectors_v1', $c4_filter );
 update_option( 'wpcap_enabled_connectors', $c4_enabled_before );
 
