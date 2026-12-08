@@ -36815,8 +36815,8 @@ msgstr "Se aplica a las facturas nuevas con sus rectificaciones y documentos de 
 
 #. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
-msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
-msgstr "Logotipo (ID de la biblioteca de medios, JPEG o PNG), pie de página, plazo de pago en días y nota de pago (marcadores {due_date}, {days}, {invoice_number}), identificadores del vendedor de nombre libre (p. ej., Registro Mercantil), idioma de la factura y textos por idioma. Logotipo, pie e identificadores solo se aplican a facturas de la plataforma, no en el modelo de intermediación."
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell; dort gilt das eigene Rechnungslayout des Veranstalters, falls eines hinterlegt ist."
+msgstr "Logotipo (ID de la biblioteca de medios, JPEG o PNG), pie de página, plazo de pago en días y nota de pago (marcadores {due_date}, {days}, {invoice_number}), identificadores del vendedor de nombre libre (p. ej., Registro Mercantil), idioma de la factura y textos por idioma. Logotipo, pie e identificadores solo se aplican a facturas de la plataforma, no en el modelo de intermediación; allí se aplica el diseño de factura propio del organizador, si tiene uno."
 
 #: src/CheckoutConsents.php:133
 msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
@@ -36984,3 +36984,19 @@ msgstr "VISTA PREVIA"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Concierto de ejemplo – de pie"
+
+#: src/InvoiceLayout.php
+msgid "Für ein neues Logo lade das Bild neu hoch und trage die neue ID ein. Ersetze das Bild nicht in der Mediathek: Belege speichern nur die ID, sonst ändern sich auch bereits ausgestellte Rechnungen."
+msgstr "Para un logotipo nuevo, sube la imagen de nuevo e introduce el nuevo ID. No sustituyas la imagen en la biblioteca de medios: los documentos solo guardan el ID; si no, también cambian las facturas ya emitidas."
+
+#: src/Partners/AdminPage.php
+msgid "Eigenes Rechnungslayout (Vermittlermodell)"
+msgstr "Diseño de factura propio (modelo de intermediación)"
+
+#: src/Partners/AdminPage.php
+msgid "Gilt für Kundenrechnungen im Namen dieses Veranstalters (Vermittlermodell) und ersetzt dort das globale Rechnungslayout vollständig, mit Logo, Fußzeile und Kennungen des Veranstalters. Alle Felder leer = kein eigenes Layout: Dann gelten aus den Einstellungen nur Sprache und Zahlungsziel. Beim Ausstellen festgeschrieben; bereits ausgestellte Rechnungen bleiben unverändert. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Se aplica a las facturas a clientes en nombre de este organizador (modelo de intermediación) y allí sustituye por completo el diseño de factura global, con el logotipo, el pie y los identificadores del organizador. Todos los campos vacíos = sin diseño propio: entonces de los ajustes solo se aplican el idioma y el plazo de pago. Se fija al emitir; las facturas ya emitidas no cambian. Revisión legal: qué datos son obligatorios en una factura depende del país."
+
+#: src/Partners/AdminPage.php
+msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
+msgstr "Vista previa de una factura en nombre del organizador (datos guardados):"

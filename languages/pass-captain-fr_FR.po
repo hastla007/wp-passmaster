@@ -36815,8 +36815,8 @@ msgstr "S’applique aux nouvelles factures ainsi qu’à leurs factures rectifi
 
 #. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
-msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
-msgstr "Logo (ID de la médiathèque, JPEG ou PNG), pied de page, délai de paiement en jours et mention de paiement (variables {due_date}, {days}, {invoice_number}), identifiants du vendeur librement nommés (p. ex. registre du commerce), langue de la facture et textes par langue. Logo, pied de page et identifiants ne s’appliquent qu’aux factures de la plateforme, pas dans le modèle d’intermédiaire."
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell; dort gilt das eigene Rechnungslayout des Veranstalters, falls eines hinterlegt ist."
+msgstr "Logo (ID de la médiathèque, JPEG ou PNG), pied de page, délai de paiement en jours et mention de paiement (variables {due_date}, {days}, {invoice_number}), identifiants du vendeur librement nommés (p. ex. registre du commerce), langue de la facture et textes par langue. Logo, pied de page et identifiants ne s’appliquent qu’aux factures de la plateforme, pas dans le modèle d’intermédiaire ; la mise en page de facture propre à l’organisateur s’y applique, s’il en a une."
 
 #: src/CheckoutConsents.php:133
 msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
@@ -36984,3 +36984,19 @@ msgstr "APERÇU"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Concert d’exemple – debout"
+
+#: src/InvoiceLayout.php
+msgid "Für ein neues Logo lade das Bild neu hoch und trage die neue ID ein. Ersetze das Bild nicht in der Mediathek: Belege speichern nur die ID, sonst ändern sich auch bereits ausgestellte Rechnungen."
+msgstr "Pour un nouveau logo, téléverse l’image à nouveau et saisis le nouvel ID. Ne remplace pas l’image dans la médiathèque : les documents n’enregistrent que l’ID, sinon les factures déjà émises changent aussi."
+
+#: src/Partners/AdminPage.php
+msgid "Eigenes Rechnungslayout (Vermittlermodell)"
+msgstr "Mise en page de facture propre (modèle d’intermédiaire)"
+
+#: src/Partners/AdminPage.php
+msgid "Gilt für Kundenrechnungen im Namen dieses Veranstalters (Vermittlermodell) und ersetzt dort das globale Rechnungslayout vollständig, mit Logo, Fußzeile und Kennungen des Veranstalters. Alle Felder leer = kein eigenes Layout: Dann gelten aus den Einstellungen nur Sprache und Zahlungsziel. Beim Ausstellen festgeschrieben; bereits ausgestellte Rechnungen bleiben unverändert. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "S’applique aux factures clients au nom de cet organisateur (modèle d’intermédiaire) et y remplace entièrement la mise en page de facture globale, avec le logo, le pied de page et les identifiants de l’organisateur. Tous les champs vides = pas de mise en page propre : seuls la langue et le délai de paiement des réglages s’appliquent alors. Figée à l’émission ; les factures déjà émises restent inchangées. Vérification juridique : les mentions obligatoires sur une facture dépendent du pays."
+
+#: src/Partners/AdminPage.php
+msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
+msgstr "Aperçu d’une facture au nom de l’organisateur (données enregistrées) :"
