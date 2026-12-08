@@ -22,7 +22,15 @@
  *
  * Visible in the order detail (admin), in the privacy export (own exporter) and removed from the person by
  * the eraser (anonymise instead of delete, like the marketing opt-in) and by the retention run once the
- * order retention (retention_order_years) has passed. No public read function (PC-4b is not decided).
+ * order retention (retention_order_years) has passed.
+ *
+ * Withdrawal (owner decision 08.12.2026): the buyer withdraws in the order portal (source `portal`), staff
+ * record a withdrawal in the order detail (source `admin`, with the user ID). A withdrawal is its own row
+ * (action `withdrawn`, text version, language and person reference of the grant, time, source) – nothing is
+ * deleted or changed; the current state is the action of the latest row per order and key. A required
+ * consent (part of the contract) can be withdrawn the same way: the withdrawal is only recorded, the order
+ * and its tickets stay. The state is readable for add-ons through the read facade
+ * (Api\ReadFacade::order_consents(), wpcap_get_order_consent_state(); PC-4b) without contact data.
  *
  * @package PassCaptain
  */
@@ -54,6 +62,11 @@ final class CheckoutConsents {
 	const WOO_META = '_wpcap_checkout_consents';
 	/** Rows per retention batch. */
 	const BATCH = 500;
+	/** admin-post action of the withdrawal in the order detail. */
+	const ADMIN_ACTION = 'wpcap_checkout_consent_withdraw';
+	/** Portal form: operation field and nonce field. */
+	const PORTAL_OP = 'wpcap_checkout_consent_op';
+	const PORTAL_NONCE = '_wpcap_checkout_consent_nonce';
 
 	private static $registered = false;
 
@@ -490,6 +503,113 @@ final class CheckoutConsents {
 		return substr( (string) ( $row->field_key ?? '' ), strlen( self::PREFIX ) );
 	}
 
+	/**
+	 * Current state per consent of an order: key => latest proof row (action granted or withdrawn).
+	 *
+	 * @return array<string,object>
+	 */
+	public static function states( $order_id ) {
+		$out = array();
+		if ( absint( $order_id ) < 1 ) { return $out; }
+		foreach ( self::for_order( $order_id ) as $row ) { $out[ self::key_of( $row ) ] = $row; }
+		return $out;
+	}
+
+	/** Whether a proof row belongs to a required consent (note `required` of the grant, kept on the withdrawal). */
+	public static function row_required( $row ) {
+		return 'required' === (string) ( $row->note ?? '' );
+	}
+
+	/**
+	 * Withdraws a checkout consent of an order: appends a row with action `withdrawn` (text version, language
+	 * and person reference of the grant, time, source, user ID) if the consent is currently granted. Nothing
+	 * is deleted. A required consent (part of the contract) is withdrawn the same way – the withdrawal is only
+	 * recorded, the order and its tickets stay unchanged.
+	 *
+	 * @param int    $order_id Order.
+	 * @param string $key      Consent identifier.
+	 * @param string $source   portal|admin.
+	 * @param array  $ctx      ip_hash, user_id (acting user, 0 = none).
+	 * @return array|\WP_Error The new log row as array.
+	 */
+	public static function withdraw( $order_id, $key, $source, array $ctx = array() ) {
+		global $wpdb;
+		$order_id = absint( $order_id );
+		$key = is_string( $key ) ? $key : '';
+		$current = self::ready() && self::valid_key( $key ) && $order_id ? ( self::states( $order_id )[ $key ] ?? null ) : null;
+		if ( null === $current ) {
+			return new \WP_Error( 'wpcap_consent_invalid', __( 'Diese Einwilligung gibt es für diese Bestellung nicht.', 'pass-captain' ), array( 'status' => 404 ) );
+		}
+		$table = $wpdb->prefix . 'wpcap_consent_log';
+		$field_key = substr( self::PREFIX . $key, 0, 64 );
+		$source = substr( sanitize_key( (string) $source ), 0, 24 );
+		$inserted = Consents::GRANTED === $current->action ? $wpdb->query( $wpdb->prepare(
+			"INSERT INTO %i (ticket_id,order_id,field_id,field_key,text_id,text_version,action,source,locale,subject_hash,ip_hash,actor_user_id,note,created_at) SELECT 0,%d,0,%s,%d,%s,'withdrawn',%s,%s,%s,%s,%d,%s,%s FROM DUAL WHERE ( SELECT x.action FROM %i x WHERE x.order_id=%d AND x.ticket_id=0 AND x.field_id=0 AND x.field_key=%s ORDER BY x.log_id DESC LIMIT 1 )='granted'",
+			$table, $order_id, $field_key, (int) $current->text_id, (string) $current->text_version, $source, (string) $current->locale, (string) $current->subject_hash,
+			(string) ( $ctx['ip_hash'] ?? '' ), absint( $ctx['user_id'] ?? 0 ), self::row_required( $current ) ? 'required' : 'optional', Clock::mysql(),
+			$table, $order_id, $field_key
+		) ) : 0;
+		if ( 1 !== (int) $inserted ) {
+			return new \WP_Error( 'wpcap_consent_unchanged', __( 'Diese Einwilligung ist nicht erteilt und kann daher nicht widerrufen werden.', 'pass-captain' ), array( 'status' => 409 ) );
+		}
+		$log_id = (int) $wpdb->insert_id;
+		Audit::record( 'checkout_consent_withdrawn', 'order', $order_id, array( 'consent' => $key, 'source' => $source, 'required' => self::row_required( $current ), 'log_id' => $log_id, 'text_version' => substr( (string) $current->text_version, 0, 16 ) ) );
+		return (array) $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE log_id=%d', $table, $log_id ) );
+	}
+
+	/* ------------------------------------------------------------------ Order portal */
+
+	/** Nonce action of the portal form (bound to the order). */
+	private static function nonce_action( $order ) {
+		return 'wpcap_checkout_consent_' . sanitize_key( (string) ( $order->public_id ?? '' ) );
+	}
+
+	/**
+	 * Withdrawal posted from the order portal (access link verified by the caller).
+	 *
+	 * @return string|\WP_Error 'withdrawn', or 'withdrawn_required' for a required consent (order stays).
+	 */
+	public static function handle_portal_post( $order, array $post ) {
+		$nonce = sanitize_text_field( (string) ( $post[ self::PORTAL_NONCE ] ?? '' ) );
+		if ( ! is_object( $order ) || '' === $nonce || ! wp_verify_nonce( $nonce, self::nonce_action( $order ) ) ) {
+			return new \WP_Error( 'wpcap_consent_nonce', __( 'Die Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es erneut.', 'pass-captain' ), array( 'status' => 403 ) );
+		}
+		if ( 'withdraw' !== sanitize_key( (string) ( $post[ self::PORTAL_OP ] ?? '' ) ) ) {
+			return new \WP_Error( 'wpcap_consent_invalid', __( 'Diese Einwilligung gibt es für diese Bestellung nicht.', 'pass-captain' ), array( 'status' => 400 ) );
+		}
+		$key = is_scalar( $post['wpcap_checkout_consent_key'] ?? null ) ? strtolower( trim( (string) $post['wpcap_checkout_consent_key'] ) ) : '';
+		$row = self::withdraw( (int) $order->order_id, $key, 'portal', array( 'ip_hash' => Consents::ip_hash( Orders::client_ip() ), 'user_id' => 0 ) );
+		if ( is_wp_error( $row ) ) { return $row; }
+		return 'required' === (string) ( $row['note'] ?? '' ) ? 'withdrawn_required' : 'withdrawn';
+	}
+
+	/**
+	 * Portal content (inside the one consent card of Consents::portal_html()): the checkout consents of the
+	 * order with their state and a withdrawal button while granted. '' without any proof row.
+	 */
+	public static function portal_items( $order ) {
+		if ( ! is_object( $order ) ) { return ''; }
+		$states = self::states( (int) ( $order->order_id ?? 0 ) );
+		if ( ! $states ) { return ''; }
+		$nonce = wp_create_nonce( self::nonce_action( $order ) );
+		$html = '<h3>' . esc_html__( 'Bei der Bestellung erteilt', 'pass-captain' ) . '</h3><ul class="wpcap-consents wpcap-checkout-consents">';
+		foreach ( $states as $key => $row ) {
+			$granted = Consents::GRANTED === $row->action;
+			$html .= '<li><strong>' . esc_html( (string) $row->label ) . '</strong><br><span class="status">';
+			/* translators: %s: date and time */
+			$html .= esc_html( sprintf( $granted ? __( 'Erteilt am %s', 'pass-captain' ) : __( 'Widerrufen am %s', 'pass-captain' ), Frontend\Format::site_datetime( (string) $row->created_at ) ) ) . '</span>';
+			if ( self::row_required( $row ) ) {
+				$html .= '<br><small class="muted">' . esc_html__( 'Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen.', 'pass-captain' ) . '</small>';
+			}
+			if ( $granted ) {
+				$html .= '<form method="post" class="wpcap-consent-form"><input type="hidden" name="' . esc_attr( self::PORTAL_NONCE ) . '" value="' . esc_attr( $nonce ) . '"><input type="hidden" name="' . esc_attr( self::PORTAL_OP ) . '" value="withdraw"><input type="hidden" name="wpcap_checkout_consent_key" value="' . esc_attr( (string) $key ) . '">';
+				$html .= '<button type="submit" class="danger">' . esc_html__( 'Einwilligung widerrufen', 'pass-captain' ) . '</button></form>';
+			}
+			$html .= '</li>';
+		}
+		return $html . '</ul>';
+	}
+
 	/* ------------------------------------------------------------------ WooCommerce */
 
 	/**
@@ -580,23 +700,72 @@ final class CheckoutConsents {
 
 	/* ------------------------------------------------------------------ Admin */
 
-	/** Order detail (admin): the consents given in the checkout with text, version, time and source. */
+	/**
+	 * Order detail (admin): the consents given in the checkout – current state (granted / withdrawn), text,
+	 * required, history (time, action, source, user, language, version) and a form to record a withdrawal.
+	 */
 	public static function render_admin_section( $order ) {
 		if ( ! is_object( $order ) ) { return; }
-		$rows = self::for_order( (int) ( $order->order_id ?? 0 ) );
+		$order_id = (int) ( $order->order_id ?? 0 );
+		$rows = self::for_order( $order_id );
 		if ( ! $rows ) { return; }
+		$by_key = array();
+		foreach ( $rows as $row ) { $by_key[ self::key_of( $row ) ][] = $row; }
 		$tz = function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : 'UTC';
 		echo '<h2 id="wpcap-checkout-consents">' . esc_html__( 'Einwilligungen im Checkout', 'pass-captain' ) . '</h2>';
-		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Einwilligung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Pflicht', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Zeitpunkt', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Quelle', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Sprache', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Textversion', 'pass-captain' ) . '</th></tr></thead><tbody>';
-		foreach ( $rows as $row ) {
-			echo '<tr><td><strong>' . esc_html( (string) $row->label ) . '</strong><br><code>' . esc_html( self::key_of( $row ) ) . '</code></td>';
-			echo '<td>' . esc_html( 'required' === (string) $row->note ? __( 'ja', 'pass-captain' ) : __( 'nein', 'pass-captain' ) ) . '</td>';
-			echo '<td>' . esc_html( Admin\Forms::datetime( (string) $row->created_at, $tz ) ) . '</td>';
-			echo '<td>' . esc_html( Consents::source_label( (string) $row->source ) ) . '</td>';
-			echo '<td>' . esc_html( (string) $row->locale ) . '</td>';
-			echo '<td><code title="' . esc_attr( (string) $row->text_version ) . '">' . esc_html( substr( (string) $row->text_version, 0, 12 ) ) . '</code></td></tr>';
+		echo '<p class="description">' . esc_html__( 'Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen.', 'pass-captain' ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Einwilligung', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Pflicht', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Stand', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Verlauf', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Aktion', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $by_key as $key => $history ) {
+			$first = $history[0];
+			$last = end( $history );
+			$granted = Consents::GRANTED === $last->action;
+			echo '<tr><td><strong>' . esc_html( (string) $first->label ) . '</strong><br><code>' . esc_html( (string) $key ) . '</code></td>';
+			echo '<td>' . esc_html( self::row_required( $first ) ? __( 'ja', 'pass-captain' ) : __( 'nein', 'pass-captain' ) ) . '</td>';
+			/* translators: %s: date and time */
+			echo '<td class="wpcap-consent-state" data-state="' . esc_attr( (string) $last->action ) . '">' . esc_html( sprintf( $granted ? __( 'Erteilt am %s', 'pass-captain' ) : __( 'Widerrufen am %s', 'pass-captain' ), Admin\Forms::datetime( (string) $last->created_at, $tz ) ) ) . '</td><td><ul style="margin:0">';
+			foreach ( $history as $row ) {
+				$action = Consents::GRANTED === $row->action ? __( 'erteilt', 'pass-captain' ) : __( 'widerrufen', 'pass-captain' );
+				$user = (int) $row->actor_user_id;
+				/* translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version */
+				$line = sprintf( __( '%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)', 'pass-captain' ), Admin\Forms::datetime( (string) $row->created_at, $tz ), $action, Consents::source_label( (string) $row->source ), '' !== (string) $row->locale ? (string) $row->locale : '—', substr( (string) $row->text_version, 0, 12 ) );
+				if ( 'admin' === (string) $row->source && $user > 0 ) {
+					/* translators: %d: WordPress user ID */
+					$line .= ' – ' . sprintf( __( 'Benutzer-ID %d', 'pass-captain' ), $user );
+				}
+				echo '<li><span title="' . esc_attr( (string) $row->text_version ) . '">' . esc_html( $line ) . '</span></li>';
+			}
+			echo '</ul></td><td>';
+			if ( $granted ) {
+				Admin\Forms::open_form( self::ADMIN_ACTION, self::ADMIN_ACTION . '_' . $order_id );
+				Admin\Forms::hidden( 'order_id', $order_id );
+				Admin\Forms::hidden( 'consent', (string) $key );
+				echo '<button class="button" type="submit">' . esc_html__( 'Widerruf erfassen', 'pass-captain' ) . '</button></form>';
+			} else {
+				echo '—';
+			}
+			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Admin withdrawal of a checkout consent (e.g. received by e-mail or phone): source `admin` with the user ID.
+	 *
+	 * @param array $in order_id, consent (key).
+	 * @return array|\WP_Error
+	 */
+	public static function admin_withdraw( array $in ) {
+		$order_id = Admin\Forms::int( $in, 'order_id' );
+		if ( ! Admin\Queries::can_access_order( $order_id, Admin\OrdersPage::CAP ) ) { return Admin\Forms::forbidden( __( 'Keine Berechtigung für diese Bestellung.', 'pass-captain' ) ); }
+		$result = self::withdraw( $order_id, strtolower( Admin\Forms::text( $in, 'consent', 40 ) ), 'admin', array( 'user_id' => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0 ) );
+		return is_wp_error( $result ) ? $result : array( 'order_id' => $order_id );
+	}
+
+	public static function handle_admin_withdraw() {
+		$in = Admin\Forms::post();
+		$order_id = Admin\Forms::int( $in, 'order_id' );
+		Admin\Forms::verify( self::ADMIN_ACTION . '_' . $order_id );
+		Admin\Forms::finish( self::admin_withdraw( $in ), __( 'Widerruf erfasst.', 'pass-captain' ), Admin\OrdersPage::order_url( $order_id ) . '#wpcap-checkout-consents' );
 	}
 
 	/* ------------------------------------------------------------------ Privacy */

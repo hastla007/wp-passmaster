@@ -37112,3 +37112,31 @@ msgstr "La piattaforma è impostata come piccola impresa, ma l’ordine contiene
 #, php-format
 msgid "Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 %% anlegen."
 msgstr "L’organizzatore «%s» è un piccolo imprenditore, ma l’ordine contiene IVA. In tal caso non può essere emessa una fattura con esposizione dell’imposta. Crea i tipi di biglietto con 0 %%."
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr "Dato con l’ordine"
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Questo consenso fa parte del tuo ordine. La revoca viene registrata; il tuo ordine e i tuoi biglietti restano validi."
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr "Verifica legale: i consensi obbligatori fanno parte del contratto. Una revoca viene solo registrata; l’ordine e i suoi biglietti restano validi."
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr "%1$s: %2$s (fonte: %3$s, lingua: %4$s, versione del testo %5$s)"
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr "ID utente %d"
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "La tua revoca è stata registrata. Questo consenso fa parte del tuo ordine; il tuo ordine e i tuoi biglietti restano validi."

@@ -16,6 +16,11 @@
  *
  * The arrays only change compatibly within version 1 (new keys may be added, existing keys keep their meaning).
  *
+ * PC-4b (owner decision 08.12.2026): order_consents() and ticket_consents() give the consent state of an order or
+ * ticket – identifier, kind, granted/withdrawn/never given, text version and time – and never contact data
+ * (e-mail, name, person or IP hashes), consent texts or notes. They need several SELECT statements (still no
+ * writes, no caches, no plugin hooks).
+ *
  * @package PassCaptain
  */
 
@@ -216,6 +221,149 @@ final class ReadFacade {
 			'created_at' => self::utc( $row['created_at'] ),
 			'updated_at' => self::utc( $row['updated_at'] ),
 		);
+	}
+
+	/* ------------------------------------------------------------------ Consent state (PC-4b) */
+
+	/** Keys of the consent state results and of each consent entry (the contract; tests compare against these lists). */
+	const ORDER_CONSENT_KEYS = array( 'version', 'order_id', 'order_public_id', 'consents' );
+	const TICKET_CONSENT_KEYS = array( 'version', 'ticket_id', 'ticket_public_id', 'order_id', 'order_public_id', 'consents' );
+	const CONSENT_ENTRY_KEYS = array( 'key', 'kind', 'ticket_id', 'status', 'text_version', 'at' );
+	/** Kinds of consent entries: checkout box (order level), participant field marked as consent, field of type consent. */
+	const CONSENT_KINDS = array( 'checkout', 'participant_field', 'consent_field' );
+	/** States of a consent entry. */
+	const CONSENT_STATES = array( 'granted', 'withdrawn', 'never_given' );
+
+	/**
+	 * Consent state of an order (PC-4b): the checkout consents of the order (SET-PC-17) and the consents of all
+	 * its tickets. Only the state – never contact data (no e-mail address, no name, no person hash, no IP hash),
+	 * no consent texts, no notes.
+	 *
+	 * @param int|string $id Order ID or the order's `public_id` (32 hex characters).
+	 * @return array<string,mixed>|null
+	 */
+	public static function order_consents( $id ) {
+		global $wpdb;
+		$where = self::where( $id, true, 'order_id', 'public_id' );
+		if ( null === $where ) { return null; }
+		$row = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the WHERE part from where() adds its own placeholder.
+			'SELECT order_id,public_id FROM %i WHERE ' . $where[0] . ' LIMIT 1', $wpdb->prefix . 'wpcap_orders', $where[1] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column comparison with a placeholder.
+		if ( ! $row ) { return null; }
+		$order_id = (int) $row['order_id'];
+		$tickets = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,ticket_type_id FROM %i WHERE order_id=%d ORDER BY ticket_id', $wpdb->prefix . 'wpcap_tickets', $order_id ), ARRAY_A );
+		return array(
+			'version' => self::VERSION,
+			'order_id' => $order_id,
+			'order_public_id' => (string) $row['public_id'],
+			'consents' => array_merge( self::checkout_consent_entries( $order_id ), self::ticket_consent_entries( $tickets ) ),
+		);
+	}
+
+	/**
+	 * Consent state of a ticket (PC-4b): the consents of the ticket and the checkout consents of its order
+	 * (entries with `ticket_id` null). Same rules as order_consents().
+	 *
+	 * @param int|string $id Ticket ID or the ticket's `public_id` (32 hex characters).
+	 * @return array<string,mixed>|null
+	 */
+	public static function ticket_consents( $id ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$where = self::where( $id, true, 't.ticket_id', 't.public_id' );
+		if ( null === $where ) { return null; }
+		$row = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the WHERE part from where() adds its own placeholder.
+			'SELECT t.ticket_id,t.public_id,t.order_id,t.ticket_type_id,o.public_id AS order_public_id FROM %i t LEFT JOIN %i o ON o.order_id=t.order_id WHERE ' . $where[0] . ' LIMIT 1', $p . 'wpcap_tickets', $p . 'wpcap_orders', $where[1] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column comparison with a placeholder.
+		if ( ! $row ) { return null; }
+		$order_id = (int) $row['order_id'];
+		return array(
+			'version' => self::VERSION,
+			'ticket_id' => (int) $row['ticket_id'],
+			'ticket_public_id' => (string) $row['public_id'],
+			'order_id' => $order_id,
+			'order_public_id' => null === $row['order_public_id'] ? null : (string) $row['order_public_id'],
+			'consents' => array_merge( $order_id > 0 ? self::checkout_consent_entries( $order_id ) : array(), self::ticket_consent_entries( array( array( 'ticket_id' => $row['ticket_id'], 'ticket_type_id' => $row['ticket_type_id'] ) ) ) ),
+		);
+	}
+
+	/** One consent entry (CONSENT_ENTRY_KEYS). */
+	private static function consent_entry( $key, $kind, $ticket_id, $status, $text_version, $at ) {
+		return array(
+			'key' => (string) $key,
+			'kind' => (string) $kind,
+			'ticket_id' => null === $ticket_id ? null : (int) $ticket_id,
+			'status' => (string) $status,
+			'text_version' => null === $text_version || '' === (string) $text_version ? null : (string) $text_version,
+			'at' => null === $at ? null : self::utc( $at ),
+		);
+	}
+
+	/**
+	 * Checkout consents of an order (CheckoutConsents, `wpcap_consent_log` rows `checkout_consent:<key>`): the
+	 * latest row per key gives granted/withdrawn; an active configured consent of the order's events without
+	 * any row is `never_given`. Configured order first, then keys only found in the log.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function checkout_consent_entries( $order_id ) {
+		global $wpdb;
+		$prefix = \PassCaptain\CheckoutConsents::PREFIX;
+		$latest = array();
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT field_key,action,text_version,created_at FROM %i WHERE order_id=%d AND ticket_id=0 AND field_id=0 AND field_key LIKE %s ORDER BY log_id', $wpdb->prefix . 'wpcap_consent_log', absint( $order_id ), $wpdb->esc_like( $prefix ) . '%' ), ARRAY_A );
+		foreach ( $rows as $row ) { $latest[ substr( (string) $row['field_key'], strlen( $prefix ) ) ] = $row; }
+		$configured = \PassCaptain\CheckoutConsents::all() ? \PassCaptain\CheckoutConsents::for_events( \PassCaptain\CheckoutConsents::events_of_order( $order_id ) ) : array();
+		$out = array();
+		foreach ( array_unique( array_merge( array_keys( $configured ), array_keys( $latest ) ) ) as $key ) {
+			$row = $latest[ $key ] ?? null;
+			$out[] = null === $row
+				? self::consent_entry( $key, 'checkout', null, 'never_given', null, null )
+				: self::consent_entry( $key, 'checkout', null, \PassCaptain\Consents::GRANTED === $row['action'] ? 'granted' : 'withdrawn', $row['text_version'], $row['created_at'] );
+		}
+		return $out;
+	}
+
+	/**
+	 * Consents of tickets: participant fields marked as consent (`wpcap_consent_log`, latest row per ticket and
+	 * field) and fields of type `consent` (`wpcap_consents`, Sales\Consents: newest record per ticket and field,
+	 * withdrawn when it has a withdrawal time). An active field of the ticket type without any record is
+	 * `never_given` (like Sales\Consents::missing_for_ticket()). Per ticket in field order.
+	 *
+	 * @param array<int,array{ticket_id:mixed,ticket_type_id:mixed}> $tickets Tickets.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function ticket_consent_entries( array $tickets ) {
+		global $wpdb;
+		$p = $wpdb->prefix;
+		$types = array();
+		foreach ( $tickets as $ticket ) { $types[ (int) $ticket['ticket_id'] ] = (int) $ticket['ticket_type_id']; }
+		$ticket_ids = array_keys( array_filter( $types ) );
+		if ( ! $ticket_ids || ! \PassCaptain\Consents::ready() ) { return array(); }
+		$type_ids = array_values( array_unique( array_values( $types ) ) );
+		$type_list = implode( ',', array_fill( 0, count( $type_ids ), '%d' ) );
+		$id_list = implode( ',', array_fill( 0, count( $ticket_ids ), '%d' ) );
+		$fields = (array) $wpdb->get_results( $wpdb->prepare( "SELECT field_id,ticket_type_id,field_key,field_type,status FROM %i WHERE (consent=1 OR field_type='consent') AND ticket_type_id IN (" . $type_list . ') ORDER BY position,field_id', array_merge( array( $p . 'wpcap_participant_fields' ), $type_ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
+		$state = array(); // ticket_id => field_id => array( action, text_version, at ).
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,field_id,action,text_version,created_at FROM %i WHERE ticket_id IN (' . $id_list . ') AND field_id>0 ORDER BY log_id', array_merge( array( $p . 'wpcap_consent_log' ), $ticket_ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
+			$state[ (int) $row['ticket_id'] ][ (int) $row['field_id'] ] = array( \PassCaptain\Consents::GRANTED === $row['action'] ? 'granted' : 'withdrawn', (string) $row['text_version'], (string) $row['created_at'] );
+		}
+		if ( \PassCaptain\Privacy::has_table( 'wpcap_consents' ) ) {
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,field_id,text_version,granted_at,withdrawn_at FROM %i WHERE ticket_id IN (' . $id_list . ') ORDER BY consent_id', array_merge( array( $p . 'wpcap_consents' ), $ticket_ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
+				$withdrawn = null !== $row['withdrawn_at'];
+				$state[ (int) $row['ticket_id'] ][ (int) $row['field_id'] ] = array( $withdrawn ? 'withdrawn' : 'granted', (string) $row['text_version'], (string) ( $withdrawn ? $row['withdrawn_at'] : $row['granted_at'] ) );
+			}
+		}
+		$out = array();
+		foreach ( $ticket_ids as $ticket_id ) {
+			foreach ( $fields as $field ) {
+				if ( (int) $field['ticket_type_id'] !== $types[ $ticket_id ] ) { continue; }
+				$current = $state[ $ticket_id ][ (int) $field['field_id'] ] ?? null;
+				if ( null === $current && 'active' !== (string) $field['status'] ) { continue; }
+				$kind = \PassCaptain\Consents::RECORD_TYPE === (string) $field['field_type'] ? 'consent_field' : 'participant_field';
+				$out[] = null === $current
+					? self::consent_entry( $field['field_key'], $kind, $ticket_id, 'never_given', null, null )
+					: self::consent_entry( $field['field_key'], $kind, $ticket_id, $current[0], $current[1], $current[2] );
+			}
+		}
+		return $out;
 	}
 
 	/**

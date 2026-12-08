@@ -682,8 +682,14 @@ bestellt. Gespeichert wird je Bestellung und angekreuzter Einwilligung: Zeitpunk
 Sprache, Quelle (Checkout/WooCommerce), Pflicht ja/nein; die E-Mail-Adresse nur als verschlüsselter Hash. Sichtbar in
 der Bestellung („Einwilligungen im Checkout“) und im Datenschutz-Export; die Datenschutz-Löschung und die Frist für
 Käuferdaten in Bestellungen entfernen den Personenbezug, der Nachweis bleibt anonym. Kasse, Gästeliste,
-Wartelisten-Angebote und Bestellungen über die API fragen die Kästchen nicht ab. Einen Widerruf in der Oberfläche
-gibt es für diese Einwilligungen nicht.
+Wartelisten-Angebote und Bestellungen über die API fragen die Kästchen nicht ab.
+
+Widerruf (seit 08.12.2026): Käufer widerrufen im Bestellportal (Karte „Einwilligungen“), das Team erfasst einen
+Widerruf (etwa per E-Mail oder Telefon) in der Bestellung mit „Widerruf erfassen“. Jeder Widerruf wird als eigener
+Eintrag mit Zeitpunkt, Quelle (Bestellübersicht oder Verwaltung mit Benutzer-ID) protokolliert, nichts wird gelöscht;
+die Bestellung zeigt den aktuellen Stand, der Datenschutz-Export auch den Widerruf. Pflicht-Einwilligungen
+(Vertragsbestandteil) lassen sich ebenfalls widerrufen – der Widerruf wird nur festgehalten, Bestellung und Tickets
+bleiben bestehen. Welche Folgen ein solcher Widerruf hat, entscheidet der Betreiber (Rechtsprüfung).
 
 Das Plugin legt keine Texte und keine Pflicht fest: Ob eine Bestätigung eine echte, freiwillige Einwilligung ist
 (dann keine Pflicht, Widerruf erklären) oder eine Vertragsbedingung (dann eher in die AGB), entscheidet der Betreiber
@@ -692,4 +698,4 @@ wurde.
 
 - [ ] Texte und Pflicht-Kennzeichen rechtlich prüfen lassen (Rechtsprüfung, je Sprache).
 - [ ] Freiwillige Einwilligungen nicht als Pflicht markieren (Kopplungsverbot); Widerruf in der Datenschutzerklärung beschreiben.
-- [ ] Ablauf für Widerrufe festlegen (derzeit außerhalb des Plugins dokumentieren).
+- [ ] Folgen eines Widerrufs festlegen, vor allem bei Pflicht-Einwilligungen (das Plugin protokolliert nur; Rechtsprüfung).
