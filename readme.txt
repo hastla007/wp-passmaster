@@ -2,7 +2,7 @@
 Contributors: hastla007
 Tags: events, tickets, check-in, booking, woocommerce
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.5
 Stable tag: 1.7.0
 License: GPL-2.0-or-later

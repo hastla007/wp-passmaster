@@ -287,7 +287,8 @@ $r1_logs = array();
 add_action( 'wpcap_log', static function ( $level, $event ) use ( &$r1_logs ) { $r1_logs[] = $event; }, 10, 4 );
 $r1_f = wpcap_faults();
 $r1_f->fail( "/^UPDATE \\S*wpcap_orders SET status='expired',payment_status='expired'/", 0, 1, 'deadlock' );
-$r1_expired = Orders::expire_holds();
+// Only these two orders: holds of earlier modules that lapse during a long run must not take the injected fault.
+$r1_expired = Orders::expire_holds( 200, array( (int) $r1_e1['order_id'], (int) $r1_e2['order_id'] ) );
 wpcap_faults_restore();
 $r1_e1_holds = $wpdb->get_col( $wpdb->prepare( "SELECT status FROM {$p}wpcap_reservations WHERE order_id=%d", $r1_e1['order_id'] ) );
 check( 'a deadlocked order stays consistent (pending with its holds), the next order is expired', 1 === $r1_expired && 'pending' === Orders::get( $r1_e1['order_id'] )->payment_status && array( 'active' ) === array_values( array_unique( $r1_e1_holds ) ) && 'expired' === Orders::get( $r1_e2['order_id'] )->payment_status );
