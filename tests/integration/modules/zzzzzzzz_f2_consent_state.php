@@ -152,7 +152,9 @@ check( 'F2 privacy export: the admin withdrawal is listed with source Verwaltung
 $f2_e = $f2_by( wpcap_get_order_consent_state( (string) $f2_order->public_id ) );
 check( 'PC-4b order by public ID: withdrawn checkout consents with the grant version and the withdrawal time', 'withdrawn' === ( $f2_e['checkout:rules']['status'] ?? '' ) && 'withdrawn' === ( $f2_e['checkout:photo']['status'] ?? '' ) && ( $f2_v['photo'] ?? 'x' ) === $f2_e['checkout:photo']['text_version'] && gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $f2_w->created_at . ' UTC' ) ) === $f2_e['checkout:photo']['at'] );
 PassCaptain\Consents::withdraw( (int) $f2_ticket->ticket_id, $f2_news, 'admin' );
-$f2_pic_rec = $wpdb->get_var( $wpdb->prepare( "SELECT consent_id FROM {$p}wpcap_consents WHERE ticket_id=%d AND field_id=%d", (int) $f2_ticket->ticket_id, $f2_pic ) );
+// E-17: records of fields of type consent live in the consent log; consent_id = log ID of the grant.
+$f2_pic_rec = 0;
+foreach ( PassCaptain\Sales\Consents::for_order( (int) $f2_oid ) as $f2_r ) { if ( (int) $f2_r->ticket_id === (int) $f2_ticket->ticket_id && (int) $f2_r->field_id === (int) $f2_pic && null === $f2_r->withdrawn_at ) { $f2_pic_rec = (int) $f2_r->consent_id; } }
 PassCaptain\Sales\Consents::withdraw( (int) $f2_pic_rec, 'portal' );
 $f2_ts = wpcap_get_ticket_consent_state( (string) $f2_ticket->public_id );
 $f2_te = $f2_by( $f2_ts );
@@ -181,7 +183,7 @@ $f2_log = $wpdb->wpcap_log;
 $wpdb->wpcap_log = null;
 $GLOBALS['wpcap_test_denied_caps'] = array();
 check( 'PC-4b: reads issue only SELECT/SHOW statements, never SELECT * or a locking read', is_array( $f2_reads[0] ) && is_array( $f2_reads[1] ) && count( $f2_log ) > 0 && array() === array_filter( $f2_log, static fn( $sql ) => 1 !== preg_match( '/^\s*(SELECT|SHOW)\s/i', $sql ) || 1 === preg_match( '/SELECT\s+\*|\.\*|FOR UPDATE|LOCK IN SHARE MODE/i', $sql ) ) );
-check( 'PC-4b: no column with contact data is read (subject, e-mail, name, label, text, note, hashes)', array() === array_filter( $f2_log, static fn( $sql ) => 1 === preg_match( '/subject_|_email|_name\b|\blabel\b|consent_text|\bnote\b|ip_hash/i', $sql ) ) );
+check( 'PC-4b: no column with contact data is read (subject, e-mail, name, label, text, note, hashes)', array() === array_filter( $f2_log, static fn( $sql ) => 1 === preg_match( '/subject_|_email|_name\b|\blabel\b|consent_text(?!s)|\bnote\b|ip_hash/i', $sql ) ) );
 check( 'PC-4b: tables unchanged, no hook fired, no capability needed', $f2_sum_before === $f2_sum() && count( $GLOBALS['wpcap_test_actions'] ?? array() ) === $f2_actions );
 check( 'PC-4b: public functions listed (not newer than WPCAP_CONTRACT_VERSION) and documented', isset( PassCaptain\PublicApi::FUNCTIONS['wpcap_get_order_consent_state'], PassCaptain\PublicApi::FUNCTIONS['wpcap_get_ticket_consent_state'] ) && 1 === preg_match( "/^define\\( 'WPCAP_CONTRACT_VERSION', '([^']+)' \\);/m", (string) file_get_contents( WPCAP_PATH . 'pass-captain.php' ), $f2_cv ) && version_compare( PassCaptain\PublicApi::FUNCTIONS['wpcap_get_order_consent_state'], $f2_cv[1], '<=' ) && str_contains( (string) file_get_contents( WPCAP_PATH . 'docs/EXTENSIONS.md' ), '`wpcap_get_ticket_consent_state(' ) );
 

@@ -14,7 +14,7 @@ Add-on aktiv oder lizenziert ist; ob ein Empfänger ein Ereignis verarbeiten dar
 | Weg | Für wen | Zustellung | Versionierung | Beschreibung |
 |---|---|---|---|---|
 | PHP-Actions (`wpcap_*`, `wp_pass_captain_*_v1`) | Code auf derselben Website | synchron im selben Request, ohne Wiederholung; eine Ausnahme im Callback trifft den auslösenden Ablauf | `_v1` im Namen bei den versionierten Hooks; `wpcap_*` gelten als stabil, Änderungen stehen im `CHANGELOG.md` | [HOOKS.md](HOOKS.md) |
-| Connector-Ereignisse (`PassCaptain\Integrations\ConnectorInterface`) | PHP-Adapter auf derselben Website, die der Betreiber freigeschaltet hat | über die Job-Queue, ein Job je Ereignis und Connector, Wiederholung mit Backoff, nach acht Versuchen `dead_letter`; stabiler Idempotenzschlüssel je Ereignis und Connector | Vertrag `connector` 1.2.0 (Payload `contract_version`), Payload-Format `version` = 1 | [EXTENSIONS.md](EXTENSIONS.md#connectoren) |
+| Connector-Ereignisse (`PassCaptain\Integrations\ConnectorInterface`) | PHP-Adapter auf derselben Website, die der Betreiber freigeschaltet hat | über die Job-Queue, ein Job je Ereignis und Connector, Wiederholung mit Backoff, nach acht Versuchen `dead_letter`; stabiler Idempotenzschlüssel je Ereignis und Connector | Vertrag `connector` 1.4.0 (Payload `contract_version`), Payload-Format `version` = 1 | [EXTENSIONS.md](EXTENSIONS.md#connectoren) |
 | Ausgehende Webhooks | externe Systeme über HTTPS | Tabelle `wpcap_webhook_deliveries`, Wiederholung mit Backoff bis acht Versuche, Signatur `X-WPCAP-Signature`; Reihenfolge nicht garantiert | `api_version` im Umschlag (`2026-11-01`) | [WEBHOOKS.md](WEBHOOKS.md) |
 
 Einen Eingang für Aktionen anderer Plugins gibt es als fünf öffentliche PHP-Funktionen mit den Rechten des Kerns
@@ -50,7 +50,8 @@ annehmen kann (auch Freitext), steht in [HOOKS.md](HOOKS.md#suite-katalog-seit-w
 | Termin verschoben | `wpcap_occurrence_rescheduled` | `int $occurrence_id, string $old_starts_at, string $new_starts_at` (UTC) | Admin ändert die Startzeit eines Termins mit ausgegebenen Tickets, nach dem gelungenen UPDATE | nein |
 | Termin abgesagt | `wpcap_occurrence_cancelled` | `int $occurrence_id, int $issued` | nach dem gelungenen Statuswechsel, einmal je Termin | nein |
 | Event abgesagt | `wpcap_event_cancelled` | `int $event_id, array $context` (`occurrence_ids`, `run_id`) | einmal je Absage, nachdem alle Termine abgesagt und alle Tickets widerrufen sind (PC-9) | nein |
-| Einwilligung widerrufen | `wpcap_consent_withdrawn` | `int $consent_id, object $consent` | nach dem Widerruf | **ja:** `$consent` ist die Einwilligungszeile einer Person |
+| Einwilligung erteilt | `wpcap_consent_granted` | `array $record, object $consent` (beide Feldarten, E-17) | nach dem Commit | **ja:** `$record['email']` und `$consent->subject_email` sind die Adresse der Person |
+| Einwilligung widerrufen oder beendet | `wpcap_consent_withdrawn` | `array $record, object $consent` (bis E-17 bei Feldern vom Typ „Einwilligung“: `int $consent_id, object $consent`) | nach dem Widerruf, Inhaberwechsel, der Übertragung oder Datenlöschung | **ja:** wie oben (bei Datenlöschung `null`) |
 | Beleg erzeugt | `wp_pass_captain_invoice_created_v1` | `int $id, string $type, array $context` | nach dem Commit, einmal je Beleg | nein (IDs und Belegnummer) |
 | Kunden-Mail wird gesendet | `wpcap_mail_before_send` | `array $prepared, array $message` | unmittelbar vor `wp_mail()` | **ja:** Empfängeradresse, Mailtext, Anhänge (Ticket-PDF mit Code) |
 | Bestellung wird angelegt | `wpcap_order_creating` | `int $order_id, array $selected, array $payload, array $internal` | **innerhalb** der Bestell-Transaktion | **ja:** `$payload` enthält die Eingaben des Käufers |
@@ -58,7 +59,7 @@ annehmen kann (auch Freitext), steht in [HOOKS.md](HOOKS.md#suite-katalog-seit-w
 Es gibt kein eigenes Ereignis „Teilnahme bestätigt“ oder „Erlebnis abgeschlossen“. Der nächstliegende Nachweis
 ist der Einlass (`wpcap_ticket_checked_in`); ein Ereignis zum Terminende sendet der Kern nicht.
 
-## Connector-Ereignisse (Vertrag 1.2.0, Payload-Version 1)
+## Connector-Ereignisse (Vertrag 1.4.0, Payload-Version 1)
 
 Quelle: `src/Integrations/ConnectorEvents.php`. Payloads tragen nur IDs und Zustände, keine Namen,
 E-Mail-Adressen, Ticket- oder Gutscheincodes; ein Grund ist immer ein Code (Freitext wird `other`).
@@ -79,6 +80,8 @@ E-Mail-Adressen, Ticket- oder Gutscheincodes; ein Grund ist immer ein Code (Frei
 | `event_cancelled` | `wpcap_event_cancelled` (seit 1.2.0; jeder Termin sendet zusätzlich `occurrence_cancelled`) | `event_id`, `status`, `occurrence_ids` |
 | `attendance_confirmed` | erster `wpcap_ticket_checked_in` eines Tickets oder `wpcap_attendance_confirmed` (seit 1.2.0, einmal je Ticket) | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `method`, `source` |
 | `ticket_transferred` | `wpcap_ticket_transferred` (seit 1.2.0) | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `source`, `holder_changes` |
+| `consent_granted` | `wpcap_consent_granted` (seit 1.4.0; beide Arten von Einwilligungsfeldern) | `log_id`, `ticket_id`, `public_id`, `order_id`, `occurrence_id`, `field_id`, `field_key`, `field_type` (`checkbox`/`consent`), `text_version`, `source`, `at`, `state` (`granted`) |
+| `consent_withdrawn` | `wpcap_consent_withdrawn` (seit 1.4.0; Widerruf, Inhaberwechsel, Übertragung, Datenlöschung) | wie `consent_granted`, `state` `withdrawn` |
 
 Der mitgelieferte HTTP/JSON-Connector baut daraus eine frei zuordenbare Nachricht. Seine Feldliste kennzeichnet
 `order.customer_email`, `attendee.name` und `attendee.email` als personenbezogen; sie werden nur gesendet, wenn
@@ -105,11 +108,11 @@ Ereignis stabil), `type`, `api_version`, `created`, `data.object`.
 | `ticket.transferred` | `wpcap_ticket_transferred` (A674) | Ticket, zusätzlich `source`, `holder_changes` | wie `ticket.issued` |
 | `ticket.exchanged` | `wpcap_ticket_exchanged` | Ticket, zusätzlich Umtauschbeträge (`currency`, `difference_minor`, `fee_minor`, `refund_minor`, `due_minor`) | wie `ticket.issued` |
 | `refund.reversed` | `wpcap_refund_reversed` (A674/A675: gebuchte Erstattung beim Anbieter gescheitert und storniert) | Bestellung, zusätzlich `refund` mit `reversed: true` | wie `order.paid` |
-| `consent.granted` | `wpcap_consent_granted` (A612) | Einwilligung ohne Personendaten, E-Mail nur mit `include_pii` | wie `order.paid` |
-| `consent.withdrawn` | `wpcap_consent_withdrawn` (A612: Widerruf, Inhaberwechsel) | wie `consent.granted` | wie `order.paid` |
+| `consent.granted` | `wpcap_consent_granted` (A612; seit E-17 auch für Felder vom Typ „Einwilligung“) | Einwilligung ohne Personendaten, E-Mail nur mit `include_pii` | wie `order.paid` |
+| `consent.withdrawn` | `wpcap_consent_withdrawn` (A612: Widerruf, Inhaberwechsel, Übertragung, Datenlöschung; beide Feldarten) | wie `consent.granted` | wie `order.paid` |
 
 Kein Webhook enthält einen Ticketcode, einen Namen oder Antworten aus Teilnehmerfeldern. Auslass,
-Event-Absage, Teilnahmebestätigung und Ticketübertragung gibt es seit Connector-Vertrag 1.2.0 als Webhook und als
+Event-Absage, Teilnahmebestätigung und Ticketübertragung gibt es seit Connector-Vertrag 1.2.0, Einwilligungen (`consent.*`/`consent_*`) seit 1.4.0 als Webhook und als
 Connector-Ereignis; für die Code-Rotation (`wpcap_ticket_code_rotated`) gibt es weder ein Connector-Ereignis noch einen Webhook.
 
 ## Was vor einer Anbindung festzulegen ist

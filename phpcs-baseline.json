@@ -163,8 +163,8 @@
         "Squiz.PHP.CommentedOutCode.Found": 1
     },
     "src/Consents.php": {
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 16,
-        "WordPress.DB.PreparedSQL.NotPrepared": 4,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 7,
+        "WordPress.DB.PreparedSQL.NotPrepared": 2,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 1
     },
     "src/Exchange/AdminPage.php": {
@@ -548,9 +548,6 @@
     },
     "src/Sales/AdminSections.php": {
         "Universal.NamingConventions.NoReservedKeywordParameterNames.doFound": 1
-    },
-    "src/Sales/Consents.php": {
-        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1
     },
     "src/Sales/PriceRules.php": {
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 2
