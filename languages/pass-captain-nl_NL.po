@@ -36867,8 +36867,8 @@ msgstr "Geldt voor nieuwe facturen met hun correcties en stornobewijzen (weergav
 
 #. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
-msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
-msgstr "Logo (mediabibliotheek-ID, JPEG of PNG), voettekst, betalingstermijn in dagen en betalingsinstructie (plaatshouders {due_date}, {days}, {invoice_number}), vrij te benoemen kenmerken van de verkoper (bijv. handelsregister), taal van de factuur en teksten per taal. Logo, voettekst en kenmerken gelden alleen voor facturen van het platform, niet in het bemiddelingsmodel."
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell; dort gilt das eigene Rechnungslayout des Veranstalters, falls eines hinterlegt ist."
+msgstr "Logo (mediabibliotheek-ID, JPEG of PNG), voettekst, betalingstermijn in dagen en betalingsinstructie (plaatshouders {due_date}, {days}, {invoice_number}), vrij te benoemen kenmerken van de verkoper (bijv. handelsregister), taal van de factuur en teksten per taal. Logo, voettekst en kenmerken gelden alleen voor facturen van het platform, niet in het bemiddelingsmodel; daar geldt de eigen factuurlay-out van de organisator, als die is ingesteld."
 
 #: src/CheckoutConsents.php:133
 msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
@@ -37036,6 +37036,22 @@ msgstr "VOORBEELD"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Voorbeeldconcert – staanplaats"
+
+#: src/InvoiceLayout.php
+msgid "Für ein neues Logo lade das Bild neu hoch und trage die neue ID ein. Ersetze das Bild nicht in der Mediathek: Belege speichern nur die ID, sonst ändern sich auch bereits ausgestellte Rechnungen."
+msgstr "Upload voor een nieuw logo de afbeelding opnieuw en vul de nieuwe ID in. Vervang de afbeelding niet in de mediabibliotheek: documenten slaan alleen de ID op, anders veranderen ook al uitgegeven facturen."
+
+#: src/Partners/AdminPage.php
+msgid "Eigenes Rechnungslayout (Vermittlermodell)"
+msgstr "Eigen factuurlay-out (bemiddelingsmodel)"
+
+#: src/Partners/AdminPage.php
+msgid "Gilt für Kundenrechnungen im Namen dieses Veranstalters (Vermittlermodell) und ersetzt dort das globale Rechnungslayout vollständig, mit Logo, Fußzeile und Kennungen des Veranstalters. Alle Felder leer = kein eigenes Layout: Dann gelten aus den Einstellungen nur Sprache und Zahlungsziel. Beim Ausstellen festgeschrieben; bereits ausgestellte Rechnungen bleiben unverändert. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Geldt voor klantfacturen op naam van deze organisator (bemiddelingsmodel) en vervangt daar de algemene factuurlay-out volledig, met logo, voettekst en kenmerken van de organisator. Alle velden leeg = geen eigen lay-out: dan gelden uit de instellingen alleen taal en betalingstermijn. Vastgelegd bij uitgifte; al uitgegeven facturen blijven ongewijzigd. Juridische controle: welke gegevens op een factuur verplicht zijn, hangt af van het land."
+
+#: src/Partners/AdminPage.php
+msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
+msgstr "Voorbeeld van een factuur op naam van de organisator (opgeslagen gegevens):"
 
 #. translators: %s: seller names
 #: src/Admin/Menu.php:351

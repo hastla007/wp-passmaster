@@ -36868,8 +36868,8 @@ msgstr "Applies to new invoices including their corrections and reversal documen
 
 #. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
 #: src/Admin/SettingsPage.php:701
-msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
-msgstr "Logo (media library ID, JPEG or PNG), footer, payment term in days and payment note (placeholders {due_date}, {days}, {invoice_number}), freely named seller identifiers (e.g. commercial register), invoice language and texts per language. Logo, footer and identifiers apply only to invoices of the platform, not in the agent model."
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell; dort gilt das eigene Rechnungslayout des Veranstalters, falls eines hinterlegt ist."
+msgstr "Logo (media library ID, JPEG or PNG), footer, payment term in days and payment note (placeholders {due_date}, {days}, {invoice_number}), freely named seller identifiers (e.g. commercial register), invoice language and texts per language. Logo, footer and identifiers apply only to invoices of the platform, not in the agent model; there the organizer's own invoice layout applies, if one is set."
 
 #: src/CheckoutConsents.php:133
 msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
@@ -37037,6 +37037,22 @@ msgstr "PREVIEW"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Sample concert – standing"
+
+#: src/InvoiceLayout.php
+msgid "Für ein neues Logo lade das Bild neu hoch und trage die neue ID ein. Ersetze das Bild nicht in der Mediathek: Belege speichern nur die ID, sonst ändern sich auch bereits ausgestellte Rechnungen."
+msgstr "For a new logo, upload the image anew and enter the new ID. Do not replace the image in the media library: documents only store the ID, otherwise invoices already issued change as well."
+
+#: src/Partners/AdminPage.php
+msgid "Eigenes Rechnungslayout (Vermittlermodell)"
+msgstr "Own invoice layout (agent model)"
+
+#: src/Partners/AdminPage.php
+msgid "Gilt für Kundenrechnungen im Namen dieses Veranstalters (Vermittlermodell) und ersetzt dort das globale Rechnungslayout vollständig, mit Logo, Fußzeile und Kennungen des Veranstalters. Alle Felder leer = kein eigenes Layout: Dann gelten aus den Einstellungen nur Sprache und Zahlungsziel. Beim Ausstellen festgeschrieben; bereits ausgestellte Rechnungen bleiben unverändert. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Applies to customer invoices in the name of this organizer (agent model) and there replaces the global invoice layout completely, with the organizer's logo, footer and identifiers. All fields empty = no own layout: then only language and payment term from the settings apply. Frozen at issue; invoices already issued stay unchanged. Legal review: which details are mandatory on an invoice depends on the country."
+
+#: src/Partners/AdminPage.php
+msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
+msgstr "Preview of an invoice in the organizer's name (saved details):"
 
 #. translators: %s: seller names
 #: src/Admin/Menu.php:351

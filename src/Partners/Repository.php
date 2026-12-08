@@ -65,7 +65,9 @@ final class Repository {
 	 *                    currency, commission_bp, fee_per_ticket_minor, fee_tax_rate_bp, refund_policy,
 	 *                    settlement_start (Y-m-d|''), status, notes; sales model and seller data (missing keys keep
 	 *                    the stored value on update): sales_model, legal_name, country, tax_number, vat_id_checked_at,
-	 *                    invoice_prefix, small_business, small_business_note; API sales (missing keys keep the
+	 *                    invoice_prefix, small_business, small_business_note; own invoice layout of the organizer
+	 *                    (invoice_layout: fields of the setting, empty = none; a missing key keeps it,
+	 *                    InvoiceLayout::partner_value()); API sales (missing keys keep the
 	 *                    stored value): role, sales_channel, hold_minutes (1–60), cancel_window_hours,
 	 *                    anonymous_buyer, reseller_commission_bp, reseller_fee_minor.
 	 * @return int|\WP_Error Partner id.
@@ -143,6 +145,9 @@ final class Repository {
 		if ( is_wp_error( $seller ) ) { return $seller; }
 		$sales = self::sales_fields( $data, $existing );
 		if ( is_wp_error( $sales ) ) { return $sales; }
+		// Own invoice layout of the organizer (agent model), validated like the setting invoice_layout.
+		$layout = array_key_exists( 'invoice_layout', $data ) ? \PassCaptain\InvoiceLayout::partner_value( $data['invoice_layout'], $existing ) : null;
+		if ( is_wp_error( $layout ) ) { return $layout; }
 		$now = \PassCaptain\Clock::mysql();
 		$row = array(
 			'name' => $name,
@@ -161,6 +166,7 @@ final class Repository {
 			'notes' => \PassCaptain\Text::cut( sanitize_textarea_field( (string) ( $data['notes'] ?? '' ) ), 5000 ),
 			'updated_at' => $now,
 		) + $seller + $sales;
+		if ( null !== $layout ) { $row['invoice_layout'] = $layout; }
 		// Payout details (IBAN etc.) are encrypted at rest, bound to the partner row; a missing key keeps
 		// the stored value, an empty string clears it.
 		$payout = array_key_exists( 'payout_details', $data ) ? \PassCaptain\Text::cut( sanitize_textarea_field( (string) $data['payout_details'] ), 2000 ) : null;
@@ -179,7 +185,7 @@ final class Repository {
 		}
 		if ( false === $ok ) { return new \WP_Error( 'wpcap_partner_save', __( 'Veranstalter konnte nicht gespeichert werden.', 'pass-captain' ), array( 'status' => 500 ) ); }
 		if ( $existing ) { self::record_terms( $existing, $row, $now ); }
-		Audit::record( $existing ? 'partner_updated' : 'partner_created', 'partner', $partner_id, array( 'commission_bp' => $commission, 'fee_per_ticket_minor' => $fee, 'refund_policy' => $row['refund_policy'], 'status' => $row['status'], 'sales_model' => $row['sales_model'], 'sales_model_changed' => $existing && SalesModel::model_of( $existing ) !== $row['sales_model'], 'role' => $row['role'], 'hold_minutes' => $row['hold_minutes'], 'cancel_window_hours' => $row['cancel_window_hours'], 'anonymous_buyer' => $row['anonymous_buyer'], 'reseller_commission_bp' => $row['reseller_commission_bp'], 'reseller_fee_minor' => $row['reseller_fee_minor'] ) );
+		Audit::record( $existing ? 'partner_updated' : 'partner_created', 'partner', $partner_id, array( 'commission_bp' => $commission, 'fee_per_ticket_minor' => $fee, 'refund_policy' => $row['refund_policy'], 'status' => $row['status'], 'sales_model' => $row['sales_model'], 'sales_model_changed' => $existing && SalesModel::model_of( $existing ) !== $row['sales_model'], 'role' => $row['role'], 'hold_minutes' => $row['hold_minutes'], 'cancel_window_hours' => $row['cancel_window_hours'], 'anonymous_buyer' => $row['anonymous_buyer'], 'reseller_commission_bp' => $row['reseller_commission_bp'], 'reseller_fee_minor' => $row['reseller_fee_minor'], 'invoice_layout_changed' => null !== $layout && $layout !== (string) ( $existing->invoice_layout ?? '' ) ) );
 		return $partner_id;
 	}
 

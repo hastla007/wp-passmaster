@@ -163,6 +163,7 @@ final class Partners {
 				invoice_prefix varchar(10) NOT NULL DEFAULT '',
 				small_business tinyint(1) NOT NULL DEFAULT 0,
 				small_business_note varchar(255) NOT NULL DEFAULT '',
+				invoice_layout longtext NULL,
 				settlement_start date NULL,
 				role varchar(16) NOT NULL DEFAULT 'organizer',
 				sales_channel varchar(64) NOT NULL DEFAULT '',

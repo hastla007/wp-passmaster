@@ -87,6 +87,8 @@ final class AdminPage {
 					'reseller_commission_bp' => $reseller_commission,
 					'reseller_fee_minor' => $reseller_fee,
 				);
+				// Own invoice layout (agent model); only when the form sent the group, else the stored one stays.
+				if ( isset( $in['invoice_layout'] ) && is_array( $in['invoice_layout'] ) ) { $data['invoice_layout'] = $in['invoice_layout']; }
 				// Payout details are encrypted and never shown again in full: an empty field keeps the stored
 				// value, "payout_details_clear" removes it.
 				$payout = Forms::textarea( $in, 'payout_details', 2000 );
@@ -599,6 +601,24 @@ final class AdminPage {
 		echo '<tr><th scope="row">' . esc_html__( 'Kleinunternehmer', 'pass-captain' ) . '</th><td><label><input type="checkbox" name="small_business" value="1"' . checked( '1' === $v( 'small_business', '0' ), true, false ) . '> ' . esc_html__( 'Veranstalter ist Kleinunternehmer (keine Umsatzsteuer)', 'pass-captain' ) . '</label></td></tr>';
 		$field( 'small_business_note', __( 'Hinweistext Kleinunternehmer', 'pass-captain' ), $v( 'small_business_note' ), 'text', 'maxlength="255" placeholder="' . esc_attr( SalesModel::default_small_business_note( SalesModel::partner_country( is_object( $partner ) ? $partner : (object) array() ) ) ) . '"' );
 		echo '</tbody></table><p class="description">' . esc_html( sprintf( /* translators: %s: prefix pattern with the placeholder name in braces, e.g. V{ID} */ __( 'Anschrift und USt-IdNr. werden aus den Stammdaten übernommen. Ohne eigenes Präfix wird %s verwendet (z. B. V7-2026-000001); jeder Veranstalter hat einen eigenen lückenlosen Nummernkreis.', 'pass-captain' ), 'V{' . _x( 'ID', 'placeholder name for the numeric organizer ID in the invoice prefix', 'pass-captain' ) . '}' ) ) . '</p>';
+		self::render_invoice_layout( $partner );
+	}
+
+	/**
+	 * Own invoice layout of the organizer (agent model, SET-PC-14): the fields of the setting „Rechnungslayout“,
+	 * all empty = none; preview of an invoice in the organizer's name.
+	 */
+	private static function render_invoice_layout( $partner ) {
+		$layout = \PassCaptain\InvoiceLayout::of_partner( $partner ) ?? \PassCaptain\InvoiceLayout::defaults();
+		echo '<h4 id="wpcap-pa-invoice-layout-title">' . esc_html__( 'Eigenes Rechnungslayout (Vermittlermodell)', 'pass-captain' ) . '</h4>';
+		echo '<p class="description" id="wpcap-pa-invoice-layout-desc">' . esc_html__( 'Gilt für Kundenrechnungen im Namen dieses Veranstalters (Vermittlermodell) und ersetzt dort das globale Rechnungslayout vollständig, mit Logo, Fußzeile und Kennungen des Veranstalters. Alle Felder leer = kein eigenes Layout: Dann gelten aus den Einstellungen nur Sprache und Zahlungsziel. Beim Ausstellen festgeschrieben; bereits ausgestellte Rechnungen bleiben unverändert. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab.', 'pass-captain' ) . '</p>';
+		echo '<table class="form-table" aria-labelledby="wpcap-pa-invoice-layout-title"><tbody>';
+		\PassCaptain\Admin\SettingsPage::invoice_layout_rows( $layout, 'wpcap-pa-invoice-layout', 'wpcap-pa-invoice-layout', 'aria-describedby="wpcap-pa-invoice-layout-desc"' );
+		echo '</tbody></table>';
+		if ( $partner && SalesModel::AGENT === SalesModel::model_of( $partner ) ) {
+			$id = (int) $partner->partner_id;
+			echo '<p>' . esc_html__( 'Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):', 'pass-captain' ) . ' <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'html', $id ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ansicht', 'pass-captain' ) . '</a> · <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'pdf', $id ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'PDF', 'pass-captain' ) . '</a></p>';
+		}
 	}
 
 	private static function render_keys( $partner ) {

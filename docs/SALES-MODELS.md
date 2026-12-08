@@ -68,6 +68,7 @@ Bestellansicht zeigt das Verkaufsmodell bzw. den Rechnungssteller der Bestellung
 | USt-IdNr. qualifiziert bestätigt am | Dokumentation der Prüfung (BZSt/VIES); ohne Datum warnt die Admin-Ansicht |
 | Präfix Rechnungsnummern | nur Buchstaben/Ziffern, eindeutig, nicht gleich den Plattform-Präfixen; leer = `V{ID}` |
 | Kleinunternehmer + Hinweistext | keine USt auf Veranstalter-Belegen; Standardtext nur für DE (§ 19 UStG) und AT (§ 6 Abs. 1 Z 27 UStG); für alle anderen Länder ist ein eigener Text Pflicht (Speichern wird sonst abgelehnt, `wpcap_small_business_note_required`); eigener Text hat Vorrang |
+| Eigenes Rechnungslayout | nur Vermittler: Logo (Mediathek-ID), Fußzeile, Zahlungsziel/-hinweis, Verkäufer-Kennungen, Sprache wie die Einstellung „Rechnungslayout“ (SET-PC-14); ersetzt auf Rechnungen im Namen des Veranstalters die Einstellung vollständig, leer = Einstellung (dort nur Sprache und Zahlungsziel); beim Ausstellen festgeschrieben ([OPERATIONS.md](OPERATIONS.md#rechnungslayout-und-pflichtangaben-set-pc-14)) |
 
 Plattformdaten (Einstellungen → Rechnungssteller): Name, Anschrift, USt-IdNr., **Steuernummer**,
 **Land** (Standard DE) und **Kleinunternehmer** mit optionalem Hinweistext. Ist die Plattform selbst

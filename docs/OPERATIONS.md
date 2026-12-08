@@ -785,11 +785,23 @@ markiert). Standard leer: Rechnungen sehen aus wie bisher. Felder:
 
 Das Layout wird beim Ausstellen in die Rechnung geschrieben (`buyer_snapshot.layout`); spätere Änderungen der
 Einstellung ändern ausgestellte Rechnungen nicht. Rechnungskorrekturen und Stornobelege nutzen das Layout ihrer
-Rechnung (ohne Zahlungsziel). Im Vermittlungsmodell gelten nur Sprache und Zahlungsziel – Logo, Fußzeile und
-Kennungen der Plattform erscheinen nicht auf Rechnungen im Namen eines Veranstalters. Vom Logo wird nur die
-Mediathek-ID festgeschrieben: Wird das Bild in der Mediathek ersetzt oder gelöscht, zeigen auch ältere Rechnungen das
-neue bzw. kein Logo – ein Rechnungslogo deshalb nicht austauschen, sondern ein neues Bild hochladen. Die Beleg-API
-liefert die Angaben als `layout` ([EXTENSIONS.md](EXTENSIONS.md)).
+Rechnung (ohne Zahlungsziel). Im Vermittlungsmodell gelten aus der Einstellung nur Sprache und Zahlungsziel – Logo,
+Fußzeile und Kennungen der Plattform erscheinen nicht auf Rechnungen im Namen eines Veranstalters. Vom Logo wird nur die
+Mediathek-ID festgeschrieben (keine Kopie der Datei): Wird das Bild in der Mediathek ersetzt oder gelöscht, zeigen auch
+ältere Rechnungen das neue bzw. kein Logo – ein Rechnungslogo deshalb nicht austauschen, sondern ein neues Bild hochladen
+und die neue ID eintragen (Hinweis am Logo-Feld). Die Beleg-API liefert die Angaben als `layout`
+([EXTENSIONS.md](EXTENSIONS.md)).
+
+**Eigenes Rechnungslayout je Veranstalter (Vermittlungsmodell):** Unter **Partner → Veranstalter bearbeiten →
+Verkaufsmodell und Rechnungsangaben → Eigenes Rechnungslayout (Vermittlermodell)** lassen sich dieselben Felder für
+einen Veranstalter hinterlegen (Spalte `invoice_layout` der Veranstaltertabelle, als **Rechtsprüfung** markiert). Eine
+Kundenrechnung im Namen dieses Veranstalters (Vermittlungsmodell) übernimmt beim Ausstellen dessen Layout vollständig
+statt der Einstellung – mit Logo, Fußzeile und Kennungen des Veranstalters; es gibt bewusst keinen feldweisen Rückgriff
+auf die Einstellung, weil deren Logo, Fußzeile und Kennungen der Plattform gehören (Zahlungsziel und Sprache also beim
+Veranstalter mit eintragen). Alle Felder leer = kein eigenes Layout, es gilt die Einstellung wie oben. Für Veranstalter
+im Eigenhändlermodell wird das Layout nicht verwendet (Rechnungssteller ist die Plattform). Festschreiben wie bei der
+Einstellung: Änderungen am Veranstalter-Layout ändern ausgestellte Rechnungen, Korrekturen und Stornobelege nicht.
+Vorschau einer Rechnung im Namen des Veranstalters: Links „Ansicht · PDF“ unter den Feldern (gespeicherte Angaben).
 
 - **Rechtsprüfung:** Welche Pflichtangaben (z. B. Handelsregister, Geschäftsführung), welches Zahlungsziel und welche
   Formulierungen nötig sind, hängt vom Land ab; das Plugin gibt keine Inhalte vor.
