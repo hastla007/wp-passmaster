@@ -346,7 +346,7 @@ sichtbar machen.
 | `wpcap_boxoffice_handovers` | `from_user`, `to_user`, `decided_by` | Übergaben mit Betrag, gezähltem Betrag, **Differenz** und Grund |
 | `wpcap_boxoffice_zreports` (nur einfügen, Prüfsummenkette) | `opened_by`, `closed_by`; in `totals` die Kassierer-IDs, Zählungen mit `counted_by`, alle Buchungen mit Person | Z-Bericht je Schicht |
 | Kundenbeleg (Ausdruck) | je nach Einstellung „Bediener auf Kundenbelegen“: Bedienernummer (Standard), Initialen oder voller Name | |
-| Audit-Log `wpcap_audit_logs` | `user_id` je Ereignis | `pos_session_opened`, `pos_count_submitted`, `pos_session_closed`, `pos_movement`, `pos_storno`, `pos_storno_override`, `pos_handover_*`, `pos_sale_failed` u. a. |
+| Audit-Log `wpcap_audit_logs` | `user_id` je Ereignis | `pos_session_opened`, `pos_count_submitted`, `pos_session_closed`, `pos_movement`, `pos_storno`, `pos_storno_packages`, `pos_storno_override`, `pos_handover_*`, `pos_sale_failed` u. a. |
 | Hooks (`wpcap_boxoffice_shift_closed` u. a.) | Z-Bericht inkl. Kassierer-IDs und Buchungen | an Integrationen, die der Betreiber anschließt |
 
 Namen werden im Z-Bericht nicht gespeichert, sondern beim Anzeigen aus dem WordPress-Benutzerkonto gelesen;
