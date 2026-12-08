@@ -306,6 +306,9 @@ final class Retention {
 	/** Seconds of one housekeeping run (filter wpcap_cleanup_budget). */
 	const HOUSEKEEPING_BUDGET = 10.0;
 
+	/** LIKE pattern of the Mollie "paid" event ids the housekeeping keeps as lasting duplicate markers (R1-01). */
+	const MOLLIE_PAID_MARKER = 'mollie-%-paid';
+
 	/**
 	 * Hourly housekeeping (cron `wpcap_cleanup_reservations`, A444): deletes finished rows that no
 	 * process reads any more, N days (wpcap_privacy_retention_days, step names below; 0 = keep) after
@@ -316,7 +319,11 @@ final class Retention {
 	 *   until then). Idempotency keys of deleted jobs can be used again.
 	 * - seat_holds (30): expired/released seat holds (sold holds stay: they mark the seat as taken).
 	 * - payment_events (90): processed (and abandoned "processing") provider events; providers stop
-	 *   redelivering after a few days, so the dedupe no longer needs them.
+	 *   redelivering after a few days, so the dedupe no longer needs them. Exception (R1-01): processed
+	 *   Mollie "paid" events (`mollie-<payment id>-paid`) are kept. Mollie has no event ids of its own and
+	 *   calls the webhook again with status "paid" on every later change of the payment (refunds months
+	 *   later), so this row is the lasting duplicate marker. At most one small row per paid Mollie payment,
+	 *   no personal data (like wpcap_mollie_payments, which is kept as well).
 	 *
 	 * @param int|null   $now    Reference time (UNIX, tests).
 	 * @param float|null $budget Seconds (filter wpcap_cleanup_budget, default 10).
@@ -349,7 +356,7 @@ final class Retention {
 			),
 			'payment_events' => array(
 				// Range on cleanup (status, updated_at), schema 3.10.12.
-				static fn( $cutoff ) => $wpdb->prepare( "SELECT payment_event_id FROM {$p}wpcap_payment_events WHERE status IN ('processed','processing') AND updated_at<%s LIMIT %d", $cutoff, self::BATCH ),
+				static fn( $cutoff ) => $wpdb->prepare( "SELECT payment_event_id FROM {$p}wpcap_payment_events WHERE status IN ('processed','processing') AND updated_at<%s AND NOT (status='processed' AND provider='mollie' AND provider_event_id LIKE %s) LIMIT %d", $cutoff, self::MOLLIE_PAID_MARKER, self::BATCH ),
 				static fn( $in ) => "DELETE FROM {$p}wpcap_payment_events WHERE payment_event_id IN ($in) AND status IN ('processed','processing')",
 			),
 		);

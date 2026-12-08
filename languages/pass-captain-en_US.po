@@ -36215,6 +36215,12 @@ msgstr "“%s” is locked in the network defaults and cannot be changed on this
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Only administrators may change “%s”."
 
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "“%s”: only administrators may change where the stored credentials are sent (endpoint)."
+
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
 msgstr "Set network-wide: this value is defined by the network administration."

@@ -36215,6 +36215,12 @@ msgstr "„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Websi
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "„%s“ dürfen nur Administrator:innen ändern."
 
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
 msgstr "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."

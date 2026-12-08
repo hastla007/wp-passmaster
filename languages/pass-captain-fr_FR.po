@@ -36214,6 +36214,12 @@ msgstr "« %s » est verrouillé dans les valeurs par défaut du réseau et ne p
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Seuls les administrateurs peuvent modifier « %s »."
 
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "« %s » : seuls les administrateurs peuvent modifier la destination des identifiants enregistrés (point de terminaison)."
+
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
 msgstr "Fixé pour tout le réseau : cette valeur est définie par l’administration du réseau."

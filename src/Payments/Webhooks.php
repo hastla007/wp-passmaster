@@ -192,6 +192,20 @@ final class Webhooks {
 	}
 
 	/**
+	 * True when a `paid` event for a refunded or cancelled order repeats the payment already settled on it
+	 * (R1-01): the event names the order's stored provider_reference (strict: both must be known), and the
+	 * order is refunded (only a paid order, or a late payment refunded via the late-refund job, gets there)
+	 * or was cancelled after that payment was booked (paid_at set). A late payment of a cancelled order
+	 * that was never paid has no paid_at and still opens its case.
+	 */
+	private static function settled_redelivery( $order, array $event ) {
+		$current = (string) $order->provider_reference;
+		if ( '' === $current || ! in_array( $current, self::event_references( $event ), true ) ) { return false; }
+		if ( 'refunded' === (string) $order->status ) { return true; }
+		return 'cancelled' === (string) $order->status && '' !== (string) ( $order->paid_at ?? '' );
+	}
+
+	/**
 	 * True when a refund/chargeback event concerns the payment stored on the order (A640). Gateways name
 	 * the refunded payment in `payment_references` (Stripe: PaymentIntent, PayPal: capture and PayPal
 	 * order, Mollie: payment); without them, or without a stored reference, it cannot be told (true).
@@ -248,6 +262,12 @@ final class Webhooks {
 					return 'needs_review';
 				}
 				if ( in_array( $order->status, array( 'cancelled', 'refunded' ), true ) ) {
+					if ( self::settled_redelivery( $order, $event ) ) {
+						// R1-01: the provider repeats the payment that was booked (or refunded as a late payment) on this
+						// order, e.g. Mollie after a refund, once the event row is gone after the retention period.
+						// Already settled: no case, no alert, no refund job. Only another payment reference is new money.
+						return 'already_settled';
+					}
 					// A273: with `late_payment_auto_refund` the payment of the current attempt for a cancelled order
 					// is refunded automatically (Orders::schedule_late_refund()). Otherwise the payment is recorded
 					// as a case (Payments\Cases: status page, optional automatic refund of the payment reference).

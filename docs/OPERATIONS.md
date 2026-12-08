@@ -1750,7 +1750,7 @@ Lauf setzt fort). Gelöscht wird nur, was kein Ablauf mehr liest; die Fristen ä
 | `wpcap_reservations` | `reservations` (30 Tage nach `expires_at`) | Status `converted`/`expired`/`released` mit `counted_qty=0`; nicht, solange die Bestellung noch auf Zahlung wartet |
 | `wpcap_jobs` | `jobs` (30) / `dead_jobs` (180) | erledigte (`complete`) und verworfene (`cancelled`) Jobs / Dead Letters; danach ist ihr Idempotenz-Schlüssel wieder frei |
 | `wpcap_seat_holds` | `seat_holds` (30 nach `expires_at`) | `expired`/`released`; verkaufte Plätze (`sold`) bleiben |
-| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr |
+| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr. Ausnahme (R1-01): verarbeitete Mollie-Ereignisse `mollie-<Zahlungs-ID>-paid` bleiben stehen. Mollie hat keine eigenen Ereignis-IDs und ruft den Webhook bei jeder späteren Änderung (z. B. Erstattung nach Monaten) erneut mit Status `paid` auf; die Zeile ist der dauerhafte Duplikatschutz (eine kleine Zeile je bezahlter Mollie-Zahlung, keine personenbezogenen Daten) |
 | `wpcap_logs` | eigener Schritt `Log::purge()` (30 Tage, Filter `wpcap_log_retention_days`; höchstens 20 000 Einträge) | Einträge des Support-Protokolls (A327); die Löschung einer Bestellung (Datenschutz) entfernt ihre Einträge sofort |
 
 Alle Abfragen sind Indexbereiche (`expiry`, `due_jobs`, `cleanup` auf `wpcap_payment_events` ab Schema 3.10.12).

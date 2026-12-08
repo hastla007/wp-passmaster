@@ -36214,6 +36214,12 @@ msgstr "«%s» è bloccato nei valori predefiniti di rete e non può essere modi
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Solo gli amministratori possono modificare «%s»."
 
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "«%s»: solo gli amministratori possono modificare dove vengono inviate le credenziali salvate (endpoint)."
+
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."
 msgstr "Fissato per tutta la rete: questo valore è stabilito dall’amministrazione della rete."
