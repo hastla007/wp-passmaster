@@ -36984,3 +36984,31 @@ msgstr "VISTA PREVIA"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Concierto de ejemplo – de pie"
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr "Otorgado con el pedido"
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Este consentimiento forma parte de tu pedido. La revocación queda registrada; tu pedido y tus entradas se mantienen."
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr "Revisión legal: los consentimientos obligatorios forman parte del contrato. Una revocación solo se registra; el pedido y sus entradas se mantienen."
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr "%1$s: %2$s (origen: %3$s, idioma: %4$s, versión del texto %5$s)"
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr "ID de usuario %d"
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Tu revocación ha quedado registrada. Este consentimiento forma parte de tu pedido; tu pedido y tus entradas se mantienen."

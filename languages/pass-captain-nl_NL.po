@@ -36984,3 +36984,31 @@ msgstr "VOORBEELD"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Voorbeeldconcert – staanplaats"
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr "Gegeven bij de bestelling"
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Deze toestemming maakt deel uit van je bestelling. Een intrekking wordt vastgelegd; je bestelling en je tickets blijven geldig."
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr "Juridische controle: verplichte toestemmingen maken deel uit van het contract. Een intrekking wordt alleen vastgelegd; de bestelling en de tickets blijven geldig."
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr "%1$s: %2$s (bron: %3$s, taal: %4$s, tekstversie %5$s)"
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr "Gebruikers-ID %d"
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Je intrekking is vastgelegd. Deze toestemming maakt deel uit van je bestelling; je bestelling en je tickets blijven geldig."

@@ -709,8 +709,9 @@ Regeln:
 - **Stabil innerhalb von Version 1.** Neue Schlüssel können dazukommen (zweite Stelle der Vertragsversion),
   bestehende Schlüssel behalten Namen, Typ und Bedeutung. `ReadFacade::VERSION` bleibt deshalb 1, auch mit `order_reference`
   (Vertrag 1.6.0); wer den Schlüssel braucht, prüft `WPCAP_CONTRACT_VERSION` >= 1.6.0 oder `isset( $state['order_reference'] )`.
-- **Nicht enthalten:** Kontakt und Einwilligung zu einem Ticket. Ob und in welcher Form der Kern diese Daten über
-  eine Lese-API herausgibt, ist offen (Frage F-13 der Suite-Spezifikation, Aufgabe PC-4b in `TODO.md`).
+- **Nicht enthalten:** Kontaktdaten zu einem Ticket (Name, E-Mail-Adresse) – auch nicht im
+  [Einwilligungsstatus](#einwilligungsstatus-pc-4b), der nur den Stand der Einwilligungen liefert (PC-4b,
+  Entscheidung der Inhaberin vom 08.12.2026).
 
 ```php
 add_action( 'wpcap_ticket_checked_in', static function ( int $ticket_id ) {
@@ -723,6 +724,39 @@ add_action( 'wpcap_ticket_checked_in', static function ( int $ticket_id ) {
 
 Test: `tests/integration/modules/zzzzzzzz_pc4_read_facade.php` (Positivliste der Schlüssel, beide ID-Arten,
 unbekannte IDs, Markierungswerte für E-Mail, Name, Code und Freitext erscheinen nicht, nur SELECT-Abfragen).
+
+### Einwilligungsstatus (PC-4b)
+
+Entscheidung der Inhaberin vom 08.12.2026 (Antwort auf F-13, Aufgabe PC-4b): Die Lesefassade liefert zu einer
+Bestellung oder einem Ticket den **Stand der Einwilligungen** – und nur diesen. Kontaktdaten gibt sie nicht heraus.
+Nur Ergänzung; die Vertragsversion dieser Ergänzung vergibt der Integrator (bis dahin steht in
+`PublicApi::FUNCTIONS` die aktuelle `WPCAP_CONTRACT_VERSION`).
+
+| Funktion | Methode | ID-Argument |
+|---|---|---|
+| `wpcap_get_order_consent_state( $id )` | `PassCaptain\Api\ReadFacade::order_consents( $id )` | `order_id` oder `public_id` (32 Hex-Zeichen) |
+| `wpcap_get_ticket_consent_state( $id )` | `ReadFacade::ticket_consents( $id )` | `ticket_id` oder `public_id` (32 Hex-Zeichen) |
+
+Rückgabe (`null` für unbekannte oder ungültige IDs; alle Schlüssel immer vorhanden):
+
+| Ergebnis | Schlüssel |
+|---|---|
+| Bestellung | `version` (1), `order_id`, `order_public_id`, `consents` (Einwilligungen der Bestellung im Checkout und aller ihrer Tickets) |
+| Ticket | `version` (1), `ticket_id`, `ticket_public_id`, `order_id`, `order_public_id`, `consents` (Einwilligungen des Tickets und die Checkout-Einwilligungen seiner Bestellung) |
+| Eintrag in `consents` | `key` (Kennung: bei `checkout` die Kennung aus `checkout_consents`, sonst der `field_key` des Teilnehmerfelds), `kind` (`checkout` = zusätzliche Einwilligung im Checkout, SET-PC-17; `participant_field` = als Einwilligung markiertes Teilnehmerfeld, A116; `consent_field` = Feld vom Typ „Einwilligung“, `Sales\Consents`), `ticket_id` (`null` bei `checkout`), `status` (`granted`, `withdrawn`, `never_given`), `text_version` (Version des erteilten Texts – SHA-256 bei `checkout`/`participant_field`, die vergebene Textversion bei `consent_field`; `null` bei `never_given`), `at` (Zeitpunkt des aktuellen Stands in UTC, RFC 3339 mit `Z`: Erteilung bzw. Widerruf; `null` bei `never_given`) |
+
+- **Stand:** maßgeblich ist der jüngste Nachweis je Kennung (und Ticket). `never_given` steht bei einer aktiven
+  Checkout-Einwilligung, die für die Events der Bestellung gilt, und bei einem aktiven Einwilligungsfeld der Ticketart,
+  zu denen es keinen Nachweis gibt (wie `Sales\Consents::missing_for_ticket()`). Ein widerrufener Nachweis bleibt
+  `withdrawn`, auch wenn die Einwilligung inzwischen abgeschaltet ist; eine Pflicht-Einwilligung kann `withdrawn` sein,
+  ohne dass sich an Bestellung oder Tickets etwas ändert.
+- **Keine Kontaktdaten:** nie E-Mail-Adresse, Name, Personen- oder IP-Hash, Einwilligungstext, Notiz, Quelle oder
+  Benutzer-ID. Die Abfragen nennen ihre Spalten einzeln; diese Werte werden nicht geladen.
+- **Nur lesen:** mehrere SELECT-Abfragen je Aufruf (Bestellung bzw. Ticket, Nachweise, Felder), keine
+  Schreibzugriffe, kein Cache, keine Hooks des Plugins, keine Rechteprüfung (wie die übrige Lesefassade).
+
+Test: `tests/integration/modules/zzzzzzzz_f2_consent_state.php` (Positivliste der Schlüssel, alle drei Arten und Stände,
+Markierungswerte für E-Mail, Name und Text erscheinen nicht, nur lesende Abfragen).
 
 ### Zahlungshinweis und Bestellgrenzen
 
@@ -984,9 +1018,16 @@ Prüfung über das Register, `CheckoutConsents::sanitize()`).
   `checkout_consent_granted` ohne Adresse. Keine Schemaänderung. Sichtbar in der Bestelldetailansicht
   („Einwilligungen im Checkout“), im Datenschutz-Export (Exporter `pass-captain-checkout-consents`); der Löscher
   und die Aufbewahrung (`retention_order_years`) entfernen den Personenbezug, der Nachweis bleibt anonym.
-- **Keine öffentliche Lesefunktion:** Eine Lese-API für Kontakte und Einwilligungen (PC-4b) ist nicht entschieden;
-  Add-ons lesen den Nachweis bis dahin nicht über eine öffentliche Funktion. Einen Widerruf gibt es für diese
-  Einwilligungen (noch) nicht.
+- **Widerruf** (Entscheidung der Inhaberin vom 08.12.2026): im Bestellportal (Karte „Einwilligungen“, Quelle
+  `portal`) und in der Bestelldetailansicht („Widerruf erfassen“, Quelle `admin` mit Benutzer-ID). Jeder Widerruf
+  ist eine eigene Zeile (`action` `withdrawn`, Textversion, Sprache und Personen-Hash der Erteilung, Zeitpunkt,
+  Quelle, `note` wie bei der Erteilung); nichts wird gelöscht oder geändert, maßgeblich ist die jüngste Zeile je
+  Bestellung und Kennung. Audit `checkout_consent_withdrawn`. Auch Pflicht-Einwilligungen (Vertragsbestandteil)
+  lassen sich widerrufen; der Widerruf wird nur protokolliert, Bestellung und Tickets bleiben bestehen
+  (Rechtsprüfung). Die Bestelldetailansicht zeigt den aktuellen Stand, der Datenschutz-Export auch den Widerruf.
+  Kein neuer Hook.
+- **Lesefunktion:** nur der Stand (ohne Kontaktdaten) über den [Einwilligungsstatus](#einwilligungsstatus-pc-4b)
+  der Lesefassade.
 
 ## Pass Captain Pro / Add-on-Schnittstellen
 
