@@ -196,6 +196,8 @@ $p35_history = $p35_tab( 'tools' );
 unset( $_GET['view'] );
 check( 'P5-08: number-range, DATEV, overview, preset, history and retention tables sit in a scroll region', false !== strpos( $p35_inv, $p35_scroll . 'Nummernkreise"><table class="widefat striped wpcap-number-table">' ) && false !== strpos( $p35_inv, $p35_scroll . 'DATEV-Buchungsstapel"><table class="widefat striped wpcap-datev-table">' ) && false !== strpos( $p35_tab( 'tools' ), $p35_scroll . 'Alle Einstellungen"><table' ) && false !== strpos( $p35_render_preset( 'CH' ), $p35_scroll . 'Länderprofil"><table' ) && false !== strpos( $p35_tab( 'privacy' ), $p35_scroll . 'Was wird wann gelöscht"><table' ) && ( false !== strpos( $p35_history, $p35_scroll . 'Verlauf der Einstellungen"><table' ) || false !== strpos( $p35_history, 'Noch keine Änderungen' ) ) );
 check( 'P5-08: the admin CSS lets the region scroll horizontally and shows its focus', false !== strpos( PassCaptain\Admin\Menu::ADMIN_CSS, '.wpcap-table-scroll{max-width:100%;overflow-x:auto}' ) && false !== strpos( PassCaptain\Admin\Menu::ADMIN_CSS, '.wpcap-table-scroll:focus{outline' ) );
+// Found by tests/a11y/narrow.js at 320 px: the DATEV chart select (long option texts) widened the invoices page to 412 px.
+check( 'P5-08: selects on the plugin screens never get wider than their container (320 px)', false !== strpos( PassCaptain\Admin\Menu::ADMIN_CSS, '#wpbody-content .wpcap-admin select{max-width:100%}' ) );
 
 update_option( Settings::OPTION, $p35_saved );
 Settings::flush();

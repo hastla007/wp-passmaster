@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Accessibility release gate: axe-core scan (public pages + every Pass Captain admin screen) and the
-# keyboard walkthrough. Exit code != 0 when a violation at or above WPCAP_A11Y_FAIL_ON (default: minor,
+# Accessibility release gate: axe-core scan (public pages + every Pass Captain admin screen), the
+# keyboard walkthrough and the 320 px check of the wide settings screens (narrow.js). Exit code != 0 when a violation at or above WPCAP_A11Y_FAIL_ON (default: minor,
 # i.e. any axe violation) is found, a page does not answer with HTTP 200, or a keyboard check fails.
 #
 #   tests/a11y/gate.sh
@@ -27,5 +27,6 @@ if [ ! -d node_modules/axe-core ]; then npm ci --no-audit --no-fund >&2 || exit 
 status=0
 node run.js --fail-on="${WPCAP_A11Y_FAIL_ON:-minor}" || status=1
 node keyboard.js || status=1
+node narrow.js --fail-on="${WPCAP_A11Y_FAIL_ON:-minor}" || status=1   # SET-PC-P5-08: settings screens at 320 px
 if [ "$status" = 0 ]; then echo "a11y gate: passed"; else echo "a11y gate: FAILED" >&2; fi
 exit "$status"
