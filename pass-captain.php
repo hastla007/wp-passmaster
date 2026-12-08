@@ -197,8 +197,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.17.0 = plugin 1.7.0 plus owner decisions 07.12.2026: no-show fees outside organizer settlement revenue (totals.noshow_fees), settlement service period (service_period, line service dates), partner API /reports noshow_fees, /orders order_type, /settlements service_period and noshow_fees, network report noshow_fees, connector contract 1.3.0 (order_type); package tickets exchange only within their ticket type (wpcap_exchange_package, package_line_conflict), WooCommerce package tax split by components, admission_ticket_count (actions 1.4.0)
  * 1.18.0 = plugin 1.7.0 plus packages: ticket type on its own and in a package in one order (schema 3.18.7 wpcap_tickets.item_id, package_id in wpcap_get_order_items(), package_component_conflict no longer raised), whole-package refunds (schema 3.18.8 wpcap_refunds.line_units, webhook refund.packages), webhook admission_ticket_count (order.paid/order.cancelled/refund.reversed 1.2, order.refunded 1.3), seat choice per seated package component (seats in wpcap_create_order(), seven seat_* order reasons, components[].seated; actions 1.5.0, public 1.5); purchase tracking event on the return page
  * 1.19.0 = plugin 1.7.0 plus fiscal shift closing retry, fiscal profile templates (filter wp_pass_captain_fiscal_profile_templates_v1, REST GET /fiscal/profile-templates), cash rounding and denominations per currency, invoice layout (layout key in wpcap invoice data), additional checkout consents (public 1.6: POST /checkout checkout_consents, wpcap_consent_required; Store API extensions.wpcap.checkout_consents).
+ * 1.20.0 = plugin 1.7.0 plus consent state read functions wpcap_get_order_consent_state() / wpcap_get_ticket_consent_state() (PC-4b, status only, no contact data); withdrawal of checkout consents in portal and admin
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.19.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.20.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );

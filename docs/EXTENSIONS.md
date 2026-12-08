@@ -68,6 +68,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.17.0 | 1.7.0 | Entscheidungen der Inhaberin vom 07.12.2026: No-Show-Gebühren außerhalb des Abrechnungsumsatzes (`totals.noshow_fees`), Leistungszeitraum der Abrechnung (`service_period`, Leistungsdatum je Position), Partner-API `/reports` `noshow_fees`, `/orders` `order_type`, `/settlements` `service_period` und `noshow_fees`, Netzwerkbericht `noshow_fees`, Connector-Vertrag 1.3.0 (`order_type`); Umtausch von Paket-Tickets nur innerhalb ihrer Ticketart (`wpcap_exchange_package`, `package_line_conflict`), WooCommerce-Paketsteuer nach Bestandteilen, `admission_ticket_count` (`actions` 1.4.0) |
 | 1.18.0 | 1.7.0 | Pakete: Ticketart einzeln und im Paket in einer Bestellung (Schema 3.18.7 `wpcap_tickets.item_id`, `package_id` in `wpcap_get_order_items()`, `package_component_conflict` entfällt), ganze Pakete erstatten (Schema 3.18.8 `wpcap_refunds.line_units`, Webhook `refund.packages`), Webhook `admission_ticket_count` (`order.paid`/`order.cancelled`/`refund.reversed` 1.2, `order.refunded` 1.3), Platzwahl je Saalplan-Bestandteil (`seats` in `wpcap_create_order()`, sieben Gründe `seat_*`, `components[].seated`; `actions` 1.5.0, `public` 1.5); Kauf-Ereignis fürs Tracking auf der Rückkehrseite |
 | 1.19.0 | 1.7.0 | Fiskalisierung: fehlgeschlagenen Kassenabschluss erneut senden (automatische Wiederholungen `boxoffice_fiscal_closing_retries`), Fiskal-Profilvorlagen je Land und Kanal (Filter `wp_pass_captain_fiscal_profile_templates_v1`, REST `GET /fiscal/profile-templates`), Bargeld-Rundung und Stückelung je Währung (`rounding_minor` an Kassenverkauf und -bewegung), Rechnungslayout und Pflichtangaben (Schlüssel `layout` der Rechnungsdaten), zusätzliche Einwilligungen im Checkout (`public` 1.6: `checkout_consents` in `POST /checkout`, 400 `wpcap_consent_required`; Store API `extensions.wpcap.checkout_consents`). Nur Ergänzungen. |
+| 1.20.0 | 1.7.0 | Einwilligungsstatus lesen (PC-4b): `wpcap_get_order_consent_state()`, `wpcap_get_ticket_consent_state()` (`ReadFacade::order_consents()`/`ticket_consents()`) – nur Status (`granted`/`withdrawn`/`never_given`), Textversion und Zeitpunkt, keine Kontaktdaten; Widerruf von Checkout-Einwilligungen im Bestellportal und im Admin (Protokoll in `wpcap_consent_log`). Nur Ergänzungen. |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -729,8 +730,7 @@ unbekannte IDs, Markierungswerte für E-Mail, Name, Code und Freitext erscheinen
 
 Entscheidung der Inhaberin vom 08.12.2026 (Antwort auf F-13, Aufgabe PC-4b): Die Lesefassade liefert zu einer
 Bestellung oder einem Ticket den **Stand der Einwilligungen** – und nur diesen. Kontaktdaten gibt sie nicht heraus.
-Nur Ergänzung; die Vertragsversion dieser Ergänzung vergibt der Integrator (bis dahin steht in
-`PublicApi::FUNCTIONS` die aktuelle `WPCAP_CONTRACT_VERSION`).
+Nur Ergänzung, seit Vertrag 1.20.0.
 
 | Funktion | Methode | ID-Argument |
 |---|---|---|
