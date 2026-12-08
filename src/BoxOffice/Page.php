@@ -124,6 +124,7 @@ final class Page {
 			Forms::hidden( 'form_key', wp_generate_uuid4() );
 			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Ticketart', 'pass-captain' ) . '</th><th>' . esc_html__( 'Preis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Verfügbar', 'pass-captain' ) . '</th><th>' . esc_html__( 'Anzahl', 'pass-captain' ) . '</th></tr></thead><tbody>';
 			$any_seated = false;
+			$seat_dates = array(); // Packages: occurrence id => seated component types (optional seat choice).
 			foreach ( $types as $t ) {
 				$max = null === $t['available'] ? $t['max_per_order'] : min( $t['max_per_order'], $t['available'] );
 				$any_seated = $any_seated || $t['seated'];
@@ -134,16 +135,24 @@ final class Page {
 				$label = 'package' === $kind ? \PassCaptain\Sales\Packages::line_label( $t['name'] ) : ( 'addon' === $kind ? \PassCaptain\Sales\Addons::line_label( $t['name'] ) : $t['name'] );
 				if ( '' !== (string) ( $t['contents'] ?? '' ) ) { $hints[] = (string) $t['contents']; }
 				if ( '' !== $t['price_rule'] ) { $hints[] = $t['price_rule']; }
-				if ( $t['seated'] ) { $hints[] = __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze).', 'pass-captain' ); }
+				if ( $t['seated'] ) {
+					$hints[] = ! empty( $t['seat_components'] )
+						? __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt.', 'pass-captain' )
+						: __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze).', 'pass-captain' );
+				}
+				foreach ( (array) ( $t['seat_components'] ?? array() ) as $component ) { $seat_dates[ (int) $component['occurrence_id'] ][ (int) $component['ticket_type_id'] ] = (int) $component['ticket_type_id']; }
 				/* translators: %s: list of field labels */
 				if ( $required ) { $hints[] = sprintf( __( 'Pflichtangaben je Ticket: %s', 'pass-captain' ), implode( ', ', array_map( static function ( $f ) { return $f['label']; }, $required ) ) ); }
 				echo '<tr data-type="' . (int) $t['ticket_type_id'] . '" data-price="' . (int) $t['price_minor'] . '" data-name="' . esc_attr( $t['name'] ) . '" data-fields="' . esc_attr( wp_json_encode( $t['fields'] ) ) . '" data-kind="' . esc_attr( $kind ) . '"><td>' . esc_html( $label ) . ( $hints ? '<br><small class="description">' . esc_html( implode( ' · ', $hints ) ) . '</small>' : '' ) . '</td><td>' . esc_html( Scope::money( $t['price_minor'], $t['currency'] ) ) . '</td><td class="wpcap-pos-avail">' . esc_html( null === $t['available'] ? '∞' : (string) $t['available'] ) . '</td>';
-				echo '<td><input type="number" class="small-text wpcap-pos-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" aria-label="' . esc_attr( sprintf( /* translators: %s: ticket type */ __( 'Anzahl %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>';
+				// wpcap-qty + data-*: the quantities read by the seat picker (assets/seating/picker.js) for the seat choice of packages.
+				$components_attr = 'package' === $kind ? ' data-components="' . esc_attr( (string) wp_json_encode( array_values( (array) ( $t['components'] ?? array() ) ) ) ) . '"' : '';
+				echo '<td><input type="number" class="small-text wpcap-pos-qty wpcap-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" data-type="' . (int) $t['ticket_type_id'] . '" data-kind="' . esc_attr( $kind ) . '" data-name="' . esc_attr( $t['name'] ) . '"' . $components_attr . ' aria-label="' . esc_attr( sprintf( /* translators: %s: ticket type */ __( 'Anzahl %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $components_attr is escaped above.
 			}
 			echo '</tbody></table>';
 			if ( $any_seated ) {
 				echo '<p class="description">' . esc_html__( 'An der Kasse kann kein Platz im Saalplan gewählt werden: Für Ticketarten mit Saalplan werden die besten freien Plätze automatisch vergeben und auf den Tickets angegeben. Für Wunschplätze bitte die Online-Buchung nutzen.', 'pass-captain' ) . '</p>';
 			}
+			self::render_seat_choice( $seat_dates );
 			echo '<div id="wpcap-pos-attendees" class="wpcap-pos-attendees"></div>';
 			echo '<noscript><p class="description">' . esc_html__( 'Für Teilnehmerangaben wird JavaScript benötigt.', 'pass-captain' ) . '</p></noscript>';
 			echo '<p><strong>' . esc_html__( 'Summe:', 'pass-captain' ) . ' <span id="wpcap-pos-total">' . esc_html( \PassCaptain\Money::number( 0, $session->currency ) ) . '</span> ' . esc_html( $session->currency ) . '</strong> <span id="wpcap-pos-rounded"></span></p><p>';
@@ -195,6 +204,34 @@ final class Page {
 		self::render_session( $session );
 		self::render_lookup();
 		echo '</div>';
+	}
+
+	/**
+	 * Packages follow-up (08.12.2026): optional seat choice for the seated ticket components of packages. Off by
+	 * default (best free seats, side by side where possible); switched on, one seat picker per date of such
+	 * components (Seating\Picker::staff_box(), seat data from admin-post wpcap_pos_seats). pos.js collects
+	 * the chosen seats into the field `seats` on submit; a component without chosen seats is assigned
+	 * automatically.
+	 *
+	 * @param array<int,int[]> $seat_dates Occurrence id => seated component types.
+	 */
+	private static function render_seat_choice( array $seat_dates ) {
+		if ( ! $seat_dates || ! \PassCaptain\Seating\PackageSeats::enabled() ) { return; }
+		global $wpdb;
+		$ids = array_map( 'intval', array_keys( $seat_dates ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- the IN list holds integers only.
+		$rows = (array) $wpdb->get_results( 'SELECT occurrence_id,starts_at,timezone FROM ' . $wpdb->prefix . 'wpcap_occurrences WHERE occurrence_id IN (' . implode( ',', $ids ) . ') ORDER BY starts_at,occurrence_id' );
+		echo '<fieldset class="wpcap-pos-seat-choice"><legend class="screen-reader-text">' . esc_html__( 'Sitzplätze für Pakete', 'pass-captain' ) . '</legend>';
+		echo '<p><label><input type="checkbox" name="seat_manual" value="1" aria-controls="wpcap-pos-seats"> ' . esc_html__( 'Sitzplätze für Paket-Tickets selbst wählen', 'pass-captain' ) . '</label><br><span class="description">' . esc_html__( 'Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben.', 'pass-captain' ) . '</span></p>';
+		echo '<input type="hidden" name="seats" value="">';
+		echo '<div id="wpcap-pos-seats" hidden><p id="wpcap-pos-seat-error" class="wpcap-pos-seat-error" role="alert"></p>';
+		$nonce = wp_create_nonce( 'wpcap_pos' );
+		foreach ( $rows as $row ) {
+			$url = add_query_arg( array( 'action' => 'wpcap_pos_seats', 'occurrence_id' => (int) $row->occurrence_id, '_wpnonce' => $nonce ), admin_url( 'admin-post.php' ) );
+			/* translators: %s: date and time of the package component's occurrence */
+			\PassCaptain\Seating\Picker::staff_box( (int) $row->occurrence_id, sprintf( __( 'Sitzplätze für Paket-Tickets am %s', 'pass-captain' ), \PassCaptain\Frontend\Format::local( (string) $row->starts_at, (string) $row->timezone ) ), array_values( $seat_dates[ (int) $row->occurrence_id ] ), $url );
+		}
+		echo '</div></fieldset>';
 	}
 
 	/**
@@ -409,8 +446,37 @@ final class Page {
 				echo '<label style="display:block">' . esc_html__( 'Ausnahme für eingecheckte Tickets, Grund:', 'pass-captain' ) . ' <input type="text" name="override_reason" size="20" maxlength="200"></label>';
 			}
 			echo '</form>';
+			self::render_package_storno( $s, $any_checked_in );
 		}
 		echo '</td></tr>';
+	}
+
+	/**
+	 * Packages follow-up (08.12.2026): "Ganze Pakete stornieren" of a booked sale – the number of whole packages
+	 * per package (at most the refundable ones), with the amount per number; same refund as "Ganze Pakete
+	 * erstatten" on the order screen (Service::storno_packages()). Online only, like every storno.
+	 */
+	private static function render_package_storno( $s, $any_checked_in ) {
+		$packages = Service::storno_packages_overview( $s );
+		if ( ! $packages ) { return; }
+		echo '<details class="wpcap-pos-package-storno"><summary>' . esc_html__( 'Ganze Pakete stornieren', 'pass-captain' ) . '</summary>';
+		Forms::open_form( 'wpcap_pos_storno_packages', 'wpcap_pos_storno_packages_' . (int) $s->sale_id, self::ONLINE_ONLY . ' data-wpcap-confirm="' . esc_attr( __( 'Diese Pakete wirklich stornieren?', 'pass-captain' ) ) . '"' );
+		Forms::hidden( 'sale_id', (int) $s->sale_id );
+		Forms::hidden( 'form_key', wp_generate_uuid4() );
+		foreach ( $packages as $package_id => $package ) {
+			$amounts = array_map( static function ( $minor ) use ( $s ) { return Scope::money( (int) $minor, $s->currency ); }, $package['amounts'] );
+			/* translators: 1: package name, 2: number of packages that can still be stornoed */
+			echo '<label style="display:block">' . esc_html( sprintf( __( '%1$s (noch %2$d offen)', 'pass-captain' ), \PassCaptain\Sales\Packages::line_label( (string) $package['name'] ), (int) $package['refundable'] ) ) . ' <input type="number" class="small-text" name="packages[' . (int) $package_id . ']" min="0" max="' . (int) $package['refundable'] . '" value="0"></label>';
+			if ( $amounts ) {
+				/* translators: %s: amounts for 1, 2, … packages */
+				echo '<small class="description">' . esc_html( sprintf( __( 'Auszahlung für 1, 2, … Pakete: %s', 'pass-captain' ), implode( ' / ', $amounts ) ) ) . '</small>';
+			}
+		}
+		echo '<label style="display:block">' . esc_html__( 'Grund', 'pass-captain' ) . ' <input type="text" name="reason" size="16"></label>';
+		if ( $any_checked_in && Service::can_override_checkin() ) {
+			echo '<label style="display:block">' . esc_html__( 'Ausnahme für eingecheckte Tickets, Grund:', 'pass-captain' ) . ' <input type="text" name="override_reason" size="20" maxlength="200"></label>';
+		}
+		echo '<button class="button button-small">' . esc_html__( 'Pakete stornieren', 'pass-captain' ) . '</button></form></details>';
 	}
 
 	const FISCAL_NOTICE_META = 'wpcap_pos_fiscal_notice_dismissed';
@@ -513,7 +579,27 @@ final class Page {
 			'reference' => Forms::text( $in, 'reference', 100 ),
 			'form_key' => Forms::text( $in, 'form_key', 64 ),
 			'billing' => self::billing_input( $in ),
+			// Optional seat choice for package components (only while "selbst wählen" is ticked).
+			'seats' => Forms::flag( $in, 'seat_manual' ) ? self::seats_input( $in['seats'] ?? '' ) : array(),
 		);
+	}
+
+	/**
+	 * Field `seats` of the sale form (JSON {ticket_type_id: [seat_id, …]}, written by pos.js from the seat
+	 * pickers) → ticket type id => seat ids; anything else is ignored (no seat choice).
+	 *
+	 * @param mixed $raw Field value.
+	 * @return array<int,int[]>
+	 */
+	public static function seats_input( $raw ) {
+		$data = is_string( $raw ) && strlen( $raw ) <= 4000 ? json_decode( $raw, true ) : null;
+		$out = array();
+		foreach ( is_array( $data ) ? $data : array() as $type_id => $seat_ids ) {
+			if ( ! absint( $type_id ) || ! is_array( $seat_ids ) ) { continue; }
+			$ids = array_values( array_filter( array_map( static function ( $id ) { return is_scalar( $id ) ? absint( $id ) : 0; }, $seat_ids ) ) );
+			if ( $ids ) { $out[ absint( $type_id ) ] = $ids; }
+		}
+		return $out;
 	}
 
 	/** Billing fields of the POS form; null when only the preselected country is set. */
@@ -546,6 +632,42 @@ final class Page {
 		$result = Service::storno( $sale_id, Forms::text( $in, 'reason' ), Forms::ids( $in, 'ticket_ids' ), Forms::text( $in, 'override_reason', 200 ) );
 		$message = ! is_wp_error( $result ) && 'storno_pending' === $result->status ? __( 'Storno angelegt; es wartet auf Freigabe.', 'pass-captain' ) : __( 'Storno gebucht. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Stornobeleg drucken.', 'pass-captain' );
 		Forms::finish( $result, $message, self::back() );
+	}
+
+	/** admin-post wpcap_pos_storno_packages: storno of whole packages of a sale (Service::storno_packages()). */
+	public static function handle_storno_packages() {
+		Forms::require_any_cap( array( Service::CAP ) ); // A145: no lookup before the capability check.
+		$in = Forms::post();
+		$sale_id = Forms::int( $in, 'sale_id' );
+		Forms::verify( 'wpcap_pos_storno_packages_' . $sale_id );
+		$result = Service::storno_packages( $sale_id, self::package_counts( $in ), Forms::text( $in, 'reason' ), Forms::text( $in, 'override_reason', 200 ), Forms::text( $in, 'form_key', 64 ) );
+		$pending = ! is_wp_error( $result ) && (bool) array_filter( \PassCaptain\Refunds::for_order( (int) $result->order_id ), static function ( $refund ) { return 'pending_approval' === $refund['status']; } );
+		$message = $pending ? __( 'Paket-Storno angelegt; er wartet auf Freigabe.', 'pass-captain' ) : __( 'Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken.', 'pass-captain' );
+		Forms::finish( $result, $message, self::back() );
+	}
+
+	/** Field `packages[<id>]` of the package storno form → package id => number (> 0). */
+	public static function package_counts( array $in ) {
+		$out = array();
+		foreach ( is_array( $in['packages'] ?? null ) ? $in['packages'] : array() as $package_id => $count ) {
+			if ( absint( $package_id ) && is_scalar( $count ) && preg_match( '/^\d{1,4}$/', trim( (string) $count ) ) && (int) $count > 0 ) { $out[ absint( $package_id ) ] = (int) $count; }
+		}
+		return $out;
+	}
+
+	/**
+	 * admin-post wpcap_pos_seats (GET, nonce wpcap_pos): seat data of a date for the seat choice of package
+	 * components at the box office – the public seat map data (no order or customer data), also for dates whose
+	 * online sale is over (Seating\Reservations::availability() for staff).
+	 */
+	public static function handle_seats() {
+		check_admin_referer( 'wpcap_pos' );
+		$occurrence_id = absint( $_GET['occurrence_id'] ?? 0 );
+		if ( ! current_user_can( Service::CAP ) || ! Scope::can_occurrence( $occurrence_id, Service::CAP ) ) { wp_send_json_error( null, 403 ); }
+		$data = \PassCaptain\Seating\PackageSeats::enabled() ? \PassCaptain\Seating\Reservations::availability( $occurrence_id, true ) : null;
+		if ( null === $data ) { wp_send_json_error( null, 404 ); }
+		nocache_headers();
+		wp_send_json( $data );
 	}
 
 	/** Whether the current user may act on a sale of the given session (cashier or administrator). */

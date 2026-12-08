@@ -11085,6 +11085,70 @@ msgstr "Void receipt"
 msgid "Wirklich stornieren?"
 msgstr "Really void?"
 
+#: src/BoxOffice/Service.php
+msgid "Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe."
+msgstr "No package of this sale is open any more, or a void is awaiting approval."
+
+#: src/BoxOffice/Service.php
+msgid "Bitte die Anzahl der zu stornierenden Pakete angeben."
+msgstr "Please enter the number of packages to void."
+
+#: src/BoxOffice/Service.php
+msgid "ganze Pakete"
+msgstr "whole packages"
+
+#: src/BoxOffice/Service.php
+msgid "An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden."
+msgstr "At the box office, seats can only be chosen for the tickets of a package."
+
+#: src/BoxOffice/Page.php
+msgid "Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt."
+msgstr "Seat map: seats are assigned automatically (best available seats, side by side where possible) or chosen below."
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Pakete"
+msgstr "Seats for packages"
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Paket-Tickets selbst wählen"
+msgstr "Choose seats for package tickets manually"
+
+#: src/BoxOffice/Page.php
+msgid "Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben."
+msgstr "Without a choice the box office assigns the best available seats, side by side for the tickets of a package where possible. Components without chosen seats are assigned automatically as well."
+
+#: src/BoxOffice/Page.php
+msgid "Ganze Pakete stornieren"
+msgstr "Void whole packages"
+
+#: src/BoxOffice/Page.php
+msgid "Diese Pakete wirklich stornieren?"
+msgstr "Really void these packages?"
+
+#. translators: 1: package name, 2: number of packages that can still be stornoed
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "%1$s (noch %2$d offen)"
+msgstr "%1$s (%2$d still open)"
+
+#. translators: %s: amounts for 1, 2, … packages
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "Auszahlung für 1, 2, … Pakete: %s"
+msgstr "Payout for 1, 2, … packages: %s"
+
+#: src/BoxOffice/Page.php
+msgid "Pakete stornieren"
+msgstr "Void packages"
+
+#: src/BoxOffice/Page.php
+msgid "Paket-Storno angelegt; er wartet auf Freigabe."
+msgstr "Package void created; it is awaiting approval."
+
+#: src/BoxOffice/Page.php
+msgid "Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken."
+msgstr "Packages voided. Please pay out the amount or credit it on the card terminal, and print the payout receipt."
+
 #: src/BoxOffice/Page.php:332
 msgid "Nur einzelne Tickets stornieren"
 msgstr "Void individual tickets only"
