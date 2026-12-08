@@ -54,7 +54,7 @@ final class SettingsSchema {
 		'terms_text', 'consumer_info_text', 'legal_texts', 'require_terms', 'withdrawal_notice', 'withdrawal_notice_text',
 		'withdrawal_right_text', 'seller_name', 'seller_address', 'seller_vat_id', 'seller_tax_number', 'seller_country',
 		'seller_small_business', 'seller_small_business_note', 'invoice_prefix', 'credit_note_prefix',
-		'billing_required_threshold_minor', 'auto_invoice', 'retention_financial_years', 'retention_order_years',
+		'billing_required_threshold_minor', 'billing_required_threshold_by_currency', 'auto_invoice', 'retention_financial_years', 'retention_order_years',
 		'service_fee_tax', 'service_fee_tax_class', 'service_fee_tax_rate', 'service_fee_refund', 'voucher_default_purpose',
 		'datev_chart', 'datev_contra_account', 'fiscal_allow_local_service', 'reschedule_refund_request',
 		'boxoffice_receipt_prefix', 'boxoffice_receipt_footer', 'partners', 'sms',

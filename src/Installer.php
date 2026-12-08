@@ -99,6 +99,8 @@ final class Installer {
 		}
 
 		// SET-PC-30: a site that gets Pass Captain for the first time starts with the network defaults.
+		// D11: before the network defaults, so they are compared with the empty default notice.
+		self::mark_withdrawal_default( $fresh_site );
 		if ( $fresh_site ) { NetworkDefaults::apply_to_current_site(); }
 
 		// Encrypts provider secrets still stored in plaintext (idempotent, see Security\Vault).
@@ -1644,6 +1646,21 @@ final class Installer {
 			)",
 			$oldest
 		) );
+	}
+
+	/**
+	 * D11 / SET-PC-P3-10: a site installed now starts with an empty default withdrawal notice
+	 * (Settings::WITHDRAWAL_DEFAULT_OPTION = 'empty'). Sites that existed before never get the option and
+	 * keep the former default text; a stored text is never touched. Checks data, not a version.
+	 *
+	 * @param bool $fresh_site First installation on this site (no schema and no settings yet).
+	 * @return bool Whether the option was written now.
+	 */
+	public static function mark_withdrawal_default( $fresh_site ) {
+		if ( ! $fresh_site || false !== get_option( Settings::WITHDRAWAL_DEFAULT_OPTION, false ) ) { return false; }
+		update_option( Settings::WITHDRAWAL_DEFAULT_OPTION, 'empty', true );
+		Settings::flush();
+		return true;
 	}
 
 	public static function pin_legacy_credit_prefix( $previous_version ) {

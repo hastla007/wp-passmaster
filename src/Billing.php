@@ -260,13 +260,65 @@ final class Billing {
 
 	/**
 	 * Minimum order total (minor units) above which billing data is required in the public checkout.
-	 * Setting `billing_required_threshold_minor` (default 25000 = 250.00: DE Kleinbetragsrechnung
-	 * limit, which also covers the AT limit of 400.00); 0 switches it off. Filter
-	 * `wpcap_billing_required_threshold` can override it per currency.
+	 * D13 (owner decision 08.12.2026): setting `billing_required_threshold_by_currency` ("CHF = 400.00" per
+	 * line, amounts in that currency) applies to orders in a listed currency; every other currency keeps
+	 * the single value `billing_required_threshold_minor` (default 25000 = 250.00: DE Kleinbetragsrechnung
+	 * limit, which also covers the AT limit of 400.00; minor units of the order currency, as before).
+	 * 0 switches it off. Filter `wpcap_billing_required_threshold` can still override it per currency.
 	 */
 	public static function required_threshold( $currency = 'EUR' ) {
+		$currency = strtoupper( (string) $currency );
 		$default = class_exists( Settings::class ) ? (int) Settings::get( 'billing_required_threshold_minor' ) : 0;
-		return max( 0, (int) apply_filters( 'wpcap_billing_required_threshold', $default, (string) $currency ) );
+		if ( class_exists( Settings::class ) ) {
+			$map = self::threshold_map( Settings::get( 'billing_required_threshold_by_currency', '' ) )['map'];
+			if ( isset( $map[ $currency ] ) ) { $default = $map[ $currency ]; }
+		}
+		return max( 0, (int) apply_filters( 'wpcap_billing_required_threshold', $default, $currency ) );
+	}
+
+	/** Longest value of `billing_required_threshold_by_currency`. */
+	const THRESHOLD_MAP_MAX = 2000;
+
+	/**
+	 * D13: thresholds per currency from the setting text, one line "CUR = amount" (amount in that currency,
+	 * "0" = never). Lines starting with # are comments.
+	 *
+	 * @param mixed $raw Setting text.
+	 * @return array{map:array<string,int>,errors:string[]} currency => minor units, unreadable lines/currencies.
+	 */
+	public static function threshold_map( $raw ) {
+		$out = array( 'map' => array(), 'errors' => array() );
+		foreach ( preg_split( '/\r\n|\r|\n/', is_scalar( $raw ) ? (string) $raw : '' ) as $n => $line ) {
+			$line = trim( $line );
+			if ( '' === $line || '#' === $line[0] ) { continue; }
+			if ( ! preg_match( '/^([A-Za-z]{3})\s*[=:]\s*(.+)$/', $line, $m ) || isset( $out['map'][ strtoupper( $m[1] ) ] ) ) {
+				$out['errors'][] = (string) ( $n + 1 );
+				continue;
+			}
+			$currency = strtoupper( $m[1] );
+			$minor = Admin\Forms::parse_money( $m[2], Money::decimals( $currency ) );
+			if ( null === $minor ) {
+				$out['errors'][] = $currency;
+				continue;
+			}
+			$out['map'][ $currency ] = (int) $minor;
+		}
+		return $out;
+	}
+
+	/** Register sanitizer of `billing_required_threshold_by_currency`: normalised text or WP_Error. */
+	public static function sanitize_threshold_map( $value ) {
+		$parsed = self::threshold_map( $value );
+		if ( $parsed['errors'] ) {
+			/* translators: %s: comma separated line numbers or currency codes */
+			return new \WP_Error( 'wpcap_billing_threshold_map', sprintf( __( '„Rechnungsadresse verlangen ab Betrag je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 400,00“ (Betrag in dieser Währung, 0 = nie), jede Währung nur einmal.', 'pass-captain' ), implode( ', ', $parsed['errors'] ) ) );
+		}
+		$lines = array();
+		foreach ( $parsed['map'] as $currency => $minor ) {
+			$decimals = Money::decimals( $currency );
+			$lines[] = $currency . ' = ' . number_format( $minor / ( 10 ** $decimals ), $decimals, '.', '' );
+		}
+		return implode( "\n", $lines );
 	}
 
 	/**

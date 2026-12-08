@@ -307,6 +307,14 @@ final class Repository {
 		$checked = trim( (string) $pick( 'vat_id_checked_at', '' ) );
 		$checked = substr( $checked, 0, 10 );
 		if ( '' !== $checked && ! \PassCaptain\Reports\Data::valid_date( $checked ) ) { return new \WP_Error( 'wpcap_partner_vat_checked', __( 'Ungültiges Datum der USt-IdNr.-Prüfung.', 'pass-captain' ), array( 'status' => 400 ) ); }
+		$small = (int) (bool) $pick( 'small_business', 0 );
+		$note = \PassCaptain\Text::cut( sanitize_text_field( (string) $pick( 'small_business_note', '' ) ), 255 );
+		// D10: outside DE/AT a small business needs its own note. Checked when a partner is created or one of
+		// the three values is sent; a stored partner without note keeps working (admin notice instead).
+		if ( ! $existing || array_intersect_key( $data, array_flip( array( 'small_business', 'small_business_note', 'country' ) ) ) ) {
+			$note_error = SalesModel::small_business_note_error( (bool) $small, SalesModel::partner_country( (object) array( 'country' => $country ) ), $note, __( 'Hinweistext Kleinunternehmer', 'pass-captain' ) );
+			if ( $note_error ) { return $note_error; }
+		}
 		return array(
 			'sales_model' => $model,
 			'legal_name' => \PassCaptain\Text::cut( sanitize_text_field( (string) $pick( 'legal_name', '' ) ), 190 ),
@@ -314,8 +322,8 @@ final class Repository {
 			'tax_number' => \PassCaptain\Text::cut( sanitize_text_field( (string) $pick( 'tax_number', '' ) ), 64 ),
 			'vat_id_checked_at' => '' !== $checked ? $checked : null,
 			'invoice_prefix' => $prefix,
-			'small_business' => (int) (bool) $pick( 'small_business', 0 ),
-			'small_business_note' => \PassCaptain\Text::cut( sanitize_text_field( (string) $pick( 'small_business_note', '' ) ), 255 ),
+			'small_business' => $small,
+			'small_business_note' => $note,
 		);
 	}
 

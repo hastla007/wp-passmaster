@@ -457,7 +457,7 @@ final class SettingsPage {
 					'terms_text' => array( 'type' => 'html', 'label' => __( 'AGB / Teilnahmebedingungen', 'pass-captain' ), 'description' => __( 'Text, den Käufer im Checkout bestätigen, wenn „AGB bestätigen lassen“ eingeschaltet ist. Rechtlich prüfen lassen.', 'pass-captain' ) ),
 					'consumer_info_text' => array( 'type' => 'html', 'label' => __( 'Verbraucherinformationen (z. B. Widerrufshinweis)', 'pass-captain' ), 'description' => __( 'Pflichtinformationen für Verbraucher, verlinkt im Checkout und in der Bestätigung. Rechtlich prüfen lassen.', 'pass-captain' ) ),
 					'withdrawal_notice' => array( 'type' => 'bool', 'label' => __( 'Hinweis „kein Widerrufsrecht“ neben dem Bestellbutton zeigen', 'pass-captain' ), 'description' => __( 'Nur wenn alle Positionen einen festen Veranstaltungstermin haben. Standardtext, bitte prüfen und anpassen – keine Rechtsberatung.', 'pass-captain' ) ),
-					'withdrawal_notice_text' => array( 'type' => 'html', 'label' => __( 'Text: kein Widerrufsrecht (terminierte Tickets)', 'pass-captain' ), 'description' => __( 'Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Rechtlich prüfen lassen.', 'pass-captain' ) ),
+					'withdrawal_notice_text' => array( 'type' => 'html', 'label' => __( 'Text: kein Widerrufsrecht (terminierte Tickets)', 'pass-captain' ), 'description' => __( 'Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Neue Installationen starten ohne Text; ein Länderprofil schlägt einen Text für dein Land vor. Leer = kein Hinweis. Rechtlich prüfen lassen.', 'pass-captain' ) ),
 					'withdrawal_right_text' => array( 'type' => 'html', 'label' => __( 'Text: Widerrufsrecht besteht (Produkte ohne Termin, z. B. Pässe, Gutscheine)', 'pass-captain' ), 'description' => __( 'Wird gezeigt, wenn eine Position keinen festen Termin hat. Hier z. B. die Widerrufsbelehrung oder einen Verweis darauf eintragen.', 'pass-captain' ) ),
 				),
 			),
@@ -672,9 +672,11 @@ final class SettingsPage {
 					'billing_region_field' => array( 'type' => 'bool', 'label' => __( 'Feld „Region / Bundesland“ in der Rechnungsadresse anzeigen', 'pass-captain' ), 'description' => __( 'Optionales Feld, z. B. für Kanton oder Provinz; erscheint auf der Rechnung unter dem Ort.', 'pass-captain' ) ),
 					'tax_profile_four_eyes' => array( 'type' => 'bool', 'label' => __( 'Vier-Augen-Prinzip für Steuerprofile (wer ein Profil anlegt oder bearbeitet, darf es nicht selbst aktivieren; Administratoren ausgenommen)', 'pass-captain' ), 'description' => __( 'Empfohlen, wenn mehrere Personen Steuerprofile pflegen: Ein neues oder geändertes Profil wird erst nach Freigabe durch eine zweite Person wirksam.', 'pass-captain' ) ),
 					'seller_small_business' => array( 'type' => 'bool', 'label' => __( 'Kleinunternehmer (keine Umsatzsteuer auf eigenen Rechnungen)', 'pass-captain' ), 'description' => __( 'Rechnungen der Plattform tragen dann den Kleinunternehmer-Hinweis und werden verweigert, solange Ticketarten Umsatzsteuer enthalten (Ticketarten mit 0 % anlegen).', 'pass-captain' ) ),
-					'seller_small_business_note' => array( 'type' => 'text', 'label' => __( 'Kleinunternehmer-Hinweis (leer = Standardtext für das Land)', 'pass-captain' ), 'description' => __( 'DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“', 'pass-captain' ) ),
+					'seller_small_business_note' => array( 'type' => 'text', 'label' => __( 'Kleinunternehmer-Hinweis (leer = Standardtext, nur für DE und AT)', 'pass-captain' ), 'description' => __( 'DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“ Für alle anderen Länder gibt es keinen Standardtext: Als Kleinunternehmer musst du hier den Hinweis nach dem Recht deines Landes eintragen. Rechtlich prüfen lassen.', 'pass-captain' ) ),
 					'invoice_prefix' => array( 'type' => 'prefix', 'label' => __( 'Präfix Rechnungsnummer', 'pass-captain' ), 'description' => __( 'Vorangestellt vor die fortlaufende Rechnungsnummer. Rechtlich prüfen lassen, bevor ein bestehendes Präfix geändert wird.', 'pass-captain' ) ),
 					'billing_required_threshold_minor' => array( 'type' => 'money', 'label' => __( 'Name und Anschrift im Checkout verlangen ab Bestellbetrag (0 = nie; DE: 250 €, AT: 400 €, CH: 400 CHF)', 'pass-captain' ), 'description' => __( 'Ab diesem Bestellbetrag fragt der Checkout Name und Anschrift für die Rechnung ab. Die Grenze hängt vom Land ab; rechtlich prüfen lassen.', 'pass-captain' ) ),
+					// D13: thresholds per currency; currencies without a line keep the single value above.
+					'billing_required_threshold_by_currency' => array( 'type' => 'textarea', 'max_length' => \PassCaptain\Billing::THRESHOLD_MAP_MAX, 'sanitize' => array( \PassCaptain\Billing::class, 'sanitize_threshold_map' ), 'label' => __( 'Rechnungsadresse verlangen ab Betrag je Währung', 'pass-captain' ), 'description' => __( 'Je Zeile eine Währung mit dem Betrag in dieser Währung, z. B. „CHF = 400,00“ oder „EUR = 250,00“ (0 = nie). Gilt für Bestellungen in dieser Währung; für alle anderen Währungen gilt der Wert darüber (in Minor-Einheiten der Bestellwährung, wie bisher). Leer = nur der Wert darüber. Rechtlich prüfen lassen.', 'pass-captain' ) ),
 					'credit_note_prefix' => array( 'type' => 'prefix', 'label' => __( 'Präfix Rechnungskorrektur (Storno-/Korrekturbeleg)', 'pass-captain' ), 'description' => __( 'Vorangestellt vor die Nummer von Storno- und Korrekturbelegen.', 'pass-captain' ) ),
 					'auto_invoice' => array( 'type' => 'bool', 'label' => __( 'Rechnung nach Zahlung automatisch erstellen', 'pass-captain' ), 'description' => __( 'Erstellt nach jeder bezahlten Bestellung eine fortlaufend nummerierte Rechnung und hängt sie an die Bestätigungsmail. Rechtsprüfung: Ob du Rechnungen ausstellen musst, hängt von Land und Kundschaft ab.', 'pass-captain' ) ),
 					// SET-PC-15: lines with an occurrence always carry its date.
@@ -1182,6 +1184,16 @@ final class SettingsPage {
 				unset( $values[ $key ] );
 			} else {
 				$values[ $key ] = $guarded;
+			}
+		}
+		// D10: a small-business platform outside DE/AT needs its own note (no built-in text for its country).
+		if ( array_key_exists( 'seller_small_business_note', $values ) ) {
+			$merged = array_merge( $current, $values );
+			$note_error = \PassCaptain\Partners\SalesModel::small_business_note_error( ! empty( $merged['seller_small_business'] ), (string) ( $merged['seller_country'] ?? '' ), (string) ( $merged['seller_small_business_note'] ?? '' ), __( 'Kleinunternehmer-Hinweis', 'pass-captain' ) );
+			if ( $note_error ) {
+				$errors[] = $note_error->get_error_message();
+				$field_errors['seller_small_business_note'] = $note_error->get_error_message();
+				unset( $values['seller_small_business'], $values['seller_small_business_note'], $values['seller_country'] );
 			}
 		}
 		if ( array_key_exists( 'stripe_mode', $values ) || array_key_exists( 'stripe_secret_key', $values ) ) {

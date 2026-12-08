@@ -8305,14 +8305,6 @@ msgstr "Piccola impresa (nessuna IVA sulle proprie fatture)"
 msgid "Rechnungen der Plattform tragen dann den Kleinunternehmer-Hinweis und werden verweigert, solange Ticketarten Umsatzsteuer enthalten (Ticketarten mit 0 % anlegen)."
 msgstr "Le fatture della piattaforma riportano quindi la nota piccola impresa e vengono rifiutate finché i tipi di biglietto contengono IVA (crea i tipi di biglietto con lo 0 %)."
 
-#: src/Admin/SettingsPage.php:496
-msgid "Kleinunternehmer-Hinweis (leer = Standardtext für das Land)"
-msgstr "Nota piccola impresa (vuoto = testo predefinito per il paese)"
-
-#: src/Admin/SettingsPage.php:496
-msgid "DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“"
-msgstr "DE: «Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.» – AT: «Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.»"
-
 #: src/Admin/SettingsPage.php:497
 msgid "Präfix Rechnungsnummer"
 msgstr "Prefisso numero fattura"
@@ -31439,10 +31431,6 @@ msgstr "Testo che gli acquirenti confermano nel checkout quando «Richiedi accet
 msgid "Pflichtinformationen für Verbraucher, verlinkt im Checkout und in der Bestätigung. Rechtlich prüfen lassen."
 msgstr "Informazioni obbligatorie per i consumatori, collegate nel checkout e nella conferma. Da far verificare legalmente."
 
-#: src/Admin/SettingsPage.php:347
-msgid "Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Rechtlich prüfen lassen."
-msgstr "Avviso nel checkout che per i biglietti con data fissa di norma non è previsto il diritto di recesso. Da far verificare legalmente."
-
 #: src/Admin/SettingsPage.php:435
 msgid "Bis zu diesem Zeitpunkt vor Beginn dürfen Käufer Teilnehmerangaben im Bestellportal ändern."
 msgstr "Fino a questo tempo prima dell’inizio, gli acquirenti possono modificare i dati dei partecipanti nel portale ordini."
@@ -36984,3 +36972,79 @@ msgstr "ANTEPRIMA"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Concerto di esempio – posto in piedi"
+
+#. translators: %s: seller names
+#: src/Admin/Menu.php:351
+#, php-format
+msgid "Kleinunternehmer ohne eigenen Hinweistext außerhalb von Deutschland und Österreich: %s. Für diese Länder gibt es keinen Standardtext; Rechnungen tragen bis dahin keinen Kleinunternehmer-Hinweis. Bitte den Hinweis nach dem Recht des Landes eintragen (Einstellungen → Rechnungen bzw. Veranstalter)."
+msgstr "Piccole imprese fuori da Germania e Austria senza nota propria: %s. Per questi paesi non esiste un testo predefinito; fino ad allora le fatture non riportano alcuna nota per piccola impresa. Inserisci la nota richiesta dalla legge di quel paese (Impostazioni → Fatture o Organizzatori)."
+
+#: src/Admin/Menu.php:355
+msgid "Der Hinweis „kein Widerrufsrecht“ ist eingeschaltet, aber ohne Text: Der Checkout zeigt keinen Widerrufshinweis. Bitte einen Text für dein Land eintragen oder ein Länderprofil übernehmen (Einstellungen → Rechtstexte)."
+msgstr "L’avviso «nessun diritto di recesso» è attivo, ma senza testo: il checkout non mostra alcun avviso sul recesso. Inserisci un testo per il tuo paese o applica un profilo paese (Impostazioni → Testi legali)."
+
+#: src/Admin/Menu.php:357
+msgid "Der Hinweis „kein Widerrufsrecht“ ist noch der frühere Standardtext mit deutschem und österreichischem Recht (§ 312g BGB / § 18 FAGG), das Verkäuferland ist aber ein anderes. Bitte den Text für dein Land prüfen (Einstellungen → Rechtstexte)."
+msgstr "L’avviso «nessun diritto di recesso» è ancora il precedente testo predefinito con diritto tedesco e austriaco (§ 312g BGB / § 18 FAGG), ma il paese del venditore è un altro. Verifica il testo per il tuo paese (Impostazioni → Testi legali)."
+
+#: src/Admin/Menu.php:360
+msgid "Pass Captain: Rechtstexte fehlen (Rechtsprüfung)"
+msgstr "Pass Captain: mancano testi legali (verifica legale)"
+
+#: src/Admin/Menu.php:360
+msgid "Rechtstexte öffnen"
+msgstr "Apri testi legali"
+
+#: src/Admin/Menu.php:360
+msgid "Rechnungssteller öffnen"
+msgstr "Apri emittente della fattura"
+
+#: src/Admin/SettingsPage.php:460
+msgid "Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Neue Installationen starten ohne Text; ein Länderprofil schlägt einen Text für dein Land vor. Leer = kein Hinweis. Rechtlich prüfen lassen."
+msgstr "Avviso nel checkout che per i biglietti con data fissa di norma non esiste diritto di recesso. Le nuove installazioni partono senza testo; un profilo paese propone un testo per il tuo paese. Vuoto = nessun avviso. Da far verificare legalmente."
+
+#: src/Admin/SettingsPage.php:675
+msgid "Kleinunternehmer-Hinweis (leer = Standardtext, nur für DE und AT)"
+msgstr "Nota piccola impresa (vuoto = testo predefinito, solo per DE e AT)"
+
+#: src/Admin/SettingsPage.php:675
+msgid "DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“ Für alle anderen Länder gibt es keinen Standardtext: Als Kleinunternehmer musst du hier den Hinweis nach dem Recht deines Landes eintragen. Rechtlich prüfen lassen."
+msgstr "DE: «Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.» – AT: «Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.» Per tutti gli altri paesi non esiste un testo predefinito: come piccola impresa devi inserire qui la nota richiesta dalla legge del tuo paese. Da far verificare legalmente."
+
+#: src/Admin/SettingsPage.php:679
+msgid "Rechnungsadresse verlangen ab Betrag je Währung"
+msgstr "Richiedi indirizzo di fatturazione da un importo per valuta"
+
+#: src/Admin/SettingsPage.php:679
+msgid "Je Zeile eine Währung mit dem Betrag in dieser Währung, z. B. „CHF = 400,00“ oder „EUR = 250,00“ (0 = nie). Gilt für Bestellungen in dieser Währung; für alle anderen Währungen gilt der Wert darüber (in Minor-Einheiten der Bestellwährung, wie bisher). Leer = nur der Wert darüber. Rechtlich prüfen lassen."
+msgstr "Una valuta per riga con l’importo in quella valuta, ad es. «CHF = 400,00» o «EUR = 250,00» (0 = mai). Vale per gli ordini in quella valuta; per tutte le altre valute vale il valore sopra (in unità minori della valuta dell’ordine, come finora). Vuoto = solo il valore sopra. Da far verificare legalmente."
+
+#: src/Admin/SettingsPage.php:1192
+msgid "Kleinunternehmer-Hinweis"
+msgstr "Nota piccola impresa"
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/Billing.php:314
+#, php-format
+msgid "„Rechnungsadresse verlangen ab Betrag je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 400,00“ (Betrag in dieser Währung, 0 = nie), jede Währung nur einmal."
+msgstr "«Richiedi indirizzo di fatturazione da un importo per valuta» non è valido (%s). È prevista una riga per valuta, ad es. «CHF = 400,00» (importo in quella valuta, 0 = mai), ogni valuta una sola volta."
+
+#. translators: 1: field label, 2: country code
+#: src/Partners/SalesModel.php:86
+#, php-format
+msgid "„%1$s“ fehlt: Für das Land %2$s gibt es keinen Standardtext. Bitte trage den Hinweis ein, der nach dem Recht dieses Landes auf Rechnungen ohne Umsatzsteuer stehen muss (Rechtsprüfung)."
+msgstr "Manca «%1$s»: per il paese %2$s non esiste un testo predefinito. Inserisci la nota che la legge di questo paese richiede sulle fatture senza IVA (verifica legale)."
+
+#: src/Partners/SalesModel.php:102
+msgid "Plattform (Rechnungssteller)"
+msgstr "Piattaforma (emittente della fattura)"
+
+#: src/Partners/SalesModel.php:376
+msgid "Die Plattform ist als Kleinunternehmer eingestellt, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 % anlegen oder die Einstellung „Kleinunternehmer“ prüfen."
+msgstr "La piattaforma è impostata come piccola impresa, ma l’ordine contiene IVA. In tal caso non può essere emessa una fattura con esposizione dell’imposta. Crea i tipi di biglietto con 0 % o verifica l’impostazione «Piccola impresa»."
+
+#. translators: %s: organizer
+#: src/Partners/SalesModel.php:399
+#, php-format
+msgid "Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 %% anlegen."
+msgstr "L’organizzatore «%s» è un piccolo imprenditore, ma l’ordine contiene IVA. In tal caso non può essere emessa una fattura con esposizione dell’imposta. Crea i tipi di biglietto con 0 %%."
