@@ -93,8 +93,9 @@ final class Invoices {
 		$snapshot['service_dates'] = array_map( static function ( $item ) use ( $order ) { return self::line_service_dates( $item, $order ); }, array_values( $items ) );
 		$issued_at = Clock::mysql();
 		// SET-PC-14: layout and mandatory data frozen with the invoice (only when the setting has values), so a
-		// later change of the setting leaves this invoice unchanged.
-		$layout = InvoiceLayout::for_invoice( $order, (string) $seller_context['model'], $issued_at );
+		// later change of the setting leaves this invoice unchanged. An invoice in an organizer's name (agent
+		// model) takes the organizer's own layout when it has one.
+		$layout = InvoiceLayout::for_issue( $order, $seller_context, $issued_at );
 		if ( null !== $layout ) { $snapshot['layout'] = $layout; }
 		$saved = $wpdb->insert( $p . 'wpcap_invoices', array( 'order_id' => $order_id, 'invoice_number' => $number, 'currency' => $order->currency, 'subtotal_minor' => $order_subtotal, 'tax_minor' => (int) $order->tax_minor, 'total_minor' => $invoice_total, 'buyer_snapshot' => wp_json_encode( $snapshot ), 'issued_at' => $issued_at, 'status' => 'issued' ) );
 		$invoice_id = (int) $wpdb->insert_id;

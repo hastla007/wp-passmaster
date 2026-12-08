@@ -214,9 +214,26 @@ final class SettingsPage {
 		$layout = \PassCaptain\InvoiceLayout::get( is_array( $values['invoice_layout'] ?? null ) ? $values['invoice_layout'] : array() );
 		$error = isset( self::$field_errors['invoice_layout'] );
 		$attrs = 'aria-describedby="' . esc_attr( 'wpcap-set-invoice_layout-desc' . ( $error ? ' wpcap-set-invoice_layout-error' : '' ) ) . '"';
-		$name = static function ( $sub ) { return 'invoice_layout[' . $sub . ']'; };
 		echo '<table class="form-table"><tbody>';
-		echo '<tr><th scope="row"><label for="wpcap-set-invoice_layout">' . esc_html__( 'Logo (Mediathek-ID, JPEG oder PNG)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" step="1" class="small-text" id="wpcap-set-invoice_layout" name="' . esc_attr( $name( 'logo' ) ) . '" value="' . esc_attr( $layout['logo'] ? (string) $layout['logo'] : '' ) . '" ' . $attrs . '><p class="description">' . esc_html__( 'Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo.', 'pass-captain' ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped.
+		self::invoice_layout_rows( $layout, 'wpcap-set-invoice_layout', 'wpcap-invoice-layout', $attrs );
+		echo '</tbody></table>';
+		if ( $error ) { echo '<p class="wpcap-field-error" id="wpcap-set-invoice_layout-error"><strong>' . esc_html( self::$field_errors['invoice_layout'] ) . '</strong></p>'; }
+		echo '<p class="description" id="wpcap-set-invoice_layout-desc">' . esc_html( (string) $def['fields']['invoice_layout']['description'] ) . '</p>';
+		echo '<p>' . esc_html__( 'Vorschau mit den gespeicherten Einstellungen:', 'pass-captain' ) . ' <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'html' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ansicht', 'pass-captain' ) . '</a> · <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'pdf' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'PDF', 'pass-captain' ) . '</a></p>';
+	}
+
+	/**
+	 * Rows of the invoice layout fields (invoice_layout[…]): the setting (render_invoice_layout()) and the own
+	 * layout of an organizer (Partners\AdminPage).
+	 *
+	 * @param array  $layout  Canonical layout (InvoiceLayout::get()).
+	 * @param string $logo_id Id of the logo input (first field).
+	 * @param string $id      Id prefix of the other fields.
+	 * @param string $attrs   Escaped attributes of the logo input.
+	 */
+	public static function invoice_layout_rows( array $layout, $logo_id, $id, $attrs = '' ) {
+		$name = static function ( $sub ) { return 'invoice_layout[' . $sub . ']'; };
+		echo '<tr><th scope="row"><label for="' . esc_attr( $logo_id ) . '">' . esc_html__( 'Logo (Mediathek-ID, JPEG oder PNG)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" step="1" class="small-text" id="' . esc_attr( $logo_id ) . '" name="' . esc_attr( $name( 'logo' ) ) . '" value="' . esc_attr( $layout['logo'] ? (string) $layout['logo'] : '' ) . '" ' . $attrs . '><p class="description">' . esc_html__( 'Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo.', 'pass-captain' ) . ' ' . esc_html( \PassCaptain\InvoiceLayout::logo_hint() ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped.
 		echo '<tr><th scope="row">' . esc_html__( 'Verkäufer-Kennungen', 'pass-captain' ) . '</th><td>';
 		$pairs = array_merge( $layout['seller_ids'], array_fill( 0, max( 2, 3 - count( $layout['seller_ids'] ) ), array( 'label' => '', 'value' => '' ) ) );
 		foreach ( array_slice( $pairs, 0, \PassCaptain\InvoiceLayout::MAX_IDS ) as $i => $pair ) {
@@ -224,13 +241,13 @@ final class SettingsPage {
 			echo '<input type="text" size="30" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_ID_VALUE ) . '" name="' . esc_attr( 'invoice_layout[seller_ids][' . $i . '][value]' ) . '" value="' . esc_attr( $pair['value'] ) . '" placeholder="' . esc_attr__( 'Wert', 'pass-captain' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: row number */ __( 'Wert der Kennung %d', 'pass-captain' ), $i + 1 ) ) . '"></p>';
 		}
 		echo '<p class="description">' . esc_html__( 'Erscheinen im Verkäuferblock unter USt-IdNr. und Steuernummer, z. B. Handelsregister, Geschäftsführung, Registernummer. Leere Zeilen werden ignoriert.', 'pass-captain' ) . '</p></td></tr>';
-		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-days">' . esc_html__( 'Zahlungsziel (Tage)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" max="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_DAYS ) . '" class="small-text" id="wpcap-invoice-layout-days" name="' . esc_attr( $name( 'payment_days' ) ) . '" value="' . esc_attr( (string) $layout['payment_days'] ) . '"><p class="description">' . esc_html__( '0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage.', 'pass-captain' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-days' ) . '">' . esc_html__( 'Zahlungsziel (Tage)', 'pass-captain' ) . '</label></th><td><input type="number" min="0" max="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_DAYS ) . '" class="small-text" id="' . esc_attr( $id . '-days' ) . '" name="' . esc_attr( $name( 'payment_days' ) ) . '" value="' . esc_attr( (string) $layout['payment_days'] ) . '"><p class="description">' . esc_html__( '0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage.', 'pass-captain' ) . '</p></td></tr>';
 		/* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */
 		$note_help = __( 'Unter den Summen. Platzhalter {due_date}, {days}, {invoice_number}. Leer = mit Zahlungsziel ein eingebauter Satz, sonst nichts.', 'pass-captain' );
-		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-note">' . esc_html__( 'Zahlungshinweis', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="2" id="wpcap-invoice-layout-note" name="' . esc_attr( $name( 'payment_note' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_NOTE ) . '">' . esc_textarea( $layout['payment_note'] ) . '</textarea><p class="description">' . esc_html( $note_help ) . '</p></td></tr>';
-		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-footer">' . esc_html__( 'Fußzeile', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="3" id="wpcap-invoice-layout-footer" name="' . esc_attr( $name( 'footer' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_FOOTER ) . '">' . esc_textarea( $layout['footer'] ) . '</textarea><p class="description">' . esc_html__( 'Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft.', 'pass-captain' ) . '</p></td></tr>';
-		echo '<tr><th scope="row"><label for="wpcap-invoice-layout-language">' . esc_html__( 'Sprache der Rechnung', 'pass-captain' ) . '</label></th><td>';
-		Forms::select( $name( 'language' ), \PassCaptain\InvoiceLayout::language_options(), $layout['language'], 'wpcap-invoice-layout-language' );
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-note' ) . '">' . esc_html__( 'Zahlungshinweis', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="2" id="' . esc_attr( $id . '-note' ) . '" name="' . esc_attr( $name( 'payment_note' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_NOTE ) . '">' . esc_textarea( $layout['payment_note'] ) . '</textarea><p class="description">' . esc_html( $note_help ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-footer' ) . '">' . esc_html__( 'Fußzeile', 'pass-captain' ) . '</label></th><td><textarea class="large-text" rows="3" id="' . esc_attr( $id . '-footer' ) . '" name="' . esc_attr( $name( 'footer' ) ) . '" maxlength="' . esc_attr( (string) \PassCaptain\InvoiceLayout::MAX_FOOTER ) . '">' . esc_textarea( $layout['footer'] ) . '</textarea><p class="description">' . esc_html__( 'Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft.', 'pass-captain' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-language' ) . '">' . esc_html__( 'Sprache der Rechnung', 'pass-captain' ) . '</label></th><td>';
+		Forms::select( $name( 'language' ), \PassCaptain\InvoiceLayout::language_options(), $layout['language'], $id . '-language' );
 		echo '<p class="description">' . esc_html__( 'Wird beim Ausstellen festgelegt und gilt dann auch für Korrektur und Stornobeleg.', 'pass-captain' ) . '</p></td></tr>';
 		foreach ( array_values( array_diff( Settings::legal_locales(), array( Settings::legal_default_locale() ) ) ) as $locale ) {
 			echo '<tr><th scope="row">' . esc_html( sprintf( /* translators: %s: locale code */ __( 'Texte für %s', 'pass-captain' ), $locale ) ) . '</th><td>';
@@ -238,10 +255,6 @@ final class SettingsPage {
 			echo '<label>' . esc_html__( 'Fußzeile', 'pass-captain' ) . '<br><textarea class="large-text" rows="2" name="' . esc_attr( 'invoice_layout[translations][' . $locale . '][footer]' ) . '">' . esc_textarea( (string) ( $layout['translations'][ $locale ]['footer'] ?? '' ) ) . '</textarea></label>';
 			echo '<p class="description">' . esc_html__( 'Leer = Text der Standardsprache.', 'pass-captain' ) . '</p></td></tr>';
 		}
-		echo '</tbody></table>';
-		if ( $error ) { echo '<p class="wpcap-field-error" id="wpcap-set-invoice_layout-error"><strong>' . esc_html( self::$field_errors['invoice_layout'] ) . '</strong></p>'; }
-		echo '<p class="description" id="wpcap-set-invoice_layout-desc">' . esc_html( (string) $def['fields']['invoice_layout']['description'] ) . '</p>';
-		echo '<p>' . esc_html__( 'Vorschau mit den gespeicherten Einstellungen:', 'pass-captain' ) . ' <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'html' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ansicht', 'pass-captain' ) . '</a> · <a href="' . esc_url( \PassCaptain\InvoiceLayout::preview_url( 'pdf' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'PDF', 'pass-captain' ) . '</a></p>';
 	}
 
 	/** Service fee tax rate fallback: '' or a percent ("19", "7,7"); invalid input is refused. */
@@ -698,7 +711,7 @@ final class SettingsPage {
 				'description' => __( 'Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab.', 'pass-captain' ),
 				'render' => array( __CLASS__, 'render_invoice_layout' ),
 				'fields' => array(
-					'invoice_layout' => array( 'type' => 'group', 'label' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ), 'description' => /* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */ __( 'Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\InvoiceLayout::class, 'sanitize' ) ),
+					'invoice_layout' => array( 'type' => 'group', 'label' => __( 'Rechnungslayout und Pflichtangaben', 'pass-captain' ), 'description' => /* translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged. */ __( 'Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell; dort gilt das eigene Rechnungslayout des Veranstalters, falls eines hinterlegt ist.', 'pass-captain' ), 'sanitize' => array( \PassCaptain\InvoiceLayout::class, 'sanitize' ) ),
 				),
 			),
 			// SET-PC-03: number patterns of the document sequences (table, see render_number_table()).

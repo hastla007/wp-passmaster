@@ -18,8 +18,17 @@
  * Old invoices stay unchanged: the layout is frozen into the invoice snapshot at issue (`layout`, only when
  * something is set), and the documents are rendered from that snapshot. Corrections and reversal documents
  * of an invoice use the layout of their invoice (without the payment note). Logo, footer and seller
- * identifiers describe the platform as seller: invoices of the agent model (seller = organizer,
- * docs/SALES-MODELS.md) only take the language and the payment term.
+ * identifiers of the setting describe the platform as seller: invoices of the agent model (seller =
+ * organizer, docs/SALES-MODELS.md) only take its language and payment term.
+ *
+ * Own layout per organizer (column `invoice_layout` of wpcap_partners, same fields, empty = none): an
+ * invoice issued in the organizer's name (agent model) takes the organizer's layout as a whole instead of
+ * the setting, logo, footer and seller identifiers included (no field-by-field fallback: the global logo,
+ * footer and identifiers belong to the platform). Organizers of the own_name model are not the seller, so
+ * their layout is not used. Frozen at issue like the setting.
+ *
+ * The logo is stored as a media library reference (no copy): replacing the image file in the media library
+ * changes it on documents already issued, so the admin screens ask to upload a new image instead (logo_hint()).
  *
  * The values are decided by the operator (legal review per country); the core prescribes none of them.
  *
@@ -97,15 +106,18 @@ final class InvoiceLayout {
 	 * correcting: a logo that is no readable JPEG/PNG, a payment term outside 0–365 days, texts that are too
 	 * long, half-filled identifier rows, an unknown language.
 	 *
-	 * @param mixed $value Submitted value.
+	 * @param mixed      $value   Submitted value.
+	 * @param array|null $current Stored layout the value replaces (null = the setting).
 	 * @return array|\WP_Error
 	 */
-	public static function sanitize( $value ) {
+	public static function sanitize( $value, $current = null ) {
 		if ( ! is_array( $value ) ) {
 			return new \WP_Error( 'wpcap_invoice_layout', __( '„Rechnungslayout“ erwartet eine Liste von Werten.', 'pass-captain' ) );
 		}
 		$errors = array();
-		$value = array_merge( self::get(), $value );
+		// Missing keys keep the current layout (the setting, or an organizer's layout passed by the caller).
+		$base = is_array( $current ) ? self::get( $current ) : self::get();
+		$value = array_merge( $base, $value );
 		$logo = is_scalar( $value['logo'] ) ? trim( (string) $value['logo'] ) : '';
 		if ( '' !== $logo && ( ! preg_match( '/^\d{1,18}$/', $logo ) || ( (int) $logo > 0 && ! Printing\Templates::logo( (int) $logo ) ) ) ) {
 			$errors[] = __( 'Rechnungslogo: Bitte die ID eines JPEG- oder PNG-Bildes aus der Mediathek angeben.', 'pass-captain' );
@@ -152,7 +164,7 @@ final class InvoiceLayout {
 		}
 		$language = is_scalar( $value['language'] ) ? trim( (string) $value['language'] ) : '';
 		// One of the choices of the setting (languages of the legal texts); the stored language stays valid.
-		if ( '' !== $language && ! array_key_exists( $language, self::language_options() ) && self::get()['language'] !== $language ) {
+		if ( '' !== $language && ! array_key_exists( $language, self::language_options() ) && $base['language'] !== $language ) {
 			/* translators: %s: locale code */
 			$errors[] = sprintf( __( 'Sprache der Rechnung: Unbekannte Sprache „%s“.', 'pass-captain' ), $language );
 		}
@@ -179,14 +191,16 @@ final class InvoiceLayout {
 	 * @param string $model     Sales model of the invoice (agent: language and payment term only).
 	 * @param string $issued_at Issue time (UTC, Y-m-d H:i:s).
 	 * @param array|null $layout Layout (null = the setting).
+	 * @param bool       $seller_owned The layout belongs to the seller of the invoice (an organizer's own layout
+	 *                                 in the agent model): logo, footer and identifiers are kept.
 	 * @return array|null locale, logo, footer, payment_days, due_date, payment_note, seller_ids.
 	 */
-	public static function for_invoice( $order, $model, $issued_at, $layout = null ) {
+	public static function for_invoice( $order, $model, $issued_at, $layout = null, $seller_owned = false ) {
 		$layout = null === $layout ? self::get() : self::get( $layout );
 		if ( ! self::active( $layout ) ) { return null; }
 		$locale = 'order' === $layout['language'] ? Mail\Mailer::normalize_locale( (string) ( is_object( $order ) ? ( $order->locale ?? '' ) : '' ) ) : $layout['language'];
 		$texts = '' !== $locale && isset( $layout['translations'][ $locale ] ) ? $layout['translations'][ $locale ] : array();
-		$platform = Partners\SalesModel::AGENT !== (string) $model;
+		$platform = $seller_owned || Partners\SalesModel::AGENT !== (string) $model;
 		$due = '';
 		if ( $layout['payment_days'] > 0 ) {
 			// Invoice date in the site timezone plus the term (calendar days).
@@ -203,6 +217,59 @@ final class InvoiceLayout {
 			'payment_note' => (string) ( $texts['payment_note'] ?? $layout['payment_note'] ),
 			'seller_ids' => $platform ? $layout['seller_ids'] : array(),
 		);
+	}
+
+	/**
+	 * Layout frozen into a new invoice for its seller context (Partners\SalesModel::order_context()): the own
+	 * layout of the organizer when the invoice is issued in its name (agent model) and it has one, else the
+	 * setting (for_invoice()). Null while nothing applies.
+	 *
+	 * @param object $order     Order row (locale).
+	 * @param array  $context   Seller context (model, partner row under `partner` in the agent model).
+	 * @param string $issued_at Issue time (UTC, Y-m-d H:i:s).
+	 * @return array|null
+	 */
+	public static function for_issue( $order, array $context, $issued_at ) {
+		$model = (string) ( $context['model'] ?? '' );
+		$own = Partners\SalesModel::AGENT === $model ? self::of_partner( $context['partner'] ?? null ) : null;
+		return null !== $own ? self::for_invoice( $order, $model, $issued_at, $own, true ) : self::for_invoice( $order, $model, $issued_at );
+	}
+
+	/**
+	 * Own layout of an organizer (canonical form), null without one (column empty, missing or all fields
+	 * empty).
+	 *
+	 * @param object|null $partner Partner row.
+	 * @return array|null
+	 */
+	public static function of_partner( $partner ) {
+		$raw = is_object( $partner ) && isset( $partner->invoice_layout ) ? (string) $partner->invoice_layout : '';
+		$stored = '' !== $raw ? json_decode( $raw, true ) : null;
+		if ( ! is_array( $stored ) ) { return null; }
+		$layout = self::get( $stored );
+		return self::active( $layout ) ? $layout : null;
+	}
+
+	/**
+	 * Value of the organizer column from a submitted layout (Partners\Repository::save()): '' when nothing is
+	 * set (the organizer has no own layout), else the canonical form as JSON; refused like the setting.
+	 *
+	 * @param mixed       $value   Submitted layout (form group or canonical form); null or '' = none.
+	 * @param object|null $partner Stored partner row (missing keys keep its layout).
+	 * @return string|\WP_Error
+	 */
+	public static function partner_value( $value, $partner = null ) {
+		if ( null === $value || '' === $value ) { return ''; }
+		$clean = self::sanitize( $value, self::of_partner( $partner ) ?? self::defaults() );
+		if ( is_wp_error( $clean ) ) {
+			return new \WP_Error( $clean->get_error_code(), $clean->get_error_message(), array_merge( (array) $clean->get_error_data(), array( 'status' => 400 ) ) );
+		}
+		return self::active( $clean ) ? (string) wp_json_encode( $clean ) : '';
+	}
+
+	/** Note at the logo field: the logo is a media library reference, frozen as such (C5). */
+	public static function logo_hint() {
+		return __( 'Für ein neues Logo lade das Bild neu hoch und trage die neue ID ein. Ersetze das Bild nicht in der Mediathek: Belege speichern nur die ID, sonst ändern sich auch bereits ausgestellte Rechnungen.', 'pass-captain' );
 	}
 
 	/**
@@ -281,20 +348,30 @@ final class InvoiceLayout {
 
 	/**
 	 * Sample invoice for the preview in the settings (nothing is stored): invoice row, lines and snapshot
-	 * with the layout of the current settings.
+	 * with the layout of the current settings. With an organizer of the agent model: an invoice in its name
+	 * with its own layout, else what the setting gives in the agent model (other organizers: the platform
+	 * invoice, as issued).
 	 *
+	 * @param object|null $partner Partner row (null = platform invoice).
 	 * @return array{invoice:object,lines:object[],snapshot:array}
 	 */
-	public static function preview_data() {
+	public static function preview_data( $partner = null ) {
 		$currency = Localization::default_currency();
 		$now = Clock::mysql();
 		$order = (object) array( 'locale' => Mail\Mailer::normalize_locale( Mail\Mailer::current_locale() ) );
-		$layout = self::for_invoice( $order, Partners\SalesModel::OWN_NAME, $now );
+		$platform = Invoices::seller();
+		if ( is_object( $partner ) && Partners\SalesModel::AGENT === Partners\SalesModel::model_of( $partner ) ) {
+			$model = Partners\SalesModel::AGENT;
+			$layout = self::for_issue( $order, array( 'model' => $model, 'partner' => $partner ), $now );
+			$sides = array( 'seller' => Partners\SalesModel::organizer_seller( $partner ), 'sales_model' => $model, 'partner_id' => (int) $partner->partner_id, 'agent' => array( 'name' => $platform['name'], 'address' => $platform['address'], 'vat_id' => $platform['vat_id'] ) );
+		} else {
+			$layout = self::for_invoice( $order, Partners\SalesModel::OWN_NAME, $now );
+			$sides = array( 'seller' => $platform, 'sales_model' => Partners\SalesModel::OWN_NAME );
+		}
 		$snapshot = array(
 			'email' => 'kunde@example.com',
 			'currency' => $currency,
-			'seller' => Invoices::seller(),
-			'sales_model' => Partners\SalesModel::OWN_NAME,
+		) + $sides + array(
 			'payments' => array(),
 			'company' => __( 'Beispiel GmbH', 'pass-captain' ),
 			'name' => __( 'Max Mustermann', 'pass-captain' ),
@@ -312,9 +389,13 @@ final class InvoiceLayout {
 
 	/** Admin preview: admin-post.php?action=wpcap_invoice_layout_preview&format=html|pdf&_wpnonce=… */
 	public static function handle_preview() {
-		if ( ! SettingsAccess::can_manage() ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
-		check_admin_referer( 'wpcap_invoice_layout_preview' );
-		$data = self::preview_data();
+		$partner_id = isset( $_GET['partner_id'] ) ? absint( wp_unslash( $_GET['partner_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce (checked next) is bound to it.
+		$allowed = $partner_id ? current_user_can( Partners\AdminPage::CAP ) : SettingsAccess::can_manage();
+		if ( ! $allowed ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		check_admin_referer( self::preview_nonce( $partner_id ) );
+		$partner = $partner_id ? Partners\Repository::get( $partner_id ) : null;
+		if ( $partner_id && ! $partner ) { wp_die( esc_html__( 'Veranstalter nicht gefunden.', 'pass-captain' ), 404 ); }
+		$data = self::preview_data( $partner );
 		$format = isset( $_GET['format'] ) ? sanitize_key( wp_unslash( (string) $_GET['format'] ) ) : 'html'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked above.
 		if ( 'pdf' === $format ) {
 			Reports\Scope::send_download( Printing\InvoicePdf::render_document( $data['invoice'], $data['lines'], array(), $data['snapshot'] ), 'rechnung-vorschau.pdf', 'application/pdf' );
@@ -325,8 +406,15 @@ final class InvoiceLayout {
 		Http::end();
 	}
 
-	/** Preview URL (with nonce). */
-	public static function preview_url( $format = 'html' ) {
-		return wp_nonce_url( add_query_arg( array( 'action' => 'wpcap_invoice_layout_preview', 'format' => 'pdf' === $format ? 'pdf' : 'html' ), admin_url( 'admin-post.php' ) ), 'wpcap_invoice_layout_preview' );
+	/** Preview URL (with nonce); with an organizer id the preview of an invoice in its name. */
+	public static function preview_url( $format = 'html', $partner_id = 0 ) {
+		$args = array( 'action' => 'wpcap_invoice_layout_preview', 'format' => 'pdf' === $format ? 'pdf' : 'html' );
+		if ( $partner_id ) { $args['partner_id'] = absint( $partner_id ); }
+		return wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), self::preview_nonce( absint( $partner_id ) ) );
+	}
+
+	/** Nonce action of the preview (bound to the organizer). */
+	private static function preview_nonce( $partner_id ) {
+		return 'wpcap_invoice_layout_preview' . ( $partner_id ? '_' . $partner_id : '' );
 	}
 }
