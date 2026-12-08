@@ -286,11 +286,12 @@ final class PackageRefunds {
 		$out = array();
 		foreach ( $lines as $item_id => $line ) {
 			if ( $units <= 0 ) { break; }
-			$share = min( $units, (int) ( $left[ $item_id ] ?? 0 ) );
+			$key   = (int) $item_id;
+			$share = min( $units, (int) ( $left[ $key ] ?? 0 ) );
 			if ( $share < 1 ) { continue; }
-			$out[] = array( 'item_id' => (int) $item_id, 'ticket_type_id' => (int) $line->ticket_type_id, 'quantity' => $share );
-			$left[ $item_id ] -= $share;
-			$units -= $share;
+			$out[]        = array( 'item_id' => $key, 'ticket_type_id' => (int) $line->ticket_type_id, 'quantity' => $share );
+			$left[ $key ] = (int) ( $left[ $key ] ?? 0 ) - $share;
+			$units       -= $share;
 		}
 		return $out;
 	}

@@ -81,11 +81,6 @@ final class CheckoutConsents {
 
 	/* ------------------------------------------------------------------ Setting */
 
-	/** Empty consent entry (defaults of the sub-values). */
-	private static function blank() {
-		return array( 'label' => '', 'translations' => array(), 'required' => 0, 'position' => 0, 'events' => array(), 'active' => 1 );
-	}
-
 	/** Whether $key is a valid identifier (letters, digits, underscore; starts with a letter). */
 	public static function valid_key( $key ) {
 		return is_string( $key ) && 1 === preg_match( '/^[a-z][a-z0-9_]{0,39}$/', $key );
@@ -189,7 +184,7 @@ final class CheckoutConsents {
 				continue;
 			}
 			$position = $row['position'] ?? 0;
-			if ( '' !== $position && null !== $position && ( ! is_scalar( $position ) || ! preg_match( '/^\s*-?\d{1,4}\s*$/', (string) $position ) ) ) {
+			if ( '' !== $position && ( ! is_scalar( $position ) || ! preg_match( '/^\s*-?\d{1,4}\s*$/', (string) $position ) ) ) {
 				/* translators: %s: row name or identifier */
 				$errors[] = sprintf( __( '%s: Die Reihenfolge muss eine ganze Zahl sein.', 'pass-captain' ), '' !== $key ? $key : $name );
 				continue;

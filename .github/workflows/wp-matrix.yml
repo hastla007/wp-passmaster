@@ -213,8 +213,10 @@ jobs:
 
   accessibility:
     # A155: axe-core (WCAG 2.2 A/AA, fails on serious/critical) and the keyboard walk-through against a
-    # real WordPress install with the plugin (public checkout, ticket page, portal, waitlist, scanner, admin).
+    # real WordPress install with the plugin (public checkout, ticket page, portal, waitlist, scanner, admin),
+    # plus the settings screens at 320 px (tests/a11y/narrow.js, SET-PC-P5-08).
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       mariadb:
         image: mariadb:12.3
@@ -276,6 +278,12 @@ jobs:
           WPCAP_A11Y_USER: admin
           WPCAP_A11Y_PASS: admin
         run: cd tests/a11y && node keyboard.js
+      - name: Settings screens at 320 px (SET-PC-P5-08; no page-wide horizontal scroll, keyboard regions, axe)
+        env:
+          WPCAP_A11Y_BASE: http://localhost:8080
+          WPCAP_A11Y_USER: admin
+          WPCAP_A11Y_PASS: admin
+        run: cd tests/a11y && node narrow.js --fail-on=serious
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
