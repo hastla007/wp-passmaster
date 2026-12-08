@@ -101,6 +101,10 @@ final class PublicApi {
 		'wpcap_api_request_key'          => '1.6.0',
 		'wpcap_has_marketing_consent'      => '1.7.0', // Marketing opt-in at purchase (owner decision 30.11.2026).
 		'wpcap_withdraw_marketing_consent' => '1.7.0',
+		// PC-4b (owner decision 08.12.2026): consent state without contact data. The integrator sets the contract
+		// version of this addition (placeholder: the current WPCAP_CONTRACT_VERSION, never newer than it).
+		'wpcap_get_order_consent_state'  => '1.20.0',
+		'wpcap_get_ticket_consent_state' => '1.20.0',
 	);
 
 	/** Public global functions (see FUNCTIONS). */

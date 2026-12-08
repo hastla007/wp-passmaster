@@ -131,6 +131,36 @@ if ( ! function_exists( 'wpcap_get_event_state' ) ) {
 }
 
 /*
+ * Consent state (PC-4b, owner decision 08.12.2026): per consent of an order or ticket the identifier, kind,
+ * state (granted, withdrawn, never_given), text version and time – never contact data. See
+ * PassCaptain\Api\ReadFacade::order_consents() and ::ticket_consents(). Null when the record does not exist.
+ */
+
+if ( ! function_exists( 'wpcap_get_order_consent_state' ) ) {
+	/**
+	 * Consent state of an order (checkout consents and the consents of its tickets).
+	 *
+	 * @param int|string $id Order ID or public_id (32 hex characters).
+	 * @return array<string,mixed>|null
+	 */
+	function wpcap_get_order_consent_state( $id ) {
+		return PassCaptain\Api\ReadFacade::order_consents( $id );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_ticket_consent_state' ) ) {
+	/**
+	 * Consent state of a ticket (its consents and the checkout consents of its order).
+	 *
+	 * @param int|string $id Ticket ID or public_id (32 hex characters).
+	 * @return array<string,mixed>|null
+	 */
+	function wpcap_get_ticket_consent_state( $id ) {
+		return PassCaptain\Api\ReadFacade::ticket_consents( $id );
+	}
+}
+
+/*
  * Read service for connectors (contract 1.4.0, PASS-E17-01): a ticket or an order with occurrence, event,
  * holder and check-ins, see PassCaptain\Api\TicketDetails. The holder's e-mail address only with the
  * capability wpcap_read_holder_email (audited). Null when the record does not exist.

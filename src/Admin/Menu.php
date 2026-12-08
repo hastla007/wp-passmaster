@@ -49,6 +49,7 @@ final class Menu {
 			'wpcap_reject_refund' => array( OrdersPage::class, 'handle_reject_refund' ),
 			'wpcap_resolve_refund' => array( OrdersPage::class, 'handle_resolve_refund' ),
 			'wpcap_consent_withdraw' => array( \PassCaptain\Consents::class, 'handle_admin_withdraw' ),
+			\PassCaptain\CheckoutConsents::ADMIN_ACTION => array( \PassCaptain\CheckoutConsents::class, 'handle_admin_withdraw' ), // SET-PC-17: withdrawal of a checkout consent.
 			'wpcap_export_consents' => array( \PassCaptain\Consents::class, 'handle_export' ),
 			'wpcap_revoke_ticket' => array( TicketsPage::class, 'handle_revoke_ticket' ),
 			'wpcap_undo_checkin' => array( TicketsPage::class, 'handle_undo_checkin' ),
