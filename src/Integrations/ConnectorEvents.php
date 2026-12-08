@@ -5,7 +5,7 @@
  * with backoff (dead letter after the last attempt).
  *
  * Events (connector event name ← core action):
- * - order_paid            ← wpcap_order_paid (contract 1.3.0: field order_type, `tickets` or `noshow_fee`)
+ * - order_paid            ← wpcap_order_paid
  * - order_refunded        ← wpcap_order_refunded
  * - order_cancelled       ← wpcap_order_cancelled
  * - refund_completed      ← wpcap_refund_completed
@@ -21,8 +21,6 @@
  * - attendance_confirmed  ← first wpcap_ticket_checked_in of a ticket or wpcap_attendance_confirmed, once per
  *                           ticket (contract 1.2.0, like the webhook attendance.confirmed)
  * - ticket_transferred    ← wpcap_ticket_transferred (contract 1.2.0; portal transfer, assignment, admin holder change)
- * - consent_granted       ← wpcap_consent_granted (contract 1.4.0; consents of participant fields, both kinds, E-17)
- * - consent_withdrawn     ← wpcap_consent_withdrawn (contract 1.4.0; withdrawal, holder change, transfer, erasure)
  *
  * One `connector_delivery` job per event and connector: a connector that fails is retried on its
  * own without delivering the event to the others twice. The job key is derived from the event's
@@ -31,6 +29,8 @@
  * queued while no connector is enabled.
  *
  * Payloads carry identifiers and state only (no names, e-mail addresses, ticket or voucher codes).
+ * Order payloads (order_paid, order_refunded, order_cancelled, tickets_issued, voucher_redeemed) and
+ * refund_completed carry `order_type` (`noshow_fee` | `standard`; E18-3, additive field, owner decision 07.12.2026).
  * Reasons are passed as codes only: free text (admin, partner API, voucher system) becomes `other`.
  * A connector that needs more loads it through the read facade (wpcap_get_*_state()).
  *
@@ -58,14 +58,12 @@ final class ConnectorEvents {
 	/**
 	 * Version of the connector contract (ConnectorInterface, events, payload fields; payload key
 	 * `contract_version`). 1.0.0: eight events; 1.1.0: voucher_redeemed, ticket_revoked, reason codes,
-	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred;
-	 * 1.3.0: order_paid field order_type (`tickets`, or `noshow_fee` for the payment order of a no-show fee).
-	 * 1.4.0: consent_granted, consent_withdrawn.
+	 * `contract_version`; 1.2.0: ticket_checked_out, event_cancelled, attendance_confirmed, ticket_transferred; 1.3.0: `order_type` in order payloads and refund_completed (contract 1.17.0).
 	 */
-	const CONTRACT_VERSION = '1.4.0';
+	const CONTRACT_VERSION = '1.3.0';
 
 	/** Event names a connector can receive. */
-	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred', 'consent_granted', 'consent_withdrawn' );
+	const EVENTS = array( 'order_paid', 'order_refunded', 'order_cancelled', 'refund_completed', 'tickets_issued', 'voucher_redeemed', 'ticket_revoked', 'ticket_checked_in', 'occurrence_rescheduled', 'occurrence_cancelled', 'ticket_checked_out', 'event_cancelled', 'attendance_confirmed', 'ticket_transferred' );
 
 	/** @var bool */
 	private static $registered = false;
@@ -88,16 +86,13 @@ final class ConnectorEvents {
 		add_action( 'wpcap_event_cancelled', array( __CLASS__, 'event_cancelled' ), 50, 2 );
 		add_action( 'wpcap_attendance_confirmed', array( __CLASS__, 'attendance_confirmed' ), 50, 2 );
 		add_action( 'wpcap_ticket_transferred', array( __CLASS__, 'ticket_transferred' ), 50, 2 );
-		add_action( 'wpcap_consent_granted', array( __CLASS__, 'consent_granted' ), 50, 1 );
-		add_action( 'wpcap_consent_withdrawn', array( __CLASS__, 'consent_withdrawn' ), 50, 1 );
 		add_filter( 'wpcap_process_job', array( __CLASS__, 'handle_job' ), 10, 3 );
 	}
 
 	/* ---- event listeners ---- */
 
-	/** Contract 1.3.0 (E18-3): order_type `tickets`, or `noshow_fee` for the payment order of a no-show fee (no tickets). */
 	public static function order_paid( $order_id ) {
-		self::queue( 'order_paid', 'order_paid|' . absint( $order_id ), self::order_data( $order_id ) + array( 'order_type' => \PassCaptain\Services\NoShowFees::order_type_of_id( absint( $order_id ) ) ) );
+		self::queue( 'order_paid', 'order_paid|' . absint( $order_id ), self::order_data( $order_id ) );
 	}
 
 	public static function order_refunded( $order_id, $reason = '' ) {
@@ -121,17 +116,25 @@ final class ConnectorEvents {
 	}
 
 	public static function refund_completed( $refund_id, $order_id = 0 ) {
+		$data = self::refund_data( $refund_id );
+		if ( null === $data ) { return; }
+		self::queue( 'refund_completed', 'refund_completed|' . absint( $refund_id ), $data );
+	}
+
+	/** Payload of refund_completed (null without the refund); order_type of its order (E18-3, additive). */
+	private static function refund_data( $refund_id ) {
 		global $wpdb;
-		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT refund_id,order_id,amount_minor,tax_minor,currency,ticket_ids,status FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_refunds', absint( $refund_id ) ) );
-		if ( ! $refund ) { return; }
-		self::queue( 'refund_completed', 'refund_completed|' . absint( $refund_id ), array(
+		$refund = $wpdb->get_row( $wpdb->prepare( 'SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.currency,r.ticket_ids,r.status,o.price_snapshot FROM %i r LEFT JOIN %i o ON o.order_id=r.order_id WHERE r.refund_id=%d', $wpdb->prefix . 'wpcap_refunds', $wpdb->prefix . 'wpcap_orders', absint( $refund_id ) ) );
+		if ( ! $refund ) { return null; }
+		return array(
 			'refund_id'    => (int) $refund->refund_id,
 			'order_id'     => (int) $refund->order_id,
 			'amount_minor' => (int) $refund->amount_minor,
 			'tax_minor'    => (int) $refund->tax_minor,
 			'currency'     => (string) $refund->currency,
 			'ticket_ids'   => array_map( 'intval', (array) json_decode( (string) $refund->ticket_ids, true ) ),
-		) );
+			'order_type'   => \PassCaptain\Services\NoShowFees::order_type( $refund ),
+		);
 	}
 
 	public static function tickets_issued( $order_id, $count = 0 ) {
@@ -231,44 +234,6 @@ final class ConnectorEvents {
 			'source'         => $source,
 			'holder_changes' => $changes,
 		) );
-	}
-
-	/** Contract 1.3.0: a consent of a participant field was granted (both field kinds; record array of PassCaptain\Consents). */
-	public static function consent_granted( $record ) {
-		$data = self::consent_data( $record, 'granted' );
-		if ( $data ) { self::queue( 'consent_granted', 'consent_granted|' . $data['log_id'], $data ); }
-	}
-
-	/** Contract 1.3.0: a consent was withdrawn or ended (holder change, transfer, erasure). */
-	public static function consent_withdrawn( $record ) {
-		$data = self::consent_data( $record, 'withdrawn' );
-		if ( $data ) { self::queue( 'consent_withdrawn', 'consent_withdrawn|' . $data['log_id'], $data ); }
-	}
-
-	/**
-	 * Payload of a consent event: one event per log row (key = log ID). Identifiers and state only: no
-	 * e-mail, no text. Hook calls without the record array (former ( consent_id, row ) signature fired by
-	 * third parties) yield null and queue nothing.
-	 *
-	 * @return array|null
-	 */
-	private static function consent_data( $record, $state ) {
-		if ( ! is_array( $record ) || empty( $record['log_id'] ) ) { return null; }
-		$ticket = self::ticket_row( absint( $record['ticket_id'] ?? 0 ) );
-		return array(
-			'log_id'        => absint( $record['log_id'] ),
-			'ticket_id'     => absint( $record['ticket_id'] ?? 0 ),
-			'public_id'     => $ticket ? (string) $ticket->public_id : '',
-			'order_id'      => absint( $record['order_id'] ?? 0 ),
-			'occurrence_id' => $ticket ? (int) $ticket->occurrence_id : 0,
-			'field_id'      => absint( $record['field_id'] ?? 0 ),
-			'field_key'     => sanitize_key( (string) ( $record['field_key'] ?? '' ) ),
-			'field_type'    => 'consent' === ( $record['field_type'] ?? '' ) ? 'consent' : 'checkbox',
-			'text_version'  => (string) ( $record['text_version'] ?? '' ),
-			'source'        => sanitize_key( (string) ( $record['source'] ?? '' ) ),
-			'at'            => (string) ( $record['created_at'] ?? '' ),
-			'state'         => $state,
-		);
 	}
 
 	/** Contract 1.2.0: a whole event was cancelled (after all its dates; each date sends occurrence_cancelled too). */
@@ -425,7 +390,7 @@ final class ConnectorEvents {
 
 	private static function order_data( $order_id ) {
 		global $wpdb;
-		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,status,payment_status,payment_provider,currency,total_minor,refunded_minor,created_at FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
+		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,public_id,status,payment_status,payment_provider,currency,total_minor,refunded_minor,created_at,price_snapshot FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
 		if ( ! $order ) { return array( 'order_id' => absint( $order_id ) ); }
 		return array(
 			'order_id'         => (int) $order->order_id,
@@ -437,6 +402,9 @@ final class ConnectorEvents {
 			'total_minor'      => (int) $order->total_minor,
 			'refunded_minor'   => (int) $order->refunded_minor,
 			'created_at'       => (string) $order->created_at,
+			// E18-3 (owner decision 07.12.2026, additive): `noshow_fee` for the payment order of a no-show fee
+			// (no tickets, no ticket revenue), else `standard` – like the webhook order object.
+			'order_type'       => \PassCaptain\Services\NoShowFees::order_type( $order ),
 		);
 	}
 

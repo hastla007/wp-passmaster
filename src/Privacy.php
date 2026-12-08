@@ -343,18 +343,16 @@ final class Privacy {
 		$is_buyer = 0 === strcasecmp( (string) $ticket->customer_email, $email );
 		$other_holder = $is_buyer && '' !== (string) $attendee_email && 0 !== strcasecmp( (string) $attendee_email, $email );
 		$own_consents = array();
-		$own_hash = Consents::subject_hash( $email );
-		if ( $other_holder && '' !== $own_hash && Consents::ready() ) {
-			$own_consents = array_map( 'absint', $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT field_id FROM %i WHERE ticket_id=%d AND subject_hash=%s', $p . 'wpcap_consent_log', $id, $own_hash ) ) );
+		if ( $other_holder && self::has_table( 'wpcap_consents' ) ) {
+			$own_consents = array_map( 'absint', $wpdb->get_col( $wpdb->prepare( 'SELECT field_id FROM %i WHERE ticket_id=%d AND subject_email=%s', $p . 'wpcap_consents', $id, $email ) ) );
 		}
 		foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT a.field_id,a.answer,f.label,f.purpose,f.field_type FROM %i a LEFT JOIN %i f ON f.field_id=a.field_id WHERE a.ticket_id=%d ORDER BY a.field_id', $p . 'wpcap_participant_answers', $p . 'wpcap_participant_fields', $id ) ) as $answer ) {
 			if ( $other_holder && 'consent' === (string) $answer->field_type && ! in_array( (int) $answer->field_id, $own_consents, true ) ) { continue; }
 			$label = '' !== (string) $answer->label ? $answer->label : __( 'Teilnehmerangabe', 'pass-captain' );
 			$rows[] = array( 'name' => $label . ( '' !== (string) $answer->purpose ? ' (' . $answer->purpose . ')' : '' ), 'value' => $answer->answer );
 		}
-		// Consent records (A116, E-17): every grant/withdrawal with text version, source and time; of
-		// fields of type consent only the records of this person when another person holds the ticket.
-		$consents = Consents::export_value( $id, '', $other_holder ? $email : null );
+		// Consent records (A116): every grant/withdrawal with text version, source and time.
+		$consents = Consents::export_value( $id );
 		if ( $consents ) { $rows[] = array( 'name' => __( 'Einwilligungen (Verlauf, Zeit UTC)', 'pass-captain' ), 'value' => wp_json_encode( $consents ) ); }
 		$checkins = array();
 		foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT created_at,scanned_at,result,source FROM %i WHERE ticket_id=%d ORDER BY checkin_id', $p . 'wpcap_checkins', $id ) ) as $c ) {
@@ -415,7 +413,7 @@ final class Privacy {
 			// Wallet passes carry the name: Google objects are updated, Apple devices get a push and fetch
 			// the nameless pass; their registrations are deleted after that push (WALLET_PURGE_HOOK).
 			self::wallet_resync( $attendee_ids );
-			$removed += self::erase_ticket_details( $attendee_ids, false, $email );
+			$removed += self::erase_ticket_details( $attendee_ids, false );
 			$totals['attendee_upcoming'] += $upcoming;
 		}
 
@@ -579,7 +577,7 @@ final class Privacy {
 		if ( $ticket_ids ) {
 			$in = self::in_list( $ticket_ids );
 			$wpdb->query( $wpdb->prepare( "UPDATE {$p}wpcap_ticket_assignments SET buyer_email=%s,attendee_email='',attendee_name='' WHERE ticket_id IN ($in)", $replacement ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$details = self::erase_ticket_details( $ticket_ids, false, $email );
+			$details = self::erase_ticket_details( $ticket_ids, false );
 			// Tickets that were not revoked (checked in, past dates) still carry the name on wallet passes.
 			self::wallet_resync( $ticket_ids );
 		} else {
@@ -741,18 +739,16 @@ final class Privacy {
 	 * Participant answers, consent person references, offline package names and wallet device
 	 * registrations of the tickets.
 	 *
-	 * @param bool        $registrations_now Delete Apple device registrations right away (ticket stays valid)
-	 *                                       instead of after the revocation push (WALLET_PURGE_HOOK).
-	 * @param string|null $subject_email     The person whose data is erased: consent records of fields of type
-	 *                                       consent that name another person stay (Consents::anonymize_tickets()).
+	 * @param bool $registrations_now Delete Apple device registrations right away (ticket stays valid)
+	 *                                instead of after the revocation push (WALLET_PURGE_HOOK).
 	 */
-	private static function erase_ticket_details( array $ticket_ids, $registrations_now, $subject_email = null ) {
+	private static function erase_ticket_details( array $ticket_ids, $registrations_now ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$in = self::in_list( $ticket_ids );
 		$count = (int) $wpdb->query( "DELETE FROM {$p}wpcap_participant_answers WHERE ticket_id IN ($in)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		// Consents end; their proof records keep no person reference (docs/BETREIBERPFLICHTEN.md).
-		$count += Consents::anonymize_tickets( $ticket_ids, $subject_email );
+		$count += Consents::anonymize_tickets( $ticket_ids );
 		if ( self::has_table( 'wpcap_offline_entries' ) ) {
 			$count += (int) $wpdb->query( "UPDATE {$p}wpcap_offline_entries SET attendee_name='' WHERE ticket_id IN ($in) AND attendee_name<>''" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}

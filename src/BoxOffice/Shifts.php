@@ -736,7 +736,9 @@ final class Shifts {
 		$tax = (int) $refund['tax_minor'];
 		$vat = ZReport::refund_vat( (int) $refund['order_id'], $ticket_ids, $amount, $tax );
 		$kind = 0 === strpos( (string) $refund['reason'], 'POS-Storno' ) ? 'storno' : 'refund';
-		$movement = self::insert_movement( $target, array(
+		// SET-PC-23: a cash payout is rounded like a cash sale; rounding_minor is its cash effect (exact minus rounded payout).
+		$rounding = 'cash' === $sale->payment_method ? -CashRounding::difference( $amount, CashRounding::step( (string) $target->currency, (int) $refund['order_id'] ) ) : 0;
+		$movement = self::insert_movement( $target, ( $rounding ? array( 'rounding_minor' => $rounding ) : array() ) + array(
 			'kind' => $kind,
 			'method' => $sale->payment_method,
 			'amount_minor' => -$amount,

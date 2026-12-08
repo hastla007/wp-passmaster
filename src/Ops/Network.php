@@ -87,13 +87,16 @@ final class Network {
 	 * Sales figures of one site for a period (local dates in the site's timezone), read with that site's
 	 * prefix: per currency paid orders and tickets (by order date, complimentary orders excluded), gross,
 	 * completed refunds (by refund date) and net.
+	 * E18-3 (owner decision 07.12.2026, additive): `noshow_fees` names the part of these figures that are payment
+	 * orders of no-show fees (order_type `noshow_fee`; no tickets, no ticket revenue) per currency – the figures in
+	 * `currencies` stay unchanged.
 	 *
-	 * @return array{site_id:int,name:string,installed:bool,currencies:array<string,array{orders:int,tickets:int,gross:int,refunded:int,net:int}>}
+	 * @return array{site_id:int,name:string,installed:bool,currencies:array<string,array{orders:int,tickets:int,gross:int,refunded:int,net:int}>,noshow_fees:array<string,array{orders:int,gross:int,refunded:int,net:int}>}
 	 */
 	public static function site_period( $site_id, $from, $to ) {
 		global $wpdb;
 		$site_id = absint( $site_id );
-		$row = array( 'site_id' => $site_id, 'name' => '', 'installed' => false, 'currencies' => array() );
+		$row = array( 'site_id' => $site_id, 'name' => '', 'installed' => false, 'currencies' => array(), 'noshow_fees' => array() );
 		$switched = function_exists( 'switch_to_blog' ) && (int) ( function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 0 ) !== $site_id;
 		if ( $switched ) { switch_to_blog( $site_id ); }
 		try {
@@ -118,11 +121,42 @@ final class Network {
 			}
 			foreach ( $row['currencies'] as $cur => $figures ) { $row['currencies'][ $cur ]['net'] = $figures['gross'] - $figures['refunded']; }
 			ksort( $row['currencies'] );
+			$row['noshow_fees'] = self::site_noshow_fees( $prefix, $start, $end, $not_comp, $comps );
 			return $row;
 		} finally {
 			Status::flush_cache();
 			if ( $switched && function_exists( 'restore_current_blog' ) ) { restore_current_blog(); }
 		}
+	}
+
+	/**
+	 * E18-3: no-show fee payment orders among the period figures of the current site (same rules: by order date,
+	 * refunds by completion date), per currency: orders, gross, refunded, net.
+	 *
+	 * @param string   $prefix   Site table prefix.
+	 * @param string   $start    UTC start (inclusive).
+	 * @param string   $end      UTC end (exclusive).
+	 * @param string   $not_comp SQL fragment excluding complimentary providers (placeholders for $comps).
+	 * @param string[] $comps    Complimentary providers.
+	 * @return array<string,array{orders:int,gross:int,refunded:int,net:int}>
+	 */
+	private static function site_noshow_fees( $prefix, $start, $end, $not_comp, array $comps ) {
+		global $wpdb;
+		$like = \PassCaptain\Services\NoShowFees::snapshot_like();
+		$out = array();
+		$sales = (array) $wpdb->get_results( $wpdb->prepare( "SELECT o.currency, COUNT(*) AS orders, COALESCE(SUM(o.total_minor),0) AS gross FROM {$prefix}wpcap_orders o WHERE o.payment_status IN ('paid','refunded') AND o.created_at >= %s AND o.created_at < %s AND COALESCE(o.price_snapshot,'') LIKE %s" . $not_comp . ' GROUP BY o.currency', array_merge( array( $start, $end, $like ), $comps ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- site prefix, placeholders built for the comp list.
+		foreach ( $sales as $sale ) {
+			$out[ (string) $sale->currency ] = array( 'orders' => (int) $sale->orders, 'gross' => (int) $sale->gross, 'refunded' => 0, 'net' => 0 );
+		}
+		$refunds = (array) $wpdb->get_results( $wpdb->prepare( "SELECT o.currency, COALESCE(SUM(r.amount_minor),0) AS refunded FROM {$prefix}wpcap_refunds r INNER JOIN {$prefix}wpcap_orders o ON o.order_id=r.order_id WHERE r.status='completed' AND r.updated_at >= %s AND r.updated_at < %s AND COALESCE(o.price_snapshot,'') LIKE %s" . $not_comp . ' GROUP BY o.currency', array_merge( array( $start, $end, $like ), $comps ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- site prefix, placeholders built for the comp list.
+		foreach ( $refunds as $refund ) {
+			$cur = (string) $refund->currency;
+			$out[ $cur ] = $out[ $cur ] ?? array( 'orders' => 0, 'gross' => 0, 'refunded' => 0, 'net' => 0 );
+			$out[ $cur ]['refunded'] = (int) $refund->refunded;
+		}
+		foreach ( $out as $cur => $figures ) { $out[ $cur ]['net'] = $figures['gross'] - $figures['refunded']; }
+		ksort( $out );
+		return $out;
 	}
 
 	/**
@@ -132,21 +166,28 @@ final class Network {
 	 * @param string     $from     Local start date (Y-m-d).
 	 * @param string     $to       Local end date (Y-m-d).
 	 * @param int[]|null $site_ids Sites (null = all).
-	 * @return array{from:string,to:string,sites:array[],totals:array<string,array>}
+	 * E18-3 (additive): `noshow_totals` per currency = the no-show fee part of `totals` (orders, gross, refunded, net).
+	 *
+	 * @return array{from:string,to:string,sites:array[],totals:array<string,array>,noshow_totals:array<string,array>}
 	 */
 	public static function period_report( $from, $to, ?array $site_ids = null ) {
 		list( $from, $to ) = self::period( $from, $to );
 		$sites = array();
 		$totals = array();
+		$noshow = array();
 		foreach ( null === $site_ids ? self::site_ids() : $site_ids as $site_id ) {
 			$site = self::site_period( $site_id, $from, $to );
 			$sites[] = $site;
 			foreach ( $site['currencies'] as $cur => $figures ) {
 				foreach ( $figures as $key => $value ) { $totals[ $cur ][ $key ] = ( $totals[ $cur ][ $key ] ?? 0 ) + (int) $value; }
 			}
+			foreach ( (array) ( $site['noshow_fees'] ?? array() ) as $cur => $figures ) {
+				foreach ( $figures as $key => $value ) { $noshow[ $cur ][ $key ] = ( $noshow[ $cur ][ $key ] ?? 0 ) + (int) $value; }
+			}
 		}
 		ksort( $totals );
-		return array( 'from' => $from, 'to' => $to, 'sites' => $sites, 'totals' => $totals );
+		ksort( $noshow );
+		return array( 'from' => $from, 'to' => $to, 'sites' => $sites, 'totals' => $totals, 'noshow_totals' => $noshow );
 	}
 
 	/** CSV rows of the period report (header first; one row per site and currency, then the totals). */
@@ -161,6 +202,21 @@ final class Network {
 		}
 		foreach ( $report['totals'] as $cur => $f ) {
 			$rows[] = array( 'total', '', '', $report['from'], $report['to'], (string) $cur, $f['orders'], $f['tickets'], $money( $f['gross'], $cur ), $money( $f['refunded'], $cur ), $money( $f['net'], $cur ) );
+		}
+		// E18-3 (additive, after the unchanged rows above): the no-show fee part of those figures, marked with
+		// order_type `noshow_fee` (own header; the network total has an empty site_id and the site "total").
+		$noshow_rows = array();
+		foreach ( $report['sites'] as $site ) {
+			foreach ( (array) ( $site['noshow_fees'] ?? array() ) as $cur => $f ) {
+				$noshow_rows[] = array( $site['site_id'], $site['name'], \PassCaptain\Services\NoShowFees::ORDER_TYPE, $report['from'], $report['to'], (string) $cur, $f['orders'], $money( $f['gross'], $cur ), $money( $f['refunded'], $cur ), $money( $f['net'], $cur ) );
+			}
+		}
+		foreach ( (array) ( $report['noshow_totals'] ?? array() ) as $cur => $f ) {
+			$noshow_rows[] = array( '', 'total', \PassCaptain\Services\NoShowFees::ORDER_TYPE, $report['from'], $report['to'], (string) $cur, $f['orders'], $money( $f['gross'], $cur ), $money( $f['refunded'], $cur ), $money( $f['net'], $cur ) );
+		}
+		if ( $noshow_rows ) {
+			$rows[] = array( 'site_id', 'site', 'order_type', 'from', 'to', 'currency', 'orders', 'gross', 'refunded', 'net' );
+			$rows = array_merge( $rows, $noshow_rows );
 		}
 		return $rows;
 	}
@@ -339,6 +395,10 @@ final class Network {
 		}
 		foreach ( $report['totals'] as $cur => $f ) {
 			$html .= '<tr><th scope="row">' . esc_html__( 'Summe (diese Seite)', 'pass-captain' ) . '</th>' . $cells( $cur, $f ) . '</tr>';
+		}
+		// E18-3: the no-show fee part of the figures above (payment orders without tickets, no ticket revenue).
+		foreach ( (array) ( $report['noshow_totals'] ?? array() ) as $cur => $f ) {
+			$html .= '<tr><th scope="row">' . esc_html__( 'davon No-Show-Gebühren (keine Tickets, kein Ticketumsatz)', 'pass-captain' ) . '</th><td>' . esc_html( (string) $cur ) . '</td><td>' . (int) $f['orders'] . '</td><td>0</td><td>' . esc_html( Scope::money( (int) $f['gross'], (string) $cur ) ) . '</td><td>' . esc_html( Scope::money( (int) $f['refunded'], (string) $cur ) ) . '</td><td>' . esc_html( Scope::money( (int) $f['net'], (string) $cur ) ) . '</td></tr>';
 		}
 		return $html . '</tbody></table></div>';
 	}

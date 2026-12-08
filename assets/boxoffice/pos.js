@@ -2,7 +2,7 @@
 (function () {
 	'use strict';
 	// Test hook for tests/js (node:test); `module` does not exist in the browser, so this is a no-op there.
-	if (typeof module === 'object' && module && module.exports) { module.exports = { money: money, parseMoney: parseMoney }; }
+	if (typeof module === 'object' && module && module.exports) { module.exports = { money: money, parseMoney: parseMoney, roundCash: roundCash }; }
 	var deviceBox = document.getElementById('wpcap-pos-device');
 	if (deviceBox && window.wpcapPosDevice && window.fetch) { initDevice(window.wpcapPosDevice, deviceBox); }
 	initOffline(window.wpcapPosOffline || {});
@@ -10,6 +10,7 @@
 	if (!form) { return; }
 	var totalEl = document.getElementById('wpcap-pos-total');
 	var changeEl = document.getElementById('wpcap-pos-change');
+	var roundedEl = document.getElementById('wpcap-pos-rounded');
 	var submitted = false;
 
 	/*
@@ -179,6 +180,14 @@
 		var f = window.wpcapPos || {};
 		return { digits: typeof f.decimals === 'number' ? f.decimals : 2, point: f.decimalPoint || ',', sep: typeof f.thousandsSep === 'string' ? f.thousandsSep : '.' };
 	}
+	/** Rounds a cash amount (minor units) to the step, halves away from zero, like CashRounding::round(). */
+	function roundCash(minor, step) {
+		if (!step || step <= 1) { return minor; }
+		var sign = minor < 0 ? -1 : 1;
+		var abs = Math.abs(minor);
+		var rest = abs % step;
+		return sign * (rest * 2 >= step ? abs - rest + step : abs - rest);
+	}
 	function money(minor) {
 		var F = fmt(), DIGITS = F.digits, POINT = F.point, SEP = F.sep;
 		var sign = minor < 0 ? '-' : '';
@@ -210,8 +219,12 @@
 		});
 		if (method() === 'free') { total = 0; }
 		totalEl.textContent = money(total);
+		// SET-PC-23: a cash payment is rounded to the step of the currency (server: BoxOffice\CashRounding).
+		var step = (window.wpcapPos && parseInt(window.wpcapPos.roundingStep, 10)) || 0;
+		var payable = method() === 'cash' ? roundCash(total, step) : total;
+		if (roundedEl) { roundedEl.textContent = payable !== total ? ((window.wpcapPos && window.wpcapPos.roundedLabel) || '') + ' ' + money(payable) : ''; }
 		var given = parseMoney(form.elements.tendered ? form.elements.tendered.value : '');
-		changeEl.textContent = (method() === 'cash' && given !== null) ? ((window.wpcapPos && window.wpcapPos.changeLabel) || 'Rückgeld:') + ' ' + money(given - total) : '';
+		changeEl.textContent = (method() === 'cash' && given !== null) ? ((window.wpcapPos && window.wpcapPos.changeLabel) || 'Rückgeld:') + ' ' + money(given - payable) : '';
 	}
 	// Participant fields per ticket (same definitions as the public checkout); posted as
 	// attendees[type][index][name|email|answers][key]. Entered values survive quantity changes.
@@ -230,95 +243,61 @@
 		else { p.appendChild(label); p.appendChild(el('br')); p.appendChild(input); }
 		fs.appendChild(p);
 	}
-	// One attendee block per ticket in table order: {slot, type, index, name, fields}. A package row
-	// (data-kind="package") gets no block itself: each ticket of its components (data-components) gets one,
-	// posted under the component's type (attendees[component][n]) like the server expects (Service::sell_lines()).
-	function attendeeSpecs() {
-		var specs = [];
-		var next = {};
-		form.querySelectorAll('tr[data-type]').forEach(function (row) {
-			var n = Math.max(0, parseInt(row.querySelector('.wpcap-pos-qty').value, 10) || 0);
-			var rowType = row.getAttribute('data-type');
-			if (row.getAttribute('data-kind') === 'package') {
-				var components;
-				try { components = JSON.parse(row.getAttribute('data-components') || '[]'); } catch (e) { components = []; }
-				if (!Array.isArray(components)) { components = []; }
-				for (var i = 0; i < n; i++) {
-					components.forEach(function (component) {
-						var type = String(component.type);
-						var per = Math.max(0, parseInt(component.quantity, 10) || 0);
-						for (var j = 0; j < per; j++) {
-							var index = next[type] || 0;
-							next[type] = index + 1;
-							specs.push({
-								slot: rowType + '-' + i + '-' + type + '-' + j,
-								type: type,
-								index: index,
-								name: (cfg.packageTicket || '%1$s (%2$s)').replace('%1$s', component.name || '').replace('%2$s', row.getAttribute('data-name') || ''),
-								fields: Array.isArray(component.fields) ? component.fields : [],
-							});
-						}
-					});
-				}
-				return;
-			}
-			var fields;
-			try { fields = JSON.parse(row.getAttribute('data-fields') || '[]'); } catch (e) { fields = []; }
-			for (var k = 0; k < n; k++) {
-				var position = next[rowType] || 0;
-				next[rowType] = position + 1;
-				specs.push({ slot: rowType + '-' + k, type: rowType, index: position, name: row.getAttribute('data-name') || '', fields: fields });
-			}
-		});
-		return specs;
-	}
 	function renderAttendees() {
 		if (!attendeesBox) { return; }
 		var previous = {};
 		attendeesBox.querySelectorAll('[data-slot]').forEach(function (fs) { previous[fs.getAttribute('data-slot')] = fs; });
 		attendeesBox.innerHTML = '';
 		var count = 0;
-		attendeeSpecs().forEach(function (spec) {
-			var type = spec.type;
-			var fields = spec.fields;
-			var slot = spec.slot;
-			count++;
-			var legendText = (cfg.attendee || 'Ticket %1$d · %2$s').replace('%1$d', count).replace('%2$s', spec.name);
-			if (previous[slot]) {
-				previous[slot].querySelector('legend').textContent = legendText;
-				attendeesBox.appendChild(previous[slot]);
-				return;
+		form.querySelectorAll('tr[data-type]').forEach(function (row) {
+			var type = row.getAttribute('data-type');
+			// Add-on products and package lines get no ticket of their own, so no participant block (the
+			// tickets of a package are its components; their data can be added in the order afterwards).
+			var kind = row.getAttribute('data-kind');
+			if (kind === 'addon' || kind === 'package') { return; }
+			var n = Math.max(0, parseInt(row.querySelector('.wpcap-pos-qty').value, 10) || 0);
+			var fields;
+			try { fields = JSON.parse(row.getAttribute('data-fields') || '[]'); } catch (e) { fields = []; }
+			for (var i = 0; i < n; i++) {
+				count++;
+				var slot = type + '-' + i;
+				var legendText = (cfg.attendee || 'Ticket %1$d · %2$s').replace('%1$d', count).replace('%2$s', row.getAttribute('data-name') || '');
+				if (previous[slot]) {
+					previous[slot].querySelector('legend').textContent = legendText;
+					attendeesBox.appendChild(previous[slot]);
+					continue;
+				}
+				var base = 'attendees[' + type + '][' + i + ']';
+				var idBase = 'wpcap-pos-att-' + slot;
+				var fs = el('fieldset', { 'data-slot': slot, 'class': 'wpcap-pos-attendee', style: 'border:1px solid #c3c4c7;padding:.5em 1em;margin:.5em 0' });
+				fs.appendChild(el('legend', {}, legendText));
+				labelled(fs, idBase + '-name', cfg.name || 'Name', el('input', { id: idBase + '-name', type: 'text', name: base + '[name]', maxlength: '190', size: '30' }));
+				labelled(fs, idBase + '-email', cfg.email || 'E-Mail', el('input', { id: idBase + '-email', type: 'email', name: base + '[email]', size: '30' }));
+				fields.forEach(function (field, index) {
+					var id = idBase + '-f' + index;
+					var name = base + '[answers][' + field.key + ']';
+					var input;
+					if (field.type === 'textarea') { input = el('textarea', { id: id, name: name, rows: '2', cols: '40' }); }
+					else if (field.type === 'checkbox' || field.type === 'consent') { input = el('input', { id: id, name: name, type: 'checkbox', value: '1' }); }
+					else if (field.type === 'select' || field.type === 'multiselect') {
+						// A680: choices; a multi-select sends the list of chosen labels.
+						input = el('select', { id: id, name: name + (field.type === 'multiselect' ? '[]' : '') });
+						if (field.type === 'multiselect') { input.multiple = true; } else { input.appendChild(el('option', { value: '' }, '–')); }
+						(field.options || []).forEach(function (option) { input.appendChild(el('option', { value: option }, option)); });
+					}
+					else { input = el('input', { id: id, name: name, type: ({ email: 'email', tel: 'tel', date: 'date' })[field.type] || 'text', size: '30' }); }
+					if (field.required) { input.required = true; }
+					if (field.type === 'consent' && field.consent_text) {
+						// Consent: the attendee agrees to this exact text (logged with its version, like the online checkout).
+						var textId = id + '-text';
+						input.setAttribute('aria-describedby', textId);
+						fs.appendChild(el('p', { id: textId, 'class': 'wpcap-pos-consent-text' }, field.consent_text + (field.consent_version ? ' (' + (cfg.consentVersion || 'Version') + ' ' + field.consent_version + ')' : '')));
+					}
+					labelled(fs, id, field.label + (field.required ? ' *' : ''), input);
+					if (field.purpose) { fs.appendChild(el('p', { 'class': 'description' }, field.purpose)); }
+				});
+				attendeesBox.appendChild(fs);
 			}
-			var base = 'attendees[' + type + '][' + spec.index + ']';
-			var idBase = 'wpcap-pos-att-' + slot;
-			var fs = el('fieldset', { 'data-slot': slot, 'class': 'wpcap-pos-attendee', style: 'border:1px solid #c3c4c7;padding:.5em 1em;margin:.5em 0' });
-			fs.appendChild(el('legend', {}, legendText));
-			labelled(fs, idBase + '-name', cfg.name || 'Name', el('input', { id: idBase + '-name', type: 'text', name: base + '[name]', maxlength: '190', size: '30' }));
-			labelled(fs, idBase + '-email', cfg.email || 'E-Mail', el('input', { id: idBase + '-email', type: 'email', name: base + '[email]', size: '30' }));
-			fields.forEach(function (field, index) {
-				var id = idBase + '-f' + index;
-				var name = base + '[answers][' + field.key + ']';
-				var input;
-				if (field.type === 'textarea') { input = el('textarea', { id: id, name: name, rows: '2', cols: '40' }); }
-				else if (field.type === 'checkbox' || field.type === 'consent') { input = el('input', { id: id, name: name, type: 'checkbox', value: '1' }); }
-				else if (field.type === 'select' || field.type === 'multiselect') {
-					// A680: choices; a multi-select sends the list of chosen labels.
-					input = el('select', { id: id, name: name + (field.type === 'multiselect' ? '[]' : '') });
-					if (field.type === 'multiselect') { input.multiple = true; } else { input.appendChild(el('option', { value: '' }, '–')); }
-					(field.options || []).forEach(function (option) { input.appendChild(el('option', { value: option }, option)); });
-				}
-				else { input = el('input', { id: id, name: name, type: ({ email: 'email', tel: 'tel', date: 'date' })[field.type] || 'text', size: '30' }); }
-				if (field.required) { input.required = true; }
-				if (field.type === 'consent' && field.consent_text) {
-					// Consent: the attendee agrees to this exact text (logged with its version, like the online checkout).
-					var textId = id + '-text';
-					input.setAttribute('aria-describedby', textId);
-					fs.appendChild(el('p', { id: textId, 'class': 'wpcap-pos-consent-text' }, field.consent_text + (field.consent_version ? ' (' + (cfg.consentVersion || 'Version') + ' ' + field.consent_version + ')' : '')));
-				}
-				labelled(fs, id, field.label + (field.required ? ' *' : ''), input);
-				if (field.purpose) { fs.appendChild(el('p', { 'class': 'description' }, field.purpose)); }
-			});
-			attendeesBox.appendChild(fs);
 		});
 		if (count) { attendeesBox.insertBefore(el('h3', {}, cfg.heading || 'Teilnehmer'), attendeesBox.firstChild); }
 	}
@@ -327,11 +306,35 @@
 		update();
 	});
 	form.addEventListener('change', update);
+	/*
+	 * Packages follow-up (08.12.2026): optional seat choice for package components. The seat pickers
+	 * (assets/seating/picker.js, data-partial) are shown while "selbst wählen" is ticked; on submit they fill
+	 * the payload like in the online checkout (event wpcap:checkout-payload) and the chosen seats go into the
+	 * hidden field `seats`. Components without chosen seats get the best free seats on the server.
+	 */
+	var seatToggle = form.querySelector('input[name="seat_manual"]');
+	var seatBox = document.getElementById('wpcap-pos-seats');
+	var seatField = form.querySelector('input[name="seats"]');
+	var seatError = document.getElementById('wpcap-pos-seat-error');
+	function syncSeats() { if (seatBox && seatToggle) { seatBox.hidden = !seatToggle.checked; } }
+	if (seatToggle) { seatToggle.addEventListener('change', syncSeats); syncSeats(); }
+	/** The chosen seats as JSON, '' without seat choice; null when the pickers refuse (message shown). */
+	function collectSeats() {
+		if (!seatToggle || !seatToggle.checked || !seatField) { return ''; }
+		var detail = { form: form, items: [], payload: {}, error: '', field: null };
+		document.dispatchEvent(new CustomEvent('wpcap:checkout-payload', { detail: detail }));
+		if (seatError) { seatError.textContent = detail.error || ''; }
+		if (detail.error) { return null; }
+		return JSON.stringify(detail.payload.seats || {});
+	}
 	form.addEventListener('submit', function (event) {
 		// Stopped by the offline guard (initOffline): not sent, so a later submit must still work.
 		if (event.defaultPrevented) { return; }
 		// The form key makes a double submit harmless; this only avoids a second request.
 		if (submitted) { event.preventDefault(); return; }
+		var seats = collectSeats();
+		if (seats === null) { event.preventDefault(); if (seatError) { seatError.setAttribute('tabindex', '-1'); seatError.focus(); } return; }
+		if (seatField) { seatField.value = seats; }
 		submitted = true;
 	});
 	update();

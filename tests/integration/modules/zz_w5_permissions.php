@@ -122,6 +122,7 @@ $pm_routes = array(
 	'GET pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/profiles' => 'cap:manage_options',
+	'GET pass-captain/v1/fiscal/profile-templates' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/health-check' => 'cap:manage_options',
 	'PUT pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/provider' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/documents/(?P<document_id>\d+)/reconcile' => 'cap:manage_options',
@@ -229,9 +230,9 @@ $pm_admin = array(
 	'wpcap_ops_refund_resolve' => 'manage_options', 'wpcap_ops_schema_retry' => 'manage_options', 'wpcap_ops_payment_case' => 'manage_options', 'wpcap_reports_export' => 'wpcap_view_reports',
 	// Sales rules (W8): tax profiles, event sections (tax country, price rules, buyer limits).
 	'wpcap_tax_profile_action' => 'manage_options', 'wpcap_sales_event_action' => 'wpcap_manage_events', 'wpcap_storno_rules' => 'wpcap_manage_events',
-	'wpcap_pos_open' => 'wpcap_manage_orders', 'wpcap_pos_sell' => 'wpcap_manage_orders', 'wpcap_pos_storno' => 'wpcap_manage_orders', 'wpcap_pos_storno_reject' => 'wpcap_approve_refunds',
+	'wpcap_pos_open' => 'wpcap_manage_orders', 'wpcap_pos_sell' => 'wpcap_manage_orders', 'wpcap_pos_storno' => 'wpcap_manage_orders', 'wpcap_pos_storno_reject' => 'wpcap_approve_refunds', 'wpcap_pos_storno_packages' => 'wpcap_manage_orders',
 	'wpcap_pos_finalize' => 'wpcap_manage_orders', 'wpcap_pos_close' => 'wpcap_manage_orders', 'wpcap_pos_receipt' => 'wpcap_manage_orders', 'wpcap_pos_tickets' => 'wpcap_manage_orders',
-	'wpcap_pos_availability' => 'wpcap_manage_orders', 'wpcap_pos_settings' => 'manage_options', 'wpcap_pos_fiscal_confirm' => 'manage_options',
+	'wpcap_pos_availability' => 'wpcap_manage_orders', 'wpcap_pos_seats' => 'wpcap_manage_orders', 'wpcap_pos_settings' => 'manage_options', 'wpcap_pos_fiscal_confirm' => 'manage_options',
 	// Card-terminal payments (add-on devices): admin-post fallback and the POS status poll/cancel via admin-ajax; cashier of the sale or administrator.
 	'wpcap_pos_device_cancel' => 'wpcap_manage_orders', 'ajax:wpcap_pos_device_status' => 'wpcap_manage_orders', 'ajax:wpcap_pos_device_cancel' => 'wpcap_manage_orders',
 	'wpcap_calendar_save' => 'wpcap_manage_settings', 'wpcap_mail_template_save' => 'wpcap_manage_settings', 'wpcap_mail_template_reset' => 'wpcap_manage_settings',
@@ -249,6 +250,7 @@ $pm_admin = array(
 	'wpcap_connector_action' => 'manage_options',
 	// Registered outside Menu::handlers().
 	'wpcap_print_invoice' => 'wpcap_view_finance', 'wpcap_export_accounting' => 'wpcap_view_finance',
+	'wpcap_invoice_layout_preview' => 'wpcap_manage_settings', // SET-PC-14: invoice layout preview (sample invoice, nothing stored).
 	'wpcap_accept_waitlist' => 'token:waitlist offer token from the e-mail (admin_post_nopriv)',
 	'wpcap_payment_retry' => 'token:order return token from the payment return URL (admin_post_nopriv)',
 	'wpcap_payment_release' => 'token:order return token from the payment return URL (admin_post_nopriv)',
@@ -261,13 +263,13 @@ $pm_admin = array(
 	'ajax:wpcap_mail_template_preview' => 'wpcap_manage_settings',
 	// Fiscalization (PR #14).
 	'wpcap_fiscal_save_seller' => 'manage_options', 'wpcap_fiscal_save_provider' => 'manage_options', 'wpcap_fiscal_save_credentials' => 'manage_options',
-	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options',
+	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options', 'wpcap_fiscal_retry_closing' => 'manage_options',
 	'wpcap_fiscal_health_check' => 'manage_options', 'wpcap_fiscal_reconcile' => 'manage_options', 'wpcap_fiscal_export' => 'manage_options',
 	'wpcap_fiscal_manual_resolution' => 'manage_options', 'wpcap_fiscal_submit_efsta_void' => 'manage_options',
 	// Arbeitsliste line (merged).
 	'wpcap_schema_retry' => 'manage_options', 'wpcap_entry_window_dismiss' => 'manage_options', 'wpcap_resume_bulk_run' => 'wpcap_manage_events',
 	'wpcap_retry_allocation' => 'wpcap_manage_orders', 'wpcap_settle_unallocated' => 'wpcap_manage_orders', 'wpcap_request_attendee_data' => 'wpcap_manage_orders',
-	'wpcap_ticket_pdf' => 'wpcap_manage_orders', 'wpcap_resolve_refund' => 'wpcap_refund', 'wpcap_consent_withdraw' => 'wpcap_manage_orders',
+	'wpcap_ticket_pdf' => 'wpcap_manage_orders', 'wpcap_resolve_refund' => 'wpcap_refund', 'wpcap_consent_withdraw' => 'wpcap_manage_orders', 'wpcap_checkout_consent_withdraw' => 'wpcap_manage_orders',
 	'wpcap_export_consents' => 'wpcap_manage_orders', 'wpcap_correct_attendee' => 'wpcap_manage_orders', 'wpcap_checkin_ticket' => 'wpcap_checkin', 'wpcap_bulk_checkin' => 'wpcap_checkin', 'wpcap_tickets_csv' => 'wpcap_checkin',
 	'wpcap_create_scanner_page' => 'publish_pages', 'wpcap_test_provider_connection' => 'wpcap_manage_settings', 'wpcap_campaign_create' => 'wpcap_manage_events',
 	'wpcap_campaign_status' => 'wpcap_manage_events', 'wpcap_member_pass' => 'wpcap_manage_orders', 'wpcap_tax_profile_save' => 'wpcap_view_finance',
@@ -572,6 +574,7 @@ check( 'REST: administrators pass every capability route (positive control)' . (
 
 $pm_handlers = \PassCaptain\Admin\Menu::handlers() + array(
 	'wpcap_print_invoice' => array( \PassCaptain\Invoices::class, 'handle_admin_print' ),
+	'wpcap_invoice_layout_preview' => array( \PassCaptain\InvoiceLayout::class, 'handle_preview' ),
 	'wpcap_export_accounting' => array( \PassCaptain\Invoices::class, 'handle_export' ),
 	'wpcap_accept_waitlist' => array( \PassCaptain\Waitlists::class, 'handle_accept_request' ),
 	'wpcap_payment_retry' => array( \PassCaptain\Payments\ReturnNotice::class, 'handle_retry' ),

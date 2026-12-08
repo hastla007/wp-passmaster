@@ -141,51 +141,45 @@
 		const name = block.querySelector('[data-key="__name"]');
 		if (name) name.setAttribute('autocomplete', 'section-att' + number + ' name');
 	}
-	// One attendee block per ticket, in form order: {slot, type, name, fields, nameMode, nameRequired, first}.
-	// Attendee name per ticket type: data-attendee-name off|optional|required (ticket type setting) and
-	// data-name-required (A552 participant name switch); "required" from either makes it mandatory.
-	// A package (data-kind="package") gets no block itself: data-components lists its ticket components
-	// with their own settings, and each component ticket gets a block sent with the component's type
-	// (package follow-up, item 3). "first" marks the first block of a type (order-level fields, A680).
-	function attendeeSpecs(form) {
-		const specs = [];
-		const seen = {};
+	// Attendee blocks per selected line: one per ticket of a ticket type; none for add-on products (no
+	// ticket); for a package one per ticket of each ticket component (data-components: the component's own
+	// type, name mode and fields), sent with the component's ticket_type_id like a single ticket of it.
+	function attendeeGroups(form) {
+		const groups = [];
 		form.querySelectorAll('.wpcap-qty').forEach(function (qty) {
 			const n = Math.max(0, Number(qty.value) || 0);
+			if (qty.dataset.kind === 'addon') return;
 			if (qty.dataset.kind === 'package') {
 				let components;
 				try { components = JSON.parse(qty.dataset.components || '[]'); } catch (e) { components = []; }
-				if (!Array.isArray(components)) components = [];
-				for (let i = 0; i < n; i++) {
-					components.forEach(function (component) {
-						const per = Math.max(0, Number(component.quantity) || 0);
-						for (let j = 0; j < per; j++) {
-							const type = String(component.type);
-							const mode = component.attendee_name || 'optional';
-							specs.push({
-								slot: qty.dataset.type + '-' + i + '-' + type + '-' + j,
-								type: type,
-								name: fill(t.packageTicket || '%1$s (%2$s)', [component.name, qty.dataset.name]),
-								fields: Array.isArray(component.fields) ? component.fields : [],
-								nameMode: mode,
-								nameRequired: !!component.name_required || mode === 'required',
-								first: !seen[type],
-							});
-							seen[type] = true;
-						}
+				(Array.isArray(components) ? components : []).forEach(function (c) {
+					const mode = c.attendee_name || 'optional';
+					groups.push({
+						slot: 'p' + qty.dataset.type + '-' + Number(c.ticket_type_id),
+						type: String(Number(c.ticket_type_id)),
+						name: String(c.name || '') + ' · ' + (qty.dataset.name || ''),
+						count: n * Math.max(0, Number(c.quantity) || 0),
+						fields: Array.isArray(c.fields) ? c.fields : [],
+						nameMode: mode,
+						nameRequired: !!c.name_required || mode === 'required',
 					});
-				}
+				});
 				return;
 			}
-			const fields = JSON.parse(qty.dataset.fields || '[]');
+			// Attendee name per ticket type: data-attendee-name off|optional|required (ticket type setting) and
+			// data-name-required (A552 participant name switch); "required" from either makes it mandatory.
 			const nameMode = qty.dataset.attendeeName || 'optional';
-			for (let i = 0; i < n; i++) {
-				const type = String(qty.dataset.type);
-				specs.push({ slot: type + '-' + i, type: type, name: qty.dataset.name, fields: fields, nameMode: nameMode, nameRequired: qty.dataset.nameRequired === '1' || nameMode === 'required', first: !seen[type] });
-				seen[type] = true;
-			}
+			groups.push({
+				slot: qty.dataset.type,
+				type: qty.dataset.type,
+				name: qty.dataset.name,
+				count: n,
+				fields: JSON.parse(qty.dataset.fields || '[]'),
+				nameMode: nameMode,
+				nameRequired: qty.dataset.nameRequired === '1' || nameMode === 'required',
+			});
 		});
-		return specs;
+		return groups;
 	}
 	function renderAttendees(form) {
 		const box = form.querySelector('.wpcap-attendees');
@@ -196,8 +190,11 @@
 		// Blocks are only moved when the set or order changes: the live state refresh calls this every few
 		// seconds, and detaching the block with the focused field would end the buyer's typing (and close
 		// the keyboard on phones). When blocks do move, focus and caret are put back.
-		const specs = attendeeSpecs(form);
-		const wanted = specs.map(function (spec) { return spec.slot; });
+		const groups = attendeeGroups(form);
+		const wanted = [];
+		groups.forEach(function (group) {
+			for (let i = 0; i < group.count; i++) wanted.push(group.slot + '-' + i);
+		});
 		const current = Array.prototype.map.call(box.children, function (child) { return child.dataset ? child.dataset.slot : ''; });
 		const unchanged = current.length === wanted.length && current.every(function (slot, i) { return slot === wanted[i]; });
 		const active = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
@@ -205,53 +202,57 @@
 		if (active && typeof active.selectionStart === 'number') { try { caret = [active.selectionStart, active.selectionEnd]; } catch (e) { caret = null; } }
 		if (!unchanged) Array.prototype.slice.call(box.children).forEach(function (child) { child.remove(); });
 		let count = 0;
-		specs.forEach(function (spec) {
-			const slot = spec.slot;
-			const nameRequired = spec.nameRequired;
-			count++;
-			if (cache[slot]) {
-				// Number by position after every change (A550): "Teilnehmer:in 1, 2, …" without gaps.
-				const legend = cache[slot].querySelector('legend');
-				const label = attendeeLegend(count, spec.name);
-				if (legend && legend.textContent !== label) legend.textContent = label;
-				attendeeAutocomplete(cache[slot], count);
-				if (!unchanged) box.appendChild(cache[slot]);
-				return;
+		groups.forEach(function (group) {
+			const fields = group.fields;
+			const nameMode = group.nameMode;
+			const nameRequired = group.nameRequired;
+			for (let i = 0; i < group.count; i++) {
+				count++;
+				const slot = group.slot + '-' + i;
+				if (cache[slot]) {
+					// Number by position after every change (A550): "Teilnehmer:in 1, 2, …" without gaps.
+					const legend = cache[slot].querySelector('legend');
+					const label = attendeeLegend(count, group.name);
+					if (legend && legend.textContent !== label) legend.textContent = label;
+					attendeeAutocomplete(cache[slot], count);
+					if (!unchanged) box.appendChild(cache[slot]);
+					continue;
+				}
+				const fs = el('fieldset', { 'data-slot': slot, 'data-type': group.type, class: 'wpcap-attendee' });
+				fs.appendChild(el('legend', {}, attendeeLegend(count, group.name)));
+				const base = 'wpcap-att-' + slot + '-' + Math.random().toString(16).slice(2, 8);
+				if (count === 1) {
+					const same = el('button', { type: 'button', class: 'wpcap-same-as-buyer' }, t.sameAsBuyer || 'Same as buyer');
+					same.addEventListener('click', function () { copyBuyer(form, fs); });
+					fs.appendChild(same);
+				}
+				if (nameMode !== 'off' || nameRequired) {
+					const nameLabel = el('label', { for: base + '-name' }, (t.name || 'Name') + (nameRequired ? ' *' : ''));
+					fs.appendChild(nameLabel);
+					const nameInput = el('input', { id: base + '-name', type: 'text', 'data-key': '__name', autocomplete: 'section-att' + count + ' name', maxlength: '190' });
+					if (nameRequired) nameInput.required = true;
+					fs.appendChild(nameInput);
+				}
+				fs.appendChild(el('label', { for: base + '-email' }, t.email || 'E-mail'));
+				fs.appendChild(el('input', { id: base + '-email', type: 'email', 'data-key': '__email', autocomplete: 'off' }));
+				fields.forEach(function (field, index) {
+					// A680: order-level fields are asked once, in the first block of the ticket type.
+					if (field.scope === 'order' && i > 0) return;
+					const id = base + '-f' + index;
+					const text = field.label + (field.scope === 'order' ? ' ' + (t.perOrder || '') : '') + (Number(field.required) ? ' *' : '');
+					const label = el('label', { for: id, id: id + '-label' }, text.replace(/\s+/g, ' ').trim());
+					const input = fieldInput(field, id);
+					if (input.dataset.multi || input.dataset.radio) { label.removeAttribute('for'); input.setAttribute('aria-labelledby', id + '-label'); }
+					fs.appendChild(label);
+					fs.appendChild(input);
+					const notes = [];
+					if (field.help) { fs.appendChild(el('small', { id: id + '-help' }, field.help)); notes.push(id + '-help'); }
+					if (field.purpose) { fs.appendChild(el('small', { id: id + '-purpose' }, field.purpose)); notes.push(id + '-purpose'); }
+					if (notes.length) input.setAttribute('aria-describedby', notes.join(' '));
+				});
+				cache[slot] = fs;
+				box.appendChild(fs);
 			}
-			const fs = el('fieldset', { 'data-slot': slot, 'data-type': spec.type, class: 'wpcap-attendee' });
-			fs.appendChild(el('legend', {}, attendeeLegend(count, spec.name)));
-			const base = 'wpcap-att-' + slot + '-' + Math.random().toString(16).slice(2, 8);
-			if (count === 1) {
-				const same = el('button', { type: 'button', class: 'wpcap-same-as-buyer' }, t.sameAsBuyer || 'Same as buyer');
-				same.addEventListener('click', function () { copyBuyer(form, fs); });
-				fs.appendChild(same);
-			}
-			if (spec.nameMode !== 'off' || nameRequired) {
-				const nameLabel = el('label', { for: base + '-name' }, (t.name || 'Name') + (nameRequired ? ' *' : ''));
-				fs.appendChild(nameLabel);
-				const nameInput = el('input', { id: base + '-name', type: 'text', 'data-key': '__name', autocomplete: 'section-att' + count + ' name', maxlength: '190' });
-				if (nameRequired) nameInput.required = true;
-				fs.appendChild(nameInput);
-			}
-			fs.appendChild(el('label', { for: base + '-email' }, t.email || 'E-mail'));
-			fs.appendChild(el('input', { id: base + '-email', type: 'email', 'data-key': '__email', autocomplete: 'off' }));
-			spec.fields.forEach(function (field, index) {
-				// A680: order-level fields are asked once, in the first block of the ticket type.
-				if (field.scope === 'order' && !spec.first) return;
-				const id = base + '-f' + index;
-				const text = field.label + (field.scope === 'order' ? ' ' + (t.perOrder || '') : '') + (Number(field.required) ? ' *' : '');
-				const label = el('label', { for: id, id: id + '-label' }, text.replace(/\s+/g, ' ').trim());
-				const input = fieldInput(field, id);
-				if (input.dataset.multi || input.dataset.radio) { label.removeAttribute('for'); input.setAttribute('aria-labelledby', id + '-label'); }
-				fs.appendChild(label);
-				fs.appendChild(input);
-				const notes = [];
-				if (field.help) { fs.appendChild(el('small', { id: id + '-help' }, field.help)); notes.push(id + '-help'); }
-				if (field.purpose) { fs.appendChild(el('small', { id: id + '-purpose' }, field.purpose)); notes.push(id + '-purpose'); }
-				if (notes.length) input.setAttribute('aria-describedby', notes.join(' '));
-			});
-			cache[slot] = fs;
-			box.appendChild(fs);
 		});
 		if (active && active !== document.activeElement && box.contains(active)) {
 			active.focus({ preventScroll: true });
@@ -979,6 +980,15 @@
 			const marketingVersion = form.querySelector('input[type="hidden"][name="marketing_optin_version"]');
 			extra.marketing_optin = marketing.checked;
 			extra.marketing_optin_version = marketingVersion ? marketingVersion.value : '';
+		}
+		// SET-PC-17: additional consents of the card (CheckoutConsents): ticked boxes as key => text version shown.
+		const consentBoxes = form.querySelectorAll('input[type="checkbox"][data-consent-key]');
+		if (consentBoxes.length) {
+			const consents = {};
+			consentBoxes.forEach(function (box) {
+				if (box.checked) consents[box.dataset.consentKey] = box.dataset.consentVersion || '1';
+			});
+			extra.checkout_consents = consents;
 		}
 		// Modules (e.g. seat selection) add fields here; they may set detail.error (and detail.field) to block submission.
 		const hook = new CustomEvent('wpcap:checkout-payload', { detail: { form: form, items: items, payload: extra, error: '', field: null } });

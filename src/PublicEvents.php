@@ -193,8 +193,6 @@ final class PublicEvents {
 				/* translators: %d: number of attendee blocks (2 or more) */
 				'attendeesMany' => __( 'Weiter unten: Angaben für %d Teilnehmende.', 'pass-captain' ), // n>1: checkout.js uses attendeesOne for 1
 				'name' => __( 'Name', 'pass-captain' ),
-				/* translators: 1: ticket type of a package component, 2: package name (attendee block of a package ticket) */
-				'packageTicket' => __( '%1$s (Paket „%2$s“)', 'pass-captain' ),
 				// A552/A680: attendee blocks.
 				'sameAsBuyer' => __( 'Meine Angaben übernehmen', 'pass-captain' ),
 				'perOrder' => __( '(für die ganze Bestellung)', 'pass-captain' ),
@@ -1346,8 +1344,8 @@ final class PublicEvents {
 		$visible = array_filter( $visible, static function ( $type ) use ( $with_tickets ) { return ! Sales\Addons::is_addon( $type ) || isset( $with_tickets[ (int) $type->occurrence_id ] ); } );
 		// Packages (Sales\Packages): the card names their contents ("enthält 1 × …").
 		$package_contents = Sales\Packages::describe( $visible );
-		// Attendee data per ticket of a package (name, participant fields of the component type).
-		$package_attendees = Sales\Packages::attendee_components( $package_contents );
+		// Attendee blocks of a package are those of its ticket components (field definitions only, no answers).
+		$package_attendees = Sales\Packages::attendee_components( $visible );
 		foreach ( $visible as $type ) {
 			// Only what the card needs (no access codes in the page).
 			$type = (object) array_intersect_key( (array) $type, $keep );

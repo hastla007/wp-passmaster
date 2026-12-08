@@ -4,14 +4,16 @@
  *
  * Available: $event, $types (with ->available, ->fields, ->name_required, ->description, ->attendee_name
  * off|optional|required, ->price_explanation, ->max, ->waitlist, ->kind ticket|addon|package, ->addon_max_per_ticket and,
- * for packages, ->package_contents / ->package_components / ->package_attendees (ticket components with their attendee
- * settings, rendered as data-components: one attendee block per component ticket, sent with the component's ticket type); add-on products are rendered in their own fieldset .wpcap-addons
+ * for packages, ->package_contents / ->package_components / ->package_attendees (ticket components with their
+ * attendee fields, rendered by assets/checkout.js as one attendee block per component ticket); add-on products are rendered in their own fieldset .wpcap-addons
  * with data-kind="addon", packages in .wpcap-packages with data-kind="package"), $providers (id => gateway; empty = no
  * payment method available, the card then says "Online-Verkauf derzeit nicht möglich"), $legal
  * (require_terms, terms_text, consumer_info_text, locale, terms_version; texts in the page language) and
  * $card (Frontend\EventCard::context(): badges, seats left, price, other dates with their link "url", next date, limits).
  * The optional marketing opt-in (MarketingConsent::checkout_html(): checkbox marketing_optin, hidden marketing_optin_version)
- * sits before the submit button; keep that call in a theme copy, otherwise the checkout never offers it.
+ * sits before the submit button; keep that call in a theme copy, otherwise the checkout never offers it. The same applies
+ * to the additional consents (SET-PC-17, CheckoutConsents::checkout_html(): checkboxes checkout_consent_<key> with
+ * data-consent-key/data-consent-version): without them a required consent makes the server refuse the order.
  * The checkout script relies on the class names, the name attributes and the field wrappers
  * (.wpcap-field) for inline error messages.
  *
@@ -253,6 +255,8 @@ $wpcap_unlock_code = class_exists( '\PassCaptain\Sales\Visibility' ) ? \PassCapt
 				<label for="<?php echo esc_attr( $wpcap_form_id . '-age' ); ?>"><?php echo esc_html( \PassCaptain\Settings::min_age_notice( $wpcap_min_age, ! empty( $legal['locale'] ) ? (string) $legal['locale'] : null ) ); ?></label>
 			</div>
 		<?php endif; ?>
+		<?php /* SET-PC-17: additional consents of this event (setting checkout_consents): never pre-ticked; required ones carry "required" and are checked by the server; '' without consents. */ ?>
+		<?php echo class_exists( '\PassCaptain\CheckoutConsents' ) ? \PassCaptain\CheckoutConsents::checkout_html( $wpcap_form_id, (int) $event->event_id, ! empty( $legal['locale'] ) ? (string) $legal['locale'] : '' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in checkout_html(). ?>
 		<?php /* Optional marketing opt-in (setting marketing_optin): never pre-ticked, not required; '' while off. */ ?>
 		<?php echo class_exists( '\PassCaptain\MarketingConsent' ) ? \PassCaptain\MarketingConsent::checkout_html( $wpcap_form_id, ! empty( $legal['locale'] ) ? (string) $legal['locale'] : '' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in checkout_html(). ?>
 		<?php /* A450: enabled by checkout.js once its handlers are attached; without JavaScript nothing is sent. A409: "Kostenlos anmelden" while only free tickets are offered (or selected); checkout.js switches with the selection and live prices. */ ?>

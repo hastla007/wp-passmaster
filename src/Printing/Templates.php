@@ -831,29 +831,45 @@ final class Templates {
 	 * A686: adds the participant field answers of the rows' tickets as `_fields` (field key => answer, one
 	 * query for all rows); consents are left out. Keys of $rows are kept.
 	 *
-	 * @param object[] $rows Rows with ticket_id.
+	 * PASS-FE-05: staff printing (badges, batch tickets) follows the rights per participant field
+	 * (Pii::can_view_answer(), filter wpcap_pii_can_view_answer) of the person who prints: a field that
+	 * person may not see prints empty, as in the attendee list. Unchanged without the filter.
+	 *
+	 * @param object[] $rows    Rows with ticket_id.
+	 * @param int      $user_id Person who prints (0: current user; the background job passes its creator).
 	 * @return object[]
 	 */
-	public static function attach_fields( array $rows ) {
-		$answers = self::field_answers( array_map( static function ( $r ) { return (int) ( $r->ticket_id ?? 0 ); }, $rows ) );
+	public static function attach_fields( array $rows, $user_id = 0 ) {
+		$answers = self::field_answers( array_map( static function ( $r ) { return (int) ( $r->ticket_id ?? 0 ); }, $rows ), $user_id ? (int) $user_id : (int) get_current_user_id() );
 		foreach ( $rows as $row ) { $row->_fields = $answers[ (int) ( $row->ticket_id ?? 0 ) ] ?? array(); }
 		return $rows;
 	}
 
 	/**
 	 * A686: participant field answers per ticket (ticket_id => field key => answer), without consents.
+	 * With $viewer (a user id) only the fields that user may see (PASS-FE-05, Pii::can_view_answer());
+	 * null = all (the buyer's own ticket PDF).
 	 *
-	 * @param int[] $ticket_ids Tickets.
+	 * @param int[]    $ticket_ids Tickets.
+	 * @param int|null $viewer     User whose rights per field apply, or null.
 	 * @return array<int,array<string,string>>
 	 */
-	public static function field_answers( array $ticket_ids ) {
+	public static function field_answers( array $ticket_ids, $viewer = null ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$ticket_ids = array_values( array_unique( array_filter( array_map( 'absint', $ticket_ids ) ) ) );
 		$out = array();
+		$allowed = array();
 		foreach ( array_chunk( $ticket_ids, 500 ) as $chunk ) {
 			$rows = $wpdb->get_results( "SELECT pa.ticket_id,pf.field_key,pa.answer FROM {$p}wpcap_participant_answers pa INNER JOIN {$p}wpcap_participant_fields pf ON pf.field_id=pa.field_id WHERE pf.field_type<>'consent' AND pa.ticket_id IN (" . implode( ',', $chunk ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-			foreach ( (array) $rows as $row ) { $out[ (int) $row->ticket_id ][ strtolower( (string) $row->field_key ) ] = (string) $row->answer; }
+			foreach ( (array) $rows as $row ) {
+				$key = strtolower( (string) $row->field_key );
+				if ( null !== $viewer ) {
+					if ( ! isset( $allowed[ $key ] ) ) { $allowed[ $key ] = \PassCaptain\Pii::can_view_answer( (string) $row->field_key, true, (int) $viewer ); }
+					if ( ! $allowed[ $key ] ) { continue; }
+				}
+				$out[ (int) $row->ticket_id ][ $key ] = (string) $row->answer;
+			}
 		}
 		return $out;
 	}

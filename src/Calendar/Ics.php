@@ -201,6 +201,22 @@ final class Ics {
 		return self::build( array( self::entry_from_row( $row ) ), array( 'organizer' => self::organizer(), 'method' => 'cancelled' === $row->status ? 'CANCEL' : 'PUBLISH' ) );
 	}
 
+	/**
+	 * PASS-FE-21: withdrawal of one occurrence for a single holder who no longer attends it (the ticket
+	 * was exchanged to another date): METHOD:CANCEL for the occurrence's UID with SEQUENCE = revision + 1,
+	 * so a calendar that imported the date removes it. Only with an organizer address (RFC 5546 needs an
+	 * ORGANIZER for CANCEL; without one a PUBLISH with STATUS:CANCELLED would wrongly say the date itself
+	 * was cancelled). Null without organizer or when the occurrence is not public.
+	 */
+	public static function withdrawal_calendar( $occurrence_id ) {
+		$organizer = self::organizer();
+		$row = '' !== $organizer ? self::published_occurrence( $occurrence_id ) : null;
+		if ( ! $row ) { return null; }
+		$entry = self::entry_from_row( $row );
+		$entry['sequence'] = (int) $entry['sequence'] + 1;
+		return self::build( array( $entry ), array( 'organizer' => $organizer, 'method' => 'CANCEL' ) );
+	}
+
 	/** Feed of a published (or cancelled) event: occurrences from 30 days ago on (cancelled ones as STATUS:CANCELLED). */
 	public static function event_feed( $event_id ) {
 		global $wpdb;

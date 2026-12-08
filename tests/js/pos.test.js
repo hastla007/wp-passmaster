@@ -324,3 +324,33 @@ test('offline guard: offline at page load blocks submits, never queues the sale,
 	form.dispatchEvent(ok);
 	assert.equal(ok.defaultPrevented, false, 'the blocked attempt did not trip the double-submit guard');
 });
+
+test('SET-PC-23: cash rounding step shows the rounded cash amount and the change against it', () => {
+	const env = load('assets/boxoffice/pos.js', {
+		window: { wpcapPos: { changeLabel: 'Rückgeld:', roundedLabel: 'Bar zu zahlen (gerundet):', roundingStep: 5 } },
+		setup(doc, h) {
+			doc.body.appendChild(h('form#wpcap-pos-form', [
+				h('table', [h('tbody', [h('tr', { 'data-type': '1', 'data-price': '1233', 'data-name': 'A', 'data-fields': '[]' }, [h('td', 'A'), h('td.wpcap-pos-avail', '∞'), h('td', [h('input.wpcap-pos-qty', { type: 'number', min: '0', value: '0' })])])])]),
+				h('label', [h('input', { type: 'radio', name: 'method', value: 'cash' }), 'Bar']),
+				h('label', [h('input', { type: 'radio', name: 'method', value: 'card' }), 'Karte']),
+				h('input', { type: 'text', name: 'tendered' }),
+				h('strong#wpcap-pos-total'), h('span#wpcap-pos-rounded'), h('span#wpcap-pos-change'), h('div#wpcap-pos-attendees'),
+			]));
+			doc.querySelector('input[value="cash"]').checked = true;
+		},
+	});
+	assert.equal(env.exports.roundCash(1232, 5), 1230);
+	assert.equal(env.exports.roundCash(1233, 5), 1235);
+	assert.equal(env.exports.roundCash(1235, 10), 1240, 'halves round up');
+	assert.equal(env.exports.roundCash(-1233, 5), -1235);
+	assert.equal(env.exports.roundCash(1233, 0), 1233, 'no step: exact');
+	qty(env, 0, 1);
+	assert.equal(env.document.getElementById('wpcap-pos-total').textContent, '12,33');
+	assert.equal(env.document.getElementById('wpcap-pos-rounded').textContent, 'Bar zu zahlen (gerundet): 12,35');
+	tender(env, '20');
+	assert.equal(env.document.getElementById('wpcap-pos-change').textContent, 'Rückgeld: 7,65');
+	env.document.querySelector('input[value="cash"]').checked = false;
+	env.document.querySelector('input[value="card"]').checked = true;
+	env.document.querySelector('[name="tendered"]').dispatchEvent(new Event('change', { bubbles: true }));
+	assert.equal(env.document.getElementById('wpcap-pos-rounded').textContent, '', 'card payments are not rounded');
+});

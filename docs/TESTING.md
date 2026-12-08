@@ -693,7 +693,12 @@ Mitgliedspass, Saalplan-Entwurf).
   Detailansichten. JSON-Bericht in `tests/a11y/report/`; HTTP ≠ 200 gilt als Fehler; `--match=text` filtert.
 - `keyboard.js`: Checkout und Scanner nur mit der Tastatur (Tab-Reihenfolge, Namen, sichtbarer Fokus,
   Live-Regionen, Fokus bei Fehlern und nach dem Absenden).
-- `gate.sh` startet die Testseite (falls `WPCAP_A11Y_BASE`/`WPCAP_A11Y_WP_PATH` nicht gesetzt), führt beide aus
+- `narrow.js` (SET-PC-P5-08, WCAG 1.4.10): Einstellungen `tab=invoices` und `tab=tools` bei 320 px Breite – die
+  Seite scrollt nicht waagerecht (breite Tabellen nur in ihrer `.wpcap-table-scroll`-Region), jede Region hat
+  `role="region"`, `tabindex="0"` und ein `aria-label`, wird per Tab erreicht, zeigt sichtbaren Fokus und scrollt
+  mit den Pfeiltasten; axe bei 320 px ohne Verstoß ab `--fail-on` und ohne Verstoß, den dieselbe Seite bei
+  1280 px nicht hat. Braucht nur `WPCAP_A11Y_BASE` (+ Anmeldedaten), keine Fixture.
+- `gate.sh` startet die Testseite (falls `WPCAP_A11Y_BASE`/`WPCAP_A11Y_WP_PATH` nicht gesetzt), führt alle drei aus
   und endet mit Exit-Code ≠ 0 bei **jedem** Verstoß (`WPCAP_A11Y_FAIL_ON=minor`, änderbar auf
   `moderate|serious|critical`), HTTP ≠ 200 oder fehlgeschlagener Tastaturprüfung.
 
@@ -997,7 +1002,7 @@ Ergebnis 13.11.2026 lokal gegen WordPress 7.1.4: alle 21 Prüfungen bestanden.
 
 ## Barrierefreiheit in CI (A155)
 
-Job `accessibility` in `.github/workflows/wp-matrix.yml`: echtes WordPress (de_DE) mit dem Plugin, `tests/a11y/run.js --fail-on=serious` (axe-core, WCAG 2.2 A/AA + best practice) und `tests/a11y/keyboard.js`; der axe-Bericht hängt als Artefakt am Lauf. Lauf 13.11.2026 lokal: 0 kritische/ernste Befunde auf allen 15 Seiten (behoben: Touch-Ziel der Zusammenklapp-Zeile „Nur einzelne Tickets stornieren“ an der Kasse < 24 px), Tastatur-Durchlauf vollständig grün (angepasst an die −/+-Mengenknöpfe der Eventkarte und das Wartelisten-Formular am Kartenende). Manuelle Screenreader-/Zoom-Abnahme ist Teil des Release-Abnahmeprotokolls (docs/RELEASE.md).
+Job `accessibility` in `.github/workflows/wp-matrix.yml`: echtes WordPress (de_DE) mit dem Plugin, `tests/a11y/run.js --fail-on=serious` (axe-core, WCAG 2.2 A/AA + best practice), `tests/a11y/keyboard.js` und `tests/a11y/narrow.js --fail-on=serious` (Einstellungen bei 320 px, SET-PC-P5-08; Job-Timeout 45 min); der axe-Bericht hängt als Artefakt am Lauf. Lauf 13.11.2026 lokal: 0 kritische/ernste Befunde auf allen 15 Seiten (behoben: Touch-Ziel der Zusammenklapp-Zeile „Nur einzelne Tickets stornieren“ an der Kasse < 24 px), Tastatur-Durchlauf vollständig grün (angepasst an die −/+-Mengenknöpfe der Eventkarte und das Wartelisten-Formular am Kartenende). Manuelle Screenreader-/Zoom-Abnahme ist Teil des Release-Abnahmeprotokolls (docs/RELEASE.md).
 
 Hinweis: Wiederholte lokale Läufe gegen dieselbe Installation können die Checkout-Ratenbegrenzung (30 je IP und Stunde) erreichen – dann `wp transient delete --all`.
 

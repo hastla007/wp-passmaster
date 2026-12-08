@@ -30,15 +30,13 @@ final class Page {
 	 * Scheduled occurrences of published events reachable with $caps: running/upcoming first (the
 	 * first key is the default), then the last 30 days marked "vergangen" (Queries::occurrence_choices()).
 	 *
-	 * @param bool $include_past  False for the box office (sales only for running/upcoming dates).
-	 * @param int  $occurrence_id Only this occurrence (same rules): a requested date beyond the list's
-	 *                            first 300 entries, so a deep link does not silently show another one.
+	 * @param bool $include_past False for the box office (sales only for running/upcoming dates).
 	 */
-	public static function occurrence_options( $caps, $include_past = true, $occurrence_id = 0 ) {
+	public static function occurrence_options( $caps, $include_past = true ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$scope = Queries::scope_sql( Scope::event_ids( $caps ), 'o.event_id' ) . \PassCaptain\Access::occurrence_scope_sql( 'o' );
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT o.occurrence_id,o.starts_at,o.ends_at,o.timezone,o.status,e.status AS event_status,e.name FROM {$p}wpcap_occurrences o INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE o.starts_at >= %s AND o.status='scheduled' AND e.status='published' AND ( %d=0 OR o.occurrence_id=%d ) $scope ORDER BY o.starts_at LIMIT 300", gmdate( 'Y-m-d H:i:s', \PassCaptain\Clock::now() - 30 * DAY_IN_SECONDS ), absint( $occurrence_id ), absint( $occurrence_id ) ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT o.occurrence_id,o.starts_at,o.ends_at,o.timezone,o.status,e.status AS event_status,e.name FROM {$p}wpcap_occurrences o INNER JOIN {$p}wpcap_events e ON e.event_id=o.event_id WHERE o.starts_at >= %s AND o.status='scheduled' AND e.status='published' $scope ORDER BY o.starts_at LIMIT 300", gmdate( 'Y-m-d H:i:s', \PassCaptain\Clock::now() - 30 * DAY_IN_SECONDS ) ) );
 		foreach ( $rows as $r ) { $r->label = $r->name . ' – ' . Scope::local( $r->starts_at, $r->timezone ); }
 		return Queries::occurrence_choices( $rows, $include_past );
 	}

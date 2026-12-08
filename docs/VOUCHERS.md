@@ -194,6 +194,7 @@ Der Anbieter-Vertrag v1 hat keine Abfrage einzelner Einlösungen. Voucher Captai
 | `face_value_minor`, `face_value_source` | Einzweck über den Ticketdienst: Gutscheinwert für Abrechnungen (`voucher` oder `list_price`) |
 | `status` | `reserved`, `committed`, `released`, `commit_failed`, `external` (Ticketdienst) |
 | `voucher_lines` | Aufteilung des Gutscheins je Ticketart (anteilig zum Zeilenbetrag nach Kampagnenrabatten); Grundlage des Gutscheinteils von Erstattungen |
+| `voucher_items` | seit Schema 3.18.7 (Paket-Folgeaufgabe 1): dieselbe Aufteilung je Bestellzeile (`item_id` => Betrag); hat eine Ticketart mehrere Zeilen (einzeln und im Paket), rechnen Erstattungen damit; ältere Snapshots ohne den Schlüssel teilen `voucher_lines` auf die Zeilen auf |
 | `refund_plans` | Je Erstattung: `voucher_minor`, `cash_minor`, `tax_minor` (volle USt, nur Mehrzweck), `tickets` |
 | `refund_ids`, `failed_refund_ids`, `pending_refund_ids` | Erstattungen mit verbuchtem, fehlgeschlagenem bzw. auf die Belastung wartendem Gutscheinanteil |
 | `rev` | Versionszähler, steigt mit jedem Schreibvorgang (Versionsprüfung) |

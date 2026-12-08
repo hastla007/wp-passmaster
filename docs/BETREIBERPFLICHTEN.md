@@ -346,7 +346,7 @@ sichtbar machen.
 | `wpcap_boxoffice_handovers` | `from_user`, `to_user`, `decided_by` | Übergaben mit Betrag, gezähltem Betrag, **Differenz** und Grund |
 | `wpcap_boxoffice_zreports` (nur einfügen, Prüfsummenkette) | `opened_by`, `closed_by`; in `totals` die Kassierer-IDs, Zählungen mit `counted_by`, alle Buchungen mit Person | Z-Bericht je Schicht |
 | Kundenbeleg (Ausdruck) | je nach Einstellung „Bediener auf Kundenbelegen“: Bedienernummer (Standard), Initialen oder voller Name | |
-| Audit-Log `wpcap_audit_logs` | `user_id` je Ereignis | `pos_session_opened`, `pos_count_submitted`, `pos_session_closed`, `pos_movement`, `pos_storno`, `pos_storno_override`, `pos_handover_*`, `pos_sale_failed` u. a. |
+| Audit-Log `wpcap_audit_logs` | `user_id` je Ereignis | `pos_session_opened`, `pos_count_submitted`, `pos_session_closed`, `pos_movement`, `pos_storno`, `pos_storno_packages`, `pos_storno_override`, `pos_handover_*`, `pos_sale_failed` u. a. |
 | Hooks (`wpcap_boxoffice_shift_closed` u. a.) | Z-Bericht inkl. Kassierer-IDs und Buchungen | an Integrationen, die der Betreiber anschließt |
 
 Namen werden im Z-Bericht nicht gespeichert, sondern beim Anzeigen aus dem WordPress-Benutzerkonto gelesen;
@@ -567,7 +567,7 @@ Drittlandübermittlung.
 | Veranstalter- und Wiederverkäuferverwaltung | Vertragsbeziehung, Abrechnung | Ansprechpersonen der Veranstalter | Name, Kontakt-E-Mail, Telefon, Rechnungsanschrift, USt-IdNr., Auszahlungsdaten, zugeordnete Benutzer (`wpcap_partners`, `wpcap_partner_settlements`) | Art. 6 Abs. 1 lit. b, c | Steuerberatung | Abrechnungen unveränderlich, Aufbewahrung; Stammdaten manuell |
 | Veranstalter-API und API-Verkauf | Datenbereitstellung, Verkauf über Partner | Käufer:innen, Teilnehmende, Partner-Systeme | siehe 2.1; Key-Präfix/Hash, gekürzte IP im Audit-Log (`wpcap_partner_keys`, `wpcap_partner_orders`) | je nach Rolle (Abschnitt 2) | Veranstalter/Wiederverkäufer | Audit 730 Tage; Bestelldaten wie Ticketverkauf |
 | Webhooks | Anbindung externer Systeme | Käufer:innen, Teilnehmende | Ereignisse, E-Mail nur mit `include_pii` | Art. 6 Abs. 1 lit. b/f, AV | Empfängersysteme | eigene Frist der Webhook-Zustellungen |
-| Einwilligungen in Teilnehmerfeldern (Checkbox „Einwilligung“ und Feldtyp „Einwilligung (protokolliert)“) | Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO), Umsetzung des Widerrufs | Teilnehmende, Käufer:innen | Feld, Textfassung (Hash + Text, beim Feldtyp „Einwilligung“ mit Versionsangabe), Aktion, Quelle, Locale, Zeitpunkt, HMAC-Hash der E-Mail, beim eigenen Checkout HMAC-Hash der IP (`wpcap_consent_log`, `wpcap_consent_texts`) | Art. 6 Abs. 1 lit. c, f (Nachweis) für den Zweck der Einwilligung lit. a | intern, ggf. per Hook, Webhook oder Connector angebundene Systeme | nichts wird gelöscht: bei Löschanfrage und beim Feldtyp „Einwilligung“ nach Ablauf der Aufbewahrungsdauer des Felds wird der Personenbezug entfernt (Abschnitt 5) |
+| Einwilligungen in Teilnehmerfeldern | Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO), Umsetzung des Widerrufs | Teilnehmende, Käufer:innen | Feld, Textfassung (Hash + Text), Aktion, Quelle, Locale, Zeitpunkt, HMAC-Hash der E-Mail, beim eigenen Checkout HMAC-Hash der IP (`wpcap_consent_log`, `wpcap_consent_texts`) | Art. 6 Abs. 1 lit. c, f (Nachweis) für den Zweck der Einwilligung lit. a | intern, ggf. per Hook angebundene Systeme | keine automatische Löschung; bei Löschanfrage Personenbezug entfernt (Abschnitt 5) |
 | SMS-Benachrichtigungen | Information auf Wunsch | Käufer:innen | Mobilnummer, Einwilligung mit Textversion, Quelle und Zeitpunkt, Widerruf mit Quelle (`wpcap_sms_consents`); Segmente, Zielland-Vorwahl und Kosten je Nachricht (`wpcap_sms_messages`); SHA-256-Hash abgemeldeter Nummern (STOP, `wpcap_sms_optouts`) | Art. 6 Abs. 1 lit. a; Sperrliste Art. 6 Abs. 1 lit. c/f (Beachtung des Widerspruchs) | SMS-Anbieter (z. B. Twilio, USA) | Einwilligung/Nachrichten nach Modulfristen; Sperrliste bis START |
 | Wallet-Pässe | Ticket im Wallet, Aktualisierungen | Ticketinhaber:innen | Geräte-ID, Push-Token (Apple), Ticketangaben (Google) | Art. 6 Abs. 1 lit. b | Apple, Google (USA) | Registrierungen nach Teilnehmerfrist bzw. 1 Stunde nach Löschung |
 | Nachrichtenwarteschlange | Zustellung von E-Mails/SMS | Empfänger:innen | Empfänger, Inhalt, Status (`wpcap_message_queue`) | wie Grundvorgang | E-Mail-/SMS-Versand | Inhalt nach 30 Tagen, Zeile nach 365 Tagen |
@@ -588,25 +588,15 @@ Drittlandübermittlung.
 ## 5. Einwilligungen in Teilnehmerfeldern: Nachweis, Widerruf, Löschung
 
 Ein Teilnehmerfeld vom Typ Checkbox kann im Event-Editor (Ticketart → Teilnehmerfelder) als
-**Einwilligung** markiert werden; der Zweck ist dann Pflicht und wird beim Ankreuzen angezeigt. Daneben gibt es
-den Feldtyp **„Einwilligung (protokolliert)“** mit eigenem Einwilligungstext und Versionsangabe
-([SALES-MODELS.md](SALES-MODELS.md#einwilligungsfelder-für-teilnehmer)).
-
-**Ein Nachweismodell (Entscheidung E-17 vom 25.11.2026):** Beide Feldarten werden im selben Protokoll geführt.
-Die E-Mail-Adresse wird nur als Hash gespeichert, Einträge werden nur angehängt (nie geändert oder gelöscht),
-und statt zu löschen wird anonymisiert. Die früheren Datensätze des Feldtyps „Einwilligung“ (Tabelle
-`wpcap_consents`, E-Mail im Klartext) überführt das Update auf Schema 3.18.7 einmalig in das Protokoll: Zeitpunkt
-und Quelle von Erteilung und Widerruf bleiben erhalten, die E-Mail wird zum Hash, der alte Datensatz wird danach
-entfernt. *Die Bestätigung durch die Datenschutzbeauftragte steht noch aus (extern).*
-
-Für diese Felder gilt:
+**Einwilligung** markiert werden; der Zweck ist dann Pflicht und wird beim Ankreuzen angezeigt. Für diese
+Felder gilt:
 
 ### 5.1 Was gespeichert wird
 
 | Daten | Wo | Zweck |
 |---|---|---|
-| Bezeichnung und Zweck genau so, wie sie angezeigt wurden; Version = SHA-256 über beides. Beim Feldtyp „Einwilligung“: Bezeichnung, Einwilligungstext (`body`) und Versionsangabe (`version_label`); Version = SHA-256 über Versionsangabe und Text | `wpcap_consent_texts` (je Feld und Fassung eine Zeile) | Nachweis, welchem Text zugestimmt wurde. Jede Änderung von Bezeichnung oder Zweck (bzw. Text und Version) erzeugt eine neue Fassung; alte Fassungen bleiben. |
-| Jede Erteilung und jeder Widerruf als eigene Zeile: Ticket, Bestellung, Feld, Textfassung, Aktion (`granted`/`withdrawn`), Quelle (`checkout`, `woocommerce`, `box_office`, `api`, `portal`, `ticket_page`, `admin`, `attendee_link`, `exchange`, `transfer`, `holder_change`, `privacy_erasure`), Locale, Zeitpunkt (UTC), handelnde Benutzer-ID (Kasse/Verwaltung), Notiz der Verwaltung | `wpcap_consent_log` (nur anhängen) | Nachweis (Art. 7 Abs. 1 DSGVO); der aktuelle Stand ist immer die letzte Zeile je Ticket und Feld. |
+| Bezeichnung und Zweck genau so, wie sie angezeigt wurden; Version = SHA-256 über beides | `wpcap_consent_texts` (je Feld und Fassung eine Zeile) | Nachweis, welchem Text zugestimmt wurde. Jede Änderung von Bezeichnung oder Zweck erzeugt eine neue Fassung; alte Fassungen bleiben. |
+| Jede Erteilung und jeder Widerruf als eigene Zeile: Ticket, Bestellung, Feld, Textfassung, Aktion (`granted`/`withdrawn`), Quelle (`checkout`, `woocommerce`, `box_office`, `api`, `portal`, `ticket_page`, `admin`, `exchange`, `transfer`, `holder_change`, `privacy_erasure`), Locale, Zeitpunkt (UTC), handelnde Benutzer-ID (Kasse/Verwaltung), Notiz der Verwaltung | `wpcap_consent_log` (nur anhängen) | Nachweis (Art. 7 Abs. 1 DSGVO); der aktuelle Stand ist immer die letzte Zeile je Ticket und Feld. |
 | Personenbezug: HMAC-SHA-256 der E-Mail-Adresse (Teilnehmer, sonst Käufer), Schlüssel aus dem WordPress-Auth-Salt | `subject_hash` | Zuordnung des Nachweises zu einer Person, ohne die Adresse im Protokoll zu speichern. |
 | IP-Adresse **nur als HMAC-Hash** (eigener Schlüssel, Nonce-Salt), nur beim eigenen Checkout und bei Selbstbedienung | `ip_hash` | Zusatzindiz für den Nachweis; die IP selbst wird nie gespeichert. Ein geänderter Salt macht den Hash unprüfbar, schadet dem Nachweis sonst nicht. |
 
@@ -621,18 +611,15 @@ der Ticketausgabe ins Protokoll geschrieben. Unbezahlte, verfallene Bestellungen
   neue Person über ihre Ticketseite.
 - **Verwaltung:** Bestellung öffnen → Abschnitt „Einwilligungen“ → „Widerruf erfassen“ (z. B. bei Widerruf
   per E-Mail oder Telefon; Notiz optional). Jede Änderung steht zusätzlich im Audit-Log.
-- **Automatisch beendet** (als Widerruf protokolliert) werden **alle** Einwilligungen eines Tickets – beider
-  Feldarten – bei Übertragung und „Inhaber ändern“ im Admin (`transfer`), Wechsel der teilnehmenden Person über
-  die Bestellübersicht oder Ticketseite, auch durch einen Namen einer anderen Person (`holder_change`), und bei
-  der Datenschutz-Löschung (`privacy_erasure`). Die neue Person willigt selbst ein. Ein Ticketumtausch übernimmt
-  erteilte Einwilligungen auf das neue Ticket (`exchange`).
+- **Automatisch beendet** (als Widerruf protokolliert) werden die Einwilligungen eines Tickets bei
+  Übertragung (`transfer`), Wechsel der teilnehmenden Person über die Bestellübersicht (`holder_change`) und
+  bei der Datenschutz-Löschung (`privacy_erasure`). Ein Ticketumtausch übernimmt erteilte Einwilligungen
+  auf das neue Ticket (`exchange`).
 - Auch eine **Pflicht-Einwilligung** kann widerrufen werden. Das Plugin sperrt das Ticket deshalb nicht; ob
   die Teilnahme ohne die Einwilligung möglich ist, entscheidet der Veranstalter.
 - Angebundene Systeme (z. B. Newsletter) reagieren über die Hooks `wpcap_consent_granted` und
-  `wpcap_consent_withdrawn` (siehe [HOOKS.md](HOOKS.md)), die Webhooks `consent.granted`/`consent.withdrawn`
-  ([WEBHOOKS.md](WEBHOOKS.md)) oder die Connector-Ereignisse `consent_granted`/`consent_withdrawn`
-  ([SUITE-EVENTS.md](SUITE-EVENTS.md)) – für beide Feldarten; der Betreiber muss sicherstellen, dass ein
-  Widerruf dort ebenfalls umgesetzt wird.
+  `wpcap_consent_withdrawn` (siehe [HOOKS.md](HOOKS.md)); der Betreiber muss sicherstellen, dass ein Widerruf
+  dort ebenfalls umgesetzt wird.
 
 ### 5.3 Entscheidung: Datenschutz-Löschung und Nachweis
 
@@ -649,22 +636,12 @@ Zeitpunkt einem bestimmten Text zugestimmt bzw. widersprochen wurde. Die Zuordnu
 länger gebraucht und deshalb entfernt. Wer eine längere personenbezogene Nachweisführung braucht (z. B.
 laufende Rechtsstreitigkeit), muss die Löschanfrage vorher prüfen und ggf. zurückstellen.
 
-Der Löscher „Pass Captain Einwilligungen“ arbeitet über den E-Mail-Hash: Er beendet die laufenden
-Einwilligungen der Person und entfernt den Personenbezug aus ihren Einträgen; Einwilligungen anderer Personen
-(z. B. die der Teilnehmenden bei einer Löschanfrage der Käuferin) bleiben unberührt. Löscht die Käuferin ihre
-Bestellung, bleiben die eigenen Einwilligungen der Teilnehmenden vom Feldtyp „Einwilligung“ mit deren Hash
-erhalten, bis die Teilnehmenden selbst löschen lassen oder die Aufbewahrungsdauer abläuft.
-
 Der Export personenbezogener Daten (WordPress → Werkzeuge → Personenbezogene Daten exportieren) enthält je
-Ticket den Verlauf „Einwilligungen“ mit Text, Zweck, Textfassung, Aktion, Quelle, Locale und Zeitpunkt (von
-Feldern des Typs „Einwilligung“ nur die eigenen Einträge) und die Gruppe „Pass Captain Einwilligungen“ mit allen
-Einwilligungen, deren Personenbezug die angefragte Adresse ist.
+Ticket den Verlauf „Einwilligungen“ mit Text, Zweck, Textfassung, Aktion, Quelle, Locale und Zeitpunkt.
 
 Die Protokolle haben **keine automatische Löschfrist** (sie enthalten nach Ablauf der Teilnehmerfrist nur
 noch den Hash des Personenbezugs). Die Antworten der Felder selbst folgen weiter der Aufbewahrungsdauer des
-Feldes; das Löschen der Antwort durch die Frist beendet die Einwilligung nicht. Beim Feldtyp „Einwilligung“
-(früher nach Terminende + Aufbewahrungsdauer gelöscht) wird nach dieser Frist der Personenbezug entfernt; die
-Einträge selbst bleiben.
+Feldes; das Löschen der Antwort durch die Frist beendet die Einwilligung nicht.
 
 ### 5.4 CSV-Export je Event
 
@@ -694,3 +671,31 @@ Widerruf wird der Personenbezug mit der Frist für Käuferdaten in Bestellungen 
 
 - [ ] Text rechtlich prüfen lassen (Rechtsprüfung) und in der Datenschutzerklärung erwähnen.
 - [ ] Werbe-E-Mails nur an Adressen mit Einwilligung senden (`wpcap_has_marketing_consent()`, Workflow Captain).
+
+### 5.7 Zusätzliche Einwilligungen im Checkout (SET-PC-17)
+
+Einstellungen → Rechtstexte → „Zusätzliche Einwilligungen im Checkout“ (Standard leer = keine zusätzlichen
+Kästchen). Je Einwilligung: Kennung, Text (Übersetzungen je Sprache), Pflicht ja/nein, Reihenfolge, Events (leer =
+alle) und aktiv. Der eigene Checkout und der WooCommerce-Checkout (klassisch und Block) zeigen die Kästchen der
+Events im Warenkorb, **nie vorangekreuzt**; eine Pflicht-Einwilligung muss angekreuzt sein, sonst wird nicht
+bestellt. Gespeichert wird je Bestellung und angekreuzter Einwilligung: Zeitpunkt (UTC), exakter Text samt Version,
+Sprache, Quelle (Checkout/WooCommerce), Pflicht ja/nein; die E-Mail-Adresse nur als verschlüsselter Hash. Sichtbar in
+der Bestellung („Einwilligungen im Checkout“) und im Datenschutz-Export; die Datenschutz-Löschung und die Frist für
+Käuferdaten in Bestellungen entfernen den Personenbezug, der Nachweis bleibt anonym. Kasse, Gästeliste,
+Wartelisten-Angebote und Bestellungen über die API fragen die Kästchen nicht ab.
+
+Widerruf (seit 08.12.2026): Käufer widerrufen im Bestellportal (Karte „Einwilligungen“), das Team erfasst einen
+Widerruf (etwa per E-Mail oder Telefon) in der Bestellung mit „Widerruf erfassen“. Jeder Widerruf wird als eigener
+Eintrag mit Zeitpunkt, Quelle (Bestellübersicht oder Verwaltung mit Benutzer-ID) protokolliert, nichts wird gelöscht;
+die Bestellung zeigt den aktuellen Stand, der Datenschutz-Export auch den Widerruf. Pflicht-Einwilligungen
+(Vertragsbestandteil) lassen sich ebenfalls widerrufen – der Widerruf wird nur festgehalten, Bestellung und Tickets
+bleiben bestehen. Welche Folgen ein solcher Widerruf hat, entscheidet der Betreiber (Rechtsprüfung).
+
+Das Plugin legt keine Texte und keine Pflicht fest: Ob eine Bestätigung eine echte, freiwillige Einwilligung ist
+(dann keine Pflicht, Widerruf erklären) oder eine Vertragsbedingung (dann eher in die AGB), entscheidet der Betreiber
+nach Rechtsprüfung. Ein geänderter Text ist eine neue Version; ältere Bestellungen behalten den Text, dem zugestimmt
+wurde.
+
+- [ ] Texte und Pflicht-Kennzeichen rechtlich prüfen lassen (Rechtsprüfung, je Sprache).
+- [ ] Freiwillige Einwilligungen nicht als Pflicht markieren (Kopplungsverbot); Widerruf in der Datenschutzerklärung beschreiben.
+- [ ] Folgen eines Widerrufs festlegen, vor allem bei Pflicht-Einwilligungen (das Plugin protokolliert nur; Rechtsprüfung).

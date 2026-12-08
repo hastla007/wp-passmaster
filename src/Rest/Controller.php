@@ -88,6 +88,7 @@ final class Controller {
 				'confirm_age' => self::arg( 'bool' ), // SET-PC-18
 				'marketing_optin' => self::arg( 'bool' ), // Optional marketing opt-in (MarketingConsent).
 				'marketing_optin_version' => self::arg( 'text' ),
+				'checkout_consents' => self::arg( 'object' ), // SET-PC-17: ticked additional consents (key => text version shown).
 			),
 		) );
 	}
@@ -457,7 +458,8 @@ final class Controller {
 				$types_of[ (int) $type['occurrence_id'] ][] = $type;
 			}
 			// Sales\Packages: contents of the listed packages (one query).
-			$components_of = \PassCaptain\Sales\Packages::describe( $type_rows );
+			// Packages follow-up 4: `seated` per component (checkout `seats` keyed by the component's ticket_type_id).
+			$components_of = \PassCaptain\Seating\PackageSeats::annotate( \PassCaptain\Sales\Packages::describe( $type_rows ) );
 			foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id IN ($occ_in)" ) as $occurrence ) {
 				$occurrences[ (int) $occurrence->occurrence_id ] = $occurrence;
 			}
@@ -523,7 +525,7 @@ final class Controller {
 					// Sales\Addons: "ticket" or "addon" (add-on product: only with a ticket of the same date, at most addon_max_per_ticket per ticket, 0 = no limit).
 					'kind' => \PassCaptain\Sales\Addons::kind( (object) $type ),
 					'addon_max_per_ticket' => \PassCaptain\Sales\Addons::max_per_ticket( (object) $type ),
-					// Sales\Packages: contents of a package (kind "package"): [{ticket_type_id, name, kind, quantity}]; [] for other kinds.
+					// Sales\Packages: contents of a package (kind "package"): [{ticket_type_id, name, kind, quantity, seated}]; [] for other kinds.
 					'components' => $components_of[ (int) $type['ticket_type_id'] ] ?? array(),
 				); }, $types ),
 			), $row, $request );
@@ -568,7 +570,7 @@ final class Controller {
 		}
 		$params = self::checkout_single_code( $params );
 		// Only customer fields; trusted adapter options must never come from a public request.
-		$payload = array_intersect_key( $params, array_flip( apply_filters( 'wpcap_checkout_payload_keys', array( 'email', 'items', 'idempotency_key', 'campaign_codes', 'attendees', 'accept_terms', 'confirm_age', 'marketing_optin', 'marketing_optin_version', 'terms_version', 'locale', 'voucher_code', 'billing', 'expected_prices', 'attribution', 'buyer_name' ) ) ) );
+		$payload = array_intersect_key( $params, array_flip( apply_filters( 'wpcap_checkout_payload_keys', array( 'email', 'items', 'idempotency_key', 'campaign_codes', 'attendees', 'accept_terms', 'confirm_age', 'marketing_optin', 'marketing_optin_version', 'checkout_consents', 'terms_version', 'locale', 'voucher_code', 'billing', 'expected_prices', 'attribution', 'buyer_name' ) ) ) );
 		$provider_id = sanitize_key( \PassCaptain\Http::str( $params['provider'] ?? 'manual' ) );
 		$gateway = \PassCaptain\Payments\Registry::get( $provider_id );
 		$enabled = (array) \PassCaptain\Settings::get( 'enabled_providers' );
@@ -641,9 +643,7 @@ final class Controller {
 			if ( null === $hold ) {
 				return new \WP_Error( 'wpcap_manual_too_late', __( 'Eine Zahlung per Überweisung ist so kurz vor Beginn nicht mehr möglich. Bitte wähle eine andere Zahlungsart.', 'pass-captain' ), array( 'status' => 400, 'field' => 'provider' ) );
 			}
-			// SET-PC-P2: a resubmitted attempt (double click, retry after a lost response) returns its existing
-			// order in Orders::create(); it is no new open order and must not be refused by the limits.
-			$blocked = self::is_manual_retry( $params, $context ) ? true : self::manual_hold_limit( \PassCaptain\Http::str( $params['email'] ?? '' ), $hold );
+			$blocked = self::manual_hold_limit( \PassCaptain\Http::str( $params['email'] ?? '' ), $hold );
 			if ( is_wp_error( $blocked ) ) { return $blocked; }
 		}
 		return $hold;
@@ -825,19 +825,6 @@ final class Controller {
 	 */
 	public static function manual_open_orders_limit() {
 		return max( 1, (int) apply_filters( 'wpcap_manual_open_orders_per_email', max( 1, min( 50, (int) \PassCaptain\Settings::get( 'manual_open_orders_per_email', 2 ) ) ) ) );
-	}
-
-	/**
-	 * Whether the client idempotency key already has a bank transfer order (public key namespace, as
-	 * Orders::create() derives it). Such a request is a retry of that attempt, not a new order.
-	 */
-	private static function is_manual_retry( array $params, array $context ) {
-		global $wpdb;
-		$key = \PassCaptain\Text::cut( sanitize_text_field( \PassCaptain\Http::str( $params['idempotency_key'] ?? '' ) ), 191 );
-		if ( '' === $key || '' !== sanitize_key( $context['internal']['key_namespace'] ?? '' ) ) {
-			return false;
-		}
-		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM %i WHERE idempotency_key=%s AND payment_provider='manual' LIMIT 1", $wpdb->prefix . 'wpcap_orders', hash( 'sha256', $key ) ) );
 	}
 
 	/** Checkout guard for manual payment (see manual_open_orders_limit()). */

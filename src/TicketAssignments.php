@@ -139,7 +139,7 @@ final class TicketAssignments {
 		self::touch( array( (int) $ticket->ticket_id ) ); // A574: name/answers live outside wpcap_tickets.
 		$wpdb->query( 'COMMIT' );
 		if ( $rotate ) {
-			// Another person holds the ticket now: all consents of the ticket end (logged, E-17).
+			// Another person holds the ticket now: the previous holder's consents end (logged).
 			Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change', $holder );
 			do_action( 'wpcap_ticket_code_rotated', (int) $ticket->ticket_id, $code, 'assign' );
 			/** A674: holder change by assignment – a transfer to another person (after the commit). */
@@ -157,7 +157,10 @@ final class TicketAssignments {
 				'ticket_link' => Mail\Mailer::link( $url ),
 				'ticket_extras' => Mail\Blocks::extra( Orders::code_mail_section( (int) $ticket->ticket_id, (string) $order->locale ) ),
 			);
-			Mail\Mailer::send( 'ticket_assigned_attendee', $email, $vars, array(), (string) $order->locale, (int) $order->order_id );
+			// PASS-FE-21: the new holder gets the date as .ics, like the buyer with the ticket mail.
+			$ics_files = \PassCaptain\Notifications::holder_ics_files( (int) $ticket->ticket_id );
+			Mail\Mailer::send( 'ticket_assigned_attendee', $email, $vars, $ics_files, (string) $order->locale, (int) $order->order_id );
+			Mail\TempFiles::release( $ics_files );
 			if ( 0 !== strcasecmp( (string) $order->customer_email, $email ) ) {
 				// Tell the buyer that the previously mailed code for this ticket is no longer valid.
 				// A652: without the new code (link, help code) – it belongs to the new holder only.
@@ -165,9 +168,6 @@ final class TicketAssignments {
 			}
 		}
 		if ( ! $rotate ) {
-			// A569: a name of another person (same address) is a holder change, so all consents bound to
-			// the ticket end as well (E-17).
-			if ( $renamed['person'] ) { Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change' ); }
 			/**
 			 * Attendee name/answers of a ticket were corrected for the same holder (code unchanged), A582.
 			 *
@@ -433,8 +433,6 @@ final class TicketAssignments {
 			$wpdb->query( 'ROLLBACK' );
 			return Errors::busy();
 		}
-		// A569: a name of another person is a holder change: all consents of the ticket end (E-17).
-		if ( $renamed['person'] ) { Consents::end_for_ticket( (int) $ticket->ticket_id, 'holder_change' ); }
 		Audit::record( 'ticket_attendee_updated', 'ticket', (int) $ticket->ticket_id, array( 'order_id' => (int) $order->order_id, 'source' => 'ticket_page' ) );
 		/** Documented at assign(): attendee data corrected for the same holder (code unchanged). */
 		do_action( 'wpcap_ticket_attendee_updated', (int) $ticket->ticket_id, 'ticket_page' );

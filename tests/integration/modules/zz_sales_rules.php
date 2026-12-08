@@ -295,7 +295,7 @@ $no = Orders::create( array( 'email' => 'consent@example.com', 'items' => array(
 check( 'required consent must be given at checkout', is_wp_error( $no ) && 'wpcap_attendee_field_required' === $no->get_error_code() );
 $co = Orders::create( array( 'email' => 'consent@example.com', 'items' => array( array( 'ticket_type_id' => $ct, 'quantity' => 1 ) ), 'attendees' => array( array( 'ticket_type_id' => $ct, 'name' => 'Ana', 'email' => 'ana@example.com', 'answers' => array( 'photo' => 'on' ) ) ), 'idempotency_key' => 'sr-c1-' . uniqid() ), array( 'skip_rate_limit' => true ) );
 $cons = Consents::for_order( $co['order_id'] );
-check( 'consent record with text, version, hash, source, subject (keyed hash only, E-17) and time of the order', ! is_wp_error( $co ) && 1 === count( $cons ) && 'Ich bin mit Fotos einverstanden.' === $cons[0]->consent_text && '1' === $cons[0]->text_version && Consents::text_hash( 'Ich bin mit Fotos einverstanden.', '1' ) === $cons[0]->text_hash && 'checkout' === $cons[0]->source && PassCaptain\Consents::subject_hash( 'ana@example.com' ) === $cons[0]->subject_hash && '' === $cons[0]->subject_email && Orders::get( $co['order_id'] )->created_at === $cons[0]->granted_at && null === $cons[0]->withdrawn_at );
+check( 'consent record with text, version, hash, source and time of the order', ! is_wp_error( $co ) && 1 === count( $cons ) && 'Ich bin mit Fotos einverstanden.' === $cons[0]->consent_text && '1' === $cons[0]->text_version && Consents::text_hash( 'Ich bin mit Fotos einverstanden.', '1' ) === $cons[0]->text_hash && 'checkout' === $cons[0]->source && 'ana@example.com' === $cons[0]->subject_email && Orders::get( $co['order_id'] )->created_at === $cons[0]->granted_at && null === $cons[0]->withdrawn_at );
 check( 'consent answer is stored as "1"', '1' === $wpdb->get_var( "SELECT answer FROM {$p}wpcap_participant_answers WHERE field_id=" . (int) $cf['field_id'] ) );
 check( 'changed consent text needs a new version once consents exist', is_wp_error( EventsPage::save_participant_field( array( 'field_id' => $cf['field_id'], 'label' => 'Fotoeinwilligung', 'field_type' => 'consent', 'consent_text' => 'Neuer Text', 'consent_version' => '1' ) ) ) && is_array( EventsPage::save_participant_field( array( 'field_id' => $cf['field_id'], 'label' => 'Fotoeinwilligung', 'field_type' => 'consent', 'required' => '1', 'consent_text' => 'Neuer Text', 'consent_version' => '2' ) ) ) && 'Ich bin mit Fotos einverstanden.' === Consents::for_order( $co['order_id'] )[0]->consent_text );
 check( 'portal attendee form cannot change consents (filled for validation, removed before saving)', array( 'photo' => '1', 'x' => 'y' ) == Consents::portal_answers( $ct, array( 'x' => 'y' ) ) && array() === Consents::without_consent_answers( $ct, array( (int) $cf['field_id'] => '1' ) ) );
@@ -308,7 +308,7 @@ check( 'second withdrawal is refused', is_wp_error( Consents::withdraw( $cons[0]
 $portal = Consents::portal_section( Orders::get( $co['order_id'] ) );
 check( 'portal section lists the consent with its withdrawal state', false !== strpos( $portal, 'Fotoeinwilligung' ) && false !== strpos( $portal, 'Widerrufen am' ) && false === strpos( $portal, 'wpcap_consent_withdraw' ) );
 $co2 = Orders::create( array( 'email' => 'consent2@example.com', 'items' => array( array( 'ticket_type_id' => $ct, 'quantity' => 1 ) ), 'attendees' => array( array( 'ticket_type_id' => $ct, 'answers' => array( 'photo' => '1' ) ) ), 'idempotency_key' => 'sr-c2-' . uniqid() ), array( 'skip_rate_limit' => true ) );
-check( 'new consents use the new text version; portal shows a withdraw button', '2' === Consents::for_order( $co2['order_id'] )[0]->text_version && PassCaptain\Consents::subject_hash( 'consent2@example.com' ) === Consents::for_order( $co2['order_id'] )[0]->subject_hash && false !== strpos( Consents::portal_section( Orders::get( $co2['order_id'] ) ), 'wpcap_consent_withdraw' ) );
+check( 'new consents use the new text version; portal shows a withdraw button', '2' === Consents::for_order( $co2['order_id'] )[0]->text_version && 'consent2@example.com' === Consents::for_order( $co2['order_id'] )[0]->subject_email && false !== strpos( Consents::portal_section( Orders::get( $co2['order_id'] ) ), 'wpcap_consent_withdraw' ) );
 // The consent belongs to its subject (Ana), not to the buyer who ordered the ticket (PRIV-3).
 $export = Consents::export( 'ana@example.com' );
 $flat = wp_json_encode( $export );
@@ -317,12 +317,11 @@ $exporters = apply_filters( 'wp_privacy_personal_data_exporters', array() );
 check( 'consent exporter and eraser are registered', isset( $exporters['pass-captain-consents'] ) && isset( apply_filters( 'wp_privacy_personal_data_erasers', array() )['pass-captain-consents'] ) );
 $erase_buyer = Consents::erase( 'consent@example.com' );
 $erase = Consents::erase( 'ana@example.com' );
-$erased = Consents::for_order( $co['order_id'] );
-check( 'privacy eraser anonymises the consent records of the subject only (E-17: proof kept without person reference)', 0 === $erase_buyer['items_removed'] && 2 === $erase['items_removed'] && 1 === count( $erased ) && '' === $erased[0]->subject_hash && null !== $erased[0]->withdrawn_at && array() === Consents::export( 'ana@example.com' )['data'] );
-// Retention: the person reference goes with the answers after end + retention days (E-17: anonymised, not deleted).
+check( 'privacy eraser deletes the consent records of the subject only', 0 === $erase_buyer['items_removed'] && 1 === $erase['items_removed'] && array() === Consents::for_order( $co['order_id'] ) );
+// Retention: delete with the answers after end + retention days.
 $wpdb->query( "UPDATE {$p}wpcap_participant_fields SET retention_days=10 WHERE field_id=" . (int) $cf['field_id'] );
-check( 'retention keeps consents before end + retention days', 0 === Consents::retention( time() ) && '' !== Consents::for_order( $co2['order_id'] )[0]->subject_hash );
-check( 'retention anonymises consents after end + retention days (record kept)', 1 <= Consents::retention( time() + 40 * DAY_IN_SECONDS ) && 1 === count( Consents::for_order( $co2['order_id'] ) ) && '' === Consents::for_order( $co2['order_id'] )[0]->subject_hash );
+check( 'retention keeps consents before end + retention days', 0 === Consents::retention( time() ) && 1 === count( Consents::for_order( $co2['order_id'] ) ) );
+check( 'retention deletes consents after end + retention days', 1 <= Consents::retention( time() + 40 * DAY_IN_SECONDS ) && array() === Consents::for_order( $co2['order_id'] ) );
 
 /* =============================================================================================
  * Reports: comparison periods, campaign breakdown, role-scoped CSV.

@@ -170,7 +170,7 @@ final class ServiceBookings {
 		$p = $wpdb->prefix;
 		if ( $rules['max_per_customer'] > 0 ) {
 			list( $from, $to ) = self::period_window( $resource, $slot->starts_at, $rules['max_period'] );
-			$booked = null !== self::$read_cache ? self::cached_customer_quantity( (int) $resource->resource_id, $email, absint( $exclude_booking_id ), $from, $to ) : (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(b.quantity),0) FROM {$p}wpcap_service_bookings b INNER JOIN {$p}wpcap_service_slots s ON s.slot_id=b.slot_id WHERE s.resource_id=%d AND b.customer_email=%s AND b.booking_id<>%d AND s.starts_at>=%s AND s.starts_at<%s AND " . ServiceResources::active_sql( 'b' ), (int) $resource->resource_id, $email, absint( $exclude_booking_id ), $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed fragment, table prefix.
+			$booked = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(b.quantity),0) FROM {$p}wpcap_service_bookings b INNER JOIN {$p}wpcap_service_slots s ON s.slot_id=b.slot_id WHERE s.resource_id=%d AND b.customer_email=%s AND b.booking_id<>%d AND s.starts_at>=%s AND s.starts_at<%s AND " . ServiceResources::active_sql( 'b' ), (int) $resource->resource_id, $email, absint( $exclude_booking_id ), $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed fragment.
 			if ( $booked + $quantity > $rules['max_per_customer'] ) {
 				/* translators: %d: places */
 				return new \WP_Error( 'wpcap_booking_customer_limit', sprintf( __( 'Pro Person sind in diesem Zeitraum höchstens %d Plätze buchbar.', 'pass-captain' ), (int) $rules['max_per_customer'] ), array( 'status' => 409 ) );
@@ -178,13 +178,7 @@ final class ServiceBookings {
 		}
 		if ( $rules['noshow_block_after'] > 0 ) {
 			$since = gmdate( 'Y-m-d H:i:s', Clock::now() - $rules['noshow_block_days'] * DAY_IN_SECONDS );
-			$noshow_key = 'noshow:' . (int) $resource->resource_id . ':' . $since . ':' . $email;
-			if ( null !== self::$read_cache && array_key_exists( $noshow_key, self::$read_cache ) ) {
-				$noshows = (int) self::$read_cache[ $noshow_key ];
-			} else {
-				$noshows = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i b INNER JOIN %i s ON s.slot_id=b.slot_id WHERE s.resource_id=%d AND b.customer_email=%s AND b.status='no_show' AND b.noshow_at>=%s", $p . 'wpcap_service_bookings', $p . 'wpcap_service_slots', (int) $resource->resource_id, $email, $since ) );
-				if ( null !== self::$read_cache ) { self::$read_cache[ $noshow_key ] = $noshows; }
-			}
+			$noshows = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i b INNER JOIN %i s ON s.slot_id=b.slot_id WHERE s.resource_id=%d AND b.customer_email=%s AND b.status='no_show' AND b.noshow_at>=%s", $p . 'wpcap_service_bookings', $p . 'wpcap_service_slots', (int) $resource->resource_id, $email, $since ) );
 			if ( $noshows >= $rules['noshow_block_after'] ) {
 				return new \WP_Error( 'wpcap_booking_blocked', __( 'Wegen nicht wahrgenommener Termine sind neue Buchungen für dieses Angebot derzeit nicht möglich. Bitte wende dich an den Veranstalter.', 'pass-captain' ), array( 'status' => 403 ) );
 			}
@@ -195,14 +189,7 @@ final class ServiceBookings {
 	/** UTC window [from, to) of the limit period containing the slot start (local time of the resource). */
 	private static function period_window( $resource, $starts_utc, $period ) {
 		if ( 'total' === $period ) { return array( Clock::mysql(), '9999-12-31 00:00:00' ); }
-		if ( null !== self::$read_cache ) {
-			// R3-02: the timezone (possibly read from the event's first occurrence) once per resource and listing.
-			$tz_key = 'timezone:' . (int) ( $resource->resource_id ?? 0 );
-			if ( ! isset( self::$read_cache[ $tz_key ] ) ) { self::$read_cache[ $tz_key ] = ServiceResources::timezone_of( $resource ); }
-			$tz = new \DateTimeZone( self::$read_cache[ $tz_key ] );
-		} else {
-			$tz = new \DateTimeZone( ServiceResources::timezone_of( $resource ) );
-		}
+		$tz = new \DateTimeZone( ServiceResources::timezone_of( $resource ) );
 		$local = ( new \DateTimeImmutable( $starts_utc, new \DateTimeZone( 'UTC' ) ) )->setTimezone( $tz );
 		if ( 'week' === $period ) {
 			$from = $local->modify( 'monday this week' )->setTime( 0, 0 );
@@ -1499,7 +1486,7 @@ final class ServiceBookings {
 	 * @return \WP_Error|null
 	 */
 	public static function rule_error( $slot, $email, $exclude_booking = 0, $quantity = 1 ) {
-		$resource = self::cached_resource( (int) $slot->resource_id );
+		$resource = ServiceResources::resource( (int) $slot->resource_id );
 		if ( ! $resource ) { return self::unavailable(); }
 		$rules = ServiceResources::rules( $resource );
 		if ( '' === (string) $email ) {
@@ -2010,227 +1997,15 @@ final class ServiceBookings {
 		$limit = min( 100, max( 1, absint( $filter['limit'] ?? 100 ) ) );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- column list from a constant, $where built from fixed fragments with placeholders.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.*,$columns FROM {$p}wpcap_service_slots s INNER JOIN {$p}wpcap_resources r ON r.resource_id=s.resource_id INNER JOIN {$p}wpcap_events e ON e.event_id=r.event_id WHERE r.event_id=%d AND r.status='active' AND e.status='published' AND s.status='open' AND s.starts_at>%s$where ORDER BY s.starts_at,s.slot_id LIMIT 300", ...$args ) );
-		if ( ! $rows ) { return array(); }
-		// R3-02: no per-slot queries – booked places in one GROUP BY, resources once per resource,
-		// overlap blocks in one batch per chunk of candidates (same result as booked(), rule_error()
-		// and blocking_slot() per slot, same order).
-		return self::with_read_cache( static function () use ( $rows, $limit ) {
-			$booked = self::booked_map( array_map( static function ( $row ) { return (int) $row->slot_id; }, $rows ) );
-			self::preload_resources( array_map( static function ( $row ) { return (int) $row->resource_id; }, $rows ) );
-			$candidates = array();
-			foreach ( $rows as $slot ) {
-				$available = (int) $slot->capacity - ( $booked[ (int) $slot->slot_id ] ?? 0 );
-				// A134: only slots inside the booking window (lead time, maximum advance booking).
-				if ( $available <= 0 || self::rule_error( $slot, '' ) ) { continue; }
-				$candidates[] = array( $slot, $available );
-			}
-			$out = array();
-			foreach ( array_chunk( $candidates, 100 ) as $chunk ) {
-				$blocked = self::blocked_slot_ids( array_column( $chunk, 0 ) );
-				foreach ( $chunk as list( $slot, $available ) ) {
-					if ( isset( $blocked[ (int) $slot->slot_id ] ) ) { continue; }
-					$out[] = array( 'slot_id' => (int) $slot->slot_id, 'resource_id' => (int) $slot->resource_id, 'starts_at' => $slot->starts_at, 'ends_at' => $slot->ends_at, 'capacity' => (int) $slot->capacity, 'resource_name' => (string) $slot->resource_name, 'available' => $available );
-					if ( count( $out ) >= $limit ) { return $out; }
-				}
-			}
-			return $out;
-		} );
-	}
-
-	/* ---- R3-02: batched reads for slot listings ---- */
-
-	/** Per-call read cache of with_read_cache() (resources, customer counts); null outside such a call. */
-	private static $read_cache = null;
-
-	/**
-	 * Runs $callback with an in-memory read cache: resources and the customer-specific counts of
-	 * rule_error() are read once per call instead of once per slot. The cache lives only for the
-	 * callback (nested calls share it), so nothing outlives one listing.
-	 *
-	 * @return mixed The callback's result.
-	 */
-	public static function with_read_cache( callable $callback ) {
-		if ( null !== self::$read_cache ) { return $callback(); }
-		self::$read_cache = array();
-		try {
-			return $callback();
-		} finally {
-			self::$read_cache = null;
-		}
-	}
-
-	/** ServiceResources::resource(), read once per with_read_cache() call. */
-	private static function cached_resource( $resource_id ) {
-		if ( null === self::$read_cache ) { return ServiceResources::resource( $resource_id ); }
-		$key = 'resource:' . absint( $resource_id );
-		if ( ! array_key_exists( $key, self::$read_cache ) ) { self::$read_cache[ $key ] = ServiceResources::resource( $resource_id ); }
-		return self::$read_cache[ $key ];
-	}
-
-	/** Reads the given resources with one query into the read cache (no-op outside with_read_cache()). */
-	private static function preload_resources( array $resource_ids ) {
-		global $wpdb;
-		if ( null === self::$read_cache ) { return; }
-		$missing = array();
-		foreach ( array_unique( array_filter( array_map( 'absint', $resource_ids ) ) ) as $id ) {
-			if ( ! array_key_exists( 'resource:' . $id, self::$read_cache ) ) { $missing[] = $id; }
-		}
-		if ( ! $missing ) { return; }
-		$rows = array();
-		foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_resources WHERE resource_id IN (" . implode( ',', $missing ) . ')' ) as $row ) { $rows[ (int) $row->resource_id ] = $row; } // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- integer ids only.
-		foreach ( $missing as $id ) { self::$read_cache[ 'resource:' . $id ] = $rows[ $id ] ?? null; }
-	}
-
-	/**
-	 * Places a customer holds in slots of a resource starting in [$from, $to) – booking_rule_error()'s
-	 * limit sum, from one read of the customer's active bookings of that resource per cache.
-	 */
-	private static function cached_customer_quantity( $resource_id, $email, $exclude_booking_id, $from, $to ) {
-		global $wpdb;
-		$key = 'customer:' . (int) $resource_id . ':' . (int) $exclude_booking_id . ':' . $email;
-		if ( ! array_key_exists( $key, self::$read_cache ) ) {
-			$p = $wpdb->prefix;
-			self::$read_cache[ $key ] = (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.starts_at,b.quantity FROM {$p}wpcap_service_bookings b INNER JOIN {$p}wpcap_service_slots s ON s.slot_id=b.slot_id WHERE s.resource_id=%d AND b.customer_email=%s AND b.booking_id<>%d AND " . ServiceResources::active_sql( 'b' ), (int) $resource_id, $email, (int) $exclude_booking_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed fragment, table prefix.
-		}
-		$sum = 0;
-		foreach ( self::$read_cache[ $key ] as $row ) {
-			if ( (string) $row->starts_at >= $from && (string) $row->starts_at < $to ) { $sum += (int) $row->quantity; }
-		}
-		return $sum;
-	}
-
-	/**
-	 * booked() for many slots with one GROUP BY query: slot id => places held or confirmed (slots
-	 * without active bookings are missing, i.e. 0).
-	 *
-	 * @param int[] $slot_ids Slots.
-	 * @return array<int,int>
-	 */
-	public static function booked_map( array $slot_ids ) {
-		global $wpdb;
-		$slot_ids = array_values( array_unique( array_filter( array_map( 'absint', $slot_ids ) ) ) );
-		if ( ! $slot_ids ) { return array(); }
 		$out = array();
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- ACTIVE_SQL is a constant with placeholders, ids are integers.
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT b.slot_id,COALESCE(SUM(b.quantity),0) AS booked FROM {$wpdb->prefix}wpcap_service_bookings b WHERE b.slot_id IN (" . implode( ',', $slot_ids ) . ') AND ' . self::ACTIVE_SQL . ' GROUP BY b.slot_id', Clock::mysql() ) ) as $row ) {
-			$out[ (int) $row->slot_id ] = (int) $row->booked;
+		foreach ( $rows as $slot ) {
+			$available = (int) $slot->capacity - self::booked( (int) $slot->slot_id );
+			// A134: only slots inside the booking window (lead time, maximum advance booking).
+			if ( $available <= 0 || self::rule_error( $slot, '' ) || self::blocking_slot( $slot ) ) { continue; }
+			$out[] = array( 'slot_id' => (int) $slot->slot_id, 'resource_id' => (int) $slot->resource_id, 'starts_at' => $slot->starts_at, 'ends_at' => $slot->ends_at, 'capacity' => (int) $slot->capacity, 'resource_name' => (string) $slot->resource_name, 'available' => $available );
+			if ( count( $out ) >= $limit ) { break; }
 		}
 		return $out;
-	}
-
-	/**
-	 * bookable_slot() for many slots with one query: slot id => row (slots that are not bookable are
-	 * missing).
-	 *
-	 * @param int[] $slot_ids Slots.
-	 * @return array<int,object>
-	 */
-	public static function bookable_slots( array $slot_ids ) {
-		global $wpdb;
-		$slot_ids = array_values( array_unique( array_filter( array_map( 'absint', $slot_ids ) ) ) );
-		if ( ! $slot_ids ) { return array(); }
-		$columns = self::resource_columns();
-		$out = array();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- column list from a constant, integer ids.
-		foreach ( (array) $wpdb->get_results( "SELECT s.*,$columns FROM {$wpdb->prefix}wpcap_service_slots s INNER JOIN {$wpdb->prefix}wpcap_resources r ON r.resource_id=s.resource_id INNER JOIN {$wpdb->prefix}wpcap_events e ON e.event_id=r.event_id WHERE s.slot_id IN (" . implode( ',', $slot_ids ) . ") AND r.status='active' AND e.status='published'" ) as $row ) {
-			$out[ (int) $row->slot_id ] = $row;
-		}
-		return $out;
-	}
-
-	/**
-	 * Resource id => ticket_type_id for the given resources with one query (0 for a free resource or
-	 * one that does not exist).
-	 *
-	 * @param int[] $resource_ids Resources.
-	 * @return array<int,int>
-	 */
-	public static function ticket_type_ids( array $resource_ids ) {
-		global $wpdb;
-		$resource_ids = array_values( array_unique( array_filter( array_map( 'absint', $resource_ids ) ) ) );
-		$out = array_fill_keys( $resource_ids, 0 );
-		if ( ! $resource_ids ) { return $out; }
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- integer ids only.
-		foreach ( (array) $wpdb->get_results( "SELECT resource_id,ticket_type_id FROM {$wpdb->prefix}wpcap_resources WHERE resource_id IN (" . implode( ',', $resource_ids ) . ')' ) as $row ) {
-			$out[ (int) $row->resource_id ] = (int) $row->ticket_type_id;
-		}
-		return $out;
-	}
-
-	/**
-	 * blocking_slot() for many slots at once: the ids of the given slots that a booked overlapping slot
-	 * blocks (same resource, or a resource sharing an active provider; buffered windows, each slot with
-	 * the buffers of its own resource; bookings other than $exclude_booking). Two queries (provider
-	 * links, busy slots in the time range of all given slots) instead of one per slot.
-	 *
-	 * @param object[] $slots           Rows with slot_id, resource_id, starts_at, ends_at, buffer_before, buffer_after.
-	 * @param int      $exclude_booking Booking that does not count (the one being rebooked).
-	 * @return array<int,true> Blocked slot id => true.
-	 */
-	public static function blocked_slot_ids( array $slots, $exclude_booking = 0 ) {
-		global $wpdb;
-		$p = $wpdb->prefix;
-		if ( ! $slots ) { return array(); }
-		$related = array();
-		$min_from = null;
-		$max_until = null;
-		foreach ( $slots as $slot ) {
-			$related[ (int) $slot->resource_id ] = array( (int) $slot->resource_id => true );
-			list( $from, $until ) = self::window( $slot );
-			$min_from = null === $min_from || $from < $min_from ? $from : $min_from;
-			$max_until = null === $max_until || $until > $max_until ? $until : $max_until;
-		}
-		if ( self::providers_ready() ) {
-			// Resources sharing an active provider, once per resource and read cache.
-			$unknown = array();
-			foreach ( array_keys( $related ) as $resource_id ) {
-				if ( null !== self::$read_cache && isset( self::$read_cache[ 'provider_links:' . $resource_id ] ) ) {
-					$related[ $resource_id ] += self::$read_cache[ 'provider_links:' . $resource_id ];
-				} else {
-					$unknown[] = $resource_id;
-				}
-			}
-			if ( $unknown ) {
-				$links = array_fill_keys( $unknown, array() );
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- integer ids only.
-				foreach ( (array) $wpdb->get_results( "SELECT rp1.resource_id AS base,rp2.resource_id AS other FROM {$p}wpcap_resource_providers rp2 INNER JOIN {$p}wpcap_resource_providers rp1 ON rp1.provider_id=rp2.provider_id INNER JOIN {$p}wpcap_service_providers sp ON sp.provider_id=rp1.provider_id AND sp.status='active' WHERE rp1.resource_id IN (" . implode( ',', $unknown ) . ')' ) as $link ) {
-					$links[ (int) $link->base ][ (int) $link->other ] = true;
-				}
-				foreach ( $links as $resource_id => $others ) {
-					$related[ $resource_id ] += $others;
-					if ( null !== self::$read_cache ) { self::$read_cache[ 'provider_links:' . $resource_id ] = $others; }
-				}
-			}
-		}
-		$all = array();
-		foreach ( $related as $set ) { $all += $set; }
-		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- integer ids, ACTIVE_SQL is a constant with placeholders.
-		$busy = (array) $wpdb->get_results( $wpdb->prepare(
-			"SELECT s2.slot_id,s2.resource_id,DATE_SUB(s2.starts_at, INTERVAL r2.buffer_before MINUTE) AS busy_from,DATE_ADD(s2.ends_at, INTERVAL r2.buffer_after MINUTE) AS busy_until FROM {$p}wpcap_service_slots s2 INNER JOIN {$p}wpcap_resources r2 ON r2.resource_id=s2.resource_id WHERE s2.resource_id IN (" . implode( ',', array_keys( $all ) ) . ") AND DATE_SUB(s2.starts_at, INTERVAL r2.buffer_before MINUTE) < %s AND DATE_ADD(s2.ends_at, INTERVAL r2.buffer_after MINUTE) > %s AND EXISTS (SELECT 1 FROM {$p}wpcap_service_bookings b WHERE b.slot_id=s2.slot_id AND b.booking_id<>%d AND " . self::ACTIVE_SQL . ')',
-			$max_until,
-			$min_from,
-			absint( $exclude_booking ),
-			Clock::mysql()
-		) );
-		// phpcs:enable
-		$by_resource = array();
-		foreach ( $busy as $row ) {
-			if ( null === $row->busy_from || null === $row->busy_until ) { continue; }
-			$by_resource[ (int) $row->resource_id ][] = $row;
-		}
-		$blocked = array();
-		foreach ( $slots as $slot ) {
-			list( $from, $until ) = self::window( $slot );
-			foreach ( array_keys( $related[ (int) $slot->resource_id ] ) as $resource_id ) {
-				foreach ( $by_resource[ $resource_id ] ?? array() as $row ) {
-					if ( (int) $row->slot_id !== (int) $slot->slot_id && (string) $row->busy_from < $until && (string) $row->busy_until > $from ) {
-						$blocked[ (int) $slot->slot_id ] = true;
-						break 2;
-					}
-				}
-			}
-		}
-		return $blocked;
 	}
 
 	/** Bookings of an event (optionally of one slot), newest first. */

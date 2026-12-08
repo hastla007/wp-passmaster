@@ -96,15 +96,33 @@
 		this.data = null;
 		this.selected = new Map(); // seat id => ticket type id
 		this.focusId = null;
+		// Packages follow-up 4: a picker for seated package components of another date (data-package-only) is
+		// shown only while a package with such a component is chosen; it never locks the card's form.
+		this.packageOnly = box.dataset.packageOnly === '1';
+		this.packageTypes = this.packageOnly ? parse(box.dataset.packageTypes, []).map(String) : null;
+		this.partial = box.dataset.partial === '1';
 		this.load(true);
 		const self = this;
 		this.timer = window.setInterval(function () { if (!document.hidden) self.load(false); }, 30000);
-		this.form.addEventListener('change', function (evt) { if (evt.target.classList.contains('wpcap-qty')) { self.reassign(); self.renderSelection(); } });
-		this.form.addEventListener('reset', function () { window.setTimeout(function () { self.selected.clear(); self.load(false); }, 0); });
+		this.form.addEventListener('change', function (evt) { if (evt.target.classList.contains('wpcap-qty')) { self.reassign(); self.renderSelection(); self.syncVisible(); } });
+		this.form.addEventListener('reset', function () { window.setTimeout(function () { self.selected.clear(); self.load(false); self.syncVisible(); }, 0); });
+		this.syncVisible();
 		document.addEventListener('wpcap:checkout-payload', function (evt) { if (evt.detail && evt.detail.form === self.form) self.payload(evt.detail); });
 	}
 
 	Picker.prototype.say = function (text) { this.status.textContent = text; };
+
+	/** Tickets of this picker's ticket types the form currently orders (package components included). */
+	Picker.prototype.need = function () {
+		const q = this.quantities();
+		const ids = this.packageTypes || Object.keys((this.data && this.data.types) || {});
+		return ids.reduce(function (sum, id) { return sum + (q[id] ? q[id].qty : 0); }, 0);
+	};
+
+	/** A picker of package components (data-package-only) is visible only while it is needed. */
+	Picker.prototype.syncVisible = function () {
+		if (this.packageOnly) this.box.hidden = this.need() === 0;
+	};
 
 	// A392: until the map was built once, a failed load is retried (after 5, 10, 20, 30 s, and with
 	// the 30 s refresh); the first answer that arrives builds the map, without reloading the page.
@@ -147,14 +165,35 @@
 		this.selectionList = null;
 		this.selected.clear();
 		this.box.dataset.closed = String(data.occurrence_status || 'closed');
+		this.say(this.closed);
+		// A picker of package components only blocks orders with such a package (payload()), not the card.
+		if (this.packageOnly) return;
 		this.form.dataset.salesClosed = this.box.dataset.closed;
 		this.form.querySelectorAll('.wpcap-qty, button[type="submit"]').forEach(function (node) { node.disabled = true; });
-		this.say(this.closed);
 	};
 
+	/**
+	 * Ordered tickets per ticket type: the quantity fields, plus for every chosen package the tickets of its
+	 * ticket components (data-components: ticket_type_id, name, quantity per package), so the seats of a
+	 * package are chosen per component type like single tickets of it (packages follow-up 4).
+	 */
 	Picker.prototype.quantities = function () {
 		const out = {};
-		this.form.querySelectorAll('.wpcap-qty').forEach(function (input) { out[input.dataset.type] = { qty: Number(input.value) || 0, name: input.dataset.name || ('#' + input.dataset.type) }; });
+		const packages = [];
+		this.form.querySelectorAll('.wpcap-qty').forEach(function (input) {
+			const qty = Number(input.value) || 0;
+			if (input.dataset.kind === 'package') { packages.push([input, qty]); return; }
+			out[input.dataset.type] = { qty: qty, name: input.dataset.name || ('#' + input.dataset.type) };
+		});
+		packages.forEach(function (entry) {
+			const components = parse(entry[0].dataset.components, []);
+			(Array.isArray(components) ? components : []).forEach(function (c) {
+				const id = String(c && c.ticket_type_id);
+				const current = out[id] || { qty: 0, name: String((c && c.name) || ('#' + id)) };
+				current.qty += entry[1] * (Number(c.quantity) || 0);
+				out[id] = current;
+			});
+		});
 		return out;
 	};
 
@@ -579,7 +618,9 @@
 	};
 
 	Picker.prototype.payload = function (detail) {
-		if (this.closed) { detail.error = this.closed; return; }
+		// Several pickers in one form: the first refusal stands (the buyer fixes one thing at a time).
+		if (detail.error) return;
+		if (this.closed) { if (!this.packageOnly || this.need() > 0) detail.error = this.closed; return; }
 		if (!this.data) return;
 		const q = this.quantities();
 		const types = this.data.types || {};
@@ -588,9 +629,11 @@
 		for (const typeId of Object.keys(types)) {
 			const want = q[typeId] ? q[typeId].qty : 0;
 			const have = (seats[typeId] || []).length;
-			if (want !== have) { detail.error = format(this.t.countMismatch, q[typeId] ? q[typeId].name : typeId, have, want); return; }
+			// Box office (data-partial): a type without any chosen seat gets the best free seats on the server.
+			if (want !== have && !(this.partial && have === 0)) { detail.error = format(this.t.countMismatch, q[typeId] ? q[typeId].name : typeId, have, want); return; }
 		}
-		if (Object.keys(seats).length) detail.payload.seats = seats;
+		// Several pickers in one form (card date and dates of package components) share the payload `seats`.
+		if (Object.keys(seats).length) detail.payload.seats = Object.assign({}, detail.payload.seats || {}, seats);
 	};
 
 	function init() { document.querySelectorAll('.wpcap-seating[data-url]').forEach(function (box) { if (!box.dataset.ready) { box.dataset.ready = '1'; new Picker(box); } }); }

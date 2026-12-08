@@ -18,7 +18,7 @@ $mode = $argv[1] ?? 'job';
 
 // Same salts as the parent run (tests/integration/affiliate.php), so the vault can decrypt webhook secrets.
 if ( ! function_exists( 'wp_salt' ) ) { function wp_salt( $scheme = 'auth' ) { return 'salt-' . $scheme; } }
-// Outgoing webhooks use Security\OutboundHttp -> wp_remote_request().
+// Outgoing webhooks use OutboundHttp -> wp_remote_request().
 if ( ! function_exists( 'wp_remote_request' ) ) {
 	function wp_remote_request( $url, $args = array() ) {
 		if ( false !== strpos( (string) $url, 'crash' ) ) { echo "CRASH\n"; exit( 3 ); }

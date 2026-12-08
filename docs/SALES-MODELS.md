@@ -164,6 +164,17 @@ und Veranstalter):
 - Abschließen wird verweigert, solange beim Veranstalter Anschrift oder USt-IdNr./Steuernummer fehlen
   (`wpcap_settlement_supplier_incomplete`, keine Nummer verbraucht).
 
+Für beide gilt außerdem (Entscheidungen der Inhaberin vom 07.12.2026):
+
+- **Leistungszeitraum (PASS-INV-15):** Kopf des Dokuments, Gutschrift (Teil A) und Gebührenrechnung nennen den
+  abgerechneten Monat als Datumsbereich („Leistungszeitraum: 01.11.2026 – 30.11.2026“, Datumsformat der Belege);
+  die CSV hat die Zeile „Leistungszeitraum“ mit Beginn und Ende (`Y-m-d`), die Beleg-API `service_period`
+  (`Settlements::service_period()`). Nachträge und Korrekturen aus Vorperioden behalten ihre Ursprungsperiode.
+- **No-Show-Gebühren (E18-3):** Zahlungsbestellungen von No-Show-Gebühren sind kein Ticketumsatz und nie
+  Positionen (keine Provision, keine Ticketgebühr, nicht im Auszahlungsbetrag). Sie stehen als eigene Zeile im
+  Dokument („No-Show-Gebühren: … nicht in den Beträgen … dieser Abrechnung enthalten“), als eigener CSV-Abschnitt
+  und in `totals.noshow_fees`. Steuerliche Behandlung und Weitergabe an den Veranstalter sind offen (E18-2).
+
 Für beide gilt: Nummern werden in derselben Datenbank-Transaktion wie das Abschließen reserviert
 (lückenlos je Serie und Jahr, Rollback bei Fehler), Gutschrifts- und Belegnummern sind per
 Unique-Index eindeutig, abgeschlossene/ausgezahlte Belege können nicht neu berechnet, erneut
@@ -339,7 +350,7 @@ Mahnwesen, Buchhaltung außerhalb des Exports sowie fiskalische Belege.
 
 Unabhängig vom Verkaufsmodell gelten im Checkout (`Orders::create()`) die folgenden Regeln. Code:
 `src/Sales/`, Modul `Modules/SalesRules`, Tabellen `wpcap_price_rules`, `wpcap_buyer_limits`,
-Einwilligungen im Protokoll `wpcap_consent_log` (seit Schema 3.18.7, E-17; vorher `wpcap_consents`, Kernschema 3.8.0). Steuern: siehe [TAX-PROFILES.md](TAX-PROFILES.md).
+`wpcap_consents` (Kernschema 3.8.0). Steuern: siehe [TAX-PROFILES.md](TAX-PROFILES.md).
 
 ### Automatische Preisregeln
 
@@ -483,26 +494,21 @@ angemeldete Kundenkonto (`orders.customer_user_id`, nur native Checkouts) oder b
 Einwilligungstext und Version.
 
 - Checkout: Checkbox mit Text; bei Pflichtfeldern ist die Einwilligung Voraussetzung. Bei der
-  Ticketausgabe entsteht je Ticket ein Eintrag „erteilt“ im Einwilligungsprotokoll (`wpcap_consent_log`, dasselbe
-  Protokoll wie für Checkboxen mit „Einwilligung“, Entscheidung E-17) mit Textfassung (Text, Version, SHA-256-Hash
-  in `wpcap_consent_texts`), Quelle (`checkout`), HMAC-Hash der betroffenen E-Mail (Teilnehmer, sonst Käufer;
-  die Adresse selbst wird nicht gespeichert) und Zeitpunkt der Bestellung. Nach dem Commit folgen der Hook
-  `wpcap_consent_granted`, der Webhook `consent.granted` und das Connector-Ereignis `consent_granted`.
+  Ticketausgabe entsteht je Ticket ein Datensatz in `wpcap_consents` mit Text, Version, SHA-256-Hash,
+  Quelle (`checkout`), betroffener E-Mail (Teilnehmer, sonst Käufer) und Zeitpunkt der Bestellung.
 - Ändert sich der Text, nachdem Einwilligungen erteilt wurden, muss die Version geändert werden;
   bestehende Datensätze behalten ihre Fassung.
-- Widerruf im **Bestellportal** (Abschnitt „Einwilligungen“): ein Eintrag „widerrufen“ mit Quelle wird
-  angehängt (die Erteilung bleibt), die Antwort wird gelöscht, Audit-Eintrag `consent_withdrawn`. Im Teilnehmerformular
+- Widerruf im **Bestellportal** (Abschnitt „Einwilligungen“): Datensatz bleibt mit `withdrawn_at` und
+  Quelle erhalten, die Antwort wird gelöscht, Audit-Eintrag `consent_withdrawn`. Im Teilnehmerformular
   des Portals sind Einwilligungsfelder nicht änderbar.
 - Kasse: dieselbe Checkbox mit Text und Version im Teilnehmerformular; Datensatz wie im Checkout mit
   Quelle `box_office`.
-- **Inhaberwechsel** (Zuweisung an eine andere Person, Name einer anderen Person, Ticketübertragung, „Inhaber
-  ändern“): **alle** Einwilligungen des Tickets enden (Eintrag „widerrufen“ mit Quelle `holder_change` bzw.
-  `transfer`, Antwort gelöscht, Audit `consent_withdrawn`) – sie gehen nie auf die neue Person über. Die neue Person erhält in der Ticket-Mail einen Link
+- **Inhaberwechsel** (Zuweisung an eine andere Person, Ticketübertragung): Aktive Einwilligungen anderer
+  Personen enden (`withdrawn_source = holder_changed`, Antwort gelöscht, Audit `consent_ended_holder_change`) –
+  sie gehen nie auf die neue Person über. Die neue Person erhält in der Ticket-Mail einen Link
   `?wpcap_consent=<Ticketcode>` (Code = Berechtigung, nach erneuter Code-Rotation ungültig) und willigt dort
   selbst ein (Quelle `attendee_link`). Hält die Käuferin das Ticket selbst, kann sie offene Einwilligungen im
   Bestellportal erteilen (Quelle `portal`); für Tickets anderer Personen ist das nicht möglich. Eine bloße
   Namenskorrektur derselben Person lässt die Einwilligung bestehen.
-- Datenschutz: eigener Exporter/Löscher („Pass Captain Einwilligungen“, über den E-Mail-Hash; der Löscher
-  anonymisiert und beendet laufende Einwilligungen); nach Terminende + Aufbewahrungsdauer des Felds (bzw. der
-  globalen Einstellung) wird der Personenbezug entfernt, die Einträge bleiben
-  ([BETREIBERPFLICHTEN.md](BETREIBERPFLICHTEN.md#5-einwilligungen-in-teilnehmerfeldern-nachweis-widerruf-löschung)).
+- Datenschutz: eigener Exporter/Löscher („Pass Captain Einwilligungen“); Löschung mit den
+  Teilnehmerantworten nach Terminende + Aufbewahrungsdauer des Felds (bzw. der globalen Einstellung).

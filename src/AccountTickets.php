@@ -14,6 +14,10 @@
  * (OrderLinkRequest::account_form_html(): fresh links by mail to the order address, rate limited, same
  * neutral answer as the public form).
  *
+ * Owner decision 07.12.2026: the add-on links of an order's invoice (wp_pass_captain_invoice_links_v1, e.g. the
+ * e-invoice XML) are shown here, with location "account_tickets", audience "customer" and user_id instead of an
+ * access token; the add-on checks the account with Api\Invoices::for_account_user().
+ *
  * @package PassCaptain
  */
 
@@ -191,6 +195,25 @@ final class AccountTickets {
 		return $out;
 	}
 
+	/** Invoice of a core order (0 without one). */
+	private static function invoice_id( $order_id ) {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT invoice_id FROM %i WHERE order_id=%d ORDER BY invoice_id LIMIT 1', $wpdb->prefix . 'wpcap_invoices', absint( $order_id ) ) );
+	}
+
+	/**
+	 * Whether a core order is listed in the account of a user (same rules as the list: own native orders and the
+	 * core orders of the user's WooCommerce orders).
+	 */
+	public static function user_has_order( $user_id, $order_id ) {
+		$order_id = absint( $order_id );
+		if ( ! $order_id ) { return false; }
+		foreach ( self::orders_for_user( $user_id ) as $order ) {
+			if ( (int) $order->order_id === $order_id ) { return true; }
+		}
+		return false;
+	}
+
 	/**
 	 * The list for an account ('' never: guests get a sign-in hint).
 	 *
@@ -230,6 +253,11 @@ final class AccountTickets {
 				$html .= '</tbody></table>';
 			} else {
 				$html .= '<p>' . esc_html__( 'Die Tickets werden nach bestätigter Zahlung ausgestellt und per E-Mail gesendet.', 'pass-captain' ) . '</p>';
+			}
+			$invoice_id = self::invoice_id( (int) $order->order_id );
+			if ( $invoice_id ) {
+				$links = Api\Invoices::links_html( $invoice_id, 'invoice', array( 'audience' => 'customer', 'location' => 'account_tickets', 'order_id' => (int) $order->order_id, 'order_public_id' => (string) $order->public_id, 'access_token' => '', 'user_id' => $user_id ) );
+				if ( '' !== $links ) { $html .= '<p class="wpcap-account-invoice-links">' . $links . '</p>'; }
 			}
 			if ( '' !== (string) $order->view_url ) {
 				$html .= '<p><a href="' . esc_url( (string) $order->view_url ) . '">' . esc_html__( 'Bestelldetails ansehen', 'pass-captain' ) . '</a></p>';

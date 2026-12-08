@@ -45,12 +45,11 @@ final class NoShowFees {
 	const STATUSES = array( 'open', 'paid', 'cancelled' );
 
 	/**
-	 * E18-3: order type of a payment order of a no-show fee (field `order_type` of the webhook order.paid
-	 * and the connector event order_paid, own row in the revenue report). The marker is the `noshow_fee`
-	 * entry of the order's price snapshot (create_order()); every other order is ORDER_TYPE_TICKETS.
+	 * E18-3: order type of a fee payment order in webhook payloads (`order_type`) and the key of its own
+	 * block in the reports (`noshow_fees`, not ticket revenue). Every other order is ORDER_TYPE_STANDARD.
 	 */
 	const ORDER_TYPE = 'noshow_fee';
-	const ORDER_TYPE_TICKETS = 'tickets';
+	const ORDER_TYPE_STANDARD = 'standard';
 
 	/** Default and limits of the due date (days after sending). */
 	const DUE_DAYS = 14;
@@ -326,39 +325,29 @@ final class NoShowFees {
 	/** Fee id named by an order's price snapshot (0 for other orders). */
 	public static function fee_of_order( $order ) {
 		if ( ! $order ) { return 0; }
-		$snapshot = json_decode( (string) ( $order->price_snapshot ?? '' ), true );
+		$raw = (string) ( $order->price_snapshot ?? '' );
+		// Cheap pre-check (reports call this for every order of a period): only fee orders name the key.
+		if ( false === strpos( $raw, '"noshow_fee"' ) ) { return 0; }
+		$snapshot = json_decode( $raw, true );
 		return is_array( $snapshot ) && is_array( $snapshot['noshow_fee'] ?? null ) ? absint( $snapshot['noshow_fee']['fee_id'] ?? 0 ) : 0;
 	}
 
-	/** E18-3: order type of an order row (needs price_snapshot): ORDER_TYPE or ORDER_TYPE_TICKETS. */
-	public static function order_type( $order ) {
-		return self::fee_of_order( $order ) ? self::ORDER_TYPE : self::ORDER_TYPE_TICKETS;
-	}
-
-	/** E18-3: order type of an order id (ORDER_TYPE_TICKETS for an unknown order). */
-	public static function order_type_of_id( $order_id ) {
+	/**
+	 * SQL LIKE pattern (for a prepared `%s`) that matches the price snapshot of a fee payment order: the SQL
+	 * counterpart of fee_of_order() for figures read in SQL (partner settlements, network report). Use it on
+	 * COALESCE(price_snapshot,'') so orders without a snapshot count as ordinary orders.
+	 */
+	public static function snapshot_like() {
 		global $wpdb;
-		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT price_snapshot FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_orders', absint( $order_id ) ) );
-		return self::order_type( $order );
+		return '%' . $wpdb->esc_like( '"noshow_fee":{' ) . '%';
 	}
 
 	/**
-	 * E18-3: the payment orders of no-show fees among the given order ids (one query).
-	 *
-	 * @param int[] $order_ids Order ids.
-	 * @return array<int, true> order id => true
+	 * E18-3: order type of an order row (needs price_snapshot): ORDER_TYPE for the payment order of a
+	 * no-show fee, else ORDER_TYPE_STANDARD.
 	 */
-	public static function fee_orders( array $order_ids ) {
-		global $wpdb;
-		$order_ids = array_values( array_filter( array_map( 'absint', $order_ids ) ) );
-		if ( ! $order_ids ) { return array(); }
-		$in = implode( ',', $order_ids );
-		$out = array();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds absint() ids only.
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT order_id,price_snapshot FROM %i WHERE order_id IN ($in)", $wpdb->prefix . 'wpcap_orders' ) ) as $row ) {
-			if ( self::fee_of_order( $row ) ) { $out[ (int) $row->order_id ] = true; }
-		}
-		return $out;
+	public static function order_type( $order ) {
+		return self::fee_of_order( $order ) ? self::ORDER_TYPE : self::ORDER_TYPE_STANDARD;
 	}
 
 	/**

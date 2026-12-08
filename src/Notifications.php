@@ -251,6 +251,32 @@ final class Notifications {
 		return false !== file_put_contents( $file, $ics ) ? array( $file ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 	}
 
+	/**
+	 * PASS-FE-21: calendar attachments of a mail to the (new) holder of one ticket – ticket transfer,
+	 * assignment to another person, exchange to another date: the current .ics of the ticket's
+	 * occurrence (same setting and module as the ticket mail, ics_file()) and, when $withdraw names the
+	 * date the holder no longer attends (exchange), its withdrawal (Ics::withdrawal_calendar(): only with
+	 * an organizer address). Release the files with Mail\TempFiles::release() after sending.
+	 *
+	 * @param int $ticket_id Ticket whose occurrence is attached.
+	 * @param int $withdraw  Occurrence to withdraw from the holder's calendar (0 = none).
+	 * @return string[]
+	 */
+	public static function holder_ics_files( $ticket_id, $withdraw = 0 ) {
+		global $wpdb;
+		$settings = (array) Settings::get( 'calendar' );
+		if ( ! self::calendar_enabled() || empty( $settings['attach_ics'] ) ) { return array(); }
+		$occurrence_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT tt.occurrence_id FROM {$wpdb->prefix}wpcap_tickets t INNER JOIN {$wpdb->prefix}wpcap_ticket_types tt ON tt.ticket_type_id=t.ticket_type_id WHERE t.ticket_id=%d", absint( $ticket_id ) ) );
+		$files = $occurrence_id ? self::ics_file( $occurrence_id ) : array();
+		$withdraw = absint( $withdraw );
+		if ( $withdraw && $withdraw !== $occurrence_id ) {
+			$ics = Ics::withdrawal_calendar( $withdraw );
+			$file = trailingslashit( get_temp_dir() ) . 'termin-' . $withdraw . '-' . bin2hex( random_bytes( 8 ) ) . '.ics';
+			if ( null !== $ics && false !== file_put_contents( $file, $ics ) ) { $files[] = $file; } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		}
+		return $files;
+	}
+
 	/** Download link of the current .ics (placeholder {ics_url}); '' without the calendar module. */
 	private static function ics_link( $occurrence_id ) {
 		return self::calendar_enabled() ? Mail\Mailer::link( Ics::occurrence_url( $occurrence_id ) ) : '';

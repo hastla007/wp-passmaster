@@ -12,6 +12,9 @@
  *   answers as checkout extension data; validated and stored in
  *   woocommerce_store_api_checkout_update_order_from_request.
  *
+ * Time-slot lines (ServiceSlots, FE17-W2) count with the price position (ticket type) of their resource,
+ * so required participant fields of that ticket type are asked like for ticket products.
+ *
  * The answers are kept on the WooCommerce order only until the tickets are issued
  * (OrderAdapter::reserve passes them to Orders::create as `attendees`).
  *
@@ -134,22 +137,22 @@ final class Attendees {
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Ticket types in $quantities that need participant data, with their active fields. A package in
-	 * $quantities stands for its ticket components (Sales\Packages::ticket_quantities()): their tickets are
-	 * asked with the component's ticket type, like single tickets.
+	 * Ticket types in $quantities that need participant data, with their active fields.
 	 *
 	 * @param array<int,int> $quantities ticket_type_id => quantity.
 	 * @return array<int, array{ticket_type_id:int, label:string, quantity:int, fields:array}>
 	 */
 	public static function requirements( array $quantities ) {
 		global $wpdb;
-		// Packages (Sales\Packages): their tickets are asked per ticket component, like single tickets of that type.
-		$quantities = \PassCaptain\Sales\Packages::ticket_quantities( $quantities );
 		$out = array();
+		// Packages: attendee data belongs to the tickets of their ticket components (each a ticket of the
+		// component's own type); add-on products and package lines get no ticket, so nothing is asked for them.
+		$quantities = \PassCaptain\Sales\Packages::attendee_quantities( $quantities );
+		$no_ticket  = \PassCaptain\Sales\Addons::non_admission_ids( array_keys( $quantities ) );
 		foreach ( $quantities as $type_id => $quantity ) {
 			$type_id  = absint( $type_id );
 			$quantity = absint( $quantity );
-			if ( ! $type_id || ! $quantity ) {
+			if ( ! $type_id || ! $quantity || in_array( $type_id, $no_ticket, true ) ) {
 				continue;
 			}
 			// SELECT *: the column set differs between schema versions (A680 options/help/scope, consent texts).
@@ -170,10 +173,7 @@ final class Attendees {
 				}
 				$fields[] = $field;
 			}
-			$type          = OrderAdapter::ticket_type( $type_id );
-			// The name mode of the ticket type (attendee_name "required", DB 3.17.5) needs a name as well, like in the
-			// own checkout (Orders\Attendees::validate()); otherwise the reservation could never succeed.
-			$name_required = \PassCaptain\ParticipantFields::name_required( $type_id ) || ( $type && 'required' === Orders::attendee_name_mode( $type->attendee_name ?? '' ) );
+			$name_required = \PassCaptain\ParticipantFields::name_required( $type_id );
 			/**
 			 * Whether the WooCommerce checkout asks for per-ticket participant data (name, e-mail and
 			 * the configured participant fields) for a ticket type. Default: only if fields exist.
@@ -193,6 +193,7 @@ final class Attendees {
 			if ( ! apply_filters( 'wpcap_woocommerce_collect_attendees', $collect, $type_id ) ) {
 				continue;
 			}
+			$type  = OrderAdapter::ticket_type( $type_id );
 			$out[] = array(
 				'ticket_type_id' => $type_id,
 				'label'          => $type ? sprintf( '%s – %s', $type->event_name, $type->name ) : (string) $type_id,
@@ -202,18 +203,6 @@ final class Attendees {
 			);
 		}
 		return $out;
-	}
-
-	/**
-	 * Ticket types of the cart the checkout asks participant data for: ticket products and the price
-	 * position (ticket type) of time-slot products (FE17-W2), so required participant fields of a
-	 * resource's ticket type can be filled in like for tickets. The answers reach the tickets of the
-	 * booking through OrderAdapter::reserve() (`attendees` of the Pass Captain order).
-	 *
-	 * @return array<int,int> ticket_type_id => quantity.
-	 */
-	public static function checkout_quantities() {
-		return ServiceSlots::cart_types();
 	}
 
 	/**
@@ -242,7 +231,6 @@ final class Attendees {
 		}
 		$raw          = is_array( $raw ) ? $raw : array();
 		$out          = array();
-		$quantities   = \PassCaptain\Sales\Packages::ticket_quantities( $quantities ); // Package tickets per component type.
 		$requirements = self::requirements( $quantities );
 		$collected    = array_column( $requirements, 'ticket_type_id' );
 		foreach ( $raw as $type_id => $entries ) {
@@ -286,7 +274,8 @@ final class Attendees {
 				return new \WP_Error( 'wpcap_attendee_email_invalid', __( 'Bitte eine gültige E-Mail-Adresse für die teilnehmende Person angeben oder das Feld leer lassen.', 'pass-captain' ) );
 			}
 		}
-		$valid = Orders::validate_attendees( $quantities, $out, array( 'strict' => true ) );
+		// Package tickets are validated as tickets of their component types (Sales\Packages::attendee_quantities()).
+		$valid = Orders::validate_attendees( \PassCaptain\Sales\Packages::attendee_quantities( $quantities ), $out, array( 'strict' => true ) );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
 		}
@@ -324,7 +313,7 @@ final class Attendees {
 
 	/** Renders one fieldset per ticket after the order notes. */
 	public static function render_classic( $checkout = null ) {
-		$requirements = self::requirements( self::checkout_quantities() );
+		$requirements = self::requirements( OrderAdapter::checkout_quantities() );
 		if ( ! $requirements ) {
 			return;
 		}
@@ -396,6 +385,11 @@ final class Attendees {
 		if ( is_wp_error( $result ) && $errors instanceof \WP_Error ) {
 			$errors->add( 'wpcap_attendees', $result->get_error_message(), array( 'id' => 'wpcap-woo-attendees' ) );
 		}
+		// SET-PC-17: required additional consents of the events in the cart.
+		$missing = \PassCaptain\CheckoutConsents::woo_missing( OrderAdapter::cart_quantities(), \PassCaptain\CheckoutConsents::woo_posted() );
+		if ( is_wp_error( $missing ) && $errors instanceof \WP_Error ) {
+			$errors->add( 'wpcap_consent_required', $missing->get_error_message(), array( 'id' => 'wpcap-checkout-consent-' . (string) ( $missing->get_error_data()['consent'] ?? '' ) ) );
+		}
 	}
 
 	/** Stores the validated participant data on the new order. */
@@ -406,6 +400,8 @@ final class Attendees {
 		$ticked = OrderAdapter::cart_quantities() && isset( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) && is_string( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ \PassCaptain\MarketingConsent::FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce.
 		$version = isset( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) && is_string( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ \PassCaptain\MarketingConsent::VERSION_FIELD ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		\PassCaptain\MarketingConsent::store_woo( $wc_order, $ticked, $version );
+		// SET-PC-17: additional consents (only those offered for the tickets of the order).
+		\PassCaptain\CheckoutConsents::store_woo( $wc_order, \PassCaptain\CheckoutConsents::woo_posted(), OrderAdapter::cart_quantities() );
 	}
 
 	/**
@@ -414,6 +410,8 @@ final class Attendees {
 	 */
 	public static function render_marketing_classic() {
 		if ( ! OrderAdapter::cart_quantities() ) { return; }
+		// SET-PC-17: additional consents of the events in the cart (never pre-ticked; required ones are validated).
+		echo \PassCaptain\CheckoutConsents::woo_classic_html( OrderAdapter::cart_quantities() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in woo_classic_html().
 		$offer = \PassCaptain\MarketingConsent::woo_offer();
 		if ( ! $offer ) { return; }
 		echo '<p class="form-row wpcap-marketing-optin" id="wpcap_marketing_optin_field"><input type="hidden" name="' . esc_attr( \PassCaptain\MarketingConsent::VERSION_FIELD ) . '" value="' . esc_attr( $offer['version'] ) . '">';
@@ -423,7 +421,7 @@ final class Attendees {
 	/** Normalised participant data of the current classic checkout POST. */
 	private static function posted_classic() {
 		$raw = isset( $_POST[ self::POST_KEY ] ) && is_array( $_POST[ self::POST_KEY ] ) ? wp_unslash( $_POST[ self::POST_KEY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- normalize() sanitises.
-		return self::normalize( $raw, self::checkout_quantities() );
+		return self::normalize( $raw, OrderAdapter::checkout_quantities() );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -458,7 +456,9 @@ final class Attendees {
 	public static function cart_data() {
 		$quantities = OrderAdapter::cart_quantities();
 		// marketing_optin: label and text version of the optional opt-in (null while off or without tickets).
-		return array( 'attendee_types' => self::requirements( self::checkout_quantities() ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null );
+		// FE17-W2: participant fields also for the price position of time-slot lines.
+		// checkout_consents (SET-PC-17): additional consents of the events in the cart (key, label, version, required).
+		return array( 'attendee_types' => self::requirements( OrderAdapter::checkout_quantities() ), 'marketing_optin' => $quantities ? \PassCaptain\MarketingConsent::woo_offer() : null, 'checkout_consents' => \PassCaptain\CheckoutConsents::woo_offers( $quantities ) );
 	}
 
 	/** Schema of the cart extension data. */
@@ -473,6 +473,12 @@ final class Attendees {
 			'marketing_optin' => array(
 				'description' => __( 'Freiwillige Werbe-Einwilligung: Text und Textversion (leer, wenn nicht angeboten).', 'pass-captain' ),
 				'type'        => array( 'object', 'null' ),
+				'context'     => array( 'view', 'edit' ),
+				'readonly'    => true,
+			),
+			'checkout_consents' => array(
+				'description' => __( 'Zusätzliche Einwilligungen: Kennung, Text, Textversion und Pflicht.', 'pass-captain' ),
+				'type'        => 'array',
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
 			),
@@ -499,6 +505,11 @@ final class Attendees {
 				'context'     => array( 'view', 'edit' ),
 				'maxLength'   => 64,
 			),
+			'checkout_consents' => array(
+				'description' => __( 'Angekreuzte zusätzliche Einwilligungen: Kennung => Textversion.', 'pass-captain' ),
+				'type'        => array( 'object', 'null' ),
+				'context'     => array( 'view', 'edit' ),
+			),
 		);
 	}
 
@@ -514,6 +525,16 @@ final class Attendees {
 		// Marketing opt-in (optional, never blocks the checkout); only with Pass tickets in the order.
 		$marketing = is_array( $extensions ) && is_array( $extensions[ self::EXT_NS ] ?? null ) ? $extensions[ self::EXT_NS ] : array();
 		\PassCaptain\MarketingConsent::store_woo( $wc_order, OrderAdapter::order_quantities( $wc_order ) ? ( $marketing['marketing_optin'] ?? null ) : null, $marketing['marketing_optin_version'] ?? '' );
+		// SET-PC-17: additional consents; a required one that is not ticked blocks the final submission.
+		$consents = is_array( $marketing['checkout_consents'] ?? null ) ? $marketing['checkout_consents'] : array();
+		\PassCaptain\CheckoutConsents::store_woo( $wc_order, $consents, OrderAdapter::order_quantities( $wc_order ) );
+		$missing = $is_submit ? \PassCaptain\CheckoutConsents::woo_missing( OrderAdapter::order_quantities( $wc_order ), $consents ) : null;
+		if ( is_wp_error( $missing ) ) {
+			if ( class_exists( '\\Automattic\\WooCommerce\\StoreApi\\Exceptions\\RouteException' ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'wpcap_consent_required', esc_html( $missing->get_error_message() ), 400 );
+			}
+			throw new \Exception( esc_html( $missing->get_error_message() ) );
+		}
 		if ( is_wp_error( $result ) ) {
 			self::store( $wc_order, array() );
 			if ( $is_submit ) {
@@ -549,6 +570,8 @@ final class Attendees {
 				/* translators: %s: field label */
 				'required'     => __( 'Bitte „%s“ ausfüllen.', 'pass-captain' ),
 				'invalidEmail' => __( 'Bitte eine gültige E-Mail-Adresse angeben.', 'pass-captain' ),
+				/* translators: %s: consent text */
+				'consentRequired' => __( 'Bitte bestätige: „%s“', 'pass-captain' ),
 			),
 		);
 	}

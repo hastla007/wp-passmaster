@@ -258,10 +258,6 @@ final class OrdersPage {
 	/**
 	 * Requests a refund for selected tickets or the whole order. The idempotency key is generated
 	 * when the form is rendered, so a double submit returns the same refund.
-	 *
-	 * Packages follow-up (2): with refund_package (package ticket type id) and refund_package_count the
-	 * request refunds that many whole packages in one step (Refunds::request_package()); no ticket
-	 * selection then.
 	 */
 	public static function refund( array $in ) {
 		$order = self::order_for_action( $in );
@@ -276,32 +272,23 @@ final class OrdersPage {
 		if ( strlen( $key ) < 16 || strlen( $key ) > 64 ) {
 			return Forms::error( 'wpcap_refund_key', __( 'Das Formular ist abgelaufen. Bitte die Seite neu laden.', 'pass-captain' ) );
 		}
-		$package_id = Forms::int( $in, 'refund_package' );
-		if ( $package_id ) {
-			if ( Forms::flag( $in, 'refund_all' ) || Forms::ids( $in, 'ticket_ids' ) ) {
-				return Forms::error( 'wpcap_refund_ambiguous', __( 'Bitte entweder ganze Pakete oder einzelne Tickets erstatten – nicht beides.', 'pass-captain' ) );
-			}
-			$options = self::refund_options( $in, (string) $order->currency );
-			if ( is_wp_error( $options ) ) { return $options; }
-			$options['used_override'] = Forms::text( $in, 'used_override', 200 );
-			$result = Refunds::request_package( $order->order_id, $package_id, max( 1, Forms::int( $in, 'refund_package_count' ) ), $reason, $key, $options );
-			if ( is_wp_error( $result ) ) {
-				$status = (int) ( ( $result->get_error_data()['status'] ?? 409 ) );
-				return Forms::error( $result->get_error_code(), $result->get_error_message(), 403 === $status ? 403 : ( 400 === $status ? 400 : 409 ) );
-			}
-			return array( 'order_id' => (int) $order->order_id, 'refund' => $result );
-		}
 		$all = Forms::flag( $in, 'refund_all' );
 		// A340: "Alle" no longer overrides a selection silently – both at once is ambiguous.
 		if ( $all && Forms::ids( $in, 'ticket_ids' ) ) {
 			return Forms::error( 'wpcap_refund_ambiguous', __( 'Bitte entweder einzelne Tickets auswählen oder „Alle offenen Tickets“ – nicht beides.', 'pass-captain' ) );
 		}
 		$ticket_ids = $all ? array() : Forms::ids( $in, 'ticket_ids' );
-		if ( ! $all && ! $ticket_ids ) {
+		// Package follow-up 2: whole packages (with the share of their add-on products) instead of tickets.
+		$packages = self::refund_packages( $in );
+		if ( $packages && ( $all || $ticket_ids ) ) {
+			return Forms::error( 'wpcap_refund_package_mixed', __( 'Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt.', 'pass-captain' ) );
+		}
+		if ( ! $all && ! $ticket_ids && ! $packages ) {
 			return Forms::error( 'wpcap_refund_tickets', __( 'Bitte Tickets auswählen oder „Alle offenen Tickets“ wählen.', 'pass-captain' ) );
 		}
 		$options = self::refund_options( $in, (string) $order->currency );
 		if ( is_wp_error( $options ) ) { return $options; }
+		if ( $packages ) { $options['packages'] = $packages; }
 		$options['used_override'] = Forms::text( $in, 'used_override', 200 );
 		$result = Refunds::request( $order->order_id, $ticket_ids, $reason, $key, $options );
 		if ( is_wp_error( $result ) ) {
@@ -332,6 +319,30 @@ final class OrdersPage {
 	}
 
 	/**
+	 * Whole packages of the refund form (package follow-up 2): field packages[package ticket type id] = number,
+	 * or the query arg "packages" of the preview ("id:n,id:n"). Only numbers above 0.
+	 *
+	 * @return array<int,int>
+	 */
+	public static function refund_packages( array $in ) {
+		$raw = $in['packages'] ?? array();
+		if ( is_string( $raw ) ) {
+			$pairs = array();
+			foreach ( explode( ',', $raw ) as $pair ) {
+				$parts = explode( ':', $pair );
+				if ( 2 === count( $parts ) ) { $pairs[ $parts[0] ] = $parts[1]; }
+			}
+			$raw = $pairs;
+		}
+		$out = array();
+		foreach ( is_array( $raw ) ? $raw : array() as $id => $count ) {
+			$count = is_scalar( $count ) && preg_match( '/^\d{1,4}$/', trim( (string) $count ) ) ? (int) $count : 0;
+			if ( absint( $id ) && $count > 0 ) { $out[ absint( $id ) ] = $count; }
+		}
+		return $out;
+	}
+
+	/**
 	 * Refund preview, two forms:
 	 * - refund_preview( array $in ): the "Betrag berechnen" preview of the admin form (nothing is written):
 	 *   selected tickets or all open ones, value, kept fee, refund and VAT (see Refunds::preview()).
@@ -352,9 +363,14 @@ final class OrdersPage {
 		if ( is_wp_error( $options ) ) { return $options; }
 		$all = Forms::flag( $in, 'refund_all' );
 		$ticket_ids = $all ? array() : Forms::ids( $in, 'ticket_ids' );
-		if ( ! $all && ! $ticket_ids ) {
+		$packages = self::refund_packages( $in );
+		if ( $packages && ( $all || $ticket_ids ) ) {
+			return Forms::error( 'wpcap_refund_package_mixed', __( 'Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt.', 'pass-captain' ) );
+		}
+		if ( ! $all && ! $ticket_ids && ! $packages ) {
 			return Forms::error( 'wpcap_refund_tickets', __( 'Bitte Tickets auswählen oder „Alle offenen Tickets“ wählen.', 'pass-captain' ) );
 		}
+		if ( $packages ) { $options['packages'] = $packages; }
 		return Refunds::preview( (int) $order->order_id, $ticket_ids, $options );
 	}
 
@@ -377,7 +393,8 @@ final class OrdersPage {
 	 *
 	 * @param object   $order      Order row.
 	 * @param object[] $refundable Refundable tickets (ticket_id).
-	 * @return array {per_ticket: int[] ticket_id => minor, all: int, all_ids: int[], route: string, approval_all: bool}
+	 * @return array {per_ticket: int[] ticket_id => minor, all: int, all_ids: int[], route: string, approval_all: bool,
+	 *               packages: package id => {name, quantity, refunded, pending, refundable, amounts: int[] (1..n packages)}}
 	 */
 	public static function refund_amounts( $order, array $refundable ) {
 		$per = array();
@@ -394,7 +411,24 @@ final class OrdersPage {
 			}
 		}
 		$all = Refunds::preview( $order, array() );
+		// Package follow-up 2: packages refundable as a whole, with the amount for 1..n of them (n ≤ 20).
+		$packages = array();
+		$reserved = array();
+		foreach ( Refunds::for_order( (int) $order->order_id ) as $refund ) {
+			if ( in_array( $refund['status'], array( 'pending_approval', 'approved', 'processing' ), true ) ) { $reserved = array_merge( $reserved, array_map( 'absint', (array) json_decode( (string) $refund['ticket_ids'], true ) ) ); }
+		}
+		foreach ( \PassCaptain\Sales\PackageRefunds::overview( $order, $reserved ) as $package_id => $package ) {
+			$package['amounts'] = array();
+			$most               = min( 20, (int) $package['refundable'] );
+			for ( $n = 1; $n <= $most; $n++ ) {
+				$one = Refunds::preview( $order, array(), array( 'packages' => array( $package_id => $n ) ) );
+				if ( is_wp_error( $one ) ) { break; }
+				$package['amounts'][] = (int) $one['amount_minor'];
+			}
+			$packages[ $package_id ] = $package;
+		}
 		return array(
+			'packages' => $packages,
 			'per_ticket' => $per,
 			'prorated' => $prorated,
 			'all' => is_wp_error( $all ) ? array_sum( $per ) : (int) $all['amount_minor'],
@@ -441,16 +475,23 @@ final class OrdersPage {
 			/* translators: 1: amount and number of tickets, 2: how the money goes back */
 			'confirm' => __( 'Jetzt %1$s erstatten? %2$s', 'pass-captain' ),
 			'pick' => __( 'Bitte Tickets auswählen oder „Alle offenen Tickets“ wählen.', 'pass-captain' ),
+			/* translators: 1: amount, 2: number of packages (not 1) */
+			'sumPackages' => __( '%1$s für %2$d ganze Pakete', 'pass-captain' ),
+			/* translators: 1: amount, 2: number of packages (always 1) */
+			'sumPackage' => __( '%1$s für %2$d ganzes Paket', 'pass-captain' ),
+			'mixed' => __( 'Bitte entweder einzelne Tickets oder ganze Pakete erstatten – nicht beides in einem Schritt.', 'pass-captain' ),
 		);
 		\PassCaptain\Assets::inline_script( 'wpcap-refund-form', '(function(){var D=' . wp_json_encode( $data ) . ';var f=document.getElementById("wpcap-refund-form");if(!f){return;}'
-			. 'var all=document.getElementById("wpcap-refund-all"),out=document.getElementById("wpcap-refund-amount"),boxes=f.querySelectorAll("input.wpcap-refund-ticket"),saved=[];'
+			. 'var all=document.getElementById("wpcap-refund-all"),out=document.getElementById("wpcap-refund-amount"),boxes=f.querySelectorAll("input.wpcap-refund-ticket"),packs=f.querySelectorAll("input.wpcap-refund-package"),saved=[];'
 			. 'function money(m){try{return new Intl.NumberFormat(D.locale,{style:"currency",currency:D.currency}).format(m/Math.pow(10,D.decimals));}catch(e){return (m/Math.pow(10,D.decimals)).toFixed(D.decimals)+" "+D.currency;}}'
 			. 'function fmt(t,a,b){return t.replace("%1$s",a).replace("%2$d",b).replace("%2$s",b);}'
-			. 'function state(){if(all&&all.checked){return fmt(D.sumAll,money(D.all),D.allCount);}var s=0,n=0;boxes.forEach(function(b){if(b.checked){s+=parseInt(b.getAttribute("data-amount")||"0",10);n++;}});return n?fmt(1===n&&D.sumOne?D.sumOne:D.sum,money(s),n):"";}'
+			. 'function packages(){var s=0,n=0;packs.forEach(function(p){var v=parseInt(p.value||"0",10),a=[];if(!(v>0)){return;}try{a=JSON.parse(p.getAttribute("data-amounts")||"[]");}catch(e){}s+=a.length>=v?a[v-1]:v*(a[0]||0);n+=v;});return[s,n];}'
+			. 'function mixed(){var t=false;boxes.forEach(function(b){if(b.checked){t=true;}});return(t||(all&&all.checked))&&packages()[1]>0;}'
+			. 'function state(){if(all&&all.checked){return fmt(D.sumAll,money(D.all),D.allCount);}var s=0,n=0;boxes.forEach(function(b){if(b.checked){s+=parseInt(b.getAttribute("data-amount")||"0",10);n++;}});if(n){return fmt(1===n&&D.sumOne?D.sumOne:D.sum,money(s),n);}var p=packages();return p[1]?fmt(1===p[1]?D.sumPackage:D.sumPackages,money(p[0]),p[1]):"";}'
 			. 'function update(){out.textContent=state()||D.none;}'
 			. 'if(all){all.addEventListener("change",function(){boxes.forEach(function(b,i){if(all.checked){saved[i]=b.checked;b.checked=true;b.disabled=true;}else{b.disabled=false;b.checked=!!saved[i];}});update();});}'
-			. 'boxes.forEach(function(b){b.addEventListener("change",update);});'
-			. 'f.addEventListener("submit",function(e){if(e.submitter&&"preview"===e.submitter.name){return;}var t=state();if(!t){e.preventDefault();window.alert(D.pick);return;}if(!window.confirm(fmt(D.confirm,t,D.route))){e.preventDefault();}});update();})();' );
+			. 'boxes.forEach(function(b){b.addEventListener("change",update);});packs.forEach(function(p){p.addEventListener("input",update);p.addEventListener("change",update);});'
+			. 'f.addEventListener("submit",function(e){if(e.submitter&&"preview"===e.submitter.name){return;}if(mixed()){e.preventDefault();window.alert(D.mixed);return;}var t=state();if(!t){e.preventDefault();window.alert(D.pick);return;}if(!window.confirm(fmt(D.confirm,t,D.route))){e.preventDefault();}});update();})();' );
 	}
 
 	/** Loads a pending refund the current user may decide on. */
@@ -700,7 +741,9 @@ final class OrdersPage {
 		Forms::verify( 'wpcap_refund_order_' . $order_id );
 		if ( Forms::flag( $in, 'preview' ) ) {
 			// "Betrag berechnen": back to the order with the selection; the page shows the preview.
-			$args = array( 'refund_preview' => 1, 'refund_all' => Forms::flag( $in, 'refund_all' ) ? 1 : 0, 'tickets' => implode( ',', Forms::ids( $in, 'ticket_ids' ) ), 'deduct' => Forms::text( $in, 'deduct', 20 ), 'max_amount' => Forms::text( $in, 'max_amount', 20 ), 'service_fee' => Forms::text( $in, 'service_fee', 10 ) );
+			$packages = array();
+			foreach ( self::refund_packages( $in ) as $package_id => $count ) { $packages[] = $package_id . ':' . $count; }
+			$args = array( 'refund_preview' => 1, 'refund_all' => Forms::flag( $in, 'refund_all' ) ? 1 : 0, 'tickets' => implode( ',', Forms::ids( $in, 'ticket_ids' ) ), 'packages' => implode( ',', $packages ), 'deduct' => Forms::text( $in, 'deduct', 20 ), 'max_amount' => Forms::text( $in, 'max_amount', 20 ), 'service_fee' => Forms::text( $in, 'service_fee', 10 ) );
 			Forms::redirect( add_query_arg( array_filter( $args, static function ( $value ) { return '' !== (string) $value; } ), self::order_url( $order_id ) ) );
 		}
 		$result = self::refund( $in );
@@ -1267,6 +1310,7 @@ final class OrdersPage {
 				'order_id' => (int) $order->order_id,
 				'refund_all' => Forms::query_arg( 'refund_all' ),
 				'ticket_ids' => array_filter( array_map( 'absint', explode( ',', (string) Forms::query_arg( 'tickets' ) ) ) ),
+				'packages' => (string) Forms::query_arg( 'packages' ),
 				'deduct' => (string) Forms::query_arg( 'deduct' ),
 				'max_amount' => (string) Forms::query_arg( 'max_amount' ),
 				'service_fee' => (string) Forms::query_arg( 'service_fee' ),
@@ -1316,6 +1360,31 @@ final class OrdersPage {
 			<?php endforeach; ?>
 			</tbody>
 		</table>
+		<?php if ( $can_refund && ! empty( $preview['packages'] ) ) : // Package follow-up 2: whole packages incl. add-on share. ?>
+			<?php $wpcap_pre_packages = self::refund_packages( $preview_in ); ?>
+			<h3><?php esc_html_e( 'Ganze Pakete erstatten', 'pass-captain' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Erstattet je Paket seine Tickets und den Anteil seiner Zusatzprodukte in einem Schritt (statt Tickets einzeln auszuwählen).', 'pass-captain' ); ?></p>
+			<table class="widefat striped wpcap-refund-packages">
+				<thead><tr>
+					<th><?php esc_html_e( 'Paket', 'pass-captain' ); ?></th>
+					<th><?php esc_html_e( 'Gekauft', 'pass-captain' ); ?></th>
+					<th><?php esc_html_e( 'Erstattet / läuft', 'pass-captain' ); ?></th>
+					<th><?php esc_html_e( 'Betrag je Paket', 'pass-captain' ); ?></th>
+					<th><?php esc_html_e( 'Anzahl erstatten', 'pass-captain' ); ?></th>
+				</tr></thead>
+				<tbody>
+				<?php foreach ( $preview['packages'] as $wpcap_package_id => $wpcap_package ) : ?>
+					<tr>
+						<td><?php echo esc_html( \PassCaptain\Sales\Packages::line_label( $wpcap_package['name'] ) ); ?></td>
+						<td><?php echo esc_html( (string) $wpcap_package['quantity'] ); ?></td>
+						<td><?php echo esc_html( $wpcap_package['refunded'] . ' / ' . $wpcap_package['pending'] ); ?></td>
+						<td><?php echo esc_html( $wpcap_package['amounts'] ? Forms::money( (int) $wpcap_package['amounts'][0], $currency ) : '—' ); ?></td>
+						<td><?php if ( (int) $wpcap_package['refundable'] > 0 ) : ?><input type="number" class="wpcap-refund-package small-text" name="packages[<?php echo esc_attr( (string) $wpcap_package_id ); ?>]" min="0" max="<?php echo esc_attr( (string) $wpcap_package['refundable'] ); ?>" step="1" value="<?php echo esc_attr( (string) ( $wpcap_pre_packages[ (int) $wpcap_package_id ] ?? 0 ) ); ?>" data-amounts="<?php echo esc_attr( (string) wp_json_encode( $wpcap_package['amounts'] ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: package name */ __( 'Anzahl ganzer Pakete „%s“ erstatten', 'pass-captain' ), $wpcap_package['name'] ) ); ?>"><?php else : ?>—<?php endif; ?></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endif; ?>
 		<?php if ( $can_refund ) : ?>
 			<h3><?php esc_html_e( 'Erstatten', 'pass-captain' ); ?></h3>
 			<p>
@@ -1356,40 +1425,12 @@ final class OrdersPage {
 			</form>
 			<?php self::refund_form_script( $preview, $currency ); ?>
 		<?php endif; ?>
-		<?php if ( ! $is_woo && 'paid' === $order->payment_status && self::can_request_refunds() ) { self::render_package_refund( $order ); } ?>
 
 		<?php /** Extra sections on the order detail page (e.g. ticket exchange). */ do_action( 'wpcap_admin_order_detail', $order, $tickets ); ?>
 		<h2><?php esc_html_e( 'Erstattungen', 'pass-captain' ); ?></h2>
 		<?php self::render_refund_table( $refunds, $currency, false ); ?>
 		<?php OrderHistory::render( (int) $order_id ); // A328: timeline of audit, payments, mails, jobs and support log. ?>
 		<?php
-	}
-
-	/**
-	 * Packages follow-up (2): "Ganzes Paket erstatten" – one or more whole packages of the order in one
-	 * refund (tickets, add-on components, package line), with the amount of one package shown.
-	 */
-	private static function render_package_refund( $order ) {
-		$packages = Refunds::refundable_packages( $order );
-		if ( ! $packages ) { return; }
-		$currency = (string) $order->currency;
-		echo '<h3>' . esc_html__( 'Ganzes Paket erstatten', 'pass-captain' ) . '</h3>';
-		Forms::open_form( 'wpcap_refund_order', 'wpcap_refund_order_' . $order->order_id, 'id="wpcap-refund-package-form"' );
-		Forms::hidden( 'order_id', $order->order_id );
-		Forms::hidden( 'idempotency_key', wp_generate_uuid4() );
-		echo '<p><label for="wpcap-refund-package">' . esc_html__( 'Paket', 'pass-captain' ) . '</label> <select name="refund_package" id="wpcap-refund-package">';
-		foreach ( $packages as $package ) {
-			/* translators: 1: package name, 2: packages still refundable as a whole, 3: packages bought, 4: refund amount of one package */
-			$label = sprintf( __( '%1$s – %2$d von %3$d offen, je %4$s', 'pass-captain' ), $package['name'], $package['open'], $package['quantity'], Forms::money( $package['amount_minor'], $currency ) );
-			echo '<option value="' . esc_attr( (string) $package['package_id'] ) . '">' . esc_html( $label ) . '</option>';
-		}
-		echo '</select> <label for="wpcap-refund-package-count">' . esc_html__( 'Anzahl', 'pass-captain' ) . '</label> <input type="number" min="1" max="' . esc_attr( (string) max( array_column( $packages, 'open' ) ) ) . '" step="1" value="1" name="refund_package_count" id="wpcap-refund-package-count" style="width:5em"></p>';
-		echo '<p><label for="wpcap-refund-package-reason">' . esc_html__( 'Grund', 'pass-captain' ) . '</label> <input type="text" name="reason" id="wpcap-refund-package-reason" class="regular-text" required maxlength="255"></p>';
-		if ( current_user_can( Refunds::APPROVE_CAP ) ) {
-			echo '<p><label for="wpcap-refund-package-used">' . esc_html__( 'Ausnahme für bereits eingelassene Tickets (Begründung)', 'pass-captain' ) . '</label> <input type="text" id="wpcap-refund-package-used" name="used_override" class="regular-text" maxlength="200"></p>';
-		}
-		echo '<p class="description">' . esc_html__( 'Erstattet die Tickets des Pakets und den Anteil seiner Zusatzprodukte in einem Schritt. Freigaberegeln und Einlassregeln gelten wie bei der Ticketerstattung.', 'pass-captain' ) . '</p>';
-		echo '<p><button class="button" type="submit" data-wpcap-confirm="' . esc_attr__( 'Das gewählte Paket jetzt erstatten?', 'pass-captain' ) . '">' . esc_html__( 'Paket erstatten', 'pass-captain' ) . '</button></p></form>';
 	}
 
 	private static function render_actions( $order ) {
@@ -1546,7 +1587,7 @@ final class OrdersPage {
 						<td><?php echo esc_html( (string) ( $refund['event_names'] ?? '' ) ); ?></td>
 					<?php endif; ?>
 					<td><?php echo esc_html( Forms::money( $refund['amount_minor'], $refund['currency'] ?: $currency ) ); ?><br><small><?php echo esc_html( sprintf( /* translators: %s: tax amount */ __( 'davon Steuer %s', 'pass-captain' ), Forms::money( $refund['tax_minor'], $refund['currency'] ?: $currency ) ) ); ?></small></td>
-					<td><?php echo esc_html( (string) $ticket_count ); ?></td>
+					<td><?php echo esc_html( (string) $ticket_count ); ?><?php $wpcap_units = \PassCaptain\Sales\PackageRefunds::decode( $refund ); if ( $wpcap_units['packages'] ) : ?><br><small><?php echo esc_html( sprintf( /* translators: %d: number of whole packages refunded */ _n( '%d ganzes Paket', '%d ganze Pakete', array_sum( $wpcap_units['packages'] ), 'pass-captain' ), array_sum( $wpcap_units['packages'] ) ) ); ?></small><?php endif; ?></td>
 					<td><?php echo esc_html( $refund['reason'] ); ?></td>
 					<td><?php echo esc_html( Refunds::is_unresolved( $refund ) ? __( 'Ausgang unklar', 'pass-captain' ) : Forms::status_label( $refund['status'] ) ); ?><?php if ( Refunds::is_unresolved( $refund ) ) : ?><br><small><?php esc_html_e( 'Der Zahlungsanbieter hat nicht eindeutig geantwortet. Die Erstattung wird automatisch abgeglichen und nicht erneut ausgezahlt.', 'pass-captain' ); ?></small><?php elseif ( '' !== (string) $refund['error_message'] ) : ?><br><small><?php echo esc_html( $refund['error_message'] ); ?></small><?php endif; ?><?php if ( '' !== (string) $refund['provider_reference'] ) : ?><br><small><?php echo esc_html( $refund['provider_reference'] ); ?></small><?php endif; ?><?php if ( 'completed' === $refund['status'] && 'pending' === (string) ( $refund['provider_status'] ?? '' ) ) : ?><br><small><?php esc_html_e( 'beim Zahlungsanbieter noch ausstehend', 'pass-captain' ); ?></small><?php endif; ?></td>
 					<td><?php echo esc_html( ( 'portal' === (string) ( $refund['source'] ?? '' ) ? __( 'Käufer:in (Stornierungsanfrage im Bestellportal)', 'pass-captain' ) : ( \PassCaptain\BuyerCancellation::SOURCE === (string) ( $refund['source'] ?? '' ) ? __( 'Käufer:in (Selbststornierung im Bestellportal)', 'pass-captain' ) : Forms::user_label( $refund['requested_by'] ) ) ) . ' / ' . Forms::user_label( $refund['approved_by'] ) ); ?></td>

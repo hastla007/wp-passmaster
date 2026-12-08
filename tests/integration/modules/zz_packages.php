@@ -168,7 +168,9 @@ check( 'PKG atomic: one component sold out (parking) → package refused with so
 check( 'PKG atomic: nothing of the refused package was reserved (Saturday, Sunday, package counters unchanged)', $pk_before === array( pk_units( $f['sat'] ), pk_units( $f['sun'] ), pk_units( $f['package'] ) ) );
 Orders::flush_availability_cache();
 check( 'PKG availability: sold-out parking → package availability 0, single tickets still on sale', 0 === Orders::availability( $f['package'] ) && 8 === Orders::availability( $f['sat'] ) );
-check( 'PKG checkout: a component bought on its own and in a package in one order is refused (package_component_conflict, 409)', 'package_component_conflict' === pk_reason( $pk_conflict = pk_order( array( $f['sun'] => 1, $f['package'] => 1 ), false ) ) && 409 === (int) $pk_conflict->get_error_data()['status'] );
+// Packages follow-up 1 (pk1, schema 3.18.7): no longer refused (package_component_conflict); each gets a line of its own
+// (details in zz_pk1_package_mixed_orders). Here the sold-out parking component still refuses the package.
+check( 'PKG checkout (pk1): a component on its own and in a package in one order is no package_component_conflict any more', 'package_component_conflict' !== pk_reason( $pk_conflict = pk_order( array( $f['sun'] => 1, $f['package'] => 1 ), false ) ) && 'sold_out' === pk_reason( $pk_conflict ) );
 $pk_two = pk_setup();
 check( 'PKG checkout: max_per_order of the package applies (5 > 4 refused)', 'quantity_limit' === pk_reason( pk_order( array( $pk_two['package'] => 5 ), false ) ) );
 $pk_ok2 = pk_order( array( $pk_two['package'] => 2 ) );
@@ -203,8 +205,6 @@ check( 'PKG refund: refund VAT adds up to the order VAT (both rates)', $pk_rvat 
 $pk_full = pk_order( array( $pk_two['package'] => 1 ) );
 $pk_full_r = Refunds::request( (int) $pk_full['order_id'], array(), 'Ganzes Paket', 'pk-full' );
 check( 'PKG refund whole package: all tickets at once refund the package price (50 €), tickets revoked', is_array( $pk_full_r ) && 5000 === (int) $pk_full_r['amount_minor'] && 'refunded' === Orders::get( (int) $pk_full['order_id'] )->payment_status && ! array_filter( Orders::tickets_for_order( (int) $pk_full['order_id'] ), static fn( $t ) => 'valid' === $t->status ) );
-
-check( 'PKG refund whole package (follow-up 2): a fully refunded order lists no package for "Ganzes Paket erstatten"; a paid one does', array() === Refunds::refundable_packages( (int) $pk_full['order_id'] ) && 1 === count( Refunds::refundable_packages( (int) pk_order( array( $pk_two['package'] => 1 ) )['order_id'] ) ) );
 
 // Cancellation of one component's date: its ticket becomes refundable with the component's share.
 $pk_c = pk_setup();

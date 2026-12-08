@@ -36,7 +36,7 @@ use PassCaptain\Audit;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class Actions {
-	const VERSION = '1.2.0'; // 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b). 1.2.0: revoke_ticket release_capacity / capacity_released, retry_after.
+	const VERSION = '1.5.0'; // 1.5.0: create_order seats + seat_* order reasons, package_id in get_order_items (contract 1.18.0). 1.4.0: admission_ticket_count in create_order (contract 1.17.0). 1.3.0: order reason package_component_conflict (contract 1.14.0). 1.1.0: reissue_ticket, undo_checkin, check_in_code (P6-06), create_order, cancel_order (P6-06b). 1.2.0: revoke_ticket release_capacity / capacity_released, retry_after.
 
 	/** Seconds of retry_after where the core knows no better moment: busy database (503), full area, person inside. */
 	const RETRY_AFTER_UNAVAILABLE = 30;
@@ -87,6 +87,13 @@ final class Actions {
 		'campaign_redeem_failed'  => 'rejected',
 		'addon_requires_ticket'   => 'rejected',
 		'addon_limit'             => 'rejected',
+		// Since packages follow-up 1 (schema 3.18.7) the core no longer emits it (a type may be ordered on its own
+		// and in packages in one order); it stays in the closed list for add-ons and older cores.
+		'package_component_conflict' => 'rejected',
+		// Seat map (seats of the order or of package components; packages follow-up 4): the chosen seat is
+		// taken or no matching seat is free (rejected); the selection does not fit the order (invalid).
+		'seat_unavailable'        => 'rejected',
+		'seat_sold_out'           => 'rejected',
 		'small_business_vat'      => 'rejected',
 		'manual_hold_limit'       => 'rejected',
 		'manual_event_hold_limit' => 'rejected',
@@ -104,6 +111,11 @@ final class Actions {
 		'attendee_field_required' => 'invalid',
 		'attendee_field_invalid'  => 'invalid',
 		'provider_unavailable'    => 'invalid',
+		'seat_selection_invalid'  => 'invalid',
+		'seat_quantity_mismatch'  => 'invalid',
+		'seat_zone_mismatch'      => 'invalid',
+		'seat_companion_only'     => 'invalid',
+		'seat_package_type'       => 'invalid',
 		'invalid'                 => 'invalid',
 	);
 
@@ -120,7 +132,7 @@ final class Actions {
 	);
 
 	/** Keys the order of create_order() may have (the buyer's input of the checkout). */
-	const ORDER_FIELDS = array( 'email', 'items', 'payment_provider', 'attendees', 'billing', 'accept_terms', 'terms_version', 'confirm_age', 'campaign_codes', 'locale', 'buyer_locale', 'buyer_name' );
+	const ORDER_FIELDS = array( 'email', 'items', 'payment_provider', 'attendees', 'billing', 'accept_terms', 'terms_version', 'confirm_age', 'campaign_codes', 'locale', 'buyer_locale', 'buyer_name', 'seats' );
 
 	/**
 	 * Fixed list of refused scan results of check_in_code() (contract actions 1.1.0): final = this ticket
@@ -423,7 +435,10 @@ final class Actions {
 	 *
 	 * @param array $order Buyer input: email, items (list of {ticket_type_id, quantity}), payment_provider
 	 *                     (manual|free, default manual), attendees, billing, accept_terms, terms_version,
-	 *                     confirm_age, campaign_codes, locale, buyer_locale, buyer_name.
+	 *                     confirm_age, campaign_codes, locale, buyer_locale, buyer_name, seats (optional seat
+	 *                     choice: {"<ticket_type_id>": [seat_id, …]} or [{ticket_type_id, seat_id}, …]; for a
+	 *                     package the ticket_type_id of its seated component; seated types without seats get
+	 *                     the best free seats).
 	 * Migration: $args['legacy_idempotency'] = array( 'namespace' => …, 'key' => … ) names the key under which the
 	 * add-on created the order earlier with Orders::create() itself (key_namespace + idempotency_key). Such an
 	 * order is looked up first (read only) and returned as a replay after the scope check; another order under
@@ -432,7 +447,7 @@ final class Actions {
 	 * @param array $args  idempotency_key (required), user_id or api_request, legacy_idempotency.
 	 * @return array|\WP_Error {action, replayed, order_id (public), order_reference, status, payment_status,
 	 *                        currency, subtotal_minor, discount_minor, service_fee_minor, total_minor,
-	 *                        ticket_count, hold_expires_at, payment_instructions}
+	 *                        ticket_count, admission_ticket_count, hold_expires_at, payment_instructions}
 	 */
 	public static function create_order( array $order, array $args = array() ) {
 		$check = self::check_args( $args, array( 'api_request', 'legacy_idempotency' ) );
@@ -448,6 +463,8 @@ final class Actions {
 		$provider = $order['payment_provider'] ?? 'manual';
 		if ( ! is_string( $provider ) || ! in_array( $provider, self::ORDER_PROVIDERS, true ) ) { return self::invalid( 'payment_provider' ); }
 		if ( ! is_array( $order['items'] ?? null ) || ! $order['items'] ) { return self::invalid( 'items' ); }
+		// Optional seat choice (same shape as the checkout payload `seats`): needs the seating module.
+		if ( isset( $order['seats'] ) && ( ! is_array( $order['seats'] ) || ( $order['seats'] && ! \PassCaptain\Seating\PackageSeats::enabled() ) ) ) { return self::invalid( 'seats' ); }
 		$type_ids = array();
 		foreach ( $order['items'] as $line ) {
 			$type_id = is_array( $line ) ? \PassCaptain\Http::positive_int( $line['ticket_type_id'] ?? 0 ) : 0;
@@ -1101,6 +1118,8 @@ final class Actions {
 			'service_fee_minor' => $items['service_fee_minor'],
 			'total_minor' => $state['total_minor'],
 			'ticket_count' => $items['ticket_count'],
+			// Tickets with admission: without package lines and add-on products (ticket_count counts them).
+			'admission_ticket_count' => $items['admission_ticket_count'],
 			// Always present: the end of the reservation while the payment is open, else null (free, paid, cancelled).
 			'hold_expires_at' => $pending ? $items['hold_expires_at'] : null,
 			'payment_instructions' => $pending ? OrderInfo::payment_instructions( (int) $order_id ) : null,

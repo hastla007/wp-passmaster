@@ -41,7 +41,8 @@ ungültig (A490).
      Zahlung, bis dahin bleibt das alte Ticket gültig.
 5. **Sitzplätze**: Hat die Ziel-Ticketart einen Saalplan, wird der beste freie Platz zugewiesen oder der
    von Mitarbeitenden gewählte (`seat_id`; Auswahl im Admin). Der Platz wird in derselben Transaktion
-   über die Saalplan-API (`Seating\Reservations`) belegt; der alte Platz wird mit dem Widerruf frei.
+   über die Saalplan-API (`Seating\Reservations`) belegt; der alte Platz wird mit dem Widerruf frei. Das gilt
+   auch für Tickets aus Paketen mit Saalplan-Bestandteilen (Paket-Folgeaufgabe 4, Regel für Paket-Tickets unten).
 
 ## Geld
 
@@ -99,6 +100,32 @@ Bestellrabatten, gerechnet auf die volle Gegenleistung inklusive Mehrzweckgutsch
 **Steuersatz**: Ein Umtausch zwischen Ticketarten mit unterschiedlichem Steuersatz ist gesperrt
 (`wpcap_exchange_tax_rate`) – dafür Ticket erstatten und neu verkaufen (Rechnungskorrektur und neuer
 Beleg).
+
+**Tickets aus Paketen** (Paket-Folgeaufgabe 5, Entscheidung der Inhaberin 07.12.2026): Ein Ticket, das als
+Bestandteil eines Pakets verkauft wurde (Bestellzeile mit Paketbezug, `Sales\Packages::line_package()`),
+lässt sich nur **innerhalb seiner eigenen Ticketart** umtauschen, d. h. in dieselbe Ticketart an einem
+anderen Termin. Da eine Ticketart in Pass Captain zu genau einem Termin gehört, gilt als „dieselbe
+Ticketart“ eine Ticketart (Art `ticket`) mit **gleichem Namen** (Groß-/Kleinschreibung und Leerzeichen am
+Rand egal) und **gleichem Listenpreis** an einem anderen Termin – so wie sie „Auch für weitere Termine
+übernehmen“ anlegt. Alle übrigen Regeln (Event bzw. Serie, Steuersatz, Verkaufsfenster, Portal) gelten
+weiter.
+
+- Jeder andere Umtausch eines Paket-Tickets wird abgelehnt: **400 `wpcap_exchange_package`** („Ein Ticket
+  aus einem Paket kann nur in dieselbe Ticketart an einem anderen Termin umgetauscht werden.“). Die
+  Zielliste (`Service::options()`, Admin, Kasse, Portal) zeigt nur erlaubte Ziele.
+- **Preis:** Der Wert des Tickets ist sein Anteil am Paketpreis; das Ziel kostet beim Umtausch genau diesen
+  Wert (keine Differenz, keine Erstattung). Eine Umtauschgebühr gilt wie sonst (Zusatzbestellung).
+- **Paketbezug:** Er geht auf die neue Bestellzeile über (`line_snapshot.package` mit `package_id`, `name`,
+  `per_package`). Rechnung, Bestellübersicht, Berichte und die Erstattung behandeln das neue Ticket wie
+  einen Paket-Bestandteil; ein weiterer Umtausch folgt derselben Regel.
+- **Keine gemischten Zeilen:** Eine Einheit wird nur mit einer Zeile derselben Herkunft zusammengelegt
+  (gleiches Paket bzw. ohne Paket). Hat die Bestellung die Ziel-Ticketart bereits ohne Paket (oder aus einem
+  anderen Paket) – oder führt sie ein einzeln gekauftes Ziel als Paket-Bestandteil –, erhält die Einheit seit
+  Schema 3.18.7 (Paket-Folgeaufgabe 1) eine **eigene Bestellzeile**; das neue Ticket nennt sie
+  (`wpcap_tickets.item_id`). Bis 3.18.6 lehnte der Umtausch das mit `wpcap_exchange_failed` (409),
+  `reason` `package_line_conflict` ab; der Grund tritt nicht mehr auf.
+- **Wert bei mehreren Zeilen:** Hat die Ticketart des alten Tickets in der Bestellung mehrere Zeilen, ist
+  sein Wert der Anteil seiner eigenen Zeile (samt deren Servicegebühr), sonst wie bisher der Ticketart.
 
 ## Selbstbedienung (Bestellportal)
 

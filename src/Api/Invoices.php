@@ -21,7 +21,10 @@
  *
  * The arrays returned by get() only change compatibly within version 1 (new keys may be added).
  * Since contract 1.2.0 (WPCAP_CONTRACT_VERSION): service_date / service_period per document and service_date /
- * service_date_end per line (PASS-INV-15; local dates Y-m-d of the occurrences).
+ * service_date_end per line (PASS-INV-15; local dates Y-m-d of the occurrences). Lines of corrections and their
+ * reversal documents carry them too (period of the invoice lines with the same VAT rate; additive, E18 round).
+ * Settlement documents (D07a, additive): service_date / service_period (the settled month, also per line and in
+ * settlement.self_billing) and settlement.noshow_fees (E18-3, no-show fees apart from the ticket revenue).
  * Amounts are integers in minor units of `currency`; `currency_decimals` says how many decimals that is.
  *
  * @package PassCaptain
@@ -92,6 +95,23 @@ final class Invoices {
 		$order = $wpdb->get_row( $wpdb->prepare( 'SELECT order_id,access_token_hash,access_expires_at FROM %i WHERE public_id=%s', $wpdb->prefix . 'wpcap_orders', $public_id ) );
 		if ( ! $order || ! $order->access_expires_at || $order->access_expires_at <= \PassCaptain\Clock::mysql() || ! hash_equals( (string) $order->access_token_hash, hash( 'sha256', $token ) ) ) { return 0; }
 		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT invoice_id FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_invoices', (int) $order->order_id ) );
+	}
+
+	/**
+	 * Invoice ID of an order for the logged-in account (contract 1.14.0): the counterpart of for_order_access() for
+	 * links in "Mein Konto → Tickets" (location account_tickets, no access token). 0 unless $user_id is logged in
+	 * (the current user) and the order is listed in that account.
+	 *
+	 * @param string $public_id Public order ID (context order_public_id).
+	 * @param int    $user_id   Context user_id; must be the current user.
+	 */
+	public static function for_account_user( $public_id, $user_id ) {
+		global $wpdb;
+		$user_id = absint( $user_id );
+		if ( ! $user_id || ! function_exists( 'get_current_user_id' ) || get_current_user_id() !== $user_id ) { return 0; }
+		$order_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM %i WHERE public_id=%s', $wpdb->prefix . 'wpcap_orders', sanitize_text_field( (string) $public_id ) ) );
+		if ( ! $order_id || ! \PassCaptain\AccountTickets::user_has_order( $user_id, $order_id ) ) { return 0; }
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT invoice_id FROM %i WHERE order_id=%d ORDER BY invoice_id LIMIT 1', $wpdb->prefix . 'wpcap_invoices', $order_id ) );
 	}
 
 	/**
@@ -174,8 +194,9 @@ final class Invoices {
 	 * Extra links of add-ons for a document. Each link: label (text), url (http(s) or site-relative), optional
 	 * download (bool). Invalid entries are dropped.
 	 *
-	 * @param array $context audience (admin|customer), location (admin_order|portal|invoice_view|settlement_view),
-	 *                       order_id, order_public_id, access_token (customer audience only).
+	 * @param array $context audience (admin|customer), location (admin_order|portal|invoice_view|settlement_view|
+	 *                       account_tickets), order_id, order_public_id, access_token (customer audience; '' in
+	 *                       account_tickets), user_id (account_tickets only; check with for_account_user()).
 	 * @return array<int,array{label:string,url:string,download:bool}>
 	 */
 	public static function links( $id, $type, array $context ) {
@@ -259,6 +280,13 @@ final class Invoices {
 			'totals' => array( 'net_minor' => $gross - $vat, 'vat_minor' => $vat, 'gross_minor' => $gross, 'discount_minor' => (int) ( $snapshot['discount_minor'] ?? 0 ), 'voucher_payments_minor' => $voucher_minor, 'paid_minor' => $gross, 'due_minor' => 0 ),
 			'references' => array( 'order_id' => (int) $invoice->order_id, 'order_public_id' => (string) $invoice->order_public_id, 'buyer_reference' => (string) ( $snapshot['po_number'] ?? '' ), 'terms_version' => (string) ( $snapshot['terms_version'] ?? '' ) ),
 			'notes' => array_values( array_map( 'strval', \PassCaptain\Invoices::seller_notes( $snapshot ) ) ),
+			// Swiss QR-bill payment data (SET-PC-42; owner decision 07.12.2026: for ZUGFeRD/XRechnung of add-ons):
+			// the data of the payment part, independent of the payment state (payable = still shown on the
+			// invoice view); null when the invoice has no QR-bill at all.
+			'swiss_qr' => self::swiss_qr( \PassCaptain\Payments\SwissQrBill::invoice_data( $invoice, (array) ( $snapshot['seller'] ?? \PassCaptain\Invoices::seller() ), $snapshot ) ),
+			// SET-PC-14: layout and mandatory data frozen with the invoice (language, logo, footer, payment term and
+			// note, seller identifiers); null for invoices issued without one (additive, contract minor version).
+			'layout' => self::layout( $snapshot, (string) $invoice->invoice_number, true ),
 			'corrections' => array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT credit_note_id FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $wpdb->prefix . 'wpcap_credit_notes', $id ) ) ),
 			// P2-05: ids (= credit_note_id) of the reversal documents of its corrections.
 			'correction_reversals' => \PassCaptain\Invoices::credit_reversal_ready()
@@ -317,11 +345,25 @@ final class Invoices {
 		}
 		$parts = $parts ? $parts : array( '0' => array( $gross, $vat ) );
 		uksort( $parts, static function ( $a, $b ) { return (float) $a <=> (float) $b; } );
+		// PASS-INV-15: service dates per correction line = the period of the invoice lines with that VAT rate
+		// (the invoice period when no line has that rate); '' when unknown.
+		$rate_dates = array();
+		foreach ( $invoice['lines'] as $invoice_line ) {
+			if ( '' === (string) $invoice_line['service_date'] ) { continue; }
+			$key = number_format( (float) $invoice_line['vat_rate'], 2, '.', '' );
+			$rate_dates[ $key ] = array(
+				'start' => min( $rate_dates[ $key ]['start'] ?? $invoice_line['service_date'], $invoice_line['service_date'] ),
+				'end' => max( $rate_dates[ $key ]['end'] ?? $invoice_line['service_date_end'], $invoice_line['service_date_end'] ),
+			);
+		}
 		$lines = array();
 		$position = 0;
 		foreach ( $parts as $rate => $part ) {
 			list( $part_gross, $part_vat ) = $part;
+			$dates = $rate_dates[ number_format( (float) $rate, 2, '.', '' ) ] ?? $invoice['service_period'];
 			$lines[] = array(
+				'service_date' => (string) $dates['start'],
+				'service_date_end' => (string) $dates['end'],
 				'position' => ++$position,
 				/* translators: %s: invoice number */
 				'description' => sprintf( __( 'Korrektur zu Rechnung %s', 'pass-captain' ), $invoice['number'] ),
@@ -358,6 +400,8 @@ final class Invoices {
 			'totals' => array( 'net_minor' => -( $gross - $vat ), 'vat_minor' => -$vat, 'gross_minor' => -$gross, 'discount_minor' => 0, 'voucher_payments_minor' => 0, 'paid_minor' => 0, 'due_minor' => 0 ),
 			'references' => array( 'order_id' => $invoice['references']['order_id'], 'order_public_id' => $invoice['references']['order_public_id'], 'buyer_reference' => $invoice['references']['buyer_reference'], 'invoice_id' => $invoice['id'], 'invoice_number' => $invoice['number'], 'invoice_date' => $invoice['date'], 'refund_id' => (int) $credit->refund_id, 'reason' => $refund ? (string) $refund->reason : '' ),
 			'notes' => $invoice['notes'],
+			// SET-PC-14: layout of the invoice, without payment term and note (a correction is not payable).
+			'layout' => self::without_payment( $invoice['layout'] ),
 			'lines_allocated' => count( $lines ) > 1,
 		);
 	}
@@ -419,6 +463,7 @@ final class Invoices {
 				)
 			),
 			'notes' => $correction['notes'],
+			'layout' => $correction['layout'],
 			'lines_allocated' => $correction['lines_allocated'],
 		);
 	}
@@ -445,11 +490,15 @@ final class Invoices {
 		);
 		$lines = array();
 		$position = 0;
+		// PASS-INV-15: service period of the settlement document = the settled month (Settlements::service_period()),
+		// on every line and – through the invoice rule (service_period()) – on the document.
+		$month = Settlements::service_period( $s );
 		foreach ( $fee_net as $key => $net ) {
 			if ( 0 === $net ) { continue; }
 			$vat = $fee_vat[ $key ] * ( $net < 0 ? -1 : 1 );
-			$lines[] = array( 'position' => ++$position, 'description' => $labels[ $key ], 'quantity' => 1, 'unit_gross_minor' => $net + $vat, 'discount_minor' => 0, 'net_minor' => $net, 'vat_rate' => $rate, 'vat_minor' => $vat, 'gross_minor' => $net + $vat );
+			$lines[] = array( 'position' => ++$position, 'description' => $labels[ $key ], 'quantity' => 1, 'unit_gross_minor' => $net + $vat, 'discount_minor' => 0, 'net_minor' => $net, 'vat_rate' => $rate, 'vat_minor' => $vat, 'gross_minor' => $net + $vat, 'service_date' => $month['start'], 'service_date_end' => $month['end'] );
 		}
+		list( $service_date, $service_period ) = self::service_period( array( array( 'service_date' => $month['start'], 'service_date_end' => $month['end'] ) ), 0 );
 		$self_billing = null;
 		if ( ! empty( $s->self_billing_number ) && is_array( $totals['self_billing'] ?? null ) ) {
 			$sb = $totals['self_billing'];
@@ -465,6 +514,9 @@ final class Invoices {
 				'totals' => array( 'net_minor' => (int) ( $sb['net'] ?? 0 ), 'vat_minor' => (int) ( $sb['tax'] ?? 0 ), 'gross_minor' => (int) ( $sb['gross'] ?? 0 ) ),
 				'reverse_charge' => ! empty( $sb['reverse_charge'] ),
 				'small_business' => ! empty( $sb['small_business'] ),
+				// PASS-INV-15: the organizer's supply is settled for the same month.
+				'service_date' => $service_date,
+				'service_period' => $service_period,
 			);
 		}
 		return array(
@@ -474,6 +526,8 @@ final class Invoices {
 			'number' => (string) $s->document_number,
 			'date' => self::local_date( $s->finalized_at ? $s->finalized_at : $s->updated_at ),
 			'issued_at' => self::iso( $s->finalized_at ? $s->finalized_at : $s->updated_at ),
+			'service_date' => $service_date,
+			'service_period' => $service_period,
 			'status' => (string) $s->status,
 			'currency' => $currency,
 			'currency_decimals' => Localization::currency_decimals( $currency ),
@@ -493,11 +547,41 @@ final class Invoices {
 				'ticket_revenue_vat_minor' => (int) $s->tax_minor,
 				'payout_minor' => (int) $s->payout_minor,
 				'self_billing' => $self_billing,
+				// E18-3 (owner decision 07.12.2026): no-show fees of the organizer's events in the period – no ticket
+				// revenue, not part of any amount of this document (orders, gross, tax, refunded, revenue … in minor units).
+				'noshow_fees' => Settlements::noshow_payload( Settlements::noshow_fees( $s ) ),
 			),
 		);
 	}
 
 	/* ------------------------------------------------------------------ Helpers */
+
+	/**
+	 * SET-PC-14: layout of a document from the invoice snapshot, null without one: language ('' = language of
+	 * the viewer), logo_id (media id, 0 = none), footer, payment_days, due_date (Y-m-d, '' = none),
+	 * payment_terms (the printed payment line in the document language, '' = none) and seller_identifiers
+	 * (list of label/value).
+	 */
+	private static function layout( array $snapshot, $number, $with_payment ) {
+		if ( empty( $snapshot['layout'] ) || ! is_array( $snapshot['layout'] ) ) { return null; }
+		$layout = \PassCaptain\InvoiceLayout::of( $snapshot );
+		$terms = \PassCaptain\InvoiceLayout::in_locale( $layout, static function () use ( $layout, $number ) { return \PassCaptain\InvoiceLayout::payment_text( $layout, $number ); } );
+		return self::without_payment( array(
+			'language' => $layout['locale'],
+			'logo_id' => $layout['logo'],
+			'footer' => $layout['footer'],
+			'payment_days' => $layout['payment_days'],
+			'due_date' => $layout['due_date'],
+			'payment_terms' => (string) $terms,
+			'seller_identifiers' => $layout['seller_ids'],
+		), ! $with_payment );
+	}
+
+	/** Layout without payment term and note (corrections and reversal documents); null stays null. */
+	private static function without_payment( $layout, $strip = true ) {
+		if ( ! is_array( $layout ) || ! $strip ) { return $layout; }
+		return array_merge( $layout, array( 'payment_days' => 0, 'due_date' => '', 'payment_terms' => '' ) );
+	}
 
 	/** Seller-like party (free-text address split into lines). */
 	private static function seller_party( array $seller ) {
@@ -605,6 +689,39 @@ final class Invoices {
 		if ( ! $starts ) { return array( '', array( 'start' => '', 'end' => '' ) ); }
 		$period = array( 'start' => min( $starts ), 'end' => max( array_merge( $starts, $ends ) ) );
 		return array( $period['start'] === $period['end'] ? $period['start'] : '', $period );
+	}
+
+	/**
+	 * Stable shape of the Swiss QR-bill data (SwissQrBill::invoice_data(), already validated and filtered by
+	 * wpcap_swiss_qr_bill_data), or null.
+	 *
+	 * @param array|null $bill Normalised QR-bill data (iban, creditor, debtor, amount_minor, currency, reference_type, reference, message, payable).
+	 * @return array<string,mixed>|null
+	 */
+	private static function swiss_qr( $bill ) {
+		if ( ! is_array( $bill ) ) { return null; }
+		$party = static function ( $address ) {
+			if ( ! is_array( $address ) || ! $address ) { return null; }
+			return array(
+				'name' => (string) ( $address['name'] ?? '' ),
+				'street' => (string) ( $address['street'] ?? '' ),
+				'building_number' => (string) ( $address['building'] ?? '' ),
+				'postal_code' => (string) ( $address['postcode'] ?? '' ),
+				'city' => (string) ( $address['town'] ?? '' ),
+				'country' => strtoupper( (string) ( $address['country'] ?? '' ) ),
+			);
+		};
+		return array(
+			'iban' => (string) $bill['iban'],
+			'reference_type' => (string) $bill['reference_type'],
+			'reference' => (string) $bill['reference'],
+			'amount_minor' => isset( $bill['amount_minor'] ) ? (int) $bill['amount_minor'] : null,
+			'currency' => (string) $bill['currency'],
+			'creditor' => $party( $bill['creditor'] ?? null ),
+			'debtor' => $party( $bill['debtor'] ?? null ),
+			'additional_information' => (string) ( $bill['message'] ?? '' ),
+			'payable' => ! empty( $bill['payable'] ),
+		);
 	}
 
 	private static function local_date( $utc ) {

@@ -61,9 +61,9 @@ $z3m_core = array_slice( $z3m_statements, 0, count( $z3m_statements ) - count( P
 $z3m_norm = str_replace( array( $wpdb->prefix . 'wpcap_', $z3m_charset ), array( '{prefix}wpcap_', '{charset}' ), implode( "\n", $z3m_core ) );
 // 3.18.5: wpcap_ticket_types.kind and addon_max_per_ticket (add-on products, Sales\Addons).
 // 3.18.6: wpcap_ticket_types.components (packages / combo tickets, Sales\Packages).
-// 3.18.7: wpcap_consent_texts.body and version_label (one consent log, E-17).
+// 3.18.7: wpcap_tickets.item_id (order line of a ticket, packages follow-up 1).
 // 3.18.8: wpcap_refunds.line_units (whole-package refunds, Sales\PackageRefunds).
-$z3m_fixture = array( '3.18.4' => array( 64, '3de7fababdcbcad3d8d22df437260388d9e75ef8d0b389a57805641362aa3700' ), '3.18.5' => array( 64, '515f8cc5c14b224dc84412e2084f97702c6c0377af23c6506fc0cd2bfa8e7e6d' ), '3.18.6' => array( 64, '78551cc89db48c9c4d20aabda82c61943e9d3bca3526b61d480fae2d6e623251' ), '3.18.7' => array( 64, '4f888b8fbed0ffdabfb37a93160aba48e213196421e8842cd76527e12a526e54' ), '3.18.8' => array( 64, '7ec8dd091bb0854aaab2fdaf9ea80397175af3508289ba6c909809d606d76609' ) );
+$z3m_fixture = array( '3.18.4' => array( 64, '3de7fababdcbcad3d8d22df437260388d9e75ef8d0b389a57805641362aa3700' ), '3.18.5' => array( 64, '515f8cc5c14b224dc84412e2084f97702c6c0377af23c6506fc0cd2bfa8e7e6d' ), '3.18.6' => array( 64, '78551cc89db48c9c4d20aabda82c61943e9d3bca3526b61d480fae2d6e623251' ), '3.18.7' => array( 64, '67605c2a0c65bf77c0fe30e6d7dc76f89895aa117717e93f9d6c365a4297f808' ), '3.18.8' => array( 64, '4281db0ac25f0e38a7f1323eec0cf2f054161ffd7858698787c2d8f92382175f' ) );
 if ( isset( $z3m_fixture[ Installer::DB_VERSION ] ) ) {
 	check( 'A401 core CREATE TABLE statements byte-identical to before the split (64 statements, normalised sha256)', array( count( $z3m_core ), hash( 'sha256', $z3m_norm ) ) === $z3m_fixture[ Installer::DB_VERSION ] );
 } else {
@@ -76,7 +76,7 @@ check( 'A401 schema_statements() = the table group methods in order, then Sales\
 $z3m_long = array_filter( $z3m_groups_schema, static fn( $m ) => $z3m_len( Installer::class, $m ) > 160 );
 check( 'A401 schema_statements() <= 40 lines, no table group method longer than 160 lines' . ( $z3m_long ? ' – ' . implode( ', ', $z3m_long ) : '' ), $z3m_len( Installer::class, 'schema_statements' ) <= 40 && ! $z3m_long );
 
-$z3m_phases = array( 'checkout_state', 'checkout_existing_order', 'checkout_clean_lines', 'checkout_age_confirmation', 'checkout_buyer_checks', 'checkout_prepare_transaction', 'checkout_lock_rows', 'checkout_reserve', 'checkout_price_lines', 'checkout_apply_campaigns', 'checkout_apply_taxes', 'checkout_insert_order', 'checkout_insert_lines', 'checkout_commit', 'checkout_failed', 'checkout_completed' );
+$z3m_phases = array( 'checkout_state', 'checkout_existing_order', 'checkout_clean_lines', 'checkout_age_confirmation', 'checkout_extra_consents', 'checkout_buyer_checks', 'checkout_prepare_transaction', 'checkout_lock_rows', 'checkout_reserve', 'checkout_price_lines', 'checkout_apply_campaigns', 'checkout_apply_taxes', 'checkout_insert_order', 'checkout_insert_lines', 'checkout_commit', 'checkout_failed', 'checkout_completed' );
 $z3m_attempt = new ReflectionMethod( PassCaptain\Orders::class, 'create_attempt' );
 $z3m_body = implode( '', array_slice( file( $z3m_attempt->getFileName() ), $z3m_attempt->getStartLine(), $z3m_len( PassCaptain\Orders::class, 'create_attempt' ) ) );
 preg_match_all( '/self::(checkout_\w+)\(/', $z3m_body, $z3m_calls );

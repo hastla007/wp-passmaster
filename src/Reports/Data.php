@@ -17,6 +17,9 @@
  * Comparison period (filter compare): "previous" = the same number of days directly before,
  * "last_year" = the same dates one year earlier; same scope and event filter.
  * Complimentary orders (guest lists, comp_providers()) are not sales: reported as `comps` only.
+ * Payment orders of no-show fees (E18-3, Services\NoShowFees) are no ticket revenue: they are left out of
+ * every sales bucket (total, dimensions, rates, channels, currencies, campaigns) and reported per currency
+ * under `noshow_fees` (sales by order/payment date, refunds by completion day like the rest).
  */
 namespace PassCaptain\Reports;
 
@@ -187,6 +190,11 @@ final class Data {
 		// Guest list comps (GuestLists module): counted separately, never as sales.
 		$comp_providers = self::comp_providers();
 		$comps = array( 'orders' => 0, 'tickets' => 0 );
+		// E18-3: no-show fee payment orders, per currency (not ticket revenue).
+		$noshow = array();
+		$noshow_add = static function ( $currency, $line, array $values ) use ( &$noshow ) {
+			self::noshow_add( $noshow, $currency, $line, $values );
+		};
 
 		// Per currency (amounts of different currencies are never added up in these buckets).
 		$by_currency = array();
@@ -242,8 +250,6 @@ final class Data {
 			$order_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT order_id FROM %i WHERE payment_status IN ('paid','refunded') AND created_at >= %s AND created_at < %s" . $provider_sql . ' ORDER BY order_id', $p . 'wpcap_orders', $start, $end ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $provider_sql is built from sanitize_key() values.
 		}
 		$order_scope = array(); // order id => in-scope [tickets, gross after discount, line total before discount, all lines before discount].
-		$noshow_sales = array(); // E18-3: currency => [gross, tax, orders] of no-show fee payment orders.
-		$noshow_refunds = array(); // E18-3: currency => [refunded, refunded_tax] of such orders.
 		foreach ( self::order_blocks( $order_ids, 'order_id,created_at,payment_provider,currency,subtotal_minor,discount_minor,price_snapshot' . ( 'payment' === $basis ? ',paid_at' : '' ), $line_sql ) as list( $order_id, $order, $lines ) ) {
 			if ( in_array( (string) $order->payment_provider, $comp_providers, true ) ) {
 				$in_scope = false;
@@ -255,12 +261,20 @@ final class Data {
 				if ( $in_scope ) { ++$comps['orders']; }
 				continue;
 			}
+			if ( \PassCaptain\Services\NoShowFees::fee_of_order( $order ) ) {
+				// E18-3: the fee line (resource's ticket type, quantity 0) is no ticket revenue of the event.
+				$counted = false;
+				foreach ( $lines as $line ) {
+					if ( ! $line_in_scope( $line ) ) { continue; }
+					$noshow_add( $order->currency, $line, array( 'gross' => (int) $line->line_total_minor, 'tax' => (int) $line->tax_minor ) );
+					$counted = true;
+				}
+				if ( $counted ) { ++$noshow[ (string) $order->currency ]['orders']; }
+				continue;
+			}
 			$gross_lines = self::allocate_discount( $lines, (int) $order->discount_minor, \PassCaptain\Orders::snapshot_line_discounts( $order ) );
 			$day = Scope::local( 'payment' === $basis && ! empty( $order->paid_at ) ? $order->paid_at : $order->created_at, $tz, 'Y-m-d' );
 			$supplement = \PassCaptain\Exchange\Service::is_supplement( (int) $order_id );
-			// E18-3: payment order of a no-show fee (Services\NoShowFees): counted as usual, listed in its own row.
-			$noshow = \PassCaptain\Services\NoShowFees::fee_of_order( $order ) > 0;
-			$noshow_counted = false;
 			$share = array( 0, 0, 0, 0 );
 			foreach ( $lines as $i => $line ) {
 				$share[3] += (int) $line->line_total_minor;
@@ -276,26 +290,19 @@ final class Data {
 				$share[0] += $supplement || ! $admits ? 0 : (int) $line->quantity;
 				$share[1] += $gross;
 				$share[2] += (int) $line->line_total_minor;
-				if ( $noshow ) {
-					$noshow_sales[ (string) $order->currency ]['gross'] = ( $noshow_sales[ (string) $order->currency ]['gross'] ?? 0 ) + $gross;
-					$noshow_sales[ (string) $order->currency ]['tax'] = ( $noshow_sales[ (string) $order->currency ]['tax'] ?? 0 ) + $tax;
-					if ( ! $noshow_counted ) { $noshow_sales[ (string) $order->currency ]['orders'] = ( $noshow_sales[ (string) $order->currency ]['orders'] ?? 0 ) + 1; }
-					$noshow_counted = true;
-				}
 				$add( $keys_for( $line, $order->payment_provider, $day, $order->currency ), array( 'tickets' => $supplement || ! $admits ? 0 : (int) $line->quantity, 'addons' => $addon && ! $supplement ? (int) $line->quantity : 0, 'packages' => $package && ! $supplement ? (int) $line->quantity : 0, 'gross' => $gross, 'tax' => $tax, 'net' => $gross - $tax, 'revenue' => $gross, 'revenue_tax' => $tax, 'revenue_net' => $gross - $tax ) );
 			}
 			if ( $share[0] ) { $order_scope[ $order_id ] = $share; }
 		}
 
 		// Completed refunds (netted on their completion day).
-		$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . ",r.updated_at,ord.payment_provider,ord.currency,ord.discount_minor,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM %i r INNER JOIN %i ord ON ord.order_id=r.order_id WHERE r.status='completed' AND r.updated_at >= %s AND r.updated_at < %s" . str_replace( 'payment_provider', 'ord.payment_provider', $provider_sql ) . ' ORDER BY r.refund_id', $p . 'wpcap_refunds', $p . 'wpcap_orders', $start, $end ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $provider_sql is built from sanitize_key() values.
+		$refunds = $wpdb->get_results( $wpdb->prepare( "SELECT r.refund_id,r.order_id,r.amount_minor,r.tax_minor,r.ticket_ids" . \PassCaptain\Refunds::fee_columns() . \PassCaptain\Sales\PackageRefunds::column() . ",r.updated_at,ord.payment_provider,ord.currency,ord.discount_minor,ord.price_snapshot,(ord.voucher_snapshot IS NOT NULL AND ord.voucher_snapshot<>'') AS has_voucher FROM %i r INNER JOIN %i ord ON ord.order_id=r.order_id WHERE r.status='completed' AND r.updated_at >= %s AND r.updated_at < %s" . str_replace( 'payment_provider', 'ord.payment_provider', $provider_sql ) . ' ORDER BY r.refund_id', $p . 'wpcap_refunds', $p . 'wpcap_orders', $start, $end ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $provider_sql is built from sanitize_key() values.
 		$refund_scope = array(); // order id => in-scope refunded amount (campaign attribution).
 		$fee_refunds = array(); // A425: currency => [refunded, refunded_tax, kept, kept_tax] of the service fee.
 		foreach ( array_chunk( $refunds, self::BLOCK ) as $refund_block ) {
 			$block_orders = array_values( array_unique( array_map( static function ( $r ) { return (int) $r->order_id; }, $refund_block ) ) );
 			$refund_lines = self::lines_by_order( $block_orders, $line_sql );
 			$history = \PassCaptain\Invoices::refund_history( $block_orders );
-			$noshow_orders = \PassCaptain\Services\NoShowFees::fee_orders( $block_orders );
 			foreach ( $refund_block as $refund ) {
 				$lines = $refund_lines[ (int) $refund->order_id ] ?? array();
 				if ( ! $lines ) { continue; }
@@ -305,14 +312,15 @@ final class Data {
 					$fee_refunds[ (string) $refund->currency ]['kept_tax'] = ( $fee_refunds[ (string) $refund->currency ]['kept_tax'] ?? 0 ) + (int) $refund->fee_kept_tax_minor;
 				}
 				// Same split as the correction document; multi-purpose voucher refunds at their credit note amounts.
+				$is_noshow = (bool) \PassCaptain\Services\NoShowFees::fee_of_order( $refund );
 				foreach ( self::refund_split( $refund, $lines, $history[ (int) $refund->order_id ] ?? array() ) as $part ) {
 					$line = $lines[ $part['index'] ];
 					if ( ! $line_in_scope( $line ) ) { continue; }
-					$refund_scope[ (int) $refund->order_id ] = ( $refund_scope[ (int) $refund->order_id ] ?? 0 ) + $part['amount'];
-					if ( isset( $noshow_orders[ (int) $refund->order_id ] ) ) {
-						$noshow_refunds[ (string) $refund->currency ]['refunded'] = ( $noshow_refunds[ (string) $refund->currency ]['refunded'] ?? 0 ) + $part['amount'];
-						$noshow_refunds[ (string) $refund->currency ]['refunded_tax'] = ( $noshow_refunds[ (string) $refund->currency ]['refunded_tax'] ?? 0 ) + $part['tax'];
+					if ( $is_noshow ) {
+						$noshow_add( $refund->currency, $line, array( 'refunded' => (int) $part['amount'], 'refunded_tax' => (int) $part['tax'] ) );
+						continue;
 					}
+					$refund_scope[ (int) $refund->order_id ] = ( $refund_scope[ (int) $refund->order_id ] ?? 0 ) + $part['amount'];
 					if ( \PassCaptain\ServiceFee::is_fee_line( $line ) ) {
 						$fee_refunds[ (string) $refund->currency ]['refunded'] = ( $fee_refunds[ (string) $refund->currency ]['refunded'] ?? 0 ) + $part['amount'];
 						$fee_refunds[ (string) $refund->currency ]['refunded_tax'] = ( $fee_refunds[ (string) $refund->currency ]['refunded_tax'] ?? 0 ) + $part['tax'];
@@ -384,8 +392,8 @@ final class Data {
 			'comps' => $comps,
 			// A425: service fees of the sales in the range (gross and VAT per currency; part of gross/revenue above).
 			'service_fees' => self::service_fee_totals( \PassCaptain\ServiceFee::totals( array_keys( $order_scope ) ), $fee_refunds ),
-			// E18-3: no-show fees per currency (payment orders without tickets; part of gross/revenue above).
-			'noshow_fees' => self::noshow_fee_totals( $noshow_sales, $noshow_refunds ),
+			// E18-3: no-show fee payments per currency (not part of any figure above).
+			'noshow_fees' => self::noshow_totals( $noshow ),
 			'occurrences' => $occurrences,
 			'histogram_occurrence' => $histogram_occ,
 			'histogram' => $histogram_occ ? self::checkin_histogram( $histogram_occ ) : array(),
@@ -530,24 +538,49 @@ final class Data {
 		return $out;
 	}
 
+	/** Empty no-show fee bucket of one currency (E18-3). */
+	public static function noshow_bucket() {
+		return array( 'orders' => 0, 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0, 'rates' => array() );
+	}
+
 	/**
-	 * E18-3: no-show fees per currency – payment orders of the range (gross, tax, orders) and their refunds
-	 * completed in the range (refunded, refunded_tax), revenue = gross − refunded. Part of the totals.
+	 * E18-3: adds amounts of a no-show fee line (gross/tax of the payment, refunded/refunded_tax of a refund) to
+	 * the bucket of its currency and VAT rate; shared by the sales report and the partner settlements.
 	 *
-	 * @param array $sales   currency => gross, tax, orders.
-	 * @param array $refunds currency => refunded, refunded_tax.
+	 * @param array  $noshow   currency => noshow_bucket() (changed in place).
+	 * @param string $currency Order currency.
+	 * @param object $line     Order line (tax_rate_bp).
+	 * @param array  $values   field => minor amount (gross, tax, refunded, refunded_tax).
 	 */
-	public static function noshow_fee_totals( array $sales, array $refunds ) {
-		$out = array();
-		foreach ( array_unique( array_merge( array_keys( $sales ), array_keys( $refunds ) ) ) as $cur ) {
-			$gross = (int) ( $sales[ $cur ]['gross'] ?? 0 );
-			$tax = (int) ( $sales[ $cur ]['tax'] ?? 0 );
-			$refunded = (int) ( $refunds[ $cur ]['refunded'] ?? 0 );
-			$refunded_tax = (int) ( $refunds[ $cur ]['refunded_tax'] ?? 0 );
-			$out[ $cur ] = array( 'orders' => (int) ( $sales[ $cur ]['orders'] ?? 0 ), 'gross' => $gross, 'tax' => $tax, 'refunded' => $refunded, 'refunded_tax' => $refunded_tax, 'revenue' => $gross - $refunded, 'revenue_tax' => $tax - $refunded_tax );
+	public static function noshow_add( array &$noshow, $currency, $line, array $values ) {
+		$cur = (string) $currency;
+		if ( ! isset( $noshow[ $cur ] ) ) { $noshow[ $cur ] = self::noshow_bucket(); }
+		$rate = (int) $line->tax_rate_bp;
+		if ( ! isset( $noshow[ $cur ]['rates'][ $rate ] ) ) { $noshow[ $cur ]['rates'][ $rate ] = array( 'gross' => 0, 'tax' => 0, 'refunded' => 0, 'refunded_tax' => 0 ); }
+		foreach ( $values as $f => $v ) {
+			$noshow[ $cur ][ $f ] += (int) $v;
+			if ( isset( $noshow[ $cur ]['rates'][ $rate ][ $f ] ) ) { $noshow[ $cur ]['rates'][ $rate ][ $f ] += (int) $v; }
 		}
-		ksort( $out );
-		return $out;
+	}
+
+	/**
+	 * E18-3: no-show fee figures per currency with the derived values (net, revenue after refunds) and the
+	 * VAT per rate (as charged; the tax treatment of the fee is open, TODO E18-2).
+	 *
+	 * @param array $noshow currency => noshow_bucket().
+	 * @return array currency => orders, gross, tax, net, refunded, refunded_tax, revenue, revenue_tax, revenue_net, rates.
+	 */
+	public static function noshow_totals( array $noshow ) {
+		ksort( $noshow );
+		foreach ( $noshow as $cur => $b ) {
+			ksort( $b['rates'] );
+			$b['net'] = $b['gross'] - $b['tax'];
+			$b['revenue'] = $b['gross'] - $b['refunded'];
+			$b['revenue_tax'] = $b['tax'] - $b['refunded_tax'];
+			$b['revenue_net'] = $b['revenue'] - $b['revenue_tax'];
+			$noshow[ $cur ] = $b;
+		}
+		return $noshow;
 	}
 
 	public static function line_sql() {
@@ -647,9 +680,11 @@ final class Data {
 		$amounts = array();
 		foreach ( $lines as $i => $line ) { $amounts[ $i ] = (int) $line->line_total_minor; }
 		$parts = \PassCaptain\Orders::allocate( $amounts, (int) $discount );
+		// Per-type discounts of the snapshot split over the lines of a type (packages follow-up 1).
+		$per_line = \PassCaptain\OrderLines::split_per_type( $lines, $split );
 		$out = array();
 		foreach ( $lines as $i => $line ) {
-			$share = is_array( $split ) && isset( $split[ (int) ( $line->ticket_type_id ?? 0 ) ] ) ? min( $amounts[ $i ], (int) $split[ (int) $line->ticket_type_id ] ) : $parts[ $i ];
+			$share = isset( $per_line[ $i ] ) ? min( $amounts[ $i ], (int) $per_line[ $i ] ) : $parts[ $i ];
 			$out[ $i ] = $amounts[ $i ] - $share;
 		}
 		return $out;
@@ -845,12 +880,16 @@ final class Data {
 			foreach ( $c['rates'] as $b ) { $rows[] = array_merge( array( $cur, $b['label'] ), $vals( $b, $cur ) ); }
 			$rows[] = array_merge( array( $cur, $report['total']['label'] ), $vals( $c['total'], $cur ) );
 		}
+		// E18-3: no-show fee payments (not ticket revenue, not part of the sections above).
 		if ( ! empty( $report['noshow_fees'] ) ) {
-			// E18-3: no-show fees in their own section (already part of the totals above).
 			$rows[] = array();
-			$rows[] = array( __( 'No-Show-Gebühren (im Umsatz enthalten)', 'pass-captain' ), __( 'Bestellungen', 'pass-captain' ), __( 'Brutto', 'pass-captain' ), __( 'USt', 'pass-captain' ), __( 'Erstattet brutto', 'pass-captain' ), __( 'Erstattet USt', 'pass-captain' ), __( 'Umsatz nach Erstattung', 'pass-captain' ), __( 'USt nach Erstattung', 'pass-captain' ) );
-			foreach ( (array) $report['noshow_fees'] as $fee_cur => $fee ) {
-				$rows[] = array( (string) $fee_cur, (int) $fee['orders'], $m( $fee['gross'], $fee_cur ), $m( $fee['tax'], $fee_cur ), $m( $fee['refunded'], $fee_cur ), $m( $fee['refunded_tax'], $fee_cur ), $m( $fee['revenue'], $fee_cur ), $m( $fee['revenue_tax'], $fee_cur ) );
+			$rows[] = array( __( 'No-Show-Gebühren (nicht im Ticketumsatz)', 'pass-captain' ) );
+			$rows[] = array( __( 'Währung', 'pass-captain' ), __( 'USt-Satz', 'pass-captain' ), __( 'Zahlungen', 'pass-captain' ), __( 'Brutto', 'pass-captain' ), __( 'USt', 'pass-captain' ), __( 'Erstattet brutto', 'pass-captain' ), __( 'Erstattet USt', 'pass-captain' ), __( 'Umsatz nach Erstattung', 'pass-captain' ), __( 'USt nach Erstattung', 'pass-captain' ), __( 'Netto nach Erstattung', 'pass-captain' ) );
+			foreach ( (array) $report['noshow_fees'] as $cur => $fee ) {
+				foreach ( (array) $fee['rates'] as $bp => $r ) {
+					$rows[] = array( $cur, number_format( $bp / 100, 2, '.', '' ), '', $m( $r['gross'], $cur ), $m( $r['tax'], $cur ), $m( $r['refunded'], $cur ), $m( $r['refunded_tax'], $cur ), $m( $r['gross'] - $r['refunded'], $cur ), $m( $r['tax'] - $r['refunded_tax'], $cur ), $m( $r['gross'] - $r['refunded'] - $r['tax'] + $r['refunded_tax'], $cur ) );
+				}
+				$rows[] = array( $cur, __( 'Gesamt', 'pass-captain' ), (int) $fee['orders'], $m( $fee['gross'], $cur ), $m( $fee['tax'], $cur ), $m( $fee['refunded'], $cur ), $m( $fee['refunded_tax'], $cur ), $m( $fee['revenue'], $cur ), $m( $fee['revenue_tax'], $cur ), $m( $fee['revenue_net'], $cur ) );
 			}
 		}
 		$rows[] = array();

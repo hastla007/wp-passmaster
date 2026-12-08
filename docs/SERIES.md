@@ -6,9 +6,6 @@ wöchentlich an Wochentagen, monatlich am Tag X oder am n-ten Wochentag, Datumsl
 Vorschau, idempotentes Anlegen, Ticketarten aus einem Vorlagentermin, Terminkontingent,
 Verkaufsfenster relativ zum Beginn, Saalplan-Verknüpfung, Preisregeln (Frühbucher, Last-Minute,
 Nachfrage, Wochentag/Zeitfenster) und gemeinsame Kontingente über alle Termine der Serie.
-Gemeinsame Kontingente zählen nur Tickets: Zusatzprodukte und Paketzeilen sind nie Mitglied eines
-Kontingents; die Tickets eines Pakets zählen als Tickets ihrer Ticketart (siehe
-[OPERATIONS.md](OPERATIONS.md#pakete-und-kombi-tickets), „Kontingente“).
 Sommer-/Winterzeit: Die Uhrzeit bleibt Ortszeit; Zeiten in der ausgelassenen Stunde werden
 verschoben, doppelte Zeiten nehmen die erste (Sommerzeit) – beides wird in jeder Vorschau markiert.
 

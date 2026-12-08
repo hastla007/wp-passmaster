@@ -356,7 +356,7 @@ Fehlgeschlagene Webhook-Zustellungen sind nur eine Warnung (externes Zielsystem)
 - Bei Netzwerkaktivierung gibt es in der Netzwerkverwaltung die Seite *Pass Captain* (Capability `manage_network_options`): je Site Events, Bestellungen, bezahlte Bestellungen und Umsatz der letzten 30 Tage (abzüglich Erstattungen, je Währung) sowie der Zustand aus dem Systemstatus (Fehler/Warnungen, Link zur Statusseite der Site).
 - Die Übersicht zeigt zusätzlich die Termine der nächsten 30 Tage je Site und ist in Seiten zu 20 Sites geteilt (die Zustandsprüfung läuft nur für die angezeigten Sites).
 - Der Netzwerkbericht (CSV, eine Zeile je Site und Währung) wird auf der Hauptsite protokolliert (`network_report_exported`) und fällt unter die 2FA-Kategorie „Exporte“.
-- **Netzwerkbericht für einen Zeitraum (A162):** Von/Bis (höchstens 366 Tage, Standard die letzten 30 Tage) je Site und Währung: bezahlte Bestellungen und Tickets nach Bestelldatum, Brutto, abgeschlossene Erstattungen nach Abschlussdatum und Netto – jeweils in der Zeitzone der Site, ohne Freikarten (`wpcap_comp_payment_providers`). Summen nur je Währung (nie gemischt). Die Seite zeigt die Sites der aktuellen Übersichtsseite, die CSV (`edit.php?action=wpcap_network_report&from=…&to=…`, protokolliert mit Zeitraum) alle Sites inklusive Summenzeilen. Abweichungen zum Umsatzbericht einer Site: dieser verteilt Rabatte und Erstattungen auf Positionen und filtert nach Event-Berechtigungen; der Netzwerkbericht summiert Bestellbeträge.
+- **Netzwerkbericht für einen Zeitraum (A162):** Von/Bis (höchstens 366 Tage, Standard die letzten 30 Tage) je Site und Währung: bezahlte Bestellungen und Tickets nach Bestelldatum, Brutto, abgeschlossene Erstattungen nach Abschlussdatum und Netto – jeweils in der Zeitzone der Site, ohne Freikarten (`wpcap_comp_payment_providers`). Summen nur je Währung (nie gemischt). Die Seite zeigt die Sites der aktuellen Übersichtsseite, die CSV (`edit.php?action=wpcap_network_report&from=…&to=…`, protokolliert mit Zeitraum) alle Sites inklusive Summenzeilen. Abweichungen zum Umsatzbericht einer Site: dieser verteilt Rabatte und Erstattungen auf Positionen und filtert nach Event-Berechtigungen; der Netzwerkbericht summiert Bestellbeträge. **No-Show-Gebühren (E18-3, Entscheidung der Inhaberin vom 07.12.2026):** Zahlungsbestellungen von No-Show-Gebühren bleiben in diesen Zahlen (Bestellbeträge, ohne Tickets) und werden zusätzlich gekennzeichnet: je Site `noshow_fees`, im Bericht `noshow_totals` (Bestellungen, Brutto, Erstattet, Netto je Währung), auf der Seite die Zeile „davon No-Show-Gebühren“, in der CSV nach den unveränderten Zeilen ein eigener Kopf `site_id, site, order_type, from, to, currency, orders, gross, refunded, net` mit Zeilen `noshow_fee` je Site und der Netzwerksumme (`site` = `total`).
 - Isolation: jede Zahl wird innerhalb von `switch_to_blog()` mit dem Präfix der Site gelesen; Tabellen verschiedener Sites werden nie gemeinsam abgefragt. Sites ohne Plugin-Tabellen erscheinen als „nicht installiert“. Große Netzwerke können die Site-Liste mit dem Filter `wpcap_network_site_ids` begrenzen.
 
 ### Netzwerk-Vorgaben (SET-PC-30)
@@ -766,6 +766,34 @@ E-Rechnungsformate (Peppol, FatturaPA, ebInterface) sind Pro (`pass.e_invoicing`
   von SIX zertifiziert. Ob die QR-Rechnung den Anforderungen des Betreibers (Bank, Rechnungsstellung) genügt, ist vom
   Betreiber zu prüfen; vor dem Livebetrieb mit einer Testzahlung bzw. dem Validierungsportal der Bank prüfen.
 
+### Rechnungslayout und Pflichtangaben (SET-PC-14)
+
+**Einstellungen → Rechnungen → Rechnungslayout und Pflichtangaben** (`invoice_layout`, im Einstellungsregister mit **Rechtsprüfung**
+markiert). Standard leer: Rechnungen sehen aus wie bisher. Felder:
+
+- **Logo** (Mediathek-ID eines JPEG- oder PNG-Bildes; im PDF oben rechts, in der Rechnungsansicht rechts oben).
+- **Verkäufer-Kennungen:** bis zu 10 frei benannte Paare aus Bezeichnung und Wert (z. B. Handelsregister,
+  Geschäftsführung, Steuernummer eines anderen Landes); erscheinen unter Anschrift, USt-IdNr. und Steuernummer.
+- **Zahlungsziel** in Tagen (0–365; Fälligkeit = Rechnungsdatum in der Zeitzone der Website plus Tage) und
+  **Zahlungshinweis** (Platzhalter `{due_date}`, `{days}`, `{invoice_number}`; ohne Hinweis druckt ein Zahlungsziel
+  den Satz „Zahlungsziel: N Tage, fällig am …“).
+- **Fußzeile** (mehrzeilig; im PDF die ersten drei Zeilen klein über dem Seitenende).
+- **Sprache der Rechnung:** Sprache der Person, die sie ansieht (bisheriges Verhalten), Sprache der Bestellung oder
+  eine feste Sprache; dazu Übersetzungen von Fußzeile und Zahlungshinweis je Sprache.
+- **Vorschau:** „Vorschau mit den gespeicherten Einstellungen: Ansicht · PDF“ zeigt eine Beispielrechnung mit den gespeicherten
+  Werten (es wird nichts gespeichert oder nummeriert).
+
+Das Layout wird beim Ausstellen in die Rechnung geschrieben (`buyer_snapshot.layout`); spätere Änderungen der
+Einstellung ändern ausgestellte Rechnungen nicht. Rechnungskorrekturen und Stornobelege nutzen das Layout ihrer
+Rechnung (ohne Zahlungsziel). Im Vermittlungsmodell gelten nur Sprache und Zahlungsziel – Logo, Fußzeile und
+Kennungen der Plattform erscheinen nicht auf Rechnungen im Namen eines Veranstalters. Vom Logo wird nur die
+Mediathek-ID festgeschrieben: Wird das Bild in der Mediathek ersetzt oder gelöscht, zeigen auch ältere Rechnungen das
+neue bzw. kein Logo – ein Rechnungslogo deshalb nicht austauschen, sondern ein neues Bild hochladen. Die Beleg-API
+liefert die Angaben als `layout` ([EXTENSIONS.md](EXTENSIONS.md)).
+
+- **Rechtsprüfung:** Welche Pflichtangaben (z. B. Handelsregister, Geschäftsführung), welches Zahlungsziel und welche
+  Formulierungen nötig sind, hängt vom Land ab; das Plugin gibt keine Inhalte vor.
+
 ## Vorverkaufs-/Servicegebühr (A425)
 
 Standardmäßig aus. Unter **Einstellungen → Allgemein → Servicegebühr** gibt es eine Gebühr **je Ticket** und
@@ -939,8 +967,7 @@ hat eigenen Preis, Steuersatz bzw. Steuerklasse und eigenes Kontingent.
 - **Kapazität:** Zusatzprodukte belegen **keine Plätze des Termins**, nur ihr eigenes Kontingent. Die
   Termin-Zähler (`wpcap_occurrences.sold_qty`/`held_qty`) enthalten weiter alle Einheiten; die
   Kapazitätsprüfung, „noch X Plätze“ und „Verkauft“ in der Terminliste rechnen die Zusatzprodukte heraus.
-  Kontingentpools von Serien, die Platzprüfung der Pässe und die Zuteilungen (Allocations) zählen
-  Zusatzprodukte ebenfalls nicht (siehe [Pakete und Kombi-Tickets](#pakete-und-kombi-tickets), „Kontingente“).
+  Kontingentpools von Serien/Pässen und Zuteilungen (Allocations) zählen Zusatzprodukte derzeit noch mit.
 - **Keine Servicegebühr je Ticket, keine Teilnehmerdaten, keine Käuferlimits:** Auf Zusatzprodukte fällt
   keine Servicegebühr je Ticket an; die Gebühr je Bestellung hängt an einer Ticketposition. Name je Ticket
   und Teilnehmerfelder werden nicht abgefragt. Käuferlimits für „alle Ticketarten“ eines Events zählen
@@ -1001,46 +1028,39 @@ Entscheidungen (Design):
   des **Pakets**, nicht die eigenen (so kann ein Bestandteil eine versteckte Ticketart sein, die es nur im
   Paket gibt). Die Kaufregel der Zusatzprodukte gilt für Paket-Bestandteile nicht; Tickets eines Pakets
   zählen als Tickets des Termins für einzeln gekaufte Zusatzprodukte.
-- **Einschränkung:** Eine Ticketart kann in einer Bestellung **entweder** einzeln **oder** als Bestandteil
-  genau eines Pakets gekauft werden (sonst 409 `wpcap_package_component_conflict`, `reason`
-  `package_component_conflict`: getrennt bestellen). Grund: Bestellzeilen, Rabatt-Snapshot und Erstattung
-  sind je Ticketart einer Bestellung geführt.
+- **Einzeln und im Paket in einer Bestellung (Folgeaufgabe 1, Schema 3.18.7):** Eine Ticketart kann in
+  einer Bestellung einzeln **und** als Bestandteil eines oder mehrerer Pakete gekauft werden (bis 3.18.6:
+  409 `wpcap_package_component_conflict`, `reason` `package_component_conflict` – wird nicht mehr
+  ausgelöst, der Grund bleibt in der geschlossenen Liste von `wpcap_create_order()`). Der einzelne Kauf und
+  jedes Paket erhalten eine **eigene Bestellzeile**; jedes Ticket nennt seine Zeile
+  (`wpcap_tickets.item_id`). Kapazität, Reservierungen und Verfügbarkeit zählen weiter je Ticketart (alle
+  Einheiten zusammen); „Max. pro Bestellung“, Verkaufsfenster und Sichtbarkeit der Ticketart gelten nur für
+  die einzeln gekauften Einheiten. Rabatte werden je Zeile aufgeteilt (`order_items.discount_minor`;
+  `price_snapshot.line_discounts` enthält wie bisher die Summe je Ticketart), Servicegebühr-Zeilen nennen
+  ihre Ticketzeile (`line_snapshot.fee_parent`), Erstattung, Gutschrift, Kapazitätsfreigabe, Umtausch und
+  Berichte rechnen je Zeile. Tickets von vor 3.18.7 (`item_id` 0) gehören wie bisher zur ersten Zeile ihrer
+  Ticketart; eine Nachpflege ist nicht nötig (damals gab es je Ticketart genau eine Zeile).
+  **Grenze:** Teilnehmerangaben werden je Ticketart in Zeilenreihenfolge den Tickets zugeordnet; bei
+  gleicher Ticketart einzeln und im Paket können die Namen zwischen Einzel- und Paketticket getauscht
+  landen (im Portal änderbar).
 - **Tickets:** Je Einheit eines Ticket-Bestandteils entsteht ein echtes Ticket (QR, PDF, Wallet, Einlass am
   Termin des Bestandteils); Zusatzprodukt-Bestandteile wie bisher ohne Ticket; die Paketzeile ohne Ticket.
-- **Teilnehmerdaten (Folgeaufgabe 3, 01.12.2026):** Je Ticket eines Pakets fragen der eigene Checkout, die
-  Kasse und der WooCommerce-Checkout Name und Teilnehmerfelder **der Bestandteil-Ticketart** ab – genau wie
-  bei einem einzeln gekauften Ticket dieser Art („Name Pflicht“, Namensmodus, Pflichtfelder, Felder je
-  Bestellung einmal je Ticketart). Das Paket selbst hat keine Teilnehmerfelder. Die Angaben werden mit der
-  Ticketart-ID des Bestandteils gesendet (`attendees[].ticket_type_id`) und serverseitig wie Einzeltickets
-  geprüft: fehlen Pflichtangaben eines Paket-Tickets, lehnt der Checkout ab (wie bei Einzeltickets; vorher
-  wurden sie für Paket-Tickets nicht verlangt). Freikarten und WooCommerce mit „Angaben nach der Zahlung“
-  bleiben wie bisher. Eventkarte: das Mengenfeld des Pakets trägt `data-components` (Ticket-Bestandteile
-  mit `type`, `name`, `quantity`, `fields`, `name_required`, `attendee_name`); `assets/checkout.js` legt je
-  Bestandteil-Ticket einen Teilnehmerblock an („Samstag (Paket „Wochenende“)“). **Theme-Overrides** von
-  `templates/event-card.php`, die vor diesem Stand kopiert wurden, zeigen ohne `data-components` keine Blöcke
-  für Paket-Tickets: Override aktualisieren, wenn Bestandteile Pflichtangaben haben. WooCommerce: ein
-  Paketprodukt im Warenkorb fragt die Angaben je Bestandteil-Ticket ab (`attendee_types` der Store-API
-  nennt die Bestandteil-Ticketarten); dabei gilt jetzt auch der Namensmodus „Pflicht“ der Ticketart (galt
-  für WooCommerce bisher nur über den Schalter „Name Pflicht“).
-- **Kontingente (Folgeaufgabe 7, 01.12.2026):** Gemeinsame Kontingente einer Serie (Pools), die Platzprüfung
-  der Pässe an verknüpften Terminen und die Zuteilungen (Allocations) zählen wie die Kern-Platzprüfung nur
-  **Tickets**: Zusatzprodukte und Paketzeilen belegen keinen Platz. Die Ticket-Bestandteile eines Pakets sind
-  Zeilen ihrer eigenen Ticketart und zählen wie einzeln gekaufte Tickets dieser Art. Im Einzelnen: Ein Pool
-  (auch „alle Ticketarten“) enthält nie Zusatzprodukte oder Pakete (`Series\Pools::member_type_ids()`); ein
-  Pool für den Namen eines Pakets begrenzt das Paket daher nicht (dafür das eigene Kontingent des Pakets).
-  Pässe rechnen Zusatzprodukte und Paketzeilen nicht in die belegten Plätze eines Termins und begrenzen ihre
-  Verfügbarkeit nicht (`Passes\Capacity`). Zuteilungen: Ein Kontingent für alle Ticketarten eines Termins
-  deckt nur Tickets (ein Paket aus dem Kontingent verbraucht seine Tickets), ein Kontingent für ein
-  Zusatzprodukt blockiert nur dessen eigenes Kontingent, nicht die Plätze des Termins; die Plätze des Termins
-  begrenzen Zusatzprodukte nicht; Käuferlimits „alle Ticketarten“ zählen nur Tickets (`Allocations\Capacity`,
-  `Allocations\Holds::covers()`, `Allocations\BuyerLimits::ticket_total()`). Vorher zählten diese Stellen
-  Paketzeile und Zusatzprodukte mit (ein Paket aus 2 Tickets und 1 Parkplatz belegte 4 statt 2 Einheiten).
-- **Kasse (Folgeaufgabe 8, 01.12.2026):** Die Kasse zeigt Pakete in einer eigenen Tabelle „Pakete &
-  Kombi-Tickets“ unter den Ticketarten (Name „… (Paket)“, Inhalt „enthält …“, Paketpreis inkl. USt.,
-  Verfügbarkeit, Pflichtangaben je Ticket). Gebucht wird das Paket wie online als eine Position
-  (`qty[Paket-ID]`); `Orders::create()` löst es in dieselben Bestellzeilen auf wie der Online-Checkout
-  (Paketzeile mit Betrag 0, Bestandteile mit Anteil und Steuersatz). Die Teilnehmerblöcke je Bestandteil-Ticket
-  werden als `attendees[Bestandteil-ID][n]` gesendet.
+- **Teilnehmerdaten (Folgeaufgabe 3, 07.12.2026):** Teilnehmerdaten gehören zu den **Tickets der
+  Bestandteile**, nicht zur Paketzeile. Der Checkout der Eventseite zeigt je Ticket eines Ticket-Bestandteils
+  einen eigenen Block („Teilnehmer:in 1 · Tagesticket Samstag · Wochenende“) mit Name nach der Einstellung
+  der Bestandteil-Ticketart und deren Teilnehmerfeldern (`data-components` am Mengenfeld des Pakets,
+  `$type->package_attendees`); gesendet wird er mit der `ticket_type_id` des Bestandteils, geprüft wie ein
+  einzelnes Ticket dieser Art (ein gesendeter Block mit leerem Pflichtfeld wird abgelehnt). Ohne Block (z. B.
+  REST/Partner/Kasse) bleibt der Kauf möglich, die Angaben werden im Bestellportal ergänzt. Der
+  WooCommerce-Checkout fragt für ein Paketprodukt ebenso je Ticket der Bestandteile
+  (`Sales\Packages::attendee_quantities()`). Paketzeile und Zusatzprodukte bekommen keinen Block (auch an der
+  Kasse nicht). **Ein Teilnehmereintrag mit der `ticket_type_id` des Pakets selbst** wird abgelehnt, sobald er
+  Angaben enthält (Name, E-Mail, Antwort, „wie Besteller:in“; auf strengen Wegen wie WooCommerce jeder
+  Eintrag): 400 `wpcap_attendees_invalid`, `reason` `package_attendee`, mit `index`, `ticket_type_id`
+  (das Paket) und `position`; über `wpcap_create_order()` als `reason` `attendees_invalid` mit denselben
+  Feldern. Gewählt wurde Ablehnen statt Zuordnen, weil ein Paket mehrere Ticket-Bestandteile mit eigenen
+  Feldern haben kann und eine Zuordnung raten müsste; leere Platzhalter-Einträge bleiben erlaubt (nichts geht
+  verloren).
 - **Preisaufteilung (Rechtsprüfung):** Der Paketpreis (bzw. der WooCommerce-Zeilenbetrag) wird **im
   Verhältnis der Listenpreise** der Bestandteile (gespeicherter Preis × Menge) aufgeteilt, nach dem
   Größte-Reste-Verfahren in kleinsten Währungseinheiten; jede Zeile bekommt zuerst ganze Cent je Stück (der
@@ -1050,6 +1070,21 @@ Entscheidungen (Design):
   verwendet. **Rechtsprüfung:** ob die Aufteilung nach Listenpreisen für die Umsatzsteuer bei
   gemischten Sätzen (z. B. 19 % Eintritt, 7 % Parken/Speisen) die richtige Bemessung ist (Alternativen:
   Einzelveräußerungspreise, Kostenmethode), ist steuerlich zu prüfen; bis dahin gilt diese Aufteilung.
+  Die Aufteilung ist deterministisch (gleiche Eingabe, gleiches Ergebnis) und auf die kleinste
+  Währungseinheit genau; das ist die Übergangsregel der Entscheidung der Inhaberin vom 07.12.2026
+  („anteilig nach Einzelpreisen, Steuersatz je Bestandteil“) bis zur Entscheidung im Steuerpaket.
+- **WooCommerce mit gemischten Sätzen (Folgeaufgabe 6, Übergangsregel bis zur Steuerprüfung):**
+  WooCommerce besteuert eine Warenkorbzeile sonst mit der Steuerklasse des Produkts. Für ein Produkt, das
+  ein Paket verkauft, teilt Pass Captain die Zeile genauso auf wie der Kern: im Verhältnis der Einzelpreise
+  der Bestandteile, jeder Anteil mit dem WooCommerce-Steuersatz der Steuerklasse, deren Basissätze dem Satz
+  des Bestandteils entsprechen (zuerst die Klasse des Produkts, dann Standard, dann die übrigen Klassen;
+  0 % ohne Satz). Die Zeile trägt dann z. B. 19 % und 7 % mit den Beträgen der Anteile; Zwischensumme,
+  Gesamtsteuer, Steuerzeilen der Bestellung und die Neuberechnung im Admin folgen
+  (`Integrations\WooCommerce\PackageTax`). Bei „Preise ohne Steuer eingeben“ und Pass-Captain-Preisen
+  rechnet der Adapter mit dem gemischten Satz auf netto zurück. Unverändert (Steuer der Produktklasse)
+  bleibt die Zeile, wenn ein Satz zu keiner Steuerklasse passt, eine Klasse zusammengesetzte Sätze hat, die
+  Kundschaft keine Steuer zahlt (z. B. befreit) oder Steuern aus sind. Grenze: Bei Preisen inkl. Steuer und
+  Kundschaft außerhalb des Shop-Standorts passt WooCommerce den Preis vorher mit der Klasse des Produkts an.
 - **Rechnung, Kassenbon, Bestellübersicht:** Rechnung und Kassenbon führen je Bestandteil eine Zeile mit
   eigenem Steuersatz und dem Zusatz „im Paket „Name““ (keine 0-Zeile für das Paket); die Umsatzsteuer je
   Satz ist die Summe der Bestandteile. Bestellmail und Bestellportal zeigen das Paket als eine Zeile
@@ -1057,45 +1092,129 @@ Entscheidungen (Design):
 - **Servicegebühr:** wie bei einzelnen Tickets **je einlassberechtigtem Ticket** (Gebühr der
   Bestandteil-Ticketart bzw. Einstellung), nicht je Paket; keine Gebühr für Zusatzprodukte und die Paketzeile.
 - **Rabattcodes:** gelten für Paket-Bestandteile wie für andere Zeilen ihres Geltungsbereichs (anteilig).
-- **Erstattung:** ticketbasiert wie bisher. Ein Ticket eines Pakets erstattet den **Anteil seines
+- **Erstattung:** ticketbasiert wie bisher (ganze Pakete in einem Schritt: nächster Punkt). Ein Ticket eines Pakets erstattet den **Anteil seines
   Bestandteils** (z. B. 19,23 € von 50 €, Steuer zu dessen Satz); die letzten offenen Tickets erstatten den
   Rest der Bestellung, Zusatzprodukt-Bestandteile eingeschlossen; „alle Tickets“ erstattet das ganze Paket.
-  **Ganze Pakete erstatten (Schema 3.18.8):** Auf der Bestellseite erstattet „Ganzes Paket erstatten“
-  (Paket wählen, Anzahl, Grund; dasselbe Formularziel wie die Ticketerstattung) ein oder mehrere vollständige
-  Pakete in **einer** Erstattung: je Ticket-Bestandteil die ersten offenen Tickets (Anzahl × Menge je Paket),
-  den **Anteil der Zusatzprodukt-Bestandteile** und die Paketzeile. Der Betrag ist der Anteil dieser Zeilen
-  (z. B. 19,23 + 23,08 + 7,69 = 50 €); die Rechnungskorrektur teilt ihn nach den Steuersätzen der Bestandteile
-  auf. Die Einheiten der Zusatzprodukte und der Paketzeile werden in derselben Anweisung, die die Erstattung
-  abschließt, aus ihren Zeilen genommen (`refunded_quantity`, gespeichert als `wpcap_refunds.line_units`:
-  Ticketart → Einheiten); Kontingente werden frei und `wpcap_capacity_released` meldet sie. Es gelten
-  dieselben Regeln wie bei der Ticketerstattung: Idempotenzschlüssel, Sperre je Bestellung, Freigabegrenze
-  (kumuliert), Einlassregeln (`used_override`), Abzug/Höchstbetrag und Servicegebühr, Audit
-  (`refund_requested` mit `package_id`, `packages`, `line_units`), Bestätigungsmail und Gutschrift. Eine
-  wartende oder laufende Paketerstattung bindet ihre Tickets und Einheiten; beim Auszahlen wird erneut
-  geprüft, ob die Einheiten noch offen sind (sonst `wpcap_refund_conflict`). Ein Paket, von dem ein Ticket
-  schon einzeln erstattet wurde, ist nicht mehr vollständig (409 `wpcap_refund_package_open`); der Rest geht
-  wie bisher je Ticket oder als Betrag zurück. PHP: `Refunds::request_package( $order_id, $package_id,
-  $count, $reason, $key, $args )` bzw. Option `package` von `Refunds::request()`/`preview()`.
   Wird der **Termin eines Bestandteils abgesagt**, wird dessen Ticket gesperrt und mit seinem Anteil
   erstattbar (bzw. mit `auto_refund_cancelled` erstattet); die übrigen Tickets des Pakets bleiben gültig.
   Ein Paket mit abgesagtem Bestandteil-Termin ist nicht mehr verkäuflich.
+- **Ganze Pakete erstatten (Folgeaufgabe 2, 07.12.2026, Schema 3.18.8, `src/Sales/PackageRefunds.php`):**
+  Im Erstattungsformular der Bestellung (*Bestellungen → Bestellung → „Ganze Pakete erstatten“*) wird je Paket
+  eine Anzahl gewählt; erstattet werden in einem Schritt je Paket die Tickets seiner Ticket-Bestandteile (je
+  Bestandteil die Anzahl je Paket; zuerst nicht eingelassene Tickets, dann nach Ticketnummer; ein umgetauschtes
+  Paket-Ticket zählt für seinen Bestandteil; nur Tickets der Bestellzeilen dieses Pakets, Einzelkäufe derselben
+  Ticketart bleiben unberührt) **und der Anteil seiner Zusatzprodukt-Bestandteile**. Betrag = Summe
+  der Anteile (Zeilenbetrag nach Rabatt ÷ Menge × Einheiten, bei Mehrzweckgutschein wie bei Tickets auf den
+  Baranteil skaliert), Umsatzsteuer je Satz der Bestandteile; im Beispiel oben 50 € für ein Wochenende (19,23 € +
+  23,08 € zu 19 %, 7,69 € Parken zu 7 %). Die Erstattung speichert die Einheiten der Zeilen ohne Tickets
+  (`wpcap_refunds.line_units`: Pakete und Zeilen); beim Verbuchen gelten diese Einheiten auf ihren Zeilen als
+  erstattet (`refunded_quantity` der Zusatzprodukt- und der Paketzeile), dadurch wird das Kontingent von
+  Zusatzprodukt und Paket frei und ein Paket kann nicht zweimal erstattet werden. Rechnungskorrektur, Berichte und
+  Abrechnungen verteilen den Betrag auf genau diese Zeilen (Parken zu 7 %). Sonst gelten alle Regeln der
+  Ticket-Erstattung: Idempotenzschlüssel, Freigabe ab Schwelle, Ausnahme für eingelassene Tickets, Abzug/
+  Höchstbetrag, Servicegebühr-Regel; sind es die letzten offenen Tickets, wird wie bisher der Rest der Bestellung
+  erstattet. Fehler: Tickets und Pakete zugleich 400 `wpcap_refund_package_mixed`; keine gültige Anzahl 400
+  `wpcap_refund_packages`; kein Paket der Bestellung 400 `wpcap_refund_package_unknown`; mehr Pakete als offen
+  (erstattet oder in laufender/wartender Erstattung) 409 `wpcap_refund_package_count`; fehlende offene Tickets
+  eines Bestandteils (einzeln erstattet, widerrufen) 409 `wpcap_refund_package_tickets` – dann die übrigen
+  Tickets einzeln erstatten; vor der Ausführung wird unter Sperre erneut geprüft (sonst schlägt die Erstattung
+  mit „Mindestens ein Paket wurde inzwischen bereits erstattet“ fehl). Grenzen: Erstattungen per „Betrag
+  erstatten“ sind keiner Zeile zugeordnet und werden nicht gegengerechnet (der Betrag ist durch den offenen
+  Bestellbetrag begrenzt); im Bestellportal (Käufer:innen) gibt es die Paket-Erstattung bewusst nicht
+  (Entscheidung der Inhaberin 08.12.2026), an der Kasse siehe unten.
 - **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
   Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
   „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
 - **REST:** `GET /events` liefert je Ticketart `kind` (`ticket`, `addon`, `package`) und `components`
   (für Pakete `[{ticket_type_id, name, kind, quantity}]`, sonst `[]`); öffentlicher Vertrag `public` 1.4.
+- **Kasse (Folgeaufgabe 8, 07.12.2026):** Die Verkaufstabelle zeigt Pakete als „Name (Paket)“ mit dem Inhalt
+  („enthält 1 × …“) und Zusatzprodukte als „Name (Zusatzprodukt)“ (`data-kind` an der Zeile); für beide
+  gibt es keinen Teilnehmerblock.
+- **Ganze Pakete an der Kasse stornieren (Entscheidung der Inhaberin 08.12.2026):** Ein gebuchter Kassenverkauf
+  mit Paketen (Liste „Verkäufe dieser Schicht“ oder „Beleg suchen“) zeigt unter „Ganze Pakete stornieren“ je
+  Paket ein Anzahlfeld (höchstens die noch offenen Pakete) mit dem Auszahlungsbetrag für 1, 2, … Pakete. Der
+  Storno ist dieselbe Erstattung wie „Ganze Pakete erstatten“ im Erstattungsformular (Tickets der Bestandteile,
+  Anteil der Zusatzprodukte, Paketzeile; `Sales\PackageRefunds`) und wird wie jeder Kassen-Storno ausgezahlt
+  und in die offene Schicht gebucht (Auszahlungsbeleg, Z-Bericht). Es gelten die Regeln des Kassen-Stornos:
+  Erstattungsrecht (mit Freigabe-Schwelle und 2FA), nur Verkäufe der eigenen Schicht (oder Freigabe-/Admin-Recht),
+  für bar/Karte eine offene Schicht, eingecheckte Tickets nur mit `wpcap_boxoffice_override` und Grund (Audit
+  `pos_storno_override`), nur mit Netzverbindung. Ein erneutes Absenden desselben Formulars erstattet nichts
+  doppelt; ist danach kein Ticket mehr offen, wird der Verkauf wie bei einem Komplett-Storno storniert
+  (Stornobelegnummer). Audit `pos_storno_packages`.
+- **Kontingente (Folgeaufgabe 7, 07.12.2026):** Kontingentpools von Serien (auch ohne Namensfilter),
+  Platzzählung der Pässe (`Passes\Capacity::core_used()`, Pass-Verfügbarkeitsfilter) und Zuteilungen
+  (`Allocations\Capacity`, Termin-Sperren) zählen nur Tickets: Paketzeilen und Zusatzprodukte belegen keine
+  Plätze; die Tickets eines Pakets zählen als Tickets ihrer Bestandteile an deren Terminen.
 - **Berichte:** „Verkaufte Pakete“ (Feld `packages`, Anzahl der Pakete); Tickets und Zusatzprodukte der
   Pakete zählen als Tickets bzw. Zusatzprodukte mit ihrem Anteil am Umsatz.
 - **Art ändern:** nur solange die Ticketart keine Bestellungen hat; die Bestandteile eines Pakets lassen sich
   jederzeit ändern (gilt für neue Bestellungen; bestehende behalten ihre Zeilen). „Auch für weitere Termine
   übernehmen“ übernimmt die Bestandteile nicht (sie gehören zu diesem Termin).
 
+- **Umtausch (Folgeaufgabe 5, Entscheidung der Inhaberin 07.12.2026):** Ein Paket-Ticket lässt sich nur in
+  dieselbe Ticketart (gleicher Name und Listenpreis) an einem anderen Termin umtauschen; der Paketbezug geht
+  auf die neue Bestellzeile über, der Wert bleibt der Paketanteil. Andere Ziele: 400
+  `wpcap_exchange_package`. Hat die Bestellung die Ziel-Ticketart schon außerhalb des Pakets (oder umgekehrt),
+  erhält die Einheit seit 3.18.7 eine eigene Zeile (vorher 409 `reason` `package_line_conflict`).
+  Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
+  `wpcap_exchange_package`; Zusammenlegung mit einer Zeile außerhalb des Pakets: 409 `wpcap_exchange_failed`,
+  `reason` `package_line_conflict`. Einzelheiten in [EXCHANGE.md](EXCHANGE.md).
+- **Saalplan-Bestandteile (Folgeaufgabe 4, 07.12.2026):** Ein Paket selbst bekommt **keine** Plätze (seine Zeile
+  hat kein Ticket); der Saalplan-Editor zeigt in der Zuordnung „Paket: keine eigenen Plätze“, und eine Zuordnung
+  eines Pakets zu Bereichen wird mit `wpcap_seating_package` (400) abgelehnt. Ein Ticket-Bestandteil, dessen
+  Ticketart an ihrem Termin Bereichen/Kategorien zugeordnet ist, braucht dagegen **einen Platz je Ticket** – wie
+  ein einzeln gekauftes Ticket dieser Art:
+  - **Eventseite:** Der Platzwähler des Termins zählt die Tickets der Bestandteile eines gewählten Pakets mit
+    (`data-components` am Mengenfeld; Kombi mit 2 × Parkett = 2 Plätze „Parkett“). Liegt ein Bestandteil mit
+    Saalplan an einem **anderen Termin** des Events, erscheint auf der Karte ein zusätzlicher Platzwähler
+    „Sitzplätze für Paket-Tickets am …“ (`data-package-only`), nur solange ein solches Paket gewählt ist; ist
+    dieser Termin geschlossen, sperrt er nur Bestellungen mit dem Paket, nicht die Karte. Alle Platzwähler
+    einer Karte schreiben in dasselbe `seats`.
+  - **Checkout/REST (`POST /checkout`, `seats`):** Plätze werden mit der `ticket_type_id` des Bestandteils
+    gesendet (`{"<Bestandteil>": [seat_id, …]}`); Plätze unter der ID des Pakets: 409 `wpcap_checkout_failed`,
+    `reason` `seat_package_type`. Sonst gelten die bekannten Gründe (`seat_quantity_mismatch`,
+    `seat_zone_mismatch`, `seat_unavailable` …). `GET /events` markiert solche Bestandteile mit
+    `components[].seated` = `true` (ohne Saalplan fehlt der Schlüssel), ebenso `wpcap_get_event_catalog()`.
+  - **Reservierung, Verkauf, Freigabe:** wie bei Einzeltickets je Bestellung und Ticketart des Bestandteils –
+    alle Plätze aller Bestandteile werden in der einen Bestelltransaktion gehalten (einer vergeben = nichts
+    reserviert), beim Bezahlen den Tickets zugeordnet, bei Storno, Ablauf der Reservierung, Erstattung und
+    Widerruf eines Tickets freigegeben; eine verspätete Zahlung belegt die bisherigen Plätze wieder (sonst die
+    besten freien, sonst Klärung). Die Verfügbarkeit des Pakets berücksichtigt die freien passenden Plätze der
+    Bestandteile.
+  - **Umtausch:** ein Paket-Ticket mit Platz wird nach der Regel oben (dieselbe Ticketart an einem anderen
+    Termin) umgetauscht; mit Saalplan am Zieltermin wählt das Personal den Platz oder es wird der beste freie
+    vergeben, der alte Platz wird frei. **Erstattung:** der Platz des erstatteten Tickets wird frei.
+  - **Kasse, WooCommerce, `wpcap_create_order()` ohne `seats`:** die besten freien passenden Plätze werden je
+    Bestandteil automatisch vergeben (Rollstuhl- und Begleitplätze nicht). **Nebeneinander (Entscheidung der
+    Inhaberin 08.12.2026):** Für die Tickets eines Pakets sucht die automatische Vergabe zuerst einen Block
+    nebeneinanderliegender freier Plätze in einer Reihe (gleiche Gruppe und Reihe, nach Position, kein anderer
+    Platz dazwischen) – zuerst für alle Bestandteile des Pakets an diesem Termin zusammen, sonst je Bestandteil;
+    gibt es keinen solchen Block, werden wie bisher die besten freien Plätze vergeben (nur bevorzugt, nie
+    erzwungen). Einzeltickets bleiben bei den besten freien Plätzen. Die Kasse kennzeichnet das Paket mit dem
+    Hinweis „Saalplan: Sitzplätze werden automatisch zugewiesen (…, nach Möglichkeit nebeneinander) oder unten
+    selbst gewählt“.
+  - **Platzwahl an der Kasse (Entscheidung der Inhaberin 08.12.2026):** Standard bleibt die automatische Vergabe.
+    Mit „Sitzplätze für Paket-Tickets selbst wählen“ erscheint je Termin mit Saalplan-Bestandteilen ein
+    Platzwähler (derselbe wie auf der Eventseite); die Kasse wählt die Plätze je Bestandteil. Ein Bestandteil
+    ohne gewählte Plätze wird automatisch vergeben, ein Bestandteil mit nur einem Teil seiner Plätze wird
+    abgelehnt. Die Plätze werden wie online geprüft (`seat_unavailable`, `seat_zone_mismatch`,
+    `seat_quantity_mismatch`). Die Saalplandaten lädt die Kasse über admin-post `wpcap_pos_seats` (Kassenrecht,
+    Nonce; auch für nicht veröffentlichte Events und nach Ende des Online-Verkaufs, nicht für abgesagte). Für
+    Einzeltickets bietet die Kasse weiterhin keine Platzwahl (400 `wpcap_pos_seats`). `wpcap_create_order()` nimmt
+    optional `seats` (gleiche Form, siehe [EXTENSIONS.md](EXTENSIONS.md)); Gründe `seat_*` in
+    [CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order).
+  - **Grenzen:** WooCommerce bietet keine Platzwahl, die Kasse nur für Paket-Bestandteile. Ist ein Paket vor dieser
+    Änderung Bereichen zugeordnet worden, bleibt die alte Zuordnung gespeichert, wird aber ignoriert (beim
+    nächsten Speichern der Verknüpfung ohne Bereiche für das Paket verschwindet sie).
+- **Add-on-Vertrag:** `wpcap_create_order()` und `wpcap_get_order_items()` liefern neben `ticket_count`
+  (Summe aller Mengen, Paketzeilen und Zusatzprodukte eingeschlossen) `admission_ticket_count` (nur Tickets
+  mit Einlass), siehe [EXTENSIONS.md](EXTENSIONS.md).
+
 Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung; Pakete mit
-Saalplan-Bestandteilen (Platzwahl); Umtausch eines Paket-Tickets in eine andere Ticketart (läuft wie bei
-Einzeltickets, ohne Paketbezug); WooCommerce-Steuer eines Paketprodukts mit gemischten Sätzen (WooCommerce
-berechnet die Steuer des Produkts selbst; der Pass-Captain-Beleg teilt nach Bestandteilen auf). Erledigt
-am 01.12.2026: Teilnehmerfelder je Paket-Ticket, Kontingente (Pools, Pässe, Zuteilungen) und eigene
-Darstellung an der Kasse (siehe oben).
+Saalplan-Bestandteilen (Platzwahl); Steuerprüfung der Aufteilungsmethode (Übergangsregel oben).
+Offen (Folgeaufgaben, siehe TODO.md): Paket und Einzelkauf derselben Ticketart in einer Bestellung;
+Teilerstattung „ein ganzes Paket von mehreren“ inklusive Zusatzprodukt-Anteil in einem Schritt; Steuerprüfung der
+Aufteilungsmethode (Übergangsregel oben). Erledigt: Pakete mit Saalplan-Bestandteilen (Platzwahl, oben).
 
 ## Zahlungsanbieter: Test- und Live-Modus (A274)
 
@@ -1523,6 +1642,8 @@ Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden
 
 Die Kasse des Plugins signiert selbst keine Belege und hat keine eigene TSE-/Signaturkarten-Anbindung. Optional kann das Modul **Fiskalisierung** (Pass Captain → Fiskalisierung, [fiscalization-adapters.md](fiscalization-adapters.md)) jeden Verkauf vor der Ticketausgabe über einen vom Betreiber gewählten Anbieter (fiskaly, efsta, fiskaltrust) belegen lassen: je Rechtsträger ein Länder-/Kanalprofil mit Prüfvermerk, Kassenregister unter „Kassen- und Belegeinstellungen“ (`Standort-ID|Kassen-ID|Anzeigename`); solange der Anbieter den Beleg nicht bestätigt, bleibt der Verkauf offen (keine Bonnummer, keine Tickets, „Nachbuchen“ nach Behebung). Das Modul ist kein zertifiziertes Produkt; Anbietervertrag, Sandbox-Abnahme und rechtliche Prüfung liegen beim Betreiber. Für Bar- und Kartenzahlungen vor Ort deshalb eine zertifizierte Kasse verwenden und das Plugin nur für Ticketausgabe und Einlass nutzen, oder die Rechtslage mit der Steuerberatung klären. Der Hinweis auf der Kassenseite kann pro Benutzer ausgeblendet werden; der Link lässt sich über den Filter `wpcap_boxoffice_fiscal_docs_url` ändern.
 
+**Profilvorlagen je Land und Kanal** (SET-PC-26): Beim Anlegen eines Fiskalprofils kann eine Vorlage gewählt werden (eingebaut: Österreich RKSV, Deutschland KassenSichV/TSE, Ungarn NAV-Belegdatenmeldung, jeweils Kanal Kasse). Die Vorlage füllt nur leere technische Felder vor (Regelwerksschlüssel, zusätzliche Adapter-Fähigkeiten, Verhalten bei Ausfall „Verkauf stoppen“); eigene Eingaben haben Vorrang, die Vorlage wird im Profil vermerkt. Eine Vorlage setzt **weder Status noch Umgebung, Rechtsreferenz, Regelwerksversion oder Prüfvermerk**: Ein Produktiv-Profil wird weiterhin erst mit dem ausdrücklichen Prüfvermerk der prüfenden Person aktiv. Die eingebauten Vorlagen sind Vorschläge aus der Fähigkeitsliste der Dokumentation, keine rechtliche Festlegung (Rechtsprüfung je Land). Add-ons ergänzen oder ändern Vorlagen über den Filter `wp_pass_captain_fiscal_profile_templates_v1`; die REST-Route `GET pass-captain/v1/fiscal/profile-templates?country=AT&channel=pos` listet sie.
+
 ### Kassenpflicht je Land (SET-PC-05)
 
 *Entscheidung der Inhaberin vom 30.11.2026 (E3): Sperre mit Bestätigungs-Ausweg je Land.* Bisher war die Sperre fest
@@ -1629,7 +1750,7 @@ Lauf setzt fort). Gelöscht wird nur, was kein Ablauf mehr liest; die Fristen ä
 | `wpcap_reservations` | `reservations` (30 Tage nach `expires_at`) | Status `converted`/`expired`/`released` mit `counted_qty=0`; nicht, solange die Bestellung noch auf Zahlung wartet |
 | `wpcap_jobs` | `jobs` (30) / `dead_jobs` (180) | erledigte (`complete`) und verworfene (`cancelled`) Jobs / Dead Letters; danach ist ihr Idempotenz-Schlüssel wieder frei |
 | `wpcap_seat_holds` | `seat_holds` (30 nach `expires_at`) | `expired`/`released`; verkaufte Plätze (`sold`) bleiben |
-| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr. Ausnahme (R1-01): verarbeitete Mollie-Ereignisse `mollie-<Zahlungs-ID>-paid` bleiben stehen. Mollie hat keine eigenen Ereignis-IDs und ruft den Webhook bei jeder späteren Änderung (z. B. Erstattung nach Monaten) erneut mit Status `paid` auf; die Zeile ist der dauerhafte Duplikatschutz (eine kleine Zeile je bezahlter Mollie-Zahlung, keine personenbezogenen Daten) |
+| `wpcap_payment_events` | `payment_events` (90 nach `updated_at`) | `processed` und liegengebliebene `processing`; Anbieter stellen nach wenigen Tagen nicht mehr zu, der Duplikatschutz braucht sie nicht mehr |
 | `wpcap_logs` | eigener Schritt `Log::purge()` (30 Tage, Filter `wpcap_log_retention_days`; höchstens 20 000 Einträge) | Einträge des Support-Protokolls (A327); die Löschung einer Bestellung (Datenschutz) entfernt ihre Einträge sofort |
 
 Alle Abfragen sind Indexbereiche (`expiry`, `due_jobs`, `cleanup` auf `wpcap_payment_events` ab Schema 3.10.12).
@@ -1719,7 +1840,15 @@ Offene Stornos, die auf Freigabe warten, und bezahlte, noch nicht gebuchte Verk�
 
 **Fiskalisierung im Z-Bericht**: Ist das Modul Fiskalisierung aktiv, enthält der Z-Bericht einen Abschnitt „Fiskalisierung“ je Rechtsträger der Schicht: Anbieter, bestätigte und offene Fiskalbelege der Schicht und der Status des Kassenabschlusses beim Anbieter (mit Abschluss-Referenz, Signatur und weiteren Angaben des Anbieters). Schichten ohne Fiskalbelege bekommen keinen Abschnitt.
 
-**Schichtabschluss an den Fiskal-Anbieter melden** (Einstellung `boxoffice_fiscal_closing` unter „Kassen- und Belegeinstellungen“, **Standard aus**): Beim Kassenabschluss wird für jeden Rechtsträger der Schicht (Rechtsträger ihrer Fiskalbelege und Rechtsträger mit aktivem Produktiv-Profil für Standort und Kassen-ID der Schicht) einmal der Abschluss beim Anbieter angefordert – nur, wenn dessen Adapter `ClosingAdapterInterface` umsetzt (derzeit keiner der eingebauten Adapter). Jeder Aufruf hat einen festen Idempotenzschlüssel je Z-Bericht und Rechtsträger; ein wiederholter Hook schließt nicht doppelt ab. Das Ergebnis steht im Fiskal-Ereignisprotokoll (Ereignis `shift_closing`, Status `submitted`, `failed`, `unsupported` oder `unavailable`) und im Z-Bericht; Fehler werden zusätzlich im Support- und Audit-Log vermerkt (`fiscal_shift_closing_failed`, Erfolg `fiscal_shift_closing_submitted`). Die Schicht bleibt in jedem Fall geschlossen; einen automatischen Wiederholversuch gibt es nicht – bei „Fehlgeschlagen“ den Abschluss im Anbieterportal prüfen bzw. dort nachholen.
+**Schichtabschluss an den Fiskal-Anbieter melden** (Einstellung `boxoffice_fiscal_closing` unter „Kassen- und Belegeinstellungen“, **Standard aus**): Beim Kassenabschluss wird für jeden Rechtsträger der Schicht (Rechtsträger ihrer Fiskalbelege und Rechtsträger mit aktivem Produktiv-Profil für Standort und Kassen-ID der Schicht) einmal der Abschluss beim Anbieter angefordert – nur, wenn dessen Adapter `ClosingAdapterInterface` umsetzt (derzeit keiner der eingebauten Adapter). Jeder Aufruf hat einen festen Idempotenzschlüssel je Z-Bericht und Rechtsträger; ein wiederholter Hook schließt nicht doppelt ab. Das Ergebnis steht im Fiskal-Ereignisprotokoll (Ereignis `shift_closing`, Status `submitted`, `failed`, `unsupported` oder `unavailable`) und im Z-Bericht; Fehler werden zusätzlich im Support- und Audit-Log vermerkt (`fiscal_shift_closing_failed`, Erfolg `fiscal_shift_closing_submitted`). Die Schicht bleibt in jedem Fall geschlossen.
+
+**Fehlgeschlagenen Kassenabschluss erneut senden**: Unter Pass Captain → Fiskalisierung listet der Abschnitt „Fehlgeschlagene Kassenabschlüsse“ jeden Abschluss, dessen letztes Ereignis „Fehlgeschlagen“ ist (Z-Nummer, Kasse, Rechtsträger, Anbieter, Versuche, Fehler). „Erneut senden“ (nur Administratoren, `manage_options`, mit Nonce) ruft den Anbieter noch einmal mit **demselben Idempotenzschlüssel** und denselben Daten auf; das Ergebnis wird als weiteres `shift_closing`-Ereignis mit Versuchsnummer gespeichert, der Vorgang im Audit-Log (`fiscal_shift_closing_retried`, Versuch, Auslöser, Ergebnis). Ein Abschluss, der nicht (mehr) fehlgeschlagen ist, wird nicht erneut gesendet. Optional wiederholt das Plugin fehlgeschlagene Abschlüsse automatisch (Einstellung „Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses“, `boxoffice_fiscal_closing_retries`, 0–5, **Standard 0** = nur manuell; Abstände 5, 15, 60, 240, 720 Minuten, Cron-Hook `wpcap_fiscal_retry_closing`). Der Z-Bericht zeigt den Status, die Zahl der Sendeversuche und den nächsten automatischen Versuch bzw. den Hinweis auf „Erneut senden“. Lehnt der Anbieter dauerhaft ab, den Abschluss im Anbieterportal prüfen bzw. dort nachholen.
+
+**Bargeld-Rundung und Stückelung je Währung** (SET-PC-23, „Kassen- und Belegeinstellungen“ → „Bargeld-Rundung und Stückelung“, **Standard leer = keine Rundung**, eingebaute Stückelung):
+- *Bargeld-Rundung je Währung* (`boxoffice_cash_rounding`): je Zeile `CHF = 0.05` (0,05, 0,10 oder `aus`; nur Währungen mit zwei Nachkommastellen). Gerundet wird nur der **bar gezahlte bzw. bar ausgezahlte Betrag** (kaufmännisch, Hälfte vom Nullpunkt weg): Bestellung, Steuer, Rechnung und Umsatz behalten den genauen Betrag. Der Kassenbeleg zeigt „Rundung“ und „ZU ZAHLEN BAR“, ein Storno-/Auszahlungsbeleg „Rundung“ und „AUSZAHLUNG BAR“; die Kasse zeigt den gerundeten Betrag beim Wechselgeld. Der Z-Bericht und sein CSV-Export führen die Zeile „Rundung (Bargeld)“, der Soll-Bestand enthält sie. Karte und andere Zahlarten werden nie gerundet.
+- **Fiskalisierung (sichere Variante)**: Solange eine Fiskallösung die Kassenbelege signiert (aktives Produktiv-Kassenprofil oder Add-on über `wpcap_boxoffice_fiscal_ready`) oder eine Bestellung Fiskalbelege hat, wird **nicht gerundet** – der signierte Beleg trägt den genauen Betrag, die Zahlung würde davon abweichen. Die Einstellungsseite weist darauf hin. Rundung als Teil des Fiskalbelegs bräuchte Adapter-Unterstützung.
+- *Stückelung je Währung* (`boxoffice_denominations`): je Zeile `CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0.50; 0.20; 0.10; 0.05` ersetzt Scheine und Münzen dieser Währung beim Zählen; der Filter `wpcap_boxoffice_denominations` wirkt danach.
+- **Rechtsprüfung und Steuerberatung**: Ob und wie bar gerundet werden darf (z. B. Rundungsregeln in CH, NL, BE, IE, FI, DK, SE; Darstellung auf dem Beleg; Behandlung in der Kassenbuchführung), legt das Plugin nicht fest; die Rundungseinstellung ist als rechtlich zu prüfender Wert markiert.
 
 **Schnittstellen für Fiskalisierung und Integrationen** (alle nach dem Speichern ausgelöst):
 
@@ -1753,6 +1882,8 @@ Umtausch, Mehrzweckgutscheine, Erstattungen):
 - Umsatzsteuer je Satz (nach Erstattungen);
 - Kasse (Abendkasse) je Zahlungsart (Bar, Karte, Rechnung);
 - Freikarten (Gästeliste, Kassen-Freikarte) je Ticketart, getrennt und nicht im Umsatz;
+- No-Show-Gebühren (E18-3), deren Zahlungsbestellung die Ticketart einer Ressource dieses Termins trägt:
+  getrennt nach Erstattungen (brutto, davon netto), nicht im Ticketumsatz und nicht Teil der Deal-Basis;
 - Besucher: Kapazität, gültige Tickets (inkl. Freikarten), eingecheckt, No-Shows (gültig − eingecheckt);
 - Deal: vom Netto-Umsatz nach Erstattungen wird zuerst der Fixbetrag abgezogen, vom Rest erhält der
   Künstler/Veranstalter den Anteil (kaufmännisch gerundet), der Rest verbleibt beim Haus. Beispiel: Netto
@@ -1851,7 +1982,8 @@ auch je Währung und je Steuersatz: Bericht und Rechnungskorrektur teilen eine E
 auf Positionen und Steuersätze auf (`Invoices::refund_line_parts()`: Ticket-Erstattungen nach dem bezahlten
 Positionswert nach Rabatt, Betragserstattungen über alle Positionen; USt nach der Positions-USt, 0-%-Positionen
 erhalten keine USt). Abweichungen entstehen nur durch später ausgestellte Belege (Rechnung/Korrektur an einem
-anderen Tag).
+anderen Tag). No-Show-Gebühren (E18-3) stehen im Bericht in einer eigenen Zeile außerhalb des Ticketumsatzes;
+für die Abstimmung gilt „Umsatz nach Erstattungen“ plus „No-Show-Gebühren“.
 
 ### Buchungsstapel (DATEV-Format)
 
@@ -1950,6 +2082,11 @@ Datei. Name und E-Mails folgen der PII-Matrix und der Maskierung deines Profils 
 Teilnehmerfelder enthält nur das Teilnehmer-CSV je Termin bzw. Event. Jeder Export wird protokolliert
 (`pii_exported`, Art `ticket_list_csv`, Stufe, Zeilenzahl, Filter ohne Suchbegriff) und verlangt wie die anderen
 Exporte die erneute Anmeldung, wenn sie für Exporte eingeschaltet ist. Ohne Filter gibt es keinen Export.
+
+Druck (07.12.2026): Badges, Namensschilder und Stapeltickets mit `{field:<key>}` folgen denselben Rechten je
+Teilnehmerfeld (`wpcap_pii_can_view_answer`) der Person, die druckt; der Hintergrund-Stapeldruck nimmt die
+Rechte der Person, die ihn gestartet hat. Ein nicht sichtbares Feld wird leer gedruckt. Ohne Filter bleibt alles
+wie bisher. Das Ticket-PDF der Käufer:in (eigene Angaben) ist davon nicht betroffen.
 
 Offen (braucht Entscheidung): Rechte je einzelnem personenbezogenem Feld über eine Admin-Oberfläche. Heute gelten die
 zwei Stufen, die PII-Matrix je Profil und der Filter `wpcap_pii_can_view_answer` je Teilnehmerfeld.

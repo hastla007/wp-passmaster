@@ -17,13 +17,13 @@ Pass Captain kann Ereignisse als signierte HTTP-POST-Anfragen an externe Systeme
 
 | Typ | Auslöser (interner Hook) | `data.object` |
 |---|---|---|
-| `order.paid` | `wpcap_order_paid` | Bestellung + `order_type` (seit Schema 1.1) |
+| `order.paid` | `wpcap_order_paid` | Bestellung |
 | `order.cancelled` | `wpcap_order_cancelled` (manuell, abgelaufene Reservierung, fehlgeschlagene Zahlung) | Bestellung |
 | `order.refunded` | `wpcap_refund_completed` (Erstattung über das Plugin, auch Teilerstattung) und `wpcap_order_refunded` (Vollerstattung außerhalb des eigenen Ablaufs: WooCommerce, Dashboard des Zahlungsanbieters) | Bestellung + `refund` |
 | `refund.reversed` | `wpcap_refund_reversed` (verbuchte Erstattung beim Anbieter nachträglich gescheitert und storniert; Tickets bleiben widerrufen) | Bestellung + `refund` mit `reversed: true` |
 | `ticket.issued` | `wpcap_tickets_issued` – ein Ereignis je Ticket | Ticket |
-| `consent.granted` | `wpcap_consent_granted` (A612: Einwilligung erteilt – Checkout, Kasse, Portal, Ticketseite, Teilnehmerlink; beide Arten von Einwilligungsfeldern, seit E-17 auch Feldtyp „Einwilligung (protokolliert)“) | Einwilligung: `consent_id`, `ticket_public_id`, `order_public_id`, `field_id`, `field_key`, `text_version`, `source`, `at`, `state`; E-Mail nur mit `include_pii` |
-| `consent.withdrawn` | `wpcap_consent_withdrawn` (A612: Widerruf, Ende durch Inhaberwechsel oder Übertragung – beendet alle Einwilligungen des Tickets –, Datenlöschung; beide Feldarten) | wie `consent.granted`, `state` `withdrawn` |
+| `consent.granted` | `wpcap_consent_granted` (A612: Einwilligung erteilt – Checkout, Portal, Teilnehmerlink, Admin) | Einwilligung: `consent_id`, `ticket_public_id`, `order_public_id`, `field_id`, `field_key`, `text_version`, `source`, `at`, `state`; E-Mail nur mit `include_pii` |
+| `consent.withdrawn` | `wpcap_consent_withdrawn` (A612: Widerruf oder Ende durch Inhaberwechsel) | wie `consent.granted`, `state` `withdrawn` |
 | `ticket.checked_in` | `wpcap_ticket_checked_in` – jeder Einlass ein eigenes Ereignis (Mehrfacheinlass); derselbe Einlass doppelt gemeldet bleibt ein Ereignis | Ticket + `checked_in_at`, `source` |
 | `ticket.checked_out` | `wpcap_ticket_checked_out` – jeder Auslass ein Ereignis | Ticket + `checked_out_at`, `source` |
 | `attendance.confirmed` | erster gültiger Einlass eines Tickets oder zulässige Teilnahmebestätigung ohne Scan (`wpcap_confirm_attendance()`) – höchstens einmal je Ticket, je nachdem, was zuerst geschieht | Ticket + `confirmed_at`, `method` (`check_in`, bzw. `manual`, `list`, `session`, `online`), `source` (`api` bei der Bestätigung ohne Scan) |
@@ -60,7 +60,7 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   "id": "evt_3f1c0d6e9a5b47c2b1d0e8f7a6c5b4d3",
   "type": "order.paid",
   "api_version": "2026-11-01",
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "created": 1794470400,
   "data": {
     "object": {
@@ -73,7 +73,8 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
       "refunded_minor": 0,
       "payment_provider": "stripe",
       "ticket_count": 2,
-      "order_type": "tickets"
+      "order_type": "standard",
+      "admission_ticket_count": 2
     }
   }
 }
@@ -83,8 +84,11 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
   erneuter Zustellung). Empfänger sollten anhand der ID deduplizieren.
 - **Versionierung** (Vertrag `webhooks`, Tabelle in [CONTRACTS.md](CONTRACTS.md)): `api_version` (Datum) wechselt
   nur bei inkompatiblen Änderungen; `schema_version` (A674) zählt je Ereignistyp, eine Minor-Stufe fügt nur
-  Felder hinzu. Stand: alle Typen `1.0`, `order.refunded` `1.1` (Felder `refund.kind`, `refund.source`,
-  `refund.lines`, A675), `order.paid` `1.1` (Feld `order_type`, E18-3). Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
+  Felder hinzu. Stand: alle übrigen Typen `1.0`; `order.paid` `1.2`, `order.cancelled` `1.2`,
+  `refund.reversed` `1.2` (`1.1`: Feld `order_type`, E18-3; `1.2`: `admission_ticket_count`, `refund.packages`)
+  und `order.refunded` `1.3` (`1.1`: Felder `refund.kind`, `refund.source`, `refund.lines`, A675; `1.2`:
+  `order_type`; `1.3`: `admission_ticket_count`, `refund.packages`, Paket-Zeilen in `refund.lines`).
+  Bestehende Felder werden nicht entfernt oder umbenannt; Empfänger ignorieren
   unbekannte Felder.
 - Beträge sind Ganzzahlen in der kleinsten Währungseinheit (`total_minor`), Zeitpunkte ISO 8601 in UTC
   (`2026-11-20T18:30:00Z`).
@@ -94,21 +98,37 @@ ist `refund` = `{ "id": null, "source": "…", "full": true }`. Erstattungen üb
 ### Objekte
 
 **Bestellung** (`object: "order"`): `id` (öffentliche ID), `status`, `payment_status`, `currency`,
-`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`.
+`total_minor`, `refunded_minor`, `payment_provider`, `ticket_count`, `order_type` (seit E18-3),
+`admission_ticket_count` (seit Schema `1.2`/`1.3`, Entscheidung der Inhaberin 07.12.2026).
 PII (opt-in): `customer_email`.
-Bei `order.paid` zusätzlich `order_type` (seit Schema 1.1, E18-3): `tickets` für jede gewöhnliche Bestellung,
-`noshow_fee` für die Zahlungsbestellung einer No-Show-Gebühr einer Servicebuchung (Zahlungslink). Eine solche
-Bestellung enthält keine Tickets (`ticket_count` 0) und löst kein `ticket.issued` aus; Empfänger, die bei
-`order.paid` Zugänge anlegen oder Tickets erwarten, prüfen `order_type`. Fehlt das Feld (Schema 1.0), gilt
-`tickets`.
+`ticket_count` zählt wie bisher die ausgestellten Tickets, mindestens die bezahlte Menge aller Bestellzeilen –
+also auch Paketzeilen und Zusatzprodukte (ein Paket aus 2 Tickets plus Parkplatz zählt 4).
+`admission_ticket_count` zählt nur **Tickets mit Einlass**: ausgestellte Tickets, mindestens die bezahlte Menge
+der Zeilen mit Einlass (Ticketart der Art „Ticket“, also ohne Paketzeilen und Zusatzprodukte; dasselbe Feld
+wie in `wpcap_get_order_items()`/`wpcap_create_order()`). Für Bestellungen ohne Pakete und Zusatzprodukte sind
+beide Werte gleich; `ticket_count` bleibt unverändert, damit bestehende Empfänger nichts anpassen müssen.
+`order_type` sagt, wofür die Bestellung bezahlt wird: `standard` (gewöhnliche Bestellung: Tickets,
+Zusatzprodukte, Pakete …) oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr per Zahlungslink,
+[SERVICE-BOOKINGS.md](SERVICE-BOOKINGS.md), „No-Show-Gebühr per Zahlungslink“): keine
+Tickets (`ticket_count` 0, kein `ticket.issued`), kein Ticketumsatz; Empfänger sollten sie nicht als Ticketverkauf
+verbuchen. Die Liste kann wachsen; unbekannte Werte bitte wie `standard` behandeln. Das Feld steht in allen
+Ereignissen mit Bestellobjekt (`order.paid`, `order.cancelled`, `order.refunded`, `refund.reversed`).
 Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "currency": "EUR",
 "ticket_ids": [öffentliche Ticket-IDs] }`; bei einer Vollerstattung außerhalb des Plugins
 `{ "id": null, "source": string, "full": true }`.
 "ticket_ids": [öffentliche Ticket-IDs], "kind": "tickets", "source": "admin", "lines": [{ "line_id": int,
 "ticket_type_id": int, "quantity": int }] }` – die Erstattung je Bestellung, Bestellzeile und Ticket (A675).
+Seit Schema 3.18.7 (Paket-Folgeaufgabe 1) zählt jedes Ticket für seine eigene Zeile: kauft eine Bestellung
+eine Ticketart einzeln und im Paket, können zwei Einträge dieselbe `ticket_type_id` mit verschiedener
+`line_id` tragen (Form unverändert).
 `kind`: `tickets` (genau diese Tickets), `amount` (Betrag ohne Tickets), `full` (Vollerstattung außerhalb des
 Plugins; dann `id: null`, `full: true`, `source` = Herkunft, `ticket_ids`/`lines` = alle Tickets und Zeilen,
 kein `amount_minor`). `refund.reversed`: dasselbe `refund`-Objekt mit `reversed: true`.
+**Paket-Erstattung** (ganze Pakete in einem Schritt, Folgeaufgabe 2 der Pakete): `refund.packages`
+`[{ "ticket_type_id": int (Paket), "quantity": int (Anzahl Pakete) }]` (sonst `[]`), `kind` `tickets`;
+`refund.lines` enthält zusätzlich die Zeilen ohne Tickets, die mit erstattet wurden (Zusatzprodukt-Bestandteile und
+die Paketzeile, `quantity` = erstattete Einheiten). Beispiel: `"packages": [{ "ticket_type_id": 41,
+"quantity": 1 }]`. Bei `kind` `full` (außerhalb des Plugins) gibt es kein `packages`.
 
 **Ticket** (`object: "ticket"`): `id` (öffentliche Ticket-ID, nicht der Ticketcode), `order_id`
 (öffentliche Bestell-ID), `ticket_type_id`, `occurrence_id`, `event_id`, `status`

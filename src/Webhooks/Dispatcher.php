@@ -22,13 +22,15 @@ final class Dispatcher {
 
 	/**
 	 * Payload schema version per event type (A674, field schema_version of every payload). A minor step
-	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675);
-	 * order.paid 1.1 added order_type (`tickets` or `noshow_fee`, E18-3).
+	 * only adds fields; order.refunded 1.1 added refund.kind, refund.lines and refund.source (A675). E18-3
+	 * added order_type to the order object (order.paid/order.cancelled/refund.reversed 1.1, order.refunded 1.2);
+	 * pk2 added admission_ticket_count to the order object and refund.packages plus the add-on and package
+	 * lines of a package refund to refund.lines (order.paid/order.cancelled/refund.reversed 1.2, order.refunded 1.3).
 	 */
 	const SCHEMA_VERSIONS = array(
-		'order.paid' => '1.1',
-		'order.refunded' => '1.1',
-		'order.cancelled' => '1.0',
+		'order.paid' => '1.2',
+		'order.refunded' => '1.3',
+		'order.cancelled' => '1.2',
 		'ticket.issued' => '1.0',
 		'ticket.checked_in' => '1.0',
 		'ticket.revoked' => '1.0',
@@ -40,7 +42,7 @@ final class Dispatcher {
 		'attendance.confirmed' => '1.0',
 		'occurrence.changed' => '1.0',
 		'event.cancelled' => '1.0',
-		'refund.reversed' => '1.0',
+		'refund.reversed' => '1.2',
 		'consent.granted' => '1.0', // A612: consent records of participant fields.
 		'consent.withdrawn' => '1.0',
 	);
@@ -131,7 +133,7 @@ final class Dispatcher {
 		global $wpdb;
 		$url = esc_url_raw( trim( (string) $url ) );
 		$events = array_values( array_intersect( self::EVENTS, $events ) );
-		if ( ! self::valid_url( $url ) || is_wp_error( \PassCaptain\Security\OutboundHttp::validate_url( $url ) ) ) {
+		if ( ! self::valid_url( $url ) || is_wp_error( \PassCaptain\OutboundHttp::validate_url( $url, array( 'context' => 'webhook' ) ) ) ) {
 			return new \WP_Error( 'wpcap_webhook_url', __( 'Bitte eine öffentlich erreichbare HTTPS-URL angeben.', 'pass-captain' ), array( 'status' => 400 ) );
 		}
 		if ( ! $events ) {

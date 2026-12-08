@@ -1,9 +1,7 @@
 <?php
 /**
  * Tables of the sales rules: automatic price rules for any occurrence/ticket type, buyer limits
- * across orders and the former store of consents of fields of type consent (`wpcap_consents`: since
- * schema 3.18.7 only written during a pending deferred upgrade and emptied by
- * Consents::migrate_legacy_records(); E-17). Part of the core schema (Installer::DB_VERSION).
+ * across orders and logged participant consents. Part of the core schema (Installer::DB_VERSION).
  *
  * @package PassCaptain
  */

@@ -31,7 +31,7 @@ $w6i_forbidden = array(
 	'HPOS/legacy order tables' => '/\b(wc_orders|wc_orders_meta|wc_order_addresses|wc_order_operational_data|wc_order_stats|wc_order_product_lookup|wc_order_tax_lookup|wc_order_coupon_lookup|woocommerce_order_items|woocommerce_order_itemmeta)\b/',
 	'WooCommerce lookup/session tables' => '/\b(wc_product_meta_lookup|wc_customer_lookup|wc_category_lookup|woocommerce_sessions|wc_reserved_stock|woocommerce_api_keys)\b/',
 	'posts/postmeta (shop_order storage)' => '/\$wpdb->(posts|postmeta)\b|\{\$wpdb->(posts|postmeta)\}/',
-	'shop_order post type in SQL' => '/\b(SELECT|UPDATE|DELETE|INSERT)\b[^;]*shop_order/i',
+	'shop_order post type in SQL' => '/(SELECT|UPDATE|DELETE|INSERT)[^;]*shop_order/i',
 	'hard-coded table prefix' => '/[\'"` ]wp_wpcap_/',
 	'network-wide prefix for plugin tables' => '/base_prefix\s*\.\s*[\'"]wpcap_|\{\$wpdb->base_prefix\}wpcap_/',
 );

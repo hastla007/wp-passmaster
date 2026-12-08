@@ -22,16 +22,13 @@
  *  and the VAT per rate is that of the parts (Rechtsprüfung: allocation method, see docs/OPERATIONS.md).
  *  The package is marked in the line snapshot of its lines (line_package()).
  *
- * Rules: a ticket type is sold in one order either as a component of one package or on its own
- * (package_component_conflict); per-ticket service fees apply to the ticket components like to single
- * tickets; refunds stay ticket based (each ticket refunds its component's allocated share; the last
- * tickets refund the rest of the order, add-on components included), and whole packages can be refunded
- * in one step with their add-on share (Sales\PackageRefunds, Refunds::request_package()).
- *
- * Follow-ups 01.12.2026: attendee data is asked per component ticket in every checkout form and validated
- * like single tickets of the component type (attendee_components(), ticket_quantities()); quota pools,
- * pass capacity and allocations count only the ticket components (never the package line or add-ons);
- * the box office lists packages in their own table and sells them as one item (same order lines).
+ * Rules: a ticket type may be sold in one order on its own and as a component of one or more packages
+ * (packages follow-up 1, schema 3.18.7): each gets an order line of its own, tickets name their line
+ * (wpcap_tickets.item_id) and discounts, refunds, invoices and exchanges work per line (OrderLines). Before
+ * that the checkout refused such an order (409 package_component_conflict; no longer emitted, the reason
+ * stays in the closed list of Api\Actions). Per-ticket service fees apply to the ticket components like to
+ * single tickets; refunds stay ticket based (each ticket refunds its own line's share; the last tickets
+ * refund the rest of the order, add-on components included).
  *
  * @package PassCaptain
  */
@@ -142,17 +139,21 @@ final class Packages {
 	/**
 	 * Expands package lines of a checkout (before the transaction; rows are read again under lock,
 	 * check_locked()). Package lines stay with their quantity; each component is added with quantity ×
-	 * component quantity.
+	 * component quantity. Since packages follow-up 1 a ticket type may be ordered on its own and as a
+	 * component (or as a component of two packages) in one order: the returned lines are the units per
+	 * type (capacity, holds, limits), $own the units bought on their own (one order line each; every
+	 * package adds one order line per component, Orders::create()).
 	 *
 	 * @param array<int,int> $lines ticket_type_id => quantity.
 	 * @param int            $cap   Highest quantity per line.
-	 * @return array|\WP_Error [lines, packages]; packages: package id => {quantity, components, raw}.
+	 * @return array|\WP_Error [lines, packages, own]; packages: package id => {quantity, components, raw};
+	 *                         own: ticket_type_id => quantity ordered on its own (packages included).
 	 */
 	public static function expand( array $lines, $cap ) {
-		if ( ! $lines || ! self::ready() ) { return array( $lines, array() ); }
+		if ( ! $lines || ! self::ready() ) { return array( $lines, array(), $lines ); }
 		global $wpdb;
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,components FROM %i WHERE kind=%s AND ticket_type_id IN (' . implode( ',', array_map( 'intval', array_keys( $lines ) ) ) . ') ORDER BY ticket_type_id', $wpdb->prefix . 'wpcap_ticket_types', Addons::PACKAGE ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-		if ( ! $rows ) { return array( $lines, array() ); }
+		if ( ! $rows ) { return array( $lines, array(), $lines ); }
 		$packages = array();
 		$out = $lines;
 		foreach ( $rows as $row ) {
@@ -161,14 +162,14 @@ final class Packages {
 			$components = self::components( $row );
 			if ( ! $components ) { return self::invalid(); }
 			foreach ( $components as $component_id => $per_package ) {
-				if ( isset( $out[ $component_id ] ) ) { return self::conflict(); }
 				$units = $quantity * $per_package;
-				if ( $units > $cap ) { return self::invalid(); }
-				$out[ $component_id ] = $units;
+				// The units of one type together stay within the per-line safety cap.
+				if ( $units > $cap || ( $out[ $component_id ] ?? 0 ) + $units > $cap ) { return self::invalid(); }
+				$out[ $component_id ] = ( $out[ $component_id ] ?? 0 ) + $units;
 			}
 			$packages[ $package_id ] = array( 'quantity' => $quantity, 'components' => $components, 'raw' => (string) $row->components );
 		}
-		return array( $out, $packages );
+		return array( $out, $packages, $lines );
 	}
 
 	/** Component type id => package id. */
@@ -308,100 +309,6 @@ final class Packages {
 		return $parts ? sprintf( __( 'enthält %s', 'pass-captain' ), implode( ', ', $parts ) ) : '';
 	}
 
-	/**
-	 * Attendee data asked per ticket of a package (follow-up 30.11.2026, item 3): for each package of
-	 * describe(), its ticket components (no add-on products) with the attendee settings of the component
-	 * type, so the checkout forms (own checkout, box office, WooCommerce) ask name and participant fields
-	 * per component ticket exactly like for a single ticket of that type. Attendee entries are sent with
-	 * the component's ticket_type_id (Orders\Attendees::validate() checks them against the expanded lines).
-	 * Two queries for all packages.
-	 *
-	 * @param array $described describe() result (package id => list of {ticket_type_id, name, kind, quantity}).
-	 * @return array package id => list of {type, name, quantity, fields, name_required, attendee_name}.
-	 */
-	public static function attendee_components( array $described ) {
-		$ids = array();
-		foreach ( $described as $components ) {
-			foreach ( (array) $components as $component ) {
-				if ( Addons::TICKET === ( $component['kind'] ?? Addons::TICKET ) ) { $ids[ (int) $component['ticket_type_id'] ] = (int) $component['ticket_type_id']; }
-			}
-		}
-		if ( ! $ids ) { return array(); }
-		global $wpdb;
-		$in = implode( ',', array_map( 'intval', $ids ) );
-		$rows = array();
-		foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_ticket_types WHERE ticket_type_id IN ($in)" ) as $row ) { $rows[ (int) $row->ticket_type_id ] = $row; } // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-		$fields = array();
-		foreach ( (array) $wpdb->get_results( 'SELECT ' . \PassCaptain\ParticipantFields::columns() . " FROM {$wpdb->prefix}wpcap_participant_fields WHERE ticket_type_id IN ($in) AND status='active' ORDER BY position,field_id", ARRAY_A ) as $field ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list, literal column list.
-			$fields[ (int) $field['ticket_type_id'] ][] = \PassCaptain\ParticipantFields::public_definition( $field );
-		}
-		$out = array();
-		foreach ( $described as $package_id => $components ) {
-			$list = array();
-			foreach ( (array) $components as $component ) {
-				$id = (int) $component['ticket_type_id'];
-				if ( ! isset( $ids[ $id ], $rows[ $id ] ) ) { continue; }
-				$mode = \PassCaptain\Orders::attendee_name_mode( $rows[ $id ]->attendee_name ?? '' );
-				$list[] = array(
-					'type' => $id,
-					'name' => (string) $component['name'],
-					'quantity' => (int) $component['quantity'],
-					'fields' => $fields[ $id ] ?? array(),
-					'name_required' => \PassCaptain\ParticipantFields::name_required( $id, $rows[ $id ] ) || 'required' === $mode,
-					'attendee_name' => $mode,
-				);
-			}
-			$out[ (int) $package_id ] = $list;
-		}
-		return $out;
-	}
-
-	/**
-	 * Quantities with every package replaced by its ticket components (quantity × units per package;
-	 * add-on components and the package line itself get no ticket and are left out). Other types stay.
-	 * Used where attendee data is collected per ticket type (WooCommerce checkout).
-	 *
-	 * @param array<int,int> $quantities ticket_type_id => quantity.
-	 * @return array<int,int>
-	 */
-	public static function ticket_quantities( array $quantities ) {
-		$quantities = array_filter( array_map( 'absint', $quantities ) );
-		if ( ! $quantities || ! self::ready() ) { return $quantities; }
-		global $wpdb;
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,components FROM %i WHERE kind=%s AND ticket_type_id IN (' . implode( ',', array_map( 'intval', array_keys( $quantities ) ) ) . ')', $wpdb->prefix . 'wpcap_ticket_types', Addons::PACKAGE ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-		if ( ! $rows ) { return $quantities; }
-		$parts = array();
-		foreach ( $rows as $row ) {
-			$packages = (int) $quantities[ (int) $row->ticket_type_id ];
-			unset( $quantities[ (int) $row->ticket_type_id ] );
-			foreach ( self::components( $row ) as $id => $per ) { $parts[ $id ] = ( $parts[ $id ] ?? 0 ) + $per * $packages; }
-		}
-		$unseated = array_flip( Addons::non_admission_ids( array_keys( $parts ) ) );
-		foreach ( $parts as $id => $units ) {
-			if ( isset( $unseated[ $id ] ) || $units < 1 ) { continue; }
-			$quantities[ $id ] = ( $quantities[ $id ] ?? 0 ) + $units;
-		}
-		return $quantities;
-	}
-
-	/**
-	 * The given type ids plus the components of the packages among them (for filtering attendee entries
-	 * of a split order by its lines).
-	 *
-	 * @param int[] $type_ids Ticket type ids.
-	 * @return int[]
-	 */
-	public static function with_components( array $type_ids ) {
-		$type_ids = array_values( array_unique( array_filter( array_map( 'absint', $type_ids ) ) ) );
-		if ( ! $type_ids || ! self::ready() ) { return $type_ids; }
-		global $wpdb;
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,components FROM %i WHERE kind=%s AND ticket_type_id IN (' . implode( ',', $type_ids ) . ')', $wpdb->prefix . 'wpcap_ticket_types', Addons::PACKAGE ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
-		foreach ( $rows as $row ) {
-			foreach ( array_keys( self::components( $row ) ) as $id ) { $type_ids[] = (int) $id; }
-		}
-		return array_values( array_unique( $type_ids ) );
-	}
-
 	/** Buyer-facing label of a package order line. */
 	public static function line_label( $name ) {
 		/* translators: %s: name of the package, e.g. "Festival-Kombi" */
@@ -438,11 +345,117 @@ final class Packages {
 		return $left;
 	}
 
+	/**
+	 * Package types among the given ticket type ids (one query; none before schema 3.18.6).
+	 *
+	 * @param int[] $type_ids Ticket type ids.
+	 * @return int[]
+	 */
+	public static function ids( array $type_ids ) {
+		$type_ids = array_values( array_filter( array_map( 'absint', $type_ids ) ) );
+		if ( ! $type_ids || ! self::ready() ) { return array(); }
+		global $wpdb;
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_type_id FROM %i WHERE kind=%s AND ticket_type_id IN (' . implode( ',', $type_ids ) . ')', $wpdb->prefix . 'wpcap_ticket_types', Addons::PACKAGE ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list.
+	}
+
+	/**
+	 * Attendee data of packages (follow-up 3): a package line itself gets no ticket, so attendee data
+	 * belongs to its ticket components (each component unit is a real ticket of the component's own type,
+	 * validated like a single ticket of that type). For each package row: its ticket components (add-on
+	 * components get no ticket and no attendee data) with the units per package, the attendee name mode,
+	 * whether the name is required and the active participant field definitions (no answers). Two queries
+	 * for all packages.
+	 *
+	 * @param object[] $types Ticket type rows (any kinds; only packages are used).
+	 * @return array package id => list of {ticket_type_id, name, quantity, attendee_name, name_required, fields}.
+	 */
+	public static function attendee_components( array $types ) {
+		$wanted = array();
+		$need = array();
+		foreach ( $types as $type ) {
+			if ( ! is_object( $type ) || ! self::is_package( $type ) ) { continue; }
+			$wanted[ (int) $type->ticket_type_id ] = self::components( $type );
+			foreach ( array_keys( $wanted[ (int) $type->ticket_type_id ] ) as $id ) { $need[ $id ] = (int) $id; }
+		}
+		if ( ! $need ) { return array(); }
+		global $wpdb;
+		$in = implode( ',', array_map( 'intval', $need ) );
+		$rows = array();
+		foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wpcap_ticket_types WHERE ticket_type_id IN ($in)" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list; SELECT *: the attendee name columns depend on the schema.
+			if ( Addons::admits( $row ) ) { $rows[ (int) $row->ticket_type_id ] = $row; }
+		}
+		$fields = array();
+		if ( $rows ) {
+			foreach ( (array) $wpdb->get_results( 'SELECT ' . \PassCaptain\ParticipantFields::columns() . " FROM {$wpdb->prefix}wpcap_participant_fields WHERE ticket_type_id IN (" . implode( ',', array_keys( $rows ) ) . ") AND status='active' ORDER BY position,field_id", ARRAY_A ) as $field ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integer list, column list from literals.
+				$fields[ (int) $field['ticket_type_id'] ][] = \PassCaptain\ParticipantFields::public_definition( $field );
+			}
+		}
+		$out = array();
+		foreach ( $wanted as $package_id => $components ) {
+			$out[ $package_id ] = array();
+			foreach ( $components as $id => $qty ) {
+				$row = $rows[ $id ] ?? null;
+				if ( ! $row ) { continue; }
+				$mode = \PassCaptain\Orders::attendee_name_mode( $row->attendee_name ?? '' );
+				$out[ $package_id ][] = array(
+					'ticket_type_id' => (int) $id,
+					'name' => (string) $row->name,
+					'quantity' => (int) $qty,
+					'attendee_name' => $mode,
+					'name_required' => 'required' === $mode || \PassCaptain\ParticipantFields::name_required( (int) $id, $row ),
+					'fields' => $fields[ (int) $id ] ?? array(),
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Expands package quantities into the quantities of their ticket components for attendee data
+	 * (WooCommerce attendee step): package id => N becomes component id => N × units per package; add-on
+	 * components and the package line itself need no attendee data and are left out, other types stay.
+	 * A component that is also ordered on its own (or in a second package) adds up (packages follow-up 1).
+	 *
+	 * @param array<int,int> $quantities ticket_type_id => quantity.
+	 * @return array<int,int>
+	 */
+	public static function attendee_quantities( array $quantities ) {
+		$packages = self::ids( array_keys( $quantities ) );
+		if ( ! $packages ) { return $quantities; }
+		global $wpdb;
+		$out = array_diff_key( $quantities, array_flip( $packages ) );
+		$rows = (array) $wpdb->get_results( 'SELECT ticket_type_id,kind,components FROM ' . $wpdb->prefix . 'wpcap_ticket_types WHERE ticket_type_id IN (' . implode( ',', $packages ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
+		foreach ( self::attendee_components( $rows ) as $package_id => $components ) {
+			foreach ( $components as $component ) {
+				$out[ $component['ticket_type_id'] ] = ( $out[ $component['ticket_type_id'] ] ?? 0 ) + (int) $quantities[ $package_id ] * (int) $component['quantity'];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether a submitted attendee entry carries data (name, e-mail, a non-empty answer or "same as
+	 * buyer"). Empty placeholder entries lose nothing when they are left out.
+	 *
+	 * @param mixed $entry Submitted entry.
+	 */
+	public static function entry_has_data( $entry ) {
+		if ( ! is_array( $entry ) ) { return false; }
+		foreach ( array( 'name', 'email' ) as $key ) {
+			if ( is_scalar( $entry[ $key ] ?? null ) && '' !== trim( (string) $entry[ $key ] ) ) { return true; }
+		}
+		if ( ! empty( $entry['same_as_buyer'] ) ) { return true; }
+		foreach ( is_array( $entry['answers'] ?? null ) ? $entry['answers'] : array() as $value ) {
+			$filled = is_array( $value )
+				? (bool) array_filter( $value, static function ( $v ) { return is_scalar( $v ) && '' !== trim( (string) $v ); } )
+				: ( is_scalar( $value ) && '' !== trim( (string) $value ) );
+			if ( $filled ) { return true; }
+		}
+		return false;
+	}
+
 	private static function invalid() {
 		return new \WP_Error( 'wpcap_invalid_item', __( 'Eine Ticketposition ist ungültig.', 'pass-captain' ), array( 'status' => 400, 'reason' => 'package_invalid' ) );
 	}
 
-	private static function conflict() {
-		return new \WP_Error( 'wpcap_package_component_conflict', __( 'Eine Ticketart ist sowohl einzeln als auch in einem Paket (oder in zwei Paketen) gewählt. Bitte bestelle sie in getrennten Bestellungen.', 'pass-captain' ), array( 'status' => 409, 'reason' => 'package_component_conflict' ) );
-	}
 }

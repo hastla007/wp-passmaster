@@ -62,6 +62,13 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.11.0 | 1.7.0 | zusätzlich (Pro-Prüfung Runde 3): Zugangscodes in `campaign_codes` auf vertrauten Kanälen (u. a. `api`) angenommen; `field_key`/`ticket_type_id`/`position`/`index` in Teilnehmerfehlern von `wpcap_create_order()`; `outside_entry_window` nach Fensterende dauerhaft (`retry_later` false); `retry_after` beim Hilfscode-Limit (429); `min_age` in `wpcap_get_checkout_options()` auch ohne Altersbestätigung |
 | 1.12.0 | 1.7.0 | zusätzlich (Entscheidungen der Inhaberin vom 30.11.): Filter `wpcap_cancellation_fee`, REST `POST /orders/{id}/cancel-quote` und `/cancel` (Fehler `wpcap_cancel_amount_changed`, `wpcap_refund_amount_changed`), `ServiceFee::config()`-Schlüssel `ticket_*`; Ticketart-Typ `package` mit `components` (öffentlicher REST-Vertrag 1.4, Fehler `wpcap_package_component_conflict`); Offline-Vertrag 1.2 (Pässe, `pass_limit_reached`, Filter `wpcap_offline_package_extra`, `wpcap_offline_conflict_result`); Kassensperre `wp_pass_captain_boxoffice_fiscal_required_v1`, `wpcap_boxoffice_fiscal_ready`, `wpcap_swiss_qr_bill_data`; Capability `wpcap_manage_settings`, Feldtyp `roles`, Klasse `PassCaptain\NetworkDefaults` mit vier Netzwerk-Hooks `wp_pass_captain_network_*_v1`, `wpcap_translation_docs_url`; `wpcap_service_refund_external`, Store-API-Daten `wpcap_service`; `wpcap_attendee_list_chunk` auch für die Ticketlisten-CSV |
 | 1.13.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.11.0): `not_valid_today` und `daily_limit_reached` ohne weiteren gültigen Tag dauerhaft (`retry_later` false, `retry_after` null); Konstante `Actions::SCAN_RESULTS_MAY_BE_FINAL` nennt die `later`-Ergebnisse, die dauerhaft werden können |
+| 1.14.0 | 1.7.0 | zusätzlich (Pro-Prüfung zu 1.12.0/1.13.0): Einstellungsfelder von Add-ons (Quelle `addon`/`unknown`) ohne eigene `capability` verlangen `manage_options`; `wpcap_create_order()` nennt den Grund `package_component_conflict` (`actions` 1.3.0, vorher `not_allowed`); `wpcap_get_event_catalog()` liefert je Ticketart `components`; Rechnungslinks von Add-ons (`wp_pass_captain_invoice_links_v1`, Ziel `account_tickets` mit `user_id`) in „Mein Konto → Tickets“ und Prüfung `Api\Invoices::for_account_user()` (Entscheidung der Inhaberin vom 07.12.2026) |
+| 1.15.0 | 1.7.0 | Webhook-Bestellfeld `order_type` (E18-3), Berichtsdaten `noshow_fees`, `swiss_qr` mit `payable` in `Api\Invoices::get()`, Leistungsdatum an Korrektur- und Stornopositionen (PASS-INV-15); Teilnehmereinträge mit Paket-ID abgelehnt (`reason` `package_attendee`), Druck-Platzhalter `{field:}` folgen `wpcap_pii_can_view_answer`, .ics bei Übertragung, Zuweisung und Umbuchung, Kassenzeilen `kind`/`contents` |
+| 1.16.0 | 1.7.0 | eine Schutzklasse für ausgehende Anfragen `OutboundHttp` (`validate_url()`, `fetch()`, `pin_entries()`, `is_local_ip()`, Richtlinien `allow_local`/`no_exceptions`/`max_timeout`; `Security\OutboundHttp` veraltet; `wpcap_outbound_http_exceptions` gilt nicht für vom Admin eingetragene Ziele) (N03); WooCommerce-Zeitfenster: `ServiceSlotPicker`, `ServiceSlotOrders`, Store-API-Produktdaten `extensions.wpcap.service_slots`, REST-Bestellposition `_wpcap_service_slot_id` (`wpcap_service_slot_invalid`, `wpcap_service_slot_locked`), Teilnehmerfelder für Zeitfensterzeilen (FE17-W1 bis W3) |
+| 1.17.0 | 1.7.0 | Entscheidungen der Inhaberin vom 07.12.2026: No-Show-Gebühren außerhalb des Abrechnungsumsatzes (`totals.noshow_fees`), Leistungszeitraum der Abrechnung (`service_period`, Leistungsdatum je Position), Partner-API `/reports` `noshow_fees`, `/orders` `order_type`, `/settlements` `service_period` und `noshow_fees`, Netzwerkbericht `noshow_fees`, Connector-Vertrag 1.3.0 (`order_type`); Umtausch von Paket-Tickets nur innerhalb ihrer Ticketart (`wpcap_exchange_package`, `package_line_conflict`), WooCommerce-Paketsteuer nach Bestandteilen, `admission_ticket_count` (`actions` 1.4.0) |
+| 1.18.0 | 1.7.0 | Pakete: Ticketart einzeln und im Paket in einer Bestellung (Schema 3.18.7 `wpcap_tickets.item_id`, `package_id` in `wpcap_get_order_items()`, `package_component_conflict` entfällt), ganze Pakete erstatten (Schema 3.18.8 `wpcap_refunds.line_units`, Webhook `refund.packages`), Webhook `admission_ticket_count` (`order.paid`/`order.cancelled`/`refund.reversed` 1.2, `order.refunded` 1.3), Platzwahl je Saalplan-Bestandteil (`seats` in `wpcap_create_order()`, sieben Gründe `seat_*`, `components[].seated`; `actions` 1.5.0, `public` 1.5); Kauf-Ereignis fürs Tracking auf der Rückkehrseite |
+| 1.19.0 | 1.7.0 | Fiskalisierung: fehlgeschlagenen Kassenabschluss erneut senden (automatische Wiederholungen `boxoffice_fiscal_closing_retries`), Fiskal-Profilvorlagen je Land und Kanal (Filter `wp_pass_captain_fiscal_profile_templates_v1`, REST `GET /fiscal/profile-templates`), Bargeld-Rundung und Stückelung je Währung (`rounding_minor` an Kassenverkauf und -bewegung), Rechnungslayout und Pflichtangaben (Schlüssel `layout` der Rechnungsdaten), zusätzliche Einwilligungen im Checkout (`public` 1.6: `checkout_consents` in `POST /checkout`, 400 `wpcap_consent_required`; Store API `extensions.wpcap.checkout_consents`). Nur Ergänzungen. |
+| 1.20.0 | 1.7.0 | Einwilligungsstatus lesen (PC-4b): `wpcap_get_order_consent_state()`, `wpcap_get_ticket_consent_state()` (`ReadFacade::order_consents()`/`ticket_consents()`) – nur Status (`granted`/`withdrawn`/`never_given`), Textversion und Zeitpunkt, keine Kontaktdaten; Widerruf von Checkout-Einwilligungen im Bestellportal und im Admin (Protokoll in `wpcap_consent_log`). Nur Ergänzungen. |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -144,6 +151,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
 | `wp_pass_captain_invoice_number_v1` | 1.7.0 |
 | `wp_pass_captain_boxoffice_fiscal_required_v1` | 1.7.0 |
+| `wp_pass_captain_fiscal_profile_templates_v1` | 1.7.0 |
 | `wp_pass_captain_ticket_mail_inline_max_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_read_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_mail_list_max_v1` | 1.5.0 |
@@ -343,8 +351,10 @@ sollten ein eigenes Präfix tragen; Präfix `wpcap` lädt die kleinen Admin-Stil
 `manage_options`: Ein Feld trägt dafür im Register das Merkmal `'capability' => 'manage_options'` – in
 `wp_pass_captain_settings_sections_v1`, `settings_schema()` eines Moduls oder `wp_pass_captain_settings_schema_v1`.
 Ohne Angabe gilt `manage_options` für Geheimnisse, Schlüssel mit `retention_`, `SettingsSchema::ADMIN_ONLY` und
-alle von Add-ons angemeldeten Felder (Quelle `addon`; Entscheidung der Inhaberin vom 01.12.2026: alle Felder von
-Pass Captain Pro einschließlich Warteraum bleiben bei Administrator:innen), sonst `wpcap_manage_settings`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
+seit Vertrag 1.14.0 für jedes Feld eines Add-ons (Quelle `addon` oder `unknown`: Abschnitte aus
+`wp_pass_captain_settings_sections_v1`, Einträge aus `wp_pass_captain_settings_schema_v1`, nur über die Vorgaben
+registrierte Schlüssel), damit ein Kern-Update keine Add-on-Felder still für Nicht-Admins öffnet; sonst
+`wpcap_manage_settings`. Ein Add-on öffnet ein Feld mit `'capability' => 'wpcap_manage_settings'`. Wer das Recht nicht hat, sieht den Wert lesend mit Hinweis; Speichern, Import,
 Zurücksetzen und Länderprofile lehnen ihn serverseitig ab. Eigene Reiter (`wpcap_settings_tabs`) behalten
 `manage_options` als Standard; ein Add-on kann `'capability' => 'wpcap_manage_settings'` angeben. Neuer Feldtyp
 `roles`: Auswahl der WordPress-Rollen der Website, gespeichert kommagetrennt (wie zuvor Freitext).
@@ -439,13 +449,14 @@ Ereignisse: `wpcap_ticket_checked_in`, `wpcap_ticket_checked_out`.
 
 Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `version()`,
 `capabilities()`, `deliver( $event_name, $payload, $idempotency_key )`) ist versioniert: Vertrag `connector`
-**1.4.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
+**1.2.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
 [CONTRACTS.md](CONTRACTS.md)). 1.0.0 umfasste die acht Ereignisse bis 1.4.0; 1.1.0 (Plugin 1.5.0) ergänzt
 `voucher_redeemed`, `ticket_revoked`, den Grund als Code bei `order_cancelled`/`order_refunded` und das Feld
 `contract_version`; 1.2.0 ergänzt `ticket_checked_out`, `event_cancelled`, `attendance_confirmed` und
-`ticket_transferred` (bisher nur als Webhooks); 1.3.0 ergänzt das Feld `order_type` in `order_paid` (E18-3); 1.4.0 ergänzt `consent_granted` und
-`consent_withdrawn` (Einwilligungen in Teilnehmerfeldern, beide Feldarten, E-17). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
-Ereignisse und Felder. Adapter werden über
+`ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
+Ereignisse und Felder. Das Feld `order_type` (E18-3, Entscheidung der Inhaberin vom 07.12.2026) in allen
+Bestell-Payloads (`order_paid`, `order_refunded`, `order_cancelled`, `tickets_issued`, `voucher_redeemed`) und in
+`refund_completed` ist eine solche Ergänzung (Connector-Vertrag 1.3.0 seit `WPCAP_CONTRACT_VERSION` 1.17.0). Adapter werden über
 `wp_pass_captain_connectors_v1` registriert und nur ausgeführt, wenn ihr Schlüssel in der site-lokalen Option
 `wpcap_enabled_connectors` freigegeben wurde; ein- und ausgeschaltet wird über
 [`wpcap_set_connector_enabled()`](#freigabe-eines-connectors-opt-in), nicht durch Schreiben der Option. Fehler meldet
@@ -459,10 +470,10 @@ eingeplant.
 
 | Ereignis (`$event_name`) | Auslöser (Action) | `data` |
 |---|---|---|
-| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`; seit 1.3.0 zusätzlich `order_type`: `tickets` oder `noshow_fee` (Zahlungsbestellung einer No-Show-Gebühr ohne Tickets; es folgt kein `tickets_issued`) |
+| `order_paid` | `wpcap_order_paid` | Bestellung: `order_id`, `public_id`, `status`, `payment_status`, `payment_provider`, `currency`, `total_minor`, `refunded_minor`, `created_at`, `order_type` (E18-3, Ergänzung: `noshow_fee` für die Zahlungsbestellung einer No-Show-Gebühr – keine Tickets, kein Ticketumsatz –, sonst `standard`; wie im Webhook-Bestellobjekt) |
 | `order_refunded` | `wpcap_order_refunded` | Bestellung + `reason` (Code) |
 | `order_cancelled` | `wpcap_order_cancelled` | Bestellung + `reason` (Code; `expired` beim Ablauf einer Reservierung) – seit 1.1.0 |
-| `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids` |
+| `refund_completed` | `wpcap_refund_completed` | `refund_id`, `order_id`, `amount_minor`, `tax_minor`, `currency`, `ticket_ids`, `order_type` (E18-3, Ergänzung; Bestellart der erstatteten Bestellung) |
 | `tickets_issued` | `wpcap_tickets_issued` | Bestellung + `issued_count`, `tickets` (`ticket_id`, `public_id`, `ticket_type_id`, `status`) |
 | `voucher_redeemed` | `wpcap_tickets_issued` einer Bestellung, die der Ticketdienst `wp_pass_captain_ticket_service_v1` für einen eingelösten Gutschein angelegt hat (`payment_provider` `voucher`) – seit 1.1.0 | Bestellung + `voucher_provider`, `voucher_id`, `voucher_purpose` (`single`/`multi`), `voucher_amount_minor`, `tickets`; einmal je Einlösung, auch wenn ein wiederholter Aufruf Lücken füllt. Kein Gutscheincode, keine Code-Endung, kein Einlöseschlüssel |
 | `ticket_revoked` | `wpcap_ticket_revoked` – seit 1.1.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `status`, `reason` (Code) |
@@ -473,10 +484,8 @@ eingeplant.
 | `event_cancelled` | `wpcap_event_cancelled` (einmal je Absage; jeder Termin sendet zusätzlich `occurrence_cancelled`) – seit 1.2.0 | `event_id`, `status`, `occurrence_ids` |
 | `attendance_confirmed` | erster `wpcap_ticket_checked_in` eines Tickets (`method` `check_in`) oder `wpcap_attendance_confirmed` (`wpcap_confirm_attendance()`); einmal je Ticket – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `method`, `source` |
 | `ticket_transferred` | `wpcap_ticket_transferred` (Übertragung im Bestellportal, Inhaberwechsel bei der Zuweisung, „Inhaber ändern“ im Admin) – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `source` (`portal`, `assign`, `admin`), `holder_changes`; keine Adressen, kein Code |
-| `consent_granted` | `wpcap_consent_granted` (Einwilligung eines Teilnehmerfelds erteilt, Checkbox mit „Einwilligung“ oder Feldtyp „Einwilligung (protokolliert)“) – seit 1.4.0 | `log_id` (Kennung des Protokolleintrags, Idempotenz), `ticket_id`, `public_id`, `order_id`, `occurrence_id`, `field_id`, `field_key`, `field_type` (`checkbox`/`consent`), `text_version` (SHA-256 der Textfassung), `source`, `at` (UTC), `state` `granted`; keine Adresse, kein Text |
-| `consent_withdrawn` | `wpcap_consent_withdrawn` (Widerruf, Ende durch Inhaberwechsel oder Übertragung, Datenlöschung) – seit 1.4.0 | wie `consent_granted`, `state` `withdrawn`, `source` z. B. `portal`, `admin`, `holder_change`, `transfer`, `privacy_erasure` |
 
-`$payload` = `[ 'version' => 1, 'contract_version' => '1.3.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
+`$payload` = `[ 'version' => 1, 'contract_version' => '1.2.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
 'data' ]`; `version` bleibt für alle 1.x-Vertragsversionen 1. Payloads enthalten nur Kennungen und Zustände –
 keine Namen, E-Mail-Adressen, Ticket- oder Gutscheincodes. Ein Grund (`reason`) ist immer ein Code
 (`refund_12`, `order_cancelled`, `woocommerce_order_trash` …); Freitext eines Admins, Partners oder
@@ -566,7 +575,7 @@ aktive Endpunkt ist ein eigener Connector mit dem Schlüssel `http_json_{id}`, w
 ausgetragen. Zustellung also über die Job-Queue (ein Job je Ereignis und Endpunkt, Backoff, nach acht Versuchen
 `dead_letter`); nicht gewählte Ereignisse werden ohne Anfrage quittiert.
 
-- **Ziel:** nur HTTPS über `Security\OutboundHttp` (öffentliche Adressen, keine Weiterleitungen, Prüfung beim
+- **Ziel:** nur HTTPS über den Ausgangs-Guard `OutboundHttp::fetch()` (öffentliche Adressen, festgelegte Verbindung, keine Weiterleitungen, Prüfung beim
   Speichern und vor jedem Versand, Antwort max. 64 KB, Timeout 10 s). Erfolg = HTTP 2xx.
 - **Authentifizierung:** ein frei benannter Header (Standard `Authorization`, reservierte Header wie `Host`,
   `Content-Type`, `Idempotency-Key` sind gesperrt); der Wert (z. B. `Bearer …`) liegt im Vault (Kontext
@@ -678,7 +687,7 @@ keine gesetzt ist):
 
 | Funktion | Schlüssel |
 |---|---|
-| Bestellung | `version`, `order_id`, `public_id`, `status`, `payment_status`, `payment_provider` (Schlüssel des Anbieters), `currency`, `total_minor`, `subtotal_minor`, `discount_minor`, `tax_minor`, `refunded_minor`, `ticket_count` (alle Tickets der Bestellung), `checked_in_count`, `customer_user_id`, `created_at`, `updated_at`, `order_reference` (seit Vertrag 1.6.0: kurze Bestellnummer wie in Mails und als Zahlungsreferenz, z. B. `3F2A-9C1E`, aus der `public_id` abgeleitet; `Frontend\Format::order_reference()`) |
+| Bestellung | `version`, `order_id`, `public_id`, `status`, `payment_status`, `payment_provider` (Schlüssel des Anbieters), `currency`, `total_minor`, `subtotal_minor`, `discount_minor`, `tax_minor`, `refunded_minor`, `ticket_count` (alle Tickets der Bestellung; gezählt werden ausgestellte Tickets, Paketzeilen und Zusatzprodukte haben keine – ein eigenes `admission_ticket_count` ist hier daher nicht nötig), `checked_in_count`, `customer_user_id`, `created_at`, `updated_at`, `order_reference` (seit Vertrag 1.6.0: kurze Bestellnummer wie in Mails und als Zahlungsreferenz, z. B. `3F2A-9C1E`, aus der `public_id` abgeleitet; `Frontend\Format::order_reference()`) |
 | Ticket | `version`, `ticket_id`, `public_id`, `order_id`, `order_public_id`, `ticket_type_id`, `occurrence_id`, `event_id`, `status`, `checked_in` (bool, Status `checked_in`), `refunded` (bool), `issued_at` |
 | Erstattung | `version`, `refund_id`, `order_id`, `order_public_id`, `status`, `currency`, `amount_minor`, `tax_minor`, `deducted_minor`, `ticket_count`, `requested_by_user_id`, `approved_by_user_id`, `created_at`, `updated_at` |
 | Termin | `version`, `occurrence_id`, `event_id`, `status`, `starts_at`, `ends_at`, `timezone`, `capacity`, `issued_ticket_count` (gültige und eingecheckte Tickets), `rescheduled_at` |
@@ -701,8 +710,9 @@ Regeln:
 - **Stabil innerhalb von Version 1.** Neue Schlüssel können dazukommen (zweite Stelle der Vertragsversion),
   bestehende Schlüssel behalten Namen, Typ und Bedeutung. `ReadFacade::VERSION` bleibt deshalb 1, auch mit `order_reference`
   (Vertrag 1.6.0); wer den Schlüssel braucht, prüft `WPCAP_CONTRACT_VERSION` >= 1.6.0 oder `isset( $state['order_reference'] )`.
-- **Nicht enthalten:** Kontakt und Einwilligung zu einem Ticket. Ob und in welcher Form der Kern diese Daten über
-  eine Lese-API herausgibt, ist offen (Frage F-13 der Suite-Spezifikation, Aufgabe PC-4b in `TODO.md`).
+- **Nicht enthalten:** Kontaktdaten zu einem Ticket (Name, E-Mail-Adresse) – auch nicht im
+  [Einwilligungsstatus](#einwilligungsstatus-pc-4b), der nur den Stand der Einwilligungen liefert (PC-4b,
+  Entscheidung der Inhaberin vom 08.12.2026).
 
 ```php
 add_action( 'wpcap_ticket_checked_in', static function ( int $ticket_id ) {
@@ -715,6 +725,38 @@ add_action( 'wpcap_ticket_checked_in', static function ( int $ticket_id ) {
 
 Test: `tests/integration/modules/zzzzzzzz_pc4_read_facade.php` (Positivliste der Schlüssel, beide ID-Arten,
 unbekannte IDs, Markierungswerte für E-Mail, Name, Code und Freitext erscheinen nicht, nur SELECT-Abfragen).
+
+### Einwilligungsstatus (PC-4b)
+
+Entscheidung der Inhaberin vom 08.12.2026 (Antwort auf F-13, Aufgabe PC-4b): Die Lesefassade liefert zu einer
+Bestellung oder einem Ticket den **Stand der Einwilligungen** – und nur diesen. Kontaktdaten gibt sie nicht heraus.
+Nur Ergänzung, seit Vertrag 1.20.0.
+
+| Funktion | Methode | ID-Argument |
+|---|---|---|
+| `wpcap_get_order_consent_state( $id )` | `PassCaptain\Api\ReadFacade::order_consents( $id )` | `order_id` oder `public_id` (32 Hex-Zeichen) |
+| `wpcap_get_ticket_consent_state( $id )` | `ReadFacade::ticket_consents( $id )` | `ticket_id` oder `public_id` (32 Hex-Zeichen) |
+
+Rückgabe (`null` für unbekannte oder ungültige IDs; alle Schlüssel immer vorhanden):
+
+| Ergebnis | Schlüssel |
+|---|---|
+| Bestellung | `version` (1), `order_id`, `order_public_id`, `consents` (Einwilligungen der Bestellung im Checkout und aller ihrer Tickets) |
+| Ticket | `version` (1), `ticket_id`, `ticket_public_id`, `order_id`, `order_public_id`, `consents` (Einwilligungen des Tickets und die Checkout-Einwilligungen seiner Bestellung) |
+| Eintrag in `consents` | `key` (Kennung: bei `checkout` die Kennung aus `checkout_consents`, sonst der `field_key` des Teilnehmerfelds), `kind` (`checkout` = zusätzliche Einwilligung im Checkout, SET-PC-17; `participant_field` = als Einwilligung markiertes Teilnehmerfeld, A116; `consent_field` = Feld vom Typ „Einwilligung“, `Sales\Consents`), `ticket_id` (`null` bei `checkout`), `status` (`granted`, `withdrawn`, `never_given`), `text_version` (Version des erteilten Texts – SHA-256 bei `checkout`/`participant_field`, die vergebene Textversion bei `consent_field`; `null` bei `never_given`), `at` (Zeitpunkt des aktuellen Stands in UTC, RFC 3339 mit `Z`: Erteilung bzw. Widerruf; `null` bei `never_given`) |
+
+- **Stand:** maßgeblich ist der jüngste Nachweis je Kennung (und Ticket). `never_given` steht bei einer aktiven
+  Checkout-Einwilligung, die für die Events der Bestellung gilt, und bei einem aktiven Einwilligungsfeld der Ticketart,
+  zu denen es keinen Nachweis gibt (wie `Sales\Consents::missing_for_ticket()`). Ein widerrufener Nachweis bleibt
+  `withdrawn`, auch wenn die Einwilligung inzwischen abgeschaltet ist; eine Pflicht-Einwilligung kann `withdrawn` sein,
+  ohne dass sich an Bestellung oder Tickets etwas ändert.
+- **Keine Kontaktdaten:** nie E-Mail-Adresse, Name, Personen- oder IP-Hash, Einwilligungstext, Notiz, Quelle oder
+  Benutzer-ID. Die Abfragen nennen ihre Spalten einzeln; diese Werte werden nicht geladen.
+- **Nur lesen:** mehrere SELECT-Abfragen je Aufruf (Bestellung bzw. Ticket, Nachweise, Felder), keine
+  Schreibzugriffe, kein Cache, keine Hooks des Plugins, keine Rechteprüfung (wie die übrige Lesefassade).
+
+Test: `tests/integration/modules/zzzzzzzz_f2_consent_state.php` (Positivliste der Schlüssel, alle drei Arten und Stände,
+Markierungswerte für E-Mail, Name und Text erscheinen nicht, nur lesende Abfragen).
 
 ### Zahlungshinweis und Bestellgrenzen
 
@@ -758,7 +800,7 @@ aufzurufen:
 
 | Funktion | Methode | Rückgabe |
 |---|---|---|
-| `wpcap_get_order_items( $order )` | `PassCaptain\Api\OrderInfo::items()` | `order_id` (öffentliche ID), `currency`, `items` (je Ticketposition `ticket_type_id`, `occurrence_id`, `event_id`, `quantity`, `refunded_quantity`, `unit_price_minor`, `line_total_minor`, `discount_minor`, `tax_minor`), `ticket_count` (Summe der Mengen), `service_fee_minor` (Servicegebühr-Positionen als Summe), `hold_expires_at` (Ende der aktiven Reservierung, UTC, ISO 8601, sonst `null`); `null` für unbekannte Bestellungen (ID oder `public_id`). Keine Namen, keine E-Mail |
+| `wpcap_get_order_items( $order )` | `PassCaptain\Api\OrderInfo::items()` | `order_id` (öffentliche ID), `currency`, `items` (je Bestellzeile `ticket_type_id`, `occurrence_id`, `event_id`, `quantity`, `refunded_quantity`, `unit_price_minor`, `line_total_minor`, `discount_minor`, `tax_minor`, `package_id` – seit Schema 3.18.7 (Paket-Folgeaufgabe 1, nur Ergänzung): Paket einer Bestandteil-Zeile, sonst 0; eine Ticketart kann zweimal vorkommen, einzeln und als Paket-Bestandteil), `ticket_count` (Summe der Mengen, Paketzeilen und Zusatzprodukte eingeschlossen), `admission_ticket_count` (nur Positionen mit Einlass: Tickets, auch die Ticket-Bestandteile eines Pakets; ohne Paketzeilen und Zusatzprodukte – neu, nur Ergänzung; ein Paket aus 1 Ticket + Parkplatz zählt `ticket_count` 3, `admission_ticket_count` 1), `refunded_quantity` bei Zusatzprodukt- und Paketzeilen: seit Schema 3.18.8 die mit ganzen Paketen erstatteten Einheiten (Erstattung „ganzes Paket“, vorher immer 0; Ticketzeilen unverändert: erstattete Tickets), `service_fee_minor` (Servicegebühr-Positionen als Summe), `hold_expires_at` (Ende der aktiven Reservierung, UTC, ISO 8601, sonst `null`); `null` für unbekannte Bestellungen (ID oder `public_id`). Keine Namen, keine E-Mail |
 | `wpcap_get_checkout_options( $args = [] )` | `OrderInfo::checkout_options()` | `currency` (`$args['currency']`, sonst `default_currency`), `providers` (Zahlarten, die eine Käuferin jetzt wählen kann: aktiviert und für die Währung eingerichtet; nur `id` und `title`), `order_providers` (was `wpcap_create_order()` gerade annimmt: `manual` nur, wenn die Überweisung nutzbar ist, und `free`), `hold_minutes`, `manual_hold_hours`, `manual_cutoff_hours`, `require_terms` (bool), `terms_version`, `locale` (`$args['locale']`, sonst Website-Sprache) und seit Vertrag 1.8.0 `min_age` (mit `$args['ticket_type_ids']`: höchstes Mindestalter dieser Ticketarten, informativ und unabhängig von der Einstellung `min_age_checkbox`; ohne Ticketarten 0), `age_confirmation` (bool: der Checkout verlangt für diese Ticketarten die Bestätigung `confirm_age` – nur bei eingeschalteter Einstellung `min_age_checkbox` und `min_age` > 0) und `age_confirmation_text` (Bestätigungstext in `locale`, nur wenn `age_confirmation` true ist, sonst `null`; Pro-Prüfung Runde 3). Keine Geheimnisse, keine Kontodaten |
 | `wpcap_api_request_key( WP_REST_Request $request )` | `Api\Auth::key_for()` | der Key, den `wpcap_api_request_can()` für genau diese Anfrage geprüft hat: `api_key_id`, `user_id` (Inhaberin), `event_id`, `scopes` (alle Scopes des Keys), `scope` (der geprüfte); `null` ohne geprüften Key. Nie das Geheimnis oder sein Hash |
 
@@ -777,6 +819,15 @@ $result = wpcap_create_order( array(
 ), array( 'idempotency_key' => $request->get_header( 'idempotency-key' ), 'api_request' => $request ) );
 ```
 
+- **Sitzplätze (Paket-Folgeaufgabe 4, `actions` 1.5.0 seit Vertrag 1.18.0):** optionales Feld `seats` der Bestellung in derselben
+  Form wie im Checkout – `{"<ticket_type_id>": [seat_id, …]}` oder `[{ticket_type_id, seat_id}, …]`, höchstens 20 Plätze.
+  Für ein Paket wird die `ticket_type_id` des **Bestandteils** mit Saalplan angegeben (nie die des Pakets:
+  `seat_package_type`). Ticketarten mit Saalplan ohne Eintrag in `seats` bekommen wie bisher automatisch die besten
+  freien Plätze (keine Rollstuhl- und Begleitplätze). `seats` gehört zum Fingerabdruck der Idempotenz; ohne aktives
+  Saalplan-Modul ist ein nicht leeres `seats` `wpcap_action_invalid` (`arg` `seats`). Die Sitz-IDs liefert
+  `GET /pass-captain/v1/seating/occurrences/{id}` (`seats[].id`, `types`). Ablehnungen: `seat_unavailable`,
+  `seat_sold_out` (rejected) und `seat_selection_invalid`, `seat_quantity_mismatch`, `seat_zone_mismatch`,
+  `seat_companion_only`, `seat_package_type` (invalid).
 - **Ablehnungen** tragen einen `data.reason` der geschlossenen Liste `Actions::ORDER_REASONS`
   ([CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order)), z. B. `terms_required`, `terms_outdated`,
   `age_required`, `sold_out`, `quantity_limit`; unbekannte Gründe werden `not_allowed` bzw. `invalid`.
@@ -884,7 +935,7 @@ künftige Termine, nach Event-ID sortiert, seitenweise. Argumente: `statuses` (L
 |---|---|
 | Ergebnis (`CATALOG_KEYS`) | `version`, `events`, `next_after` |
 | je Event (`CATALOG_EVENT_KEYS`) | `event_id`, `name`, `status`, `cancelled` (bool), `occurrence_count`, `next_starts_at` (Beginn des nächsten nicht abgesagten künftigen Termins, UTC, RFC 3339; `null` ohne künftigen Termin), `ticket_types` |
-| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket` oder `addon` für eine Zusatzleistung), `visibility`, `currency`, `price_minor` |
+| je Ticketart (`CATALOG_TYPE_KEYS`) | `ticket_type_id`, `occurrence_id`, `name`, `status`, `kind` (`ticket`, `addon` für eine Zusatzleistung oder `package`), `visibility`, `currency`, `price_minor`, seit Vertrag 1.14.0 `components` (bei einem Paket je Bestandteil `ticket_type_id`, `name`, `kind`, `quantity` wie im öffentlichen REST-Vertrag 1.4, sonst `[]`; Paket-Folgeaufgabe 4, seit öffentlichem Vertrag 1.5 (Vertrag 1.18.0): ein Bestandteil mit Saalplan trägt zusätzlich `seated` = `true`, andere haben den Schlüssel nicht) |
 
 Nicht enthalten: Beschreibungen, Slugs, Bilder, Zugangscodes, Mitarbeiterhinweise, Kontingente und Steuerangaben. Die
 Namen von Event und Ticketart sind Rohtext; der Connector maskiert sie bei der Ausgabe selbst.
@@ -936,6 +987,47 @@ die Einwilligungen dieses Nutzers (Quelle `workflow_unsubscribe`, idempotent; im
 nachgewiesen und über `wpcap_has_marketing_consent()` abfragbar. In der Bestellübersicht steht der Stand mit der
 Schaltfläche „Werbe-E-Mails abbestellen“. Datenschutz: eigener Exporter und Löscher (Löschen = Widerruf und
 Anonymisieren), Aufbewahrung wie die Käuferdaten in Bestellungen (`retention_order_years` nach dem Widerruf).
+
+## Zusätzliche Einwilligungen im Checkout
+
+SET-PC-17 (Mechanismus ohne Vorentscheidung; Texte und Pflicht-Kennzeichen legt der Betreiber nach Rechtsprüfung fest):
+Die Einstellung „Zusätzliche Einwilligungen im Checkout“ (`checkout_consents`, Reiter „Rechtliches“, im Register mit
+**Rechtsprüfung** markiert, Standard leer = bisheriges Verhalten) enthält bis zu 20 Einwilligungen, je mit Kennung
+(`[a-z][a-z0-9_]`, höchstens 40 Zeichen), Text (Klartext, höchstens 190 Zeichen) und Übersetzungen je Sprache,
+Pflicht-Kennzeichen, Reihenfolge, Event-Auswahl (leer = alle Events) und Aktiv-Schalter. Gespeichert wird sie als
+Map `kennung => { label, translations, required, position, events, active }` (Import und WP-CLI nehmen dieselbe Form;
+Prüfung über das Register, `CheckoutConsents::sanitize()`).
+
+- **Eigener Checkout:** Die Event-Karte zeigt die Kästchen der Events vor dem Bestellknopf, **nie vorangekreuzt**;
+  Pflicht-Kästchen tragen `required`. Die REST-Bestellung (`POST /checkout`) nimmt `checkout_consents` als Objekt
+  `kennung => Textversion` (die angezeigte Version, SHA-256; `true`/`"1"` = aktuelle Version). Fehlt eine
+  Pflicht-Einwilligung, lehnt der Server mit `wpcap_consent_required` ab (Status 400, `data.field`
+  `checkout_consent_<kennung>`, `data.consent`). Kasse, Gästeliste, Wartelisten-Angebote und vertraute Adapter werden
+  nicht gefragt (wie die Altersbestätigung); `wpcap_create_order()` ist ein vertrauter Kanal und fragt ebenfalls nicht.
+- **WooCommerce:** klassischer Checkout (Felder `wpcap_checkout_consents[kennung]` und
+  `wpcap_checkout_consents_version[kennung]`, Prüfung in `woocommerce_after_checkout_validation`) und Checkout-Block
+  (Warenkorb-Daten `extensions.wpcap.checkout_consents`: Liste aus `key`, `label`, `version`, `required`;
+  Checkout-Daten `extensions.wpcap.checkout_consents`: `kennung => Textversion`; fehlt eine Pflicht-Einwilligung,
+  bricht die Store API mit `wpcap_consent_required` ab). Die angekreuzten Einwilligungen liegen als Bestellmeta
+  `_wpcap_checkout_consents` an der WooCommerce-Bestellung und werden mit jeder Pass-Bestellung (je Verkäufer)
+  nachgewiesen, deren Events sie betreffen.
+- **Nachweis:** je angekreuzter Einwilligung eine Zeile in `wpcap_consent_log` (`ticket_id` 0, `field_id` 0,
+  `field_key` `checkout_consent:<kennung>`) mit Bestellung, exaktem Text samt Version (`wpcap_consent_texts`,
+  Zweck `checkout_consent:<kennung>`), Sprache, Zeitpunkt (UTC), Quelle (`checkout` oder `woocommerce`),
+  `note` `required`/`optional` und der Person nur als verschlüsseltem Hash der E-Mail-Adresse; Audit
+  `checkout_consent_granted` ohne Adresse. Keine Schemaänderung. Sichtbar in der Bestelldetailansicht
+  („Einwilligungen im Checkout“), im Datenschutz-Export (Exporter `pass-captain-checkout-consents`); der Löscher
+  und die Aufbewahrung (`retention_order_years`) entfernen den Personenbezug, der Nachweis bleibt anonym.
+- **Widerruf** (Entscheidung der Inhaberin vom 08.12.2026): im Bestellportal (Karte „Einwilligungen“, Quelle
+  `portal`) und in der Bestelldetailansicht („Widerruf erfassen“, Quelle `admin` mit Benutzer-ID). Jeder Widerruf
+  ist eine eigene Zeile (`action` `withdrawn`, Textversion, Sprache und Personen-Hash der Erteilung, Zeitpunkt,
+  Quelle, `note` wie bei der Erteilung); nichts wird gelöscht oder geändert, maßgeblich ist die jüngste Zeile je
+  Bestellung und Kennung. Audit `checkout_consent_withdrawn`. Auch Pflicht-Einwilligungen (Vertragsbestandteil)
+  lassen sich widerrufen; der Widerruf wird nur protokolliert, Bestellung und Tickets bleiben bestehen
+  (Rechtsprüfung). Die Bestelldetailansicht zeigt den aktuellen Stand, der Datenschutz-Export auch den Widerruf.
+  Kein neuer Hook.
+- **Lesefunktion:** nur der Stand (ohne Kontaktdaten) über den [Einwilligungsstatus](#einwilligungsstatus-pc-4b)
+  der Lesefassade.
 
 ## Pass Captain Pro / Add-on-Schnittstellen
 
@@ -1004,6 +1096,14 @@ keine Belege, `get()` liefert `null`), `correction_reversal` (Stornobeleg einer 
 `Api\Invoices::current_user_can_view( $id, $type )`, beim Käufer mit `Api\Invoices::for_order_access( $public_id, $token )`
 (liefert die Rechnungs-ID oder 0).
 
+Seit Vertrag 1.14.0 (Entscheidung der Inhaberin vom 07.12.2026) zeigt auch „Mein Konto → Tickets“
+(`[wpcap_my_tickets]` bzw. der WooCommerce-Endpunkt) die Links zur Rechnung einer Bestellung: `location` =
+`account_tickets`, `audience` = `customer`, `access_token` = `''` (das Konto gibt keinen Portalzugang, E-19), dafür
+`user_id` = angemeldete Person. Der Download-Handler prüft dann mit
+`Api\Invoices::for_account_user( $public_id, $user_id )` (Rechnungs-ID oder 0; 0, wenn `$user_id` nicht die
+angemeldete Person ist oder die Bestellung nicht zu ihrem Konto gehört). Ein Link für dieses Ziel darf also
+keinen Zugangsschlüssel tragen, sondern `order` und die Anmeldung.
+
 Anhänge sind **temporäre Dateien**: Der Kern löscht sie nach dem Versand (`temp_file()` legt sie in einem nicht
 erratbaren privaten Verzeichnis an, das spätestens am Ende der Anfrage entfernt wird). Ticket-Mails tragen
 Add-on-Anhänge nur, wenn die Bestellung beim Versand bereits eine Rechnung hat (mit „Rechnung automatisch erstellen“
@@ -1017,17 +1117,30 @@ die Belegerstellung nicht ab.
 | `version`, `id`, `type`, `number`, `status` | `1`, Beleg-ID, Belegart, Belegnummer, `issued` bzw. `finalized`/`paid`; Korrektur: `issued` oder `reversed` (storniert, siehe unten) |
 | `reversal_number`, `reversed_at` | (Korrektur, seit P2-05) Nummer des Stornobelegs und Zeitpunkt der Stornierung (ISO 8601 UTC); `''`, solange nicht storniert |
 | `date`, `issued_at` | Belegdatum `Y-m-d` (Website-Zeitzone), Zeitpunkt ISO 8601 UTC |
+| `service_date`, `service_period` | (seit Vertrag 1.2.0, PASS-INV-15; Entscheidung E-15: Leistungsdatum = Termin der Veranstaltung) `service_date` = lokales Datum `Y-m-d`, nur wenn alle Positionen dasselbe Datum (Beginn und Ende) haben, sonst `''`; `service_period` = `{ "start", "end" }` über alle Positionen (immer vorhanden, `''` wenn unbekannt). Korrektur und Stornobeleg übernehmen die Werte ihrer Rechnung. Abrechnungen (`settlement`, Ergänzung D07a, Entscheidung der Inhaberin vom 07.12.2026): Leistungszeitraum = abgerechneter Kalendermonat (`service_period` = erster bis letzter Tag, `service_date` daher `''`), ebenso je Position und in `settlement.self_billing`. |
 | `currency`, `currency_decimals` | ISO-Code, Nachkommastellen (alle Beträge sind Ganzzahlen in Kleinsteinheiten, z. B. Cent) |
 | `seller`, `buyer` (, `agent`) | Partei: `name`, `company`, `address_lines[]`, `street`, `postcode`, `city`, `country`, `vat_id`, `tax_number`, `email`, `small_business`. Der Rechnungssteller hat eine Freitext-Anschrift (nur `address_lines`); der Käufer die strukturierten Rechnungsangaben. `agent` = Plattform bei Vermittler-Rechnungen (sonst `null`). Bei Abrechnungen trägt die Partei des Veranstalters dessen Kontakt-E-Mail aus der festgeschriebenen Abrechnung (`email`, BT-49/BT-34). |
-| `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor` |
+| `lines[]` | `position`, `description`, `quantity`, `unit_gross_minor`, `discount_minor`, `net_minor`, `vat_rate` (Prozent, float), `vat_minor`, `gross_minor`; Rechnung (seit 1.2.0) zusätzlich `service_date`, `service_date_end` (lokale Daten von Beginn und Ende des Termins der Position; `''` ohne Termin, siehe unten); Korrektur und Stornobeleg (Ergänzung, ohne neue Vertragsversion) `service_date`/`service_date_end` = Zeitraum der Rechnungspositionen mit demselben Steuersatz (sonst der Zeitraum der Rechnung) |
 | `vat_breakdown[]` | je Steuersatz `vat_rate`, `net_minor`, `vat_minor`, `gross_minor` |
 | `totals` | `net_minor`, `vat_minor`, `gross_minor`, `discount_minor`, `voucher_payments_minor` (Mehrzweckgutscheine), `paid_minor`, `due_minor` |
 | `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Stornobeleg wie die Korrektur und zusätzlich `correction_id`, `correction_number`, `correction_date`, `reversal_reason` (`provider_refund_failed`); Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
+| `swiss_qr` | (nur Rechnung; Ergänzung ohne neue Vertragsversion, Entscheidung der Inhaberin 07.12.2026: Zahlungsdaten für ZUGFeRD/XRechnung des Add-ons) Zahlungsdaten der Schweizer QR-Rechnung (SET-PC-42) oder `null`: `iban` (IBAN oder QR-IBAN), `reference_type` (`QRR`, `SCOR`, `NON`), `reference` (`''` bei `NON`), `amount_minor` (int; `null` nur bei offenem Betrag, den der Kern nicht erzeugt), `currency` (`CHF`/`EUR`), `creditor` und `debtor` (`name`, `street`, `building_number`, `postal_code`, `city`, `country`; `debtor` = `null` ohne strukturierte Käuferadresse), `additional_information` (Mitteilung, höchstens 140 Zeichen), `payable` (bool: `true`, solange die Bestellung auf die Überweisung wartet – genau dann zeigen Rechnungsansicht und PDF den Zahlteil). Dieselben Daten wie der Zahlteil (`SwissQrBill::invoice_data()`, Filter `wpcap_swiss_qr_bill_data`), aber **unabhängig vom Zahlungsstand**: Dieselbe Rechnung liefert vor und nach der Zahlung dieselben Zahlungsdaten (nur `payable` wechselt), damit eine später erneut erzeugte E-Rechnung gleich bleibt. `null` nur ohne QR-Rechnung: Einstellung „QR-Rechnung“ aus, Rechnungssteller nicht in CH/LI, Währung nicht CHF/EUR, kein CH/LI-Konto, keine strukturierte Adresse oder der Filter blendet sie aus. Auch eine per Karte bezahlte Rechnung trägt die Daten dann mit `payable` = `false`. Korrekturen, Stornobelege und Abrechnungen haben den Schlüssel nicht. |
+| `layout` | (Rechnung, Korrektur, Stornobeleg; SET-PC-14, additiv) Layout und Pflichtangaben, die beim Ausstellen der Rechnung aus der Einstellung „Rechnungslayout“ (`invoice_layout`) festgeschrieben wurden, oder `null` (Rechnung ohne Layout, z. B. vor SET-PC-14 oder solange die Einstellung leer ist): `language` (Locale der Rechnung, `''` = Sprache der Person, die sie ansieht), `logo_id` (Mediathek-ID, 0 = keins), `footer` (Fußzeile, Klartext mit Zeilenumbrüchen), `payment_days` (Zahlungsziel in Tagen, 0 = keins), `due_date` (Y-m-d, `''` = keins; Rechnungsdatum in der Zeitzone der Website plus Tage), `payment_terms` (die gedruckte Zahlungszeile in der Sprache der Rechnung, `''` = keine), `seller_identifiers` (Liste aus `label`/`value`, z. B. Handelsregister). Korrekturen und Stornobelege tragen das Layout ihrer Rechnung ohne Zahlungsziel (`payment_days` 0, `due_date`/`payment_terms` leer). Im Vermittlungsmodell (Agentur) enthält es nur Sprache und Zahlungsziel – Logo, Fußzeile und Kennungen gehören der Plattform, nicht dem Veranstalter. Abrechnungen haben den Schlüssel nicht. Ein später ersetztes Logo-Bild wird mit seiner Mediathek-ID angezeigt (nur die ID ist festgeschrieben). |
 | `notes[]`, `sales_model` | Hinweise des Belegs (Kleinunternehmer, Vermittlung, Leistungsort, Reverse Charge), Verkaufsmodell |
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
 | `correction_reversals[]` | (Rechnung, seit P2-05) IDs der Stornobelege (= `credit_note_id` der stornierten Korrekturen) |
 | `lines_allocated` | (Korrektur, Stornobeleg) `true`, wenn der Korrekturbetrag auf mehrere Steuersätze verteilt ist |
-| `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, sonst `null`) |
+| `settlement` | (Abrechnung) `document_type`, `reverse_charge`, `ticket_revenue_gross_minor`, `ticket_revenue_vat_minor`, `payout_minor`, `self_billing` (Gutschrift bei Eigenhändler-Veranstaltern: `number`, `seller`, `buyer`, `vat_breakdown`, `totals`, `reverse_charge`, `small_business`, seit D07a `service_date`/`service_period`, sonst `null`), `noshow_fees` (E18-3, Ergänzung D07a: No-Show-Gebühren der Events des Veranstalters im Monat – kein Ticketumsatz, in keinem Betrag des Dokuments enthalten: `orders`, `gross_minor`, `tax_minor`, `net_minor`, `refunded_minor`, `refunded_tax_minor`, `revenue_minor`, `revenue_tax_minor`, `revenue_net_minor`, `rates[]` mit `tax_rate_bp`, `gross_minor`, `tax_minor`, `refunded_minor`, `refunded_tax_minor`; USt wie berechnet, steuerliche Behandlung offen E18-2) |
+
+**Leistungsdatum (PASS-INV-15, E-15).** Positionen mit Termin tragen das lokale Datum des Termins in dessen
+Zeitzone (mehrtägige Termine: `service_date` = Beginn, `service_date_end` = Ende). Die Daten werden beim
+Ausstellen der Rechnung festgeschrieben; Rechnungen von vor Vertrag 1.2.0 liefern den Zeitraum aus den Terminen
+der Bestellung, ohne Datum je Position. Die Zeile einer No-Show-Gebühr trägt das Datum des versäumten
+Zeitfensters (`wpcap_invoice_items`). Für Positionen **ohne** Termin (Pässe, Gutscheine, Gebühren ohne Datum)
+ist das Leistungsdatum nicht entschieden (SET-PC-15, Rechtsprüfung): Die Einstellung „Leistungsdatum für
+Positionen ohne Termin“ (`invoice_service_date_fallback`) wählt `none` (Standard: `''`), Zahlungsdatum,
+Gültigkeitsbeginn oder Gültigkeitszeitraum; ein Add-on, das BT-72 braucht, behandelt `''` als „kein
+Leistungsdatum angegeben“. `wpcap_get_invoice()` liefert dasselbe Array.
 
 Korrekturen tragen negative Beträge; ihre Positionen (Netto, USt, Brutto je Steuersatz) entsprechen den Zeilen
 des Belegs (`wpcap_credit_note_lines`, wie Druckansicht, PDF und Buchhaltungsexport). Fehlen diese Zeilen (ältere

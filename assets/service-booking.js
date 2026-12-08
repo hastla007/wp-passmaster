@@ -158,7 +158,7 @@
 		return payment.instructions ? 'instructions' : '';
 	}
 
-	const api = { fill: fill, plural: plural, addDays: addDays, localDate: localDate, mondayOf: mondayOf, weekOf: weekOf, groupByDay: groupByDay, apiUrl: apiUrl, parseManageHash: parseManageHash, manageUrl: manageUrl, maxQuantity: maxQuantity, durationLabel: durationLabel, deadlinePassed: deadlinePassed, money: money, weekLabel: weekLabel, rebookChoices: rebookChoices, choiceLabel: choiceLabel, paymentKind: paymentKind };
+	const api = { fill: fill, plural: plural, addDays: addDays, localDate: localDate, mondayOf: mondayOf, weekOf: weekOf, groupByDay: groupByDay, apiUrl: apiUrl, parseManageHash: parseManageHash, manageUrl: manageUrl, maxQuantity: maxQuantity, durationLabel: durationLabel, deadlinePassed: deadlinePassed, money: money, weekLabel: weekLabel, formatDay: formatDay, formatDate: formatDate, formatTime: formatTime, rebookChoices: rebookChoices, choiceLabel: choiceLabel, paymentKind: paymentKind };
 	if (typeof window !== 'undefined') window.wpcapServiceBooking = api;
 	if (typeof document === 'undefined' || !document.querySelectorAll) return;
 

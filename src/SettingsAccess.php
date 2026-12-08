@@ -77,36 +77,6 @@ final class SettingsAccess {
 		return '' === self::refusal( $key, $check_capability );
 	}
 
-	/**
-	 * Group fields that decide where an administrator-only secret is sent: setting => [field => secret].
-	 * SET-PC-P4 review: the generic SMS gateway sends sms_http_secret as auth header to sms.http_endpoint, so
-	 * whoever moves the endpoint receives the secret – that change needs the secret's capability.
-	 */
-	const SECRET_DESTINATIONS = array(
-		'sms' => array( 'http_endpoint' => 'sms_http_secret' ),
-	);
-
-	/**
-	 * 'secret_destination' when $value would send a stored administrator-only secret to a new destination and
-	 * the current person is no administrator, else ''. Clearing the destination is allowed (nothing is sent).
-	 *
-	 * @param string $key              Setting key.
-	 * @param mixed  $value            Value about to be stored.
-	 * @param bool   $check_capability false for WP-CLI and code.
-	 */
-	public static function destination_refusal( $key, $value, $check_capability = true ) {
-		$key = (string) $key;
-		if ( ! $check_capability || ! isset( self::SECRET_DESTINATIONS[ $key ] ) || current_user_can( self::ADMIN_CAP ) ) { return ''; }
-		$current = Settings::get( $key );
-		foreach ( self::SECRET_DESTINATIONS[ $key ] as $field => $secret ) {
-			$new = is_array( $value ) && is_scalar( $value[ $field ] ?? null ) ? trim( (string) $value[ $field ] ) : '';
-			$old = is_array( $current ) && is_scalar( $current[ $field ] ?? null ) ? trim( (string) $current[ $field ] ) : '';
-			if ( '' === $new || $new === $old ) { continue; }
-			if ( '' !== (string) Secrets::get( $secret ) ) { return 'secret_destination'; }
-		}
-		return '';
-	}
-
 	/** Message for a refusal reason. */
 	public static function message( $key, $reason ) {
 		$entry = SettingsSchema::get( $key );
@@ -114,10 +84,6 @@ final class SettingsAccess {
 		if ( 'network_locked' === $reason ) {
 			/* translators: %s: setting label */
 			return sprintf( __( '„%s“ ist in den Netzwerk-Vorgaben gesperrt und kann auf dieser Website nicht geändert werden.', 'pass-captain' ), $label );
-		}
-		if ( 'secret_destination' === $reason ) {
-			/* translators: %s: setting label */
-			return sprintf( __( '„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern.', 'pass-captain' ), $label );
 		}
 		/* translators: %s: setting label */
 		return sprintf( __( '„%s“ dürfen nur Administrator:innen ändern.', 'pass-captain' ), $label );
@@ -143,7 +109,6 @@ final class SettingsAccess {
 		$messages = array();
 		foreach ( $values as $key => $value ) {
 			$reason = self::refusal( (string) $key, $check_capability );
-			if ( '' === $reason ) { $reason = self::destination_refusal( (string) $key, $value, $check_capability ); }
 			if ( '' === $reason ) { continue; }
 			if ( ! Settings::is_secret( (string) $key ) && self::same( $current[ $key ] ?? null, $value ) ) { continue; }
 			$messages[] = self::message( (string) $key, $reason );

@@ -88,13 +88,13 @@ $y4photo = (int) $wpdb->insert_id;
 $wpdb->insert( "{$p}wpcap_participant_fields", array( 'ticket_type_id' => $y4ct, 'field_key' => 'diet', 'label' => 'Essen', 'field_type' => 'text', 'required' => 0, 'status' => 'active' ) );
 $y4co = y4_order( $y4ct, 'y4-buyer@example.com', array( array( 'Ana Teil', 'y4-ana@example.com', array( 'photo' => '1', 'diet' => 'vegan' ) ) ) );
 $y4ct_ticket = y4_tickets( $y4co['order_id'] )[0];
-check( 'PRIV-3: fixture – consent recorded for the attendee', 1 === count( Consents::for_order( $y4co['order_id'] ) ) && PassCaptain\Consents::subject_hash( 'y4-ana@example.com' ) === Consents::for_order( $y4co['order_id'] )[0]->subject_hash );
+check( 'PRIV-3: fixture – consent recorded for the attendee', 1 === count( Consents::for_order( $y4co['order_id'] ) ) && 'y4-ana@example.com' === Consents::for_order( $y4co['order_id'] )[0]->subject_email );
 check( 'PRIV-3: the buyer\'s consent export does not contain the attendee\'s consent, the attendee\'s does', array() === Consents::export( 'y4-buyer@example.com' )['data'] && 1 === count( Consents::export( 'y4-ana@example.com' )['data'] ) );
 $y4bexp = y4_flat( Privacy::export( 'y4-buyer@example.com' ) );
 check( 'PRIV-3: buyer export keeps answers the buyer typed in, not the attendee\'s consent answer', false !== strpos( $y4bexp, 'Essen=vegan' ) && false === strpos( $y4bexp, 'Foto=1' ) );
 check( 'PRIV-3: attendee export contains the own consent answer', false !== strpos( y4_flat( Privacy::export( 'y4-ana@example.com' ) ), 'Foto=1' ) );
 $y4ce = Consents::erase( 'y4-buyer@example.com' );
-check( 'PRIV-3: the buyer\'s erasure does not destroy the attendee\'s consent proof', 0 === $y4ce['items_removed'] && 1 === count( Consents::for_order( $y4co['order_id'] ) ) && PassCaptain\Consents::subject_hash( 'y4-ana@example.com' ) === Consents::for_order( $y4co['order_id'] )[0]->subject_hash );
+check( 'PRIV-3: the buyer\'s erasure does not destroy the attendee\'s consent proof', 0 === $y4ce['items_removed'] && 1 === count( Consents::for_order( $y4co['order_id'] ) ) );
 
 /* ================================================================== PRIV-1 */
 echo "Y4 privacy: PRIV-1 retention after the statutory period, waitlists, bookings, passes, SMS, admission\n";

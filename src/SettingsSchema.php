@@ -73,8 +73,14 @@ final class SettingsSchema {
 		'attendee_retention_days',
 		// Marketing opt-in at purchase (consent wording, owner decision 30.11.2026).
 		'marketing_optin', 'marketing_optin_text',
+		// SET-PC-23: cash rounding per currency at the box office (Rechtsprüfung, Steuerberatung).
+		'boxoffice_cash_rounding',
 		// SET-PC-16 buyer self-cancellation: deadline, cancellation fee and note (owner decision 30.11.2026).
 		'portal_self_cancel', 'portal_cancel_hours', 'portal_cancel_fee_type', 'portal_cancel_fee_minor', 'portal_cancel_fee_percent', 'portal_cancel_note',
+		// SET-PC-14: invoice layout and mandatory data (footer, payment term, seller identifiers, language per country).
+		'invoice_layout',
+		// SET-PC-17: additional consent checkboxes in the checkout (wording, required flag).
+		'checkout_consents',
 	);
 
 	/** @var array|null Per-request cache of all(). */
@@ -653,14 +659,14 @@ final class SettingsSchema {
 
 	/**
 	 * Capability needed to change a setting (SET-PC-27): the entry's own 'capability', else manage_options
-	 * for secrets, retention periods (keys starting with "retention_"), ADMIN_ONLY and settings registered
-	 * by add-ons (source 'addon': owner decision of 01.12.2026, all Pass Captain Pro fields including the
-	 * waiting room stay administrator-only), else wpcap_manage_settings.
+	 * for secrets, retention periods (keys starting with "retention_"), ADMIN_ONLY and every setting of an
+	 * add-on or of unknown origin (source addon/unknown: a core update must not open add-on fields, possibly
+	 * secrets of older add-on versions, to non-administrators; contract 1.14.0), else wpcap_manage_settings.
 	 */
 	private static function capability_of( $key, array $def, $type ) {
 		if ( isset( $def['capability'] ) && is_string( $def['capability'] ) && '' !== $def['capability'] ) { return $def['capability']; }
-		if ( 'addon' === (string) ( $def['source'] ?? '' ) ) { return SettingsAccess::ADMIN_CAP; }
 		$key = (string) $key;
+		if ( in_array( (string) ( $def['source'] ?? 'core' ), array( 'addon', 'unknown' ), true ) ) { return SettingsAccess::ADMIN_CAP; }
 		// Same secret test as the entry's 'secret' flag (declared list only: Settings::is_secret() reads the register).
 		if ( 'secret' === $type || ! empty( $def['secret'] ) || in_array( $key, Settings::declared_secret_keys(), true ) || 0 === strpos( $key, 'retention_' ) || in_array( $key, self::ADMIN_ONLY, true ) ) {
 			return SettingsAccess::ADMIN_CAP;

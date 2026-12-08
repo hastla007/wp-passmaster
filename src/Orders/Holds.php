@@ -35,10 +35,27 @@ final class Holds {
 	public static function minutes( array $type_ids ) {
 		global $wpdb;
 		$minutes = max( 1, (int) Settings::get( 'manual_hold_hours' ) ) * 60;
+		return self::until( self::earliest_start( $type_ids ), $minutes );
+	}
+
+	/** Start (timestamp) of the earliest occurrence of the given ticket types; 0 when unknown. */
+	public static function earliest_start( array $type_ids ) {
+		global $wpdb;
 		$type_ids = array_filter( array_map( 'absint', $type_ids ) );
-		if ( ! $type_ids ) { return $minutes; }
+		if ( ! $type_ids ) { return 0; }
 		$start = $wpdb->get_var( "SELECT MIN(o.starts_at) FROM {$wpdb->prefix}wpcap_ticket_types tt INNER JOIN {$wpdb->prefix}wpcap_occurrences o ON o.occurrence_id=tt.occurrence_id WHERE tt.ticket_type_id IN (" . implode( ',', $type_ids ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer list.
-		return self::until( $start ? strtotime( $start . ' UTC' ) : 0, $minutes );
+		return $start ? (int) strtotime( $start . ' UTC' ) : 0;
+	}
+
+	/**
+	 * End of a bank transfer hold of $minutes from now, never after the earliest start of the given ticket types.
+	 * The minutes are computed before the order is written (minutes()); seconds pass until the hold row is
+	 * inserted, so the end is capped again here instead of trusting now + minutes.
+	 */
+	public static function capped_end( array $type_ids, $minutes ) {
+		$end = Clock::now() + max( 1, (int) $minutes ) * MINUTE_IN_SECONDS;
+		$start = self::earliest_start( $type_ids );
+		return $start > 0 ? min( $end, $start ) : $end;
 	}
 
 	/**
@@ -191,7 +208,7 @@ final class Holds {
 		$type_ids = array_map( static function ( $item ) { return (int) $item->ticket_type_id; }, Orders::items_for_order( $order_id ) );
 		$minutes = self::minutes( $type_ids );
 		if ( null === $minutes ) { return null; }
-		$until = Clock::now() + $minutes * MINUTE_IN_SECONDS;
+		$until = self::capped_end( $type_ids, $minutes );
 		self::extend_to( $order_id, $until );
 		Audit::record( 'hold_extended_delayed_payment', 'order', absint( $order_id ), array( 'minutes' => $minutes ) );
 		return max( $until, self::end( $order_id ) );

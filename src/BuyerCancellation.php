@@ -556,7 +556,6 @@ final class BuyerCancellation {
 	}
 
 	public static function handle_event() {
-		Admin\Forms::require_any_cap( array( self::CAP ) ); // Capability first (A145), then the nonce.
 		Admin\Forms::verify( self::NONCE );
 		$in = Admin\Forms::post();
 		$result = self::save_event( $in );

@@ -223,7 +223,7 @@ final class Api {
 		if ( '' !== $status ) { $where .= $wpdb->prepare( ' AND ord.payment_status = %s', $status ); }
 		$where .= self::own_orders_sql( 'ord.order_id' ); // Resellers: own sales only.
 		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_orders ord WHERE $where" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- built from prepared fragments.
-		$orders = $wpdb->get_results( "SELECT ord.order_id,ord.public_id,ord.customer_email,ord.status,ord.payment_status,ord.currency,ord.payment_provider,ord.created_at,ord.updated_at FROM {$p}wpcap_orders ord WHERE $where ORDER BY ord.order_id LIMIT " . (int) $offset . ',' . (int) $per_page ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$orders = $wpdb->get_results( "SELECT ord.order_id,ord.public_id,ord.customer_email,ord.status,ord.payment_status,ord.currency,ord.payment_provider,ord.price_snapshot,ord.created_at,ord.updated_at FROM {$p}wpcap_orders ord WHERE $where ORDER BY ord.order_id LIMIT " . (int) $offset . ',' . (int) $per_page ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$lines = array();
 		if ( $orders ) {
 			$order_in = self::in_list( array_map( static function ( $o ) { return (int) $o->order_id; }, $orders ) );
@@ -234,7 +234,8 @@ final class Api {
 		$pii = self::has_scope( 'attendees:read' );
 		$out = array();
 		foreach ( $orders as $o ) {
-			$row = array( 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'payment_provider' => $o->payment_provider, 'created_at' => self::iso( $o->created_at ), 'updated_at' => self::iso( $o->updated_at ), 'lines' => $lines[ (int) $o->order_id ] ?? array() );
+			// order_type (E18-3, additive): `noshow_fee` for the payment order of a no-show fee, else `standard`.
+			$row = array( 'id' => $o->public_id, 'status' => $o->status, 'payment_status' => $o->payment_status, 'currency' => $o->currency, 'payment_provider' => $o->payment_provider, 'created_at' => self::iso( $o->created_at ), 'updated_at' => self::iso( $o->updated_at ), 'lines' => $lines[ (int) $o->order_id ] ?? array(), 'order_type' => \PassCaptain\Services\NoShowFees::order_type( $o ) );
 			if ( $pii ) { $row['customer_email'] = \PassCaptain\Privacy::public_email( $o->customer_email ); }
 			$out[] = $row;
 		}
@@ -345,7 +346,11 @@ final class Api {
 		foreach ( $report['occurrences'] as $o ) {
 			$occurrences[] = array( 'occurrence_id' => $o['occurrence_id'], 'capacity' => $o['capacity'], 'sold' => $o['sold'], 'utilisation' => $o['utilisation'], 'issued' => $o['issued'], 'checked_in' => $o['checked_in'], 'checkin_rate' => $o['checkin_rate'] );
 		}
-		return self::respond( array( 'from' => $report['from'], 'to' => $report['to'], 'timezone' => $report['timezone'], 'currency' => $report['currency'], 'total' => self::bucket( $report['total'] ), 'rates' => $rates, 'events' => $events, 'occurrences' => $occurrences ) );
+		// E18-3 (owner decision 07.12.2026, additive): no-show fee payments of the partner's events per currency,
+		// like the revenue report's block `noshow_fees` – not part of total, rates or events (no ticket revenue).
+		$noshow = array();
+		foreach ( (array) ( $report['noshow_fees'] ?? array() ) as $cur => $fee ) { $noshow[] = array_merge( array( 'currency' => (string) $cur ), Settlements::noshow_payload( (array) $fee ) ); }
+		return self::respond( array( 'from' => $report['from'], 'to' => $report['to'], 'timezone' => $report['timezone'], 'currency' => $report['currency'], 'total' => self::bucket( $report['total'] ), 'rates' => $rates, 'events' => $events, 'occurrences' => $occurrences, 'noshow_fees' => $noshow ) );
 	}
 
 	private static function bucket( array $b ) {
@@ -379,6 +384,10 @@ final class Api {
 			'rates' => (array) ( $t['rates'] ?? array() ),
 			'finalized_at' => self::iso( $s->finalized_at ),
 			'paid_at' => self::iso( $s->paid_at ),
+			// PASS-INV-15 (additive): the settled month as local dates {start, end} (Y-m-d).
+			'service_period' => Settlements::service_period( $s ),
+			// E18-3 (additive): no-show fees of the period, not part of any amount above or of the payout.
+			'noshow_fees' => Settlements::noshow_payload( Settlements::noshow_fees( $s ) ),
 		);
 		if ( $with_lines ) {
 			$out['lines'] = array_map( static function ( $l ) {

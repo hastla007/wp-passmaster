@@ -112,10 +112,6 @@ final class Page {
 			$occurrences = array_filter( $occurrences, static function ( $label, $id ) use ( $register ) { return Scope::occurrence_event( $id ) === (int) $register->event_id; }, ARRAY_FILTER_USE_BOTH );
 		}
 		$occurrence_id = absint( $_GET['occurrence_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( $occurrence_id && ! isset( $occurrences[ $occurrence_id ] ) && ( ! $register || ! (int) $register->event_id || Scope::occurrence_event( $occurrence_id ) === (int) $register->event_id ) ) {
-			// A requested date beyond the list's first 300 entries (same scope and sales rules).
-			$occurrences = \PassCaptain\Printing\Page::occurrence_options( Service::CAP, false, $occurrence_id ) + $occurrences;
-		}
 		if ( ! isset( $occurrences[ $occurrence_id ] ) ) { $occurrence_id = (int) array_key_first( $occurrences ); }
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><p><label>' . esc_html__( 'Termin', 'pass-captain' ) . ' ';
 		// No submit on change: with the keyboard every arrow key would reload the page (A314).
@@ -126,31 +122,40 @@ final class Page {
 			Forms::open_form( 'wpcap_pos_sell', null, 'id="wpcap-pos-form" ' . self::ONLINE_ONLY );
 			Forms::hidden( 'occurrence_id', $occurrence_id );
 			Forms::hidden( 'form_key', wp_generate_uuid4() );
-			// Packages (Sales\Packages) get their own table below the ticket types (box office follow-up, item 8).
-			$package_types = array_values( array_filter( $types, static function ( $t ) { return 'package' === ( $t['kind'] ?? 'ticket' ); } ) );
-			$types = array_values( array_filter( $types, static function ( $t ) { return 'package' !== ( $t['kind'] ?? 'ticket' ); } ) );
 			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Ticketart', 'pass-captain' ) . '</th><th>' . esc_html__( 'Preis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Verfügbar', 'pass-captain' ) . '</th><th>' . esc_html__( 'Anzahl', 'pass-captain' ) . '</th></tr></thead><tbody>';
 			$any_seated = false;
+			$seat_dates = array(); // Packages: occurrence id => seated component types (optional seat choice).
 			foreach ( $types as $t ) {
 				$max = null === $t['available'] ? $t['max_per_order'] : min( $t['max_per_order'], $t['available'] );
 				$any_seated = $any_seated || $t['seated'];
 				$required = array_values( array_filter( $t['fields'], static function ( $f ) { return $f['required']; } ) );
 				$hints = array();
+				// Packages (contents, tickets of the components) and add-on products (no ticket) are marked.
+				$kind = (string) ( $t['kind'] ?? 'ticket' );
+				$label = 'package' === $kind ? \PassCaptain\Sales\Packages::line_label( $t['name'] ) : ( 'addon' === $kind ? \PassCaptain\Sales\Addons::line_label( $t['name'] ) : $t['name'] );
+				if ( '' !== (string) ( $t['contents'] ?? '' ) ) { $hints[] = (string) $t['contents']; }
 				if ( '' !== $t['price_rule'] ) { $hints[] = $t['price_rule']; }
-				if ( $t['seated'] ) { $hints[] = __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze).', 'pass-captain' ); }
+				if ( $t['seated'] ) {
+					$hints[] = ! empty( $t['seat_components'] )
+						? __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt.', 'pass-captain' )
+						: __( 'Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze).', 'pass-captain' );
+				}
+				foreach ( (array) ( $t['seat_components'] ?? array() ) as $component ) { $seat_dates[ (int) $component['occurrence_id'] ][ (int) $component['ticket_type_id'] ] = (int) $component['ticket_type_id']; }
 				/* translators: %s: list of field labels */
 				if ( $required ) { $hints[] = sprintf( __( 'Pflichtangaben je Ticket: %s', 'pass-captain' ), implode( ', ', array_map( static function ( $f ) { return $f['label']; }, $required ) ) ); }
-				echo '<tr data-type="' . (int) $t['ticket_type_id'] . '" data-price="' . (int) $t['price_minor'] . '" data-name="' . esc_attr( $t['name'] ) . '" data-fields="' . esc_attr( wp_json_encode( $t['fields'] ) ) . '"><td>' . esc_html( $t['name'] ) . ( $hints ? '<br><small class="description">' . esc_html( implode( ' · ', $hints ) ) . '</small>' : '' ) . '</td><td>' . esc_html( Scope::money( $t['price_minor'], $t['currency'] ) ) . '</td><td class="wpcap-pos-avail">' . esc_html( null === $t['available'] ? '∞' : (string) $t['available'] ) . '</td>';
-				echo '<td><input type="number" class="small-text wpcap-pos-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" aria-label="' . esc_attr( sprintf( /* translators: %s: ticket type */ __( 'Anzahl %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>';
+				echo '<tr data-type="' . (int) $t['ticket_type_id'] . '" data-price="' . (int) $t['price_minor'] . '" data-name="' . esc_attr( $t['name'] ) . '" data-fields="' . esc_attr( wp_json_encode( $t['fields'] ) ) . '" data-kind="' . esc_attr( $kind ) . '"><td>' . esc_html( $label ) . ( $hints ? '<br><small class="description">' . esc_html( implode( ' · ', $hints ) ) . '</small>' : '' ) . '</td><td>' . esc_html( Scope::money( $t['price_minor'], $t['currency'] ) ) . '</td><td class="wpcap-pos-avail">' . esc_html( null === $t['available'] ? '∞' : (string) $t['available'] ) . '</td>';
+				// wpcap-qty + data-*: the quantities read by the seat picker (assets/seating/picker.js) for the seat choice of packages.
+				$components_attr = 'package' === $kind ? ' data-components="' . esc_attr( (string) wp_json_encode( array_values( (array) ( $t['components'] ?? array() ) ) ) ) . '"' : '';
+				echo '<td><input type="number" class="small-text wpcap-pos-qty wpcap-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" data-type="' . (int) $t['ticket_type_id'] . '" data-kind="' . esc_attr( $kind ) . '" data-name="' . esc_attr( $t['name'] ) . '"' . $components_attr . ' aria-label="' . esc_attr( sprintf( /* translators: %s: ticket type */ __( 'Anzahl %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $components_attr is escaped above.
 			}
 			echo '</tbody></table>';
-			if ( $package_types ) { self::render_package_rows( $package_types ); }
 			if ( $any_seated ) {
 				echo '<p class="description">' . esc_html__( 'An der Kasse kann kein Platz im Saalplan gewählt werden: Für Ticketarten mit Saalplan werden die besten freien Plätze automatisch vergeben und auf den Tickets angegeben. Für Wunschplätze bitte die Online-Buchung nutzen.', 'pass-captain' ) . '</p>';
 			}
+			self::render_seat_choice( $seat_dates );
 			echo '<div id="wpcap-pos-attendees" class="wpcap-pos-attendees"></div>';
 			echo '<noscript><p class="description">' . esc_html__( 'Für Teilnehmerangaben wird JavaScript benötigt.', 'pass-captain' ) . '</p></noscript>';
-			echo '<p><strong>' . esc_html__( 'Summe:', 'pass-captain' ) . ' <span id="wpcap-pos-total">' . esc_html( \PassCaptain\Money::number( 0, $session->currency ) ) . '</span> ' . esc_html( $session->currency ) . '</strong></p><p>';
+			echo '<p><strong>' . esc_html__( 'Summe:', 'pass-captain' ) . ' <span id="wpcap-pos-total">' . esc_html( \PassCaptain\Money::number( 0, $session->currency ) ) . '</span> ' . esc_html( $session->currency ) . '</strong> <span id="wpcap-pos-rounded"></span></p><p>';
 			$sale_methods = Service::sale_methods();
 			$first = (string) array_key_first( $sale_methods );
 			foreach ( $sale_methods as $key => $def ) {
@@ -181,13 +186,14 @@ final class Page {
 			\PassCaptain\Assets::inline_script( 'wpcap-pos', 'window.wpcapPos=' . wp_json_encode( array(
 				'availabilityUrl' => $availability_url,
 				'changeLabel' => __( 'Rückgeld:', 'pass-captain' ),
+				// SET-PC-23: rounding step of cash payments (minor units, 0 = none) and its label.
+				'roundingStep' => CashRounding::step( (string) $session->currency ),
+				'roundedLabel' => __( 'Bar zu zahlen (gerundet):', 'pass-captain' ),
 				/* translators: 1: running ticket number, 2: ticket type */
 				'attendee' => __( 'Ticket %1$d · %2$s', 'pass-captain' ),
 				'name' => __( 'Name', 'pass-captain' ),
 				'email' => __( 'E-Mail (optional)', 'pass-captain' ),
 				'heading' => __( 'Teilnehmerangaben', 'pass-captain' ),
-				/* translators: 1: ticket type of a package component, 2: package name (attendee block of a package ticket) */
-				'packageTicket' => __( '%1$s (Paket „%2$s“)', 'pass-captain' ),
 				'consentVersion' => __( 'Version', 'pass-captain' ),
 				// A403: amounts like Money::number() (currency minor unit, site number format).
 				'decimals' => \PassCaptain\Money::decimals( $session->currency ),
@@ -201,34 +207,31 @@ final class Page {
 	}
 
 	/**
-	 * Packages of the occurrence as their own table ("Pakete & Kombi-Tickets"): name with contents, package
-	 * price, availability (the lowest of the package and its components) and quantity. A sale posts the
-	 * package id like a ticket type (qty[package]); Orders::create() expands it into the same order lines as
-	 * the online checkout. data-components carries the ticket components with their participant fields, so
-	 * pos.js renders one attendee block per component ticket (attendees[component type][n]).
+	 * Packages follow-up (08.12.2026): optional seat choice for the seated ticket components of packages. Off by
+	 * default (best free seats, side by side where possible); switched on, one seat picker per date of such
+	 * components (Seating\Picker::staff_box(), seat data from admin-post wpcap_pos_seats). pos.js collects
+	 * the chosen seats into the field `seats` on submit; a component without chosen seats is assigned
+	 * automatically.
 	 *
-	 * @param array $packages Rows of Service::ticket_types() of kind package.
+	 * @param array<int,int[]> $seat_dates Occurrence id => seated component types.
 	 */
-	private static function render_package_rows( array $packages ) {
-		echo '<h3>' . esc_html__( 'Pakete & Kombi-Tickets', 'pass-captain' ) . '</h3>';
-		echo '<table class="widefat striped wpcap-pos-packages"><thead><tr><th>' . esc_html__( 'Paket', 'pass-captain' ) . '</th><th>' . esc_html__( 'Preis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Verfügbar', 'pass-captain' ) . '</th><th>' . esc_html__( 'Anzahl', 'pass-captain' ) . '</th></tr></thead><tbody>';
-		foreach ( $packages as $t ) {
-			$max = null === $t['available'] ? $t['max_per_order'] : min( $t['max_per_order'], $t['available'] );
-			$hints = array();
-			if ( '' !== $t['contents'] ) { $hints[] = $t['contents']; }
-			if ( '' !== $t['price_rule'] ) { $hints[] = $t['price_rule']; }
-			$required = array();
-			foreach ( $t['components'] as $component ) {
-				foreach ( $component['fields'] as $field ) {
-					if ( $field['required'] ) { $required[ $field['label'] ] = $field['label']; }
-				}
-			}
-			/* translators: %s: list of field labels */
-			if ( $required ) { $hints[] = sprintf( __( 'Pflichtangaben je Ticket: %s', 'pass-captain' ), implode( ', ', $required ) ); }
-			echo '<tr data-type="' . (int) $t['ticket_type_id'] . '" data-kind="package" data-price="' . (int) $t['price_minor'] . '" data-name="' . esc_attr( $t['name'] ) . '" data-fields="[]" data-components="' . esc_attr( (string) wp_json_encode( $t['components'] ) ) . '"><td>' . esc_html( \PassCaptain\Sales\Packages::line_label( $t['name'] ) ) . ( $hints ? '<br><small class="description">' . esc_html( implode( ' · ', $hints ) ) . '</small>' : '' ) . '</td><td>' . esc_html( Scope::money( $t['price_minor'], $t['currency'] ) ) . ' <small>' . esc_html__( 'inkl. USt.', 'pass-captain' ) . '</small></td><td class="wpcap-pos-avail">' . esc_html( null === $t['available'] ? '∞' : (string) $t['available'] ) . '</td>';
-			echo '<td><input type="number" class="small-text wpcap-pos-qty" min="0" max="' . (int) max( 0, $max ) . '" name="qty[' . (int) $t['ticket_type_id'] . ']" value="0" aria-label="' . esc_attr( sprintf( /* translators: %s: package name */ __( 'Anzahl Paket %s', 'pass-captain' ), $t['name'] ) ) . '"></td></tr>';
+	private static function render_seat_choice( array $seat_dates ) {
+		if ( ! $seat_dates || ! \PassCaptain\Seating\PackageSeats::enabled() ) { return; }
+		global $wpdb;
+		$ids = array_map( 'intval', array_keys( $seat_dates ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- the IN list holds integers only.
+		$rows = (array) $wpdb->get_results( 'SELECT occurrence_id,starts_at,timezone FROM ' . $wpdb->prefix . 'wpcap_occurrences WHERE occurrence_id IN (' . implode( ',', $ids ) . ') ORDER BY starts_at,occurrence_id' );
+		echo '<fieldset class="wpcap-pos-seat-choice"><legend class="screen-reader-text">' . esc_html__( 'Sitzplätze für Pakete', 'pass-captain' ) . '</legend>';
+		echo '<p><label><input type="checkbox" name="seat_manual" value="1" aria-controls="wpcap-pos-seats"> ' . esc_html__( 'Sitzplätze für Paket-Tickets selbst wählen', 'pass-captain' ) . '</label><br><span class="description">' . esc_html__( 'Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben.', 'pass-captain' ) . '</span></p>';
+		echo '<input type="hidden" name="seats" value="">';
+		echo '<div id="wpcap-pos-seats" hidden><p id="wpcap-pos-seat-error" class="wpcap-pos-seat-error" role="alert"></p>';
+		$nonce = wp_create_nonce( 'wpcap_pos' );
+		foreach ( $rows as $row ) {
+			$url = add_query_arg( array( 'action' => 'wpcap_pos_seats', 'occurrence_id' => (int) $row->occurrence_id, '_wpnonce' => $nonce ), admin_url( 'admin-post.php' ) );
+			/* translators: %s: date and time of the package component's occurrence */
+			\PassCaptain\Seating\Picker::staff_box( (int) $row->occurrence_id, sprintf( __( 'Sitzplätze für Paket-Tickets am %s', 'pass-captain' ), \PassCaptain\Frontend\Format::local( (string) $row->starts_at, (string) $row->timezone ) ), array_values( $seat_dates[ (int) $row->occurrence_id ] ), $url );
 		}
-		echo '</tbody></table>';
+		echo '</div></fieldset>';
 	}
 
 	/**
@@ -292,7 +295,15 @@ final class Page {
 		echo '</label> <label>' . esc_html__( 'Sprache der Kassenbons', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_locale" size="8" placeholder="de_DE" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_locale', '' ) ) . '"></label></p>';
 		echo '<p><label><input type="checkbox" name="boxoffice_blind_default" value="1"' . checked( (bool) Settings::get( 'boxoffice_blind_default', 1 ), true, false ) . '> ' . esc_html__( 'Blindzählung als Standard für neue Kassen', 'pass-captain' ) . '</label></p>';
 		echo '<p><label><input type="checkbox" name="boxoffice_fiscal_closing" value="1"' . checked( (bool) Settings::get( 'boxoffice_fiscal_closing', 0 ), true, false ) . '> ' . esc_html__( 'Schichtabschluss an den Fiskal-Anbieter melden', 'pass-captain' ) . '</label><br><span class="description">' . esc_html__( 'Beim Kassenabschluss wird der Abschluss je Rechtsträger an den Fiskal-Anbieter übermittelt, sofern dessen Adapter das unterstützt. Ergebnis, Referenz und Signatur stehen im Z-Bericht und im Fiskal-Ereignisprotokoll. Nur mit aktivem Modul Fiskalisierung.', 'pass-captain' ) . '</span></p>';
+		echo '<p><label>' . esc_html__( 'Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses', 'pass-captain' ) . ' <input type="number" name="boxoffice_fiscal_closing_retries" min="0" max="' . (int) \PassCaptain\Fiscalization\ShiftClosing::MAX_AUTO_RETRIES . '" class="small-text" value="' . (int) Settings::get( 'boxoffice_fiscal_closing_retries', 0 ) . '"></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::closing_retries_help() ) . '</span></p>';
 		echo '<p class="description">' . esc_html__( 'Differenzen bis zum genannten Betrag brauchen beim Abschluss und bei der Übergabe keinen Grund (0 = jede Differenz). „Stückelung Pflicht“: Anfangsbestand, Zählung und Übergabe nach Scheinen und Münzen. Sprache leer = Sprache der Kassenoberfläche.', 'pass-captain' ) . '</p></fieldset>';
+		// SET-PC-23: cash rounding and denominations per currency.
+		echo '<fieldset><legend><strong>' . esc_html__( 'Bargeld-Rundung und Stückelung', 'pass-captain' ) . '</strong></legend>';
+		echo '<p><label>' . esc_html__( 'Bargeld-Rundung je Währung', 'pass-captain' ) . '<br><textarea name="boxoffice_cash_rounding" rows="3" cols="40" maxlength="' . (int) CashRounding::MAX_LENGTH . '" placeholder="CHF = 0,05">' . esc_textarea( (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) . '</textarea></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::cash_rounding_help() ) . '</span></p>';
+		if ( '' !== trim( (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) && CashRounding::fiscal_blocked() ) {
+			echo '<p class="notice notice-warning inline">' . esc_html__( 'Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert.', 'pass-captain' ) . '</p>';
+		}
+		echo '<p><label>' . esc_html__( 'Stückelung je Währung', 'pass-captain' ) . '<br><textarea name="boxoffice_denominations" rows="3" cols="70" maxlength="' . (int) CashRounding::MAX_LENGTH . '">' . esc_textarea( (string) Settings::get( 'boxoffice_denominations', '' ) ) . '</textarea></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::denominations_help() ) . '</span></p></fieldset>';
 		echo '<p><label>' . esc_html__( 'Zugelassene Kassenregister (eine Zeile je Register)', 'pass-captain' ) . '<br><textarea name="boxoffice_terminals" rows="5" cols="70" maxlength="10000">' . esc_textarea( TerminalRegistry::raw() ) . '</textarea></label><br><span class="description">' . esc_html__( 'Format: Standort-ID|Kassen-ID|Anzeigename. Beispiel: 23|BOX-01|Abendkassa Haupteingang. Sobald Einträge gespeichert sind, können Kassierer nur noch ein freigegebenes Register wählen.', 'pass-captain' ) . '</span></p>';
 		echo '<p><button class="button">' . esc_html__( 'Kassen- und Belegeinstellungen speichern', 'pass-captain' ) . '</button></p></form>';
 		self::render_fiscal_confirmations();
@@ -435,8 +446,37 @@ final class Page {
 				echo '<label style="display:block">' . esc_html__( 'Ausnahme für eingecheckte Tickets, Grund:', 'pass-captain' ) . ' <input type="text" name="override_reason" size="20" maxlength="200"></label>';
 			}
 			echo '</form>';
+			self::render_package_storno( $s, $any_checked_in );
 		}
 		echo '</td></tr>';
+	}
+
+	/**
+	 * Packages follow-up (08.12.2026): "Ganze Pakete stornieren" of a booked sale – the number of whole packages
+	 * per package (at most the refundable ones), with the amount per number; same refund as "Ganze Pakete
+	 * erstatten" on the order screen (Service::storno_packages()). Online only, like every storno.
+	 */
+	private static function render_package_storno( $s, $any_checked_in ) {
+		$packages = Service::storno_packages_overview( $s );
+		if ( ! $packages ) { return; }
+		echo '<details class="wpcap-pos-package-storno"><summary>' . esc_html__( 'Ganze Pakete stornieren', 'pass-captain' ) . '</summary>';
+		Forms::open_form( 'wpcap_pos_storno_packages', 'wpcap_pos_storno_packages_' . (int) $s->sale_id, self::ONLINE_ONLY . ' data-wpcap-confirm="' . esc_attr( __( 'Diese Pakete wirklich stornieren?', 'pass-captain' ) ) . '"' );
+		Forms::hidden( 'sale_id', (int) $s->sale_id );
+		Forms::hidden( 'form_key', wp_generate_uuid4() );
+		foreach ( $packages as $package_id => $package ) {
+			$amounts = array_map( static function ( $minor ) use ( $s ) { return Scope::money( (int) $minor, $s->currency ); }, $package['amounts'] );
+			/* translators: 1: package name, 2: number of packages that can still be stornoed */
+			echo '<label style="display:block">' . esc_html( sprintf( __( '%1$s (noch %2$d offen)', 'pass-captain' ), \PassCaptain\Sales\Packages::line_label( (string) $package['name'] ), (int) $package['refundable'] ) ) . ' <input type="number" class="small-text" name="packages[' . (int) $package_id . ']" min="0" max="' . (int) $package['refundable'] . '" value="0"></label>';
+			if ( $amounts ) {
+				/* translators: %s: amounts for 1, 2, … packages */
+				echo '<small class="description">' . esc_html( sprintf( __( 'Auszahlung für 1, 2, … Pakete: %s', 'pass-captain' ), implode( ' / ', $amounts ) ) ) . '</small>';
+			}
+		}
+		echo '<label style="display:block">' . esc_html__( 'Grund', 'pass-captain' ) . ' <input type="text" name="reason" size="16"></label>';
+		if ( $any_checked_in && Service::can_override_checkin() ) {
+			echo '<label style="display:block">' . esc_html__( 'Ausnahme für eingecheckte Tickets, Grund:', 'pass-captain' ) . ' <input type="text" name="override_reason" size="20" maxlength="200"></label>';
+		}
+		echo '<button class="button button-small">' . esc_html__( 'Pakete stornieren', 'pass-captain' ) . '</button></form></details>';
 	}
 
 	const FISCAL_NOTICE_META = 'wpcap_pos_fiscal_notice_dismissed';
@@ -507,14 +547,12 @@ final class Page {
 		foreach ( (array) ( $in['names'] ?? array() ) as $type_id => $text ) {
 			if ( is_scalar( $text ) ) { $names[ absint( $type_id ) ] = preg_split( '/\r\n|\r|\n/', (string) $text ); }
 		}
-		// attendees[type_id][index][name|email|answers][field_key], rendered per ticket by pos.js. Tickets of a
-		// package are posted under their component type (Sales\Packages::ticket_quantities()).
+		// attendees[type_id][index][name|email|answers][field_key], rendered per ticket by pos.js.
 		$attendees = array();
-		$ticket_units = \PassCaptain\Sales\Packages::ticket_quantities( $quantities );
 		foreach ( is_array( $in['attendees'] ?? null ) ? $in['attendees'] : array() as $type_id => $entries ) {
-			if ( ! isset( $ticket_units[ absint( $type_id ) ] ) || ! is_array( $entries ) ) { continue; }
+			if ( ! isset( $quantities[ absint( $type_id ) ] ) || ! is_array( $entries ) ) { continue; }
 			ksort( $entries, SORT_NUMERIC );
-			foreach ( array_slice( array_values( $entries ), 0, $ticket_units[ absint( $type_id ) ] ) as $entry ) {
+			foreach ( array_slice( array_values( $entries ), 0, $quantities[ absint( $type_id ) ] ) as $entry ) {
 				$entry = is_array( $entry ) ? $entry : array();
 				$answers = array();
 				foreach ( is_array( $entry['answers'] ?? null ) ? $entry['answers'] : array() as $key => $value ) {
@@ -541,7 +579,27 @@ final class Page {
 			'reference' => Forms::text( $in, 'reference', 100 ),
 			'form_key' => Forms::text( $in, 'form_key', 64 ),
 			'billing' => self::billing_input( $in ),
+			// Optional seat choice for package components (only while "selbst wählen" is ticked).
+			'seats' => Forms::flag( $in, 'seat_manual' ) ? self::seats_input( $in['seats'] ?? '' ) : array(),
 		);
+	}
+
+	/**
+	 * Field `seats` of the sale form (JSON {ticket_type_id: [seat_id, …]}, written by pos.js from the seat
+	 * pickers) → ticket type id => seat ids; anything else is ignored (no seat choice).
+	 *
+	 * @param mixed $raw Field value.
+	 * @return array<int,int[]>
+	 */
+	public static function seats_input( $raw ) {
+		$data = is_string( $raw ) && strlen( $raw ) <= 4000 ? json_decode( $raw, true ) : null;
+		$out = array();
+		foreach ( is_array( $data ) ? $data : array() as $type_id => $seat_ids ) {
+			if ( ! absint( $type_id ) || ! is_array( $seat_ids ) ) { continue; }
+			$ids = array_values( array_filter( array_map( static function ( $id ) { return is_scalar( $id ) ? absint( $id ) : 0; }, $seat_ids ) ) );
+			if ( $ids ) { $out[ absint( $type_id ) ] = $ids; }
+		}
+		return $out;
 	}
 
 	/** Billing fields of the POS form; null when only the preselected country is set. */
@@ -574,6 +632,42 @@ final class Page {
 		$result = Service::storno( $sale_id, Forms::text( $in, 'reason' ), Forms::ids( $in, 'ticket_ids' ), Forms::text( $in, 'override_reason', 200 ) );
 		$message = ! is_wp_error( $result ) && 'storno_pending' === $result->status ? __( 'Storno angelegt; es wartet auf Freigabe.', 'pass-captain' ) : __( 'Storno gebucht. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Stornobeleg drucken.', 'pass-captain' );
 		Forms::finish( $result, $message, self::back() );
+	}
+
+	/** admin-post wpcap_pos_storno_packages: storno of whole packages of a sale (Service::storno_packages()). */
+	public static function handle_storno_packages() {
+		Forms::require_any_cap( array( Service::CAP ) ); // A145: no lookup before the capability check.
+		$in = Forms::post();
+		$sale_id = Forms::int( $in, 'sale_id' );
+		Forms::verify( 'wpcap_pos_storno_packages_' . $sale_id );
+		$result = Service::storno_packages( $sale_id, self::package_counts( $in ), Forms::text( $in, 'reason' ), Forms::text( $in, 'override_reason', 200 ), Forms::text( $in, 'form_key', 64 ) );
+		$pending = ! is_wp_error( $result ) && (bool) array_filter( \PassCaptain\Refunds::for_order( (int) $result->order_id ), static function ( $refund ) { return 'pending_approval' === $refund['status']; } );
+		$message = $pending ? __( 'Paket-Storno angelegt; er wartet auf Freigabe.', 'pass-captain' ) : __( 'Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken.', 'pass-captain' );
+		Forms::finish( $result, $message, self::back() );
+	}
+
+	/** Field `packages[<id>]` of the package storno form → package id => number (> 0). */
+	public static function package_counts( array $in ) {
+		$out = array();
+		foreach ( is_array( $in['packages'] ?? null ) ? $in['packages'] : array() as $package_id => $count ) {
+			if ( absint( $package_id ) && is_scalar( $count ) && preg_match( '/^\d{1,4}$/', trim( (string) $count ) ) && (int) $count > 0 ) { $out[ absint( $package_id ) ] = (int) $count; }
+		}
+		return $out;
+	}
+
+	/**
+	 * admin-post wpcap_pos_seats (GET, nonce wpcap_pos): seat data of a date for the seat choice of package
+	 * components at the box office – the public seat map data (no order or customer data), also for dates whose
+	 * online sale is over (Seating\Reservations::availability() for staff).
+	 */
+	public static function handle_seats() {
+		check_admin_referer( 'wpcap_pos' );
+		$occurrence_id = absint( $_GET['occurrence_id'] ?? 0 );
+		if ( ! current_user_can( Service::CAP ) || ! Scope::can_occurrence( $occurrence_id, Service::CAP ) ) { wp_send_json_error( null, 403 ); }
+		$data = \PassCaptain\Seating\PackageSeats::enabled() ? \PassCaptain\Seating\Reservations::availability( $occurrence_id, true ) : null;
+		if ( null === $data ) { wp_send_json_error( null, 404 ); }
+		nocache_headers();
+		wp_send_json( $data );
 	}
 
 	/** Whether the current user may act on a sale of the given session (cashier or administrator). */
@@ -702,6 +796,25 @@ final class Page {
 		return $checked;
 	}
 
+	/**
+	 * SET-PC-23 and the closing retries: checks cash rounding, denominations and the number of automatic
+	 * retries through the settings register (errors are reported, not corrected).
+	 *
+	 * @return array|\WP_Error key => value to store.
+	 */
+	public static function check_cash_rules( array $in ) {
+		$out = array();
+		foreach ( array( 'boxoffice_cash_rounding', 'boxoffice_denominations' ) as $key ) {
+			$value = \PassCaptain\SettingsSchema::validate_complete( $key, Forms::textarea( $in, $key, CashRounding::MAX_LENGTH + 1 ) );
+			if ( is_wp_error( $value ) ) { return $value; }
+			$out[ $key ] = $value;
+		}
+		$retries = \PassCaptain\SettingsSchema::validate( 'boxoffice_fiscal_closing_retries', $in['boxoffice_fiscal_closing_retries'] ?? 0 );
+		if ( is_wp_error( $retries ) ) { return $retries; }
+		$out['boxoffice_fiscal_closing_retries'] = (int) $retries;
+		return $out;
+	}
+
 	public static function handle_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( 'wpcap_pos_settings' );
@@ -717,9 +830,11 @@ final class Page {
 		if ( is_wp_error( $rules ) ) { Forms::finish( $rules, '', self::back() ); }
 		$fiscal_countries = \PassCaptain\SettingsSchema::validate( 'boxoffice_fiscal_required_countries', $in['boxoffice_fiscal_required_countries'] ?? '' ); // SET-PC-05
 		if ( is_wp_error( $fiscal_countries ) ) { Forms::finish( $fiscal_countries, '', self::back() ); }
+		$cash = self::check_cash_rules( $in ); // SET-PC-23 and closing retries.
+		if ( is_wp_error( $cash ) ) { Forms::finish( $cash, '', self::back() ); }
 		// The earlier global confirmation is only shown (and can only be withdrawn) while it is on; it is never set again here.
 		$legacy = Forms::flag( $in, 'boxoffice_cash_confirmed_shown' ) && ! Forms::flag( $in, 'boxoffice_cash_confirmed' ) ? array( 'boxoffice_cash_confirmed' => 0 ) : array();
-		Settings::update( $rules + array(
+		Settings::update( $rules + $cash + array(
 			'boxoffice_receipt_prefix' => Service::clean_receipt_prefix( Forms::text( $in, 'boxoffice_receipt_prefix', 190 ) ),
 			'boxoffice_receipt_footer' => $footer,
 			'boxoffice_terminals' => $terminals,
@@ -727,7 +842,7 @@ final class Page {
 			'boxoffice_fiscal_closing' => Forms::flag( $in, 'boxoffice_fiscal_closing' ) ? 1 : 0,
 			'boxoffice_fiscal_required_countries' => $fiscal_countries,
 		) + $legacy );
-		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ), 'fiscal_required_countries' => (string) Settings::get( 'boxoffice_fiscal_required_countries' ) ) );
+		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ), 'fiscal_closing_retries' => (int) Settings::get( 'boxoffice_fiscal_closing_retries', 0 ), 'fiscal_required_countries' => (string) Settings::get( 'boxoffice_fiscal_required_countries' ), 'cash_rounding' => (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) );
 		Forms::finish( true, __( 'Einstellungen gespeichert.', 'pass-captain' ), self::back() );
 	}
 

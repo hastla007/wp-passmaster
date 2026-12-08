@@ -450,9 +450,9 @@ final class Service {
 	 */
 	public static function ticket_types( $occurrence_id ) {
 		global $wpdb;
-		// kind/components (Sales\Addons, Sales\Packages) only where the schema has them.
+		// kind/components (schema 3.18.5/3.18.6): add-on products and packages are marked in the sale table.
 		$extra = \PassCaptain\Sales\Addons::column_sql( '' ) . ( \PassCaptain\Sales\Packages::ready() ? ',components' : '' );
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end' . $extra . " FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,occurrence_id,name,price_minor,currency,capacity,max_per_order,tax_rate_bp,tax_class,status,sales_start,sales_end$extra FROM {$wpdb->prefix}wpcap_ticket_types WHERE occurrence_id=%d AND status='active' ORDER BY ticket_type_id", absint( $occurrence_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- literal columns.
 		$seated = self::seated_types( $occurrence_id );
 		$occurrence = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpcap_occurrences WHERE occurrence_id=%d", absint( $occurrence_id ) ) );
 		// Display batch: capacity, holds, pools and rules of all types in grouped queries (PERF-1).
@@ -476,16 +476,17 @@ final class Service {
 				$fields_by_type[ (int) $f['ticket_type_id'] ][] = $f;
 			}
 		}
-		// Packages (Sales\Packages): own entry with their contents and the attendee fields per component ticket.
-		$packages = \PassCaptain\Sales\Packages::describe( $rows );
+		// Packages: contents for the sale table ("enthält 1 × …"), one query for all packages.
+		$contents = \PassCaptain\Sales\Packages::describe( $rows );
+		// Packages follow-up 4: a package with seated components gets the best free seats like a seated type.
+		$seated_packages = \PassCaptain\Seating\PackageSeats::seated_components( $rows );
 		foreach ( $rows as $r ) {
-			$kind = \PassCaptain\Sales\Addons::kind( $r );
 			$out[] = array(
 				'ticket_type_id' => (int) $r->ticket_type_id,
 				'name' => $r->name,
-				'kind' => $kind,
-				'contents' => isset( $packages[ (int) $r->ticket_type_id ] ) ? \PassCaptain\Sales\Packages::contents_label( $packages[ (int) $r->ticket_type_id ] ) : '',
-				'components' => isset( $packages[ (int) $r->ticket_type_id ] ) ? self::package_attendee_components( $packages[ (int) $r->ticket_type_id ] ) : array(),
+				// Follow-up 8 (packages): kind ticket|addon|package and, for a package, its contents.
+				'kind' => \PassCaptain\Sales\Addons::kind( $r ),
+				'contents' => isset( $contents[ (int) $r->ticket_type_id ] ) ? \PassCaptain\Sales\Packages::contents_label( $contents[ (int) $r->ticket_type_id ] ) : '',
 				// Effective server-side price (series price tiers); sales without a price override charge it.
 				'price_minor' => Orders::unit_price( (int) $r->ticket_type_id, null, 1, array( 'source' => 'pos' ) ),
 				'currency' => $r->currency,
@@ -494,30 +495,13 @@ final class Service {
 				'max_per_order' => (int) $r->max_per_order,
 				'available' => Orders::availability( $r->ticket_type_id ),
 				'fields' => self::participant_fields( $r->ticket_type_id, $fields_by_type[ (int) $r->ticket_type_id ] ?? array() ),
-				'seated' => isset( $seated[ (int) $r->ticket_type_id ] ),
+				'seated' => isset( $seated[ (int) $r->ticket_type_id ] ) || isset( $seated_packages[ (int) $r->ticket_type_id ] ),
+				// Packages: the components (ticket_type_id, name, kind, quantity per package) and the seated ones
+				// (ticket_type_id, occurrence_id, quantity) for the optional seat choice at the box office.
+				'components' => $contents[ (int) $r->ticket_type_id ] ?? array(),
+				'seat_components' => $seated_packages[ (int) $r->ticket_type_id ] ?? array(),
 				// Why this price applies (automatic price rule, same explanation as the online checkout); '' = stored price.
 				'price_rule' => class_exists( \PassCaptain\Sales\PriceRules::class ) ? \PassCaptain\Sales\PriceRules::explanation_for( $r, $occurrence, array( 'source' => 'pos' ) ) : '',
-			);
-		}
-		return $out;
-	}
-
-	/**
-	 * Ticket components of a package with the attendee fields of their type (box office format), for one
-	 * attendee block per component ticket (posted as attendees[component type][n]).
-	 *
-	 * @param array $components Sales\Packages::describe() list of one package.
-	 * @return array list of {type, name, quantity, fields}.
-	 */
-	public static function package_attendee_components( array $components ) {
-		$out = array();
-		foreach ( $components as $component ) {
-			if ( \PassCaptain\Sales\Addons::TICKET !== ( $component['kind'] ?? '' ) ) { continue; }
-			$out[] = array(
-				'type' => (int) $component['ticket_type_id'],
-				'name' => (string) $component['name'],
-				'quantity' => (int) $component['quantity'],
-				'fields' => self::participant_fields( (int) $component['ticket_type_id'] ),
 			);
 		}
 		return $out;
@@ -652,6 +636,8 @@ final class Service {
 		$lines = self::sell_lines( $occurrence_id, $session, $input );
 		if ( is_wp_error( $lines ) ) { return $lines; }
 		list( $items, $attendees ) = $lines;
+		$seats = self::sell_seats( $items, $input['seats'] ?? array() );
+		if ( is_wp_error( $seats ) ) { return $seats; }
 		$buyer = self::sell_buyer( $input, $method, $key_hash );
 		if ( is_wp_error( $buyer ) ) { return $buyer; }
 		list( $buyer_email, $billing ) = $buyer;
@@ -662,6 +648,8 @@ final class Service {
 
 		// 2. Order through the shared checkout path (same capacity locks as online).
 		$order = array( 'email' => $buyer_email, 'items' => $items, 'attendees' => $attendees, 'idempotency_key' => $form_key, 'billing' => $billing ? array( 'enabled' => true ) + $billing : null );
+		// Optional seat choice for package components; components without chosen seats get the best free ones.
+		if ( $seats ) { $order[ \PassCaptain\Seating\Reservations::PAYLOAD_KEY ] = $seats; }
 		$order_id = self::sell_order( $sale_id, $order, self::sell_order_options( $method, $methods, $session, $items ) );
 		if ( ! is_int( $order_id ) ) { return $order_id; }
 
@@ -724,7 +712,7 @@ final class Service {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$types = array();
-		foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_type_id,currency,price_minor' . \PassCaptain\Sales\Addons::column_sql( '' ) . ( \PassCaptain\Sales\Packages::ready() ? ',components' : '' ) . " FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", $occurrence_id ) ) as $t ) { $types[ (int) $t->ticket_type_id ] = $t; } // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- literal column list.
+		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT ticket_type_id,currency,price_minor FROM {$p}wpcap_ticket_types WHERE occurrence_id=%d", $occurrence_id ) ) as $t ) { $types[ (int) $t->ticket_type_id ] = $t; }
 		$items = array();
 		$attendees = array();
 		$names_in = is_array( $input['names'] ?? null ) ? $input['names'] : array();
@@ -736,18 +724,40 @@ final class Service {
 			if ( ! isset( $types[ $type_id ] ) ) { return self::error( 'wpcap_pos_item', __( 'Eine Ticketart gehört nicht zu diesem Termin.', 'pass-captain' ) ); }
 			if ( strtoupper( $types[ $type_id ]->currency ) !== $session->currency ) { return self::error( 'wpcap_pos_currency', __( 'Die Währung der Ticketart passt nicht zur Kassensitzung.', 'pass-captain' ) ); }
 			$items[] = array( 'ticket_type_id' => $type_id, 'quantity' => $qty );
-			if ( \PassCaptain\Sales\Packages::is_package( $types[ $type_id ] ) ) {
-				// A package is one item (Orders::create() expands it like the online checkout); its tickets carry
-				// the attendee data of their component type (attendees[component type][n]).
-				foreach ( \PassCaptain\Sales\Packages::components( $types[ $type_id ] ) as $component_id => $per ) {
-					$attendees = array_merge( $attendees, self::build_attendees( (int) $component_id, $qty * (int) $per, $attendees_in, array() ) );
-				}
-				continue;
-			}
 			$attendees = array_merge( $attendees, self::build_attendees( $type_id, $qty, $attendees_in, $names_in ) );
 		}
 		if ( ! $items ) { return self::error( 'wpcap_pos_empty', __( 'Bitte mindestens ein Ticket wählen.', 'pass-captain' ) ); }
 		return array( $items, $attendees );
+	}
+
+	/**
+	 * sell(): seats chosen at the box office (packages follow-up, 08.12.2026) – only for ticket components of
+	 * the packages in the sale (ticket type id => seat ids). The seats themselves (zone, free, count per type)
+	 * are checked by Seating\Reservations in the order transaction; types without seats get the best free ones.
+	 *
+	 * @param array $items Order lines of the sale.
+	 * @param mixed $raw   Input `seats`.
+	 * @return array|\WP_Error
+	 */
+	private static function sell_seats( array $items, $raw ) {
+		if ( ! is_array( $raw ) || ! $raw ) { return array(); }
+		global $wpdb;
+		$ids = array_map( static function ( $item ) { return (int) $item['ticket_type_id']; }, $items );
+		$components = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- the IN list holds integers only.
+		foreach ( (array) $wpdb->get_results( 'SELECT * FROM ' . $wpdb->prefix . 'wpcap_ticket_types WHERE ticket_type_id IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')' ) as $type ) {
+			if ( \PassCaptain\Sales\Packages::is_package( $type ) ) { $components += \PassCaptain\Sales\Packages::components( $type ); }
+		}
+		$out = array();
+		foreach ( $raw as $type_id => $seat_ids ) {
+			$type_id = absint( $type_id );
+			if ( ! is_array( $seat_ids ) || ! $seat_ids ) { continue; }
+			if ( ! isset( $components[ $type_id ] ) ) {
+				return self::error( 'wpcap_pos_seats', __( 'An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden.', 'pass-captain' ) );
+			}
+			$out[ $type_id ] = array_values( array_map( 'absint', array_filter( $seat_ids, 'is_scalar' ) ) );
+		}
+		return $out;
 	}
 
 	/**
@@ -983,6 +993,8 @@ final class Service {
 		$order = Orders::get( $order->order_id );
 
 		if ( ! $order ) { return self::busy(); }
+		// SET-PC-23: cash rounding of the payable amount (0 without a rule, under fiscalization or for other methods).
+		$rounding = 'cash' === $sale->payment_method ? CashRounding::difference( (int) $order->total_minor, CashRounding::step( (string) $order->currency, (int) $order->order_id ) ) : 0;
 		// A failed locking read must not look like "session closed" (that cancels the paid order).
 		if ( false === $wpdb->query( 'START TRANSACTION' ) ) { return self::busy(); }
 		$session = $wpdb->get_row( $wpdb->prepare( "SELECT status FROM {$p}wpcap_boxoffice_sessions WHERE session_id=%d FOR UPDATE", $sale->session_id ) );
@@ -1001,18 +1013,20 @@ final class Service {
 		}
 		$number = Invoices::next_document_number( 'receipt', self::receipt_prefix(), true );
 		if ( is_wp_error( $number ) ) { $wpdb->query( 'ROLLBACK' ); return $number; }
-		$updated = $wpdb->update( "{$p}wpcap_boxoffice_sales", array(
+		$booked = array(
 			'receipt_number' => $number,
 			'currency' => $order->currency,
 			'total_minor' => (int) $order->total_minor,
 			'tax_minor' => (int) $order->tax_minor,
 			'status' => 'completed',
-		), array( 'sale_id' => (int) $sale->sale_id, 'status' => 'pending' ) );
+		);
+		if ( $rounding ) { $booked['rounding_minor'] = $rounding; }
+		$updated = $wpdb->update( "{$p}wpcap_boxoffice_sales", $booked, array( 'sale_id' => (int) $sale->sale_id, 'status' => 'pending' ) );
 		if ( ! $updated ) { $wpdb->query( 'ROLLBACK' ); return self::error( 'wpcap_pos_save', __( 'Der Verkauf konnte nicht gespeichert werden.', 'pass-captain' ), 500 ); }
 		if ( false === $wpdb->query( 'COMMIT' ) ) { return self::busy(); }
 		if ( 'invoice' === $sale->payment_method ) { Invoices::issue_for_order( $order->order_id ); }
 		if ( ! self::is_placeholder_email( $order->customer_email ) ) { Orders::rotate_access_link( $order->order_id ); }
-		Audit::record( 'pos_sale', 'order', (int) $order->order_id, array( 'sale_id' => (int) $sale->sale_id, 'receipt' => $number, 'method' => $sale->payment_method, 'total_minor' => (int) $order->total_minor ) );
+		Audit::record( 'pos_sale', 'order', (int) $order->order_id, array( 'sale_id' => (int) $sale->sale_id, 'receipt' => $number, 'method' => $sale->payment_method, 'total_minor' => (int) $order->total_minor ) + ( $rounding ? array( 'rounding_minor' => $rounding ) : array() ) );
 		return array( 'sale' => self::sale( $sale->sale_id ), 'reused' => false );
 	}
 
@@ -1349,14 +1363,8 @@ final class Service {
 		global $wpdb;
 		$sale = self::sale( $sale_id );
 		if ( ! $sale || ! $sale->order_id || in_array( $sale->status, array( 'pending', 'failed' ), true ) ) { return self::error( 'wpcap_pos_sale', __( 'Verkauf nicht gefunden.', 'pass-captain' ), 404 ); }
-		$session = self::session( $sale->session_id );
-		if ( ! $session ) { return self::error( 'wpcap_pos_session', __( 'Kassensitzung nicht gefunden.', 'pass-captain' ), 404 ); }
-		if ( ! Scope::can_order( $sale->order_id, self::CAP ) ) { return self::error( 'wpcap_forbidden', __( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
-		$target = Shifts::target_shift_for_sale( $sale );
-		$user_id = get_current_user_id();
-		$allowed = Shifts::is_cashier( $session, $user_id ) || current_user_can( 'manage_options' ) || current_user_can( Refunds::APPROVE_CAP )
-			|| ( $target && (int) $target->register_id === (int) $session->register_id && Shifts::is_cashier( $target, $user_id ) );
-		if ( ! $allowed ) { return self::error( 'wpcap_forbidden', __( 'Nur Verkäufe der eigenen Kassensitzung können storniert werden.', 'pass-captain' ), 403 ); }
+		$target = self::storno_target( $sale );
+		if ( is_wp_error( $target ) ) { return $target; }
 		if ( 'voided' === $sale->status ) { return $sale; }
 		if ( 'storno_pending' === $sale->status ) {
 			self::reset_rejected_stornos( $sale->session_id );
@@ -1408,6 +1416,119 @@ final class Service {
 			return self::error( 'wpcap_pos_storno_failed', __( 'Der Storno wurde abgelehnt oder ist fehlgeschlagen. Bitte erneut versuchen.', 'pass-captain' ), 409 );
 		}
 		return self::sale( $sale->sale_id );
+	}
+
+	/**
+	 * storno() / storno_packages(): session, scope and the cashier rule (own session, approver, administrator
+	 * or cashier of the shift that takes the payout on the sale's register).
+	 *
+	 * @param object $sale Booked sale.
+	 * @return object|null|\WP_Error The shift the payout is booked into (null: none open), or the refusal.
+	 */
+	private static function storno_target( $sale ) {
+		$session = self::session( $sale->session_id );
+		if ( ! $session ) { return self::error( 'wpcap_pos_session', __( 'Kassensitzung nicht gefunden.', 'pass-captain' ), 404 ); }
+		if ( ! Scope::can_order( $sale->order_id, self::CAP ) ) { return self::error( 'wpcap_forbidden', __( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
+		$target = Shifts::target_shift_for_sale( $sale );
+		$user_id = get_current_user_id();
+		$allowed = Shifts::is_cashier( $session, $user_id ) || current_user_can( 'manage_options' ) || current_user_can( Refunds::APPROVE_CAP )
+			|| ( $target && (int) $target->register_id === (int) $session->register_id && Shifts::is_cashier( $target, $user_id ) );
+		if ( ! $allowed ) { return self::error( 'wpcap_forbidden', __( 'Nur Verkäufe der eigenen Kassensitzung können storniert werden.', 'pass-captain' ), 403 ); }
+		return $target;
+	}
+
+	/**
+	 * Packages follow-up (box office, 08.12.2026): storno of whole packages of a booked sale – the same
+	 * refund as "Ganze Pakete erstatten" on the order screen (Refunds::request() option `packages`,
+	 * Sales\PackageRefunds: the tickets of the components plus the share of the add-on components and the
+	 * package line), paid out through the pos_* gateway and booked into the shift like a ticket storno
+	 * (storno()): same capability (Refunds), cashier rule, open shift for cash/card, checked-in tickets only
+	 * with the override capability and a reason. A package refund of the last open tickets voids the sale.
+	 *
+	 * @param int    $sale_id         Booked sale.
+	 * @param array  $packages        Package ticket type id => number of whole packages.
+	 * @param string $reason          Reason (receipt text of the refund).
+	 * @param string $override_reason Reason for refunding checked-in tickets (override capability).
+	 * @param string $form_key        Form key of the storno form (a resubmit is answered with the same refund).
+	 * @return object|\WP_Error Sale row.
+	 */
+	public static function storno_packages( $sale_id, array $packages, $reason = '', $override_reason = '', $form_key = '' ) {
+		$sale = self::sale( $sale_id );
+		if ( ! $sale || ! $sale->order_id || ! in_array( $sale->status, array( 'completed', 'storno_pending', 'voided' ), true ) ) { return self::error( 'wpcap_pos_sale', __( 'Verkauf nicht gefunden.', 'pass-captain' ), 404 ); }
+		$target = self::storno_target( $sale );
+		if ( is_wp_error( $target ) ) { return $target; }
+		if ( 'completed' !== $sale->status ) { return self::error( 'wpcap_pos_storno_packages_state', __( 'Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe.', 'pass-captain' ), 409 ); }
+		$wanted = array();
+		foreach ( $packages as $package_id => $count ) {
+			if ( absint( $package_id ) && is_scalar( $count ) && absint( $count ) ) { $wanted[ absint( $package_id ) ] = absint( $count ); }
+		}
+		if ( ! $wanted ) { return self::error( 'wpcap_pos_storno_packages', __( 'Bitte die Anzahl der zu stornierenden Pakete angeben.', 'pass-captain' ) ); }
+		$order = Orders::get( (int) $sale->order_id );
+		$preview = $order ? Refunds::preview( $order, array(), array( 'packages' => $wanted ) ) : null;
+		if ( ! $order || is_wp_error( $preview ) ) { return is_wp_error( $preview ) ? $preview : self::error( 'wpcap_pos_sale', __( 'Verkauf nicht gefunden.', 'pass-captain' ), 404 ); }
+		$ticket_ids = array_map( 'intval', (array) $preview['ticket_ids'] );
+		$checked_in = $ticket_ids ? Orders::used_ticket_ids( $ticket_ids ) : array();
+		$override_reason = trim( sanitize_text_field( (string) $override_reason ) );
+		if ( $checked_in && ( ! self::can_override_checkin() || '' === $override_reason ) ) {
+			return self::error( 'wpcap_pos_checked_in', self::can_override_checkin()
+				? __( 'Mindestens ein Ticket wurde bereits eingecheckt. Für den Storno bitte einen Grund für die Ausnahme angeben.', 'pass-captain' )
+				: __( 'Mindestens ein Ticket wurde bereits eingecheckt und kann an der Kasse nicht storniert werden.', 'pass-captain' ), 409 );
+		}
+		if ( ! $target && Shifts::needs_shift( $sale->payment_method ) ) {
+			return self::error( 'wpcap_pos_no_shift', __( 'Für die Auszahlung muss eine Kassenschicht geöffnet sein. Bitte zuerst eine Schicht öffnen.', 'pass-captain' ), 409 );
+		}
+		ksort( $wanted );
+		// One refund per storno form; without a form key the planned tickets and units name the attempt.
+		$form_key = preg_match( '/^[A-Za-z0-9-]{16,64}$/', (string) $form_key ) ? (string) $form_key : substr( md5( (string) wp_json_encode( array( $wanted, $ticket_ids, count( Refunds::for_order( (int) $sale->order_id ) ) ) ) ), 0, 16 );
+		$key = 'pos-storno-' . (int) $sale->sale_id . '-pk' . substr( md5( (string) wp_json_encode( $wanted ) . '|' . $form_key ), 0, 12 );
+		$text = 'POS-Storno ' . $sale->receipt_number . ' (' . __( 'ganze Pakete', 'pass-captain' ) . ')' . ( '' !== (string) $reason ? ': ' . $reason : '' ) . ( $checked_in ? ' [' . __( 'eingecheckt, Ausnahme:', 'pass-captain' ) . ' ' . $override_reason . ']' : '' );
+		Shifts::$storno_override = $checked_in ? $override_reason : '';
+		Shifts::$at_till = true;
+		$refund = Refunds::request( (int) $sale->order_id, array(), $text, $key, array( 'packages' => $wanted ) + ( $checked_in ? array( 'allow_used' => true ) : array() ) );
+		if ( ! is_wp_error( $refund ) && 'completed' === $refund['status'] ) {
+			self::on_refund_completed( (int) $refund['refund_id'], (int) $sale->order_id );
+		}
+		Shifts::$storno_override = '';
+		Shifts::$at_till = false;
+		if ( is_wp_error( $refund ) ) { return $refund; }
+		Audit::record( 'pos_storno_packages', 'order', (int) $sale->order_id, array( 'sale_id' => (int) $sale->sale_id, 'refund_id' => (int) $refund['refund_id'], 'packages' => $wanted, 'status' => (string) $refund['status'] ) );
+		if ( $checked_in ) {
+			Audit::record( 'pos_storno_override', 'order', (int) $sale->order_id, array( 'sale_id' => (int) $sale->sale_id, 'ticket_ids' => $checked_in, 'reason' => $override_reason, 'refund_id' => (int) $refund['refund_id'] ) );
+		}
+		if ( ! in_array( $refund['status'], array( 'completed', 'pending_approval', 'approved', 'processing' ), true ) ) {
+			return self::error( 'wpcap_pos_storno_failed', __( 'Der Storno wurde abgelehnt oder ist fehlgeschlagen. Bitte erneut versuchen.', 'pass-captain' ), 409 );
+		}
+		return self::sale( $sale->sale_id );
+	}
+
+	/**
+	 * Packages of a booked sale that can still be stornoed as a whole (box office sale row), with the amount
+	 * for 1..n of them (n ≤ 20): package id => {package_id, name, quantity, refunded, pending, refundable, amounts}.
+	 *
+	 * @param object $sale Sale row.
+	 * @return array[]
+	 */
+	public static function storno_packages_overview( $sale ) {
+		if ( ! $sale || ! $sale->order_id || ! \PassCaptain\Sales\PackageRefunds::ready() ) { return array(); }
+		$order = Orders::get( (int) $sale->order_id );
+		if ( ! $order || 'paid' !== $order->payment_status ) { return array(); }
+		$reserved = array();
+		foreach ( Refunds::for_order( (int) $order->order_id ) as $refund ) {
+			if ( in_array( $refund['status'], array( 'pending_approval', 'approved', 'processing' ), true ) ) { $reserved = array_merge( $reserved, array_map( 'absint', (array) json_decode( (string) $refund['ticket_ids'], true ) ) ); }
+		}
+		$out = array();
+		foreach ( \PassCaptain\Sales\PackageRefunds::overview( $order, $reserved ) as $package_id => $package ) {
+			if ( (int) $package['refundable'] < 1 ) { continue; }
+			$package['amounts'] = array();
+			$most = min( 20, (int) $package['refundable'] );
+			for ( $n = 1; $n <= $most; $n++ ) {
+				$one = Refunds::preview( $order, array(), array( 'packages' => array( $package_id => $n ) ) );
+				if ( is_wp_error( $one ) ) { break; }
+				$package['amounts'][] = (int) $one['amount_minor'];
+			}
+			$out[ (int) $package_id ] = $package;
+		}
+		return $out;
 	}
 
 	/** Puts sales whose storno refund was rejected back to "completed" (new attempt key). */
@@ -1547,6 +1668,7 @@ final class Service {
 		}
 		ksort( $vat );
 		$issuer = self::receipt_issuer( (int) $sale->order_id );
+		$rounding = (int) ( $sale->rounding_minor ?? 0 );
 		return array(
 			'order_id' => (int) $sale->order_id,
 			'sale_id' => (int) $sale->sale_id,
@@ -1566,14 +1688,25 @@ final class Service {
 			'currency' => $sale->currency,
 			'method' => $sale->payment_method,
 			'method_label' => self::method_label( $sale->payment_method ),
+			// SET-PC-23: cash rounding (0 = none) and the amount paid in cash; the storno part of a voided sale.
+			'rounding_minor' => $rounding,
+			'payable_minor' => (int) $sale->total_minor + $rounding,
+			'storno_rounding_minor' => self::storno_rounding( $sale ),
 			'tendered_minor' => null === $sale->tendered_minor ? null : (int) $sale->tendered_minor,
-			'change_minor' => null === $sale->tendered_minor ? null : max( 0, (int) $sale->tendered_minor - (int) $sale->total_minor ),
+			'change_minor' => null === $sale->tendered_minor ? null : max( 0, (int) $sale->tendered_minor - (int) $sale->total_minor - $rounding ),
 			'cashier' => self::receipt_cashier( $sale->cashier_id ),
 			'session_id' => (int) $sale->session_id,
 			'register' => self::register_label( $sale->session_id ),
 			'order' => $order ? $order->public_id : '',
 			'footer' => (string) Settings::get( 'boxoffice_receipt_footer' ),
 		);
+	}
+
+	/** SET-PC-23: cash rounding of the storno payout of a sale (movement of its storno refund; 0 = none). */
+	private static function storno_rounding( $sale ) {
+		if ( ! (int) $sale->storno_refund_id || ! CashRounding::ready() ) { return 0; }
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT rounding_minor FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_boxoffice_movements', (int) $sale->storno_refund_id ) );
 	}
 
 	/** Order lines of a receipt, with the values as paid (OrderLines::paid_columns()). */
@@ -1600,9 +1733,8 @@ final class Service {
 		$stored = Orders::snapshot_line_discounts( $order );
 		$line_discount_sum = array_sum( array_map( static function ( $line ) { return (int) ( $line->discount_minor ?? 0 ); }, $lines ) );
 		if ( null !== $stored && 0 === $line_discount_sum && $discount > 0 ) {
-			foreach ( $lines as $index => $line ) {
-				if ( isset( $stored[ (int) $line->ticket_type_id ] ) ) { $after[ $index ] = max( 0, (int) $line->line_total_minor - min( (int) $line->line_total_minor, (int) $stored[ (int) $line->ticket_type_id ] ) ); }
-			}
+			// Per-type discounts split over the lines of a type (packages follow-up 1, OrderLines::split_per_type()).
+			foreach ( \PassCaptain\OrderLines::split_per_type( $lines, $stored ) as $index => $line_discount ) { $after[ $index ] = max( 0, (int) $lines[ $index ]->line_total_minor - min( (int) $lines[ $index ]->line_total_minor, $line_discount ) ); }
 		}
 		return $after;
 	}
@@ -1670,6 +1802,12 @@ final class Service {
 		}
 		$h .= '</table>';
 		foreach ( (array) ( $r['seller_notes'] ?? array() ) as $note ) { $h .= '<p class="small">' . esc_html( (string) $note ) . '</p>'; }
+		// SET-PC-23: rounding line and the amount paid (or paid back) in cash.
+		$rounding = $storno ? (int) $r['storno_rounding_minor'] : (int) $r['rounding_minor'];
+		if ( $rounding ) {
+			$cash = $storno ? (int) $r['total_minor'] - $rounding : (int) $r['payable_minor'];
+			$h .= '<table><tr><td>' . esc_html__( 'Rundung', 'pass-captain' ) . '</td><td class="n">' . esc_html( ( $rounding > 0 ? '+' : '' ) . $m( $rounding ) ) . '</td></tr></table><table class="big"><tr><td>' . esc_html( $storno ? __( 'AUSZAHLUNG BAR', 'pass-captain' ) : __( 'ZU ZAHLEN BAR', 'pass-captain' ) ) . '</td><td class="n">' . esc_html( $sign . $m( $cash ) ) . '</td></tr></table>';
+		}
 		$h .= '<div class="sep"></div><p>' . esc_html( __( 'Zahlart:', 'pass-captain' ) . ' ' . $r['method_label'] ) . '</p>';
 		if ( ! $storno && null !== $r['tendered_minor'] ) {
 			$h .= '<table><tr><td>' . esc_html__( 'Gegeben', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( $r['tendered_minor'] ) ) . '</td></tr><tr><td>' . esc_html__( 'Rückgeld', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( $r['change_minor'] ) ) . '</td></tr></table>';

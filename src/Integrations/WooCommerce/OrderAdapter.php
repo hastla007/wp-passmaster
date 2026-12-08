@@ -82,9 +82,6 @@ final class OrderAdapter {
 	/** Job that retries mirroring a WooCommerce refund after a database error. */
 	const REFUND_SYNC_JOB = 'woocommerce_refund_sync';
 
-	/** @var array<string,bool> "{trash|delete}|{order id}" handled in this request (release_removed_order()). */
-	private static $removed = array();
-
 	/** Displays submitted seller-specific fiscal receipts on the customer order-details page. */
 	public static function render_fiscal_receipts( $wc_order ) {
 		if ( ! is_object( $wc_order ) || ! is_callable( array( $wc_order, 'get_meta' ) ) ) { return; }
@@ -129,6 +126,8 @@ final class OrderAdapter {
 
 		// Optional: Pass Captain prices (e.g. series price tiers) in the cart.
 		CartPricing::register();
+		// Package products with mixed VAT rates: tax split by the components (package follow-up 6, interim).
+		PackageTax::register();
 		// Time slots of service resources sold as products (PASS-FE-17).
 		ServiceSlots::register();
 
@@ -528,6 +527,17 @@ final class OrderAdapter {
 	}
 
 	/**
+	 * Quantities per ticket type of everything the cart sells through Pass Captain: ticket products
+	 * plus the price positions (ticket types) of time-slot lines (ServiceSlots). The checkout asks the
+	 * participant fields for these (FE17-W2); limits and stock checks keep using cart_quantities().
+	 *
+	 * @return array<int,int>
+	 */
+	public static function checkout_quantities() {
+		return ServiceSlots::cart_types();
+	}
+
+	/**
 	 * Returns a customer facing error if $quantity units of the ticket type cannot be bought now.
 	 * This check is non-locking; the binding check happens when the hold is placed.
 	 */
@@ -706,13 +716,13 @@ final class OrderAdapter {
 		$attendees = Attendees::for_order( $wc_order );
 		// Optional marketing opt-in of the WooCommerce checkout: recorded once, with the first (seller) order.
 		$marketing = \PassCaptain\MarketingConsent::woo_optin( $wc_order );
+		// SET-PC-17: additional consents of the WooCommerce checkout, recorded with every seller order whose events they apply to.
+		$consents  = \PassCaptain\CheckoutConsents::woo_consents( $wc_order );
 		$created   = array();
 		$hold      = 0;
 		foreach ( $allocation['sellers'] as $key => $seller ) {
 			$lines  = $seller['lines'];
 			$types  = array_keys( $lines );
-			// Attendee entries of package tickets carry the component's type (Sales\Packages).
-			$attendee_types = $split ? \PassCaptain\Sales\Packages::with_components( $types ) : $types;
 			$result = Orders::create(
 				array(
 					'email'           => $email,
@@ -720,8 +730,8 @@ final class OrderAdapter {
 						return array( 'ticket_type_id' => $line['ticket_type_id'], 'quantity' => $line['quantity'] );
 					}, $lines ) ),
 					'idempotency_key' => $wc_order->get_id() . '-' . $attempt . ( $split ? '-' . $key : '' ),
-					'attendees'       => $split ? array_values( array_filter( $attendees, static function ( $a ) use ( $attendee_types ) {
-						return is_array( $a ) && in_array( absint( $a['ticket_type_id'] ?? 0 ), $attendee_types, true );
+					'attendees'       => $split ? array_values( array_filter( $attendees, static function ( $a ) use ( $types ) {
+						return is_array( $a ) && in_array( absint( $a['ticket_type_id'] ?? 0 ), $types, true );
 					} ) ) : $attendees,
 				),
 				array(
@@ -741,6 +751,7 @@ final class OrderAdapter {
 					'fiscal_payment_method' => '' !== $payment_method ? $payment_method : 'unknown',
 					'attendees_deferred'    => (bool) $after_payment,
 					'marketing_optin'       => $created ? null : $marketing,
+					'checkout_consents'     => $consents,
 				) + ServiceSlots::core_internal( $service, $types )
 			);
 			if ( is_wp_error( $result ) ) {
@@ -751,8 +762,7 @@ final class OrderAdapter {
 				return $result;
 			}
 			$created[ $key ] = absint( $result['order_id'] );
-			// A reused attempt (parallel submission with the same key) reports no hold duration of its own.
-			$hold            = (int) ( $result['hold_minutes'] ?? self::hold_minutes() );
+			$hold            = (int) $result['hold_minutes'];
 		}
 		$first = (int) reset( $created );
 		$wc_order->update_meta_data( self::ATTEMPT_META, $attempt );
@@ -946,9 +956,7 @@ final class OrderAdapter {
 
 	/** Hold duration for WooCommerce orders (at least the WooCommerce "hold stock" setting). */
 	private static function hold_minutes() {
-		// SET-PC-P2: at least the Pass Captain checkout hold ("hold_minutes"), as the help text of woo_hold_minutes
-		// says; it only lengthens the hold (the built-in 10 minutes and "hold stock" stay the lower bounds).
-		$minutes = max( Orders::HOLD_MINUTES, absint( \PassCaptain\Settings::get( 'hold_minutes', Orders::HOLD_MINUTES ) ), absint( get_option( 'woocommerce_hold_stock_minutes', 60 ) ) );
+		$minutes = max( Orders::HOLD_MINUTES, absint( get_option( 'woocommerce_hold_stock_minutes', 60 ) ) );
 		$own = absint( \PassCaptain\Settings::get( 'woo_hold_minutes', 0 ) ); // SET-PC-29: 0 = automatic.
 		if ( $own > 0 ) { $minutes = max( $own, $minutes ); } // Only longer: never shorter than WooCommerce's "hold stock" (late payments).
 		return (int) apply_filters( 'wpcap_woocommerce_hold_minutes', $minutes );
@@ -1555,13 +1563,6 @@ final class OrderAdapter {
 		if ( ! $wc_order ) {
 			return;
 		}
-		// SET-PC-P2: posts storage (and HPOS with synchronisation) fires wp_trash_post/before_delete_post and
-		// woocommerce_trash_order/woocommerce_before_delete_order for the same order: handle it once per request.
-		$once = $how . '|' . (int) $wc_order->get_id();
-		if ( isset( self::$removed[ $once ] ) ) {
-			return;
-		}
-		self::$removed[ $once ] = true;
 		$paid = array();
 		foreach ( self::core_order_ids( $wc_order ) as $core_id ) {
 			$result = Orders::cancel_order( $core_id, 'woocommerce_order_' . $how, true );
@@ -1578,7 +1579,6 @@ final class OrderAdapter {
 
 	/** A restored unpaid order reserves its tickets again (its hold was released when it was trashed). */
 	private static function restore_untrashed_order( $wc_order_id ) {
-		unset( self::$removed[ 'trash|' . absint( $wc_order_id ) ] ); // Trashing it again is a new removal.
 		$wc_order = wc_get_order( absint( $wc_order_id ) );
 		if ( ! $wc_order || ( is_callable( array( $wc_order, 'is_paid' ) ) && $wc_order->is_paid() ) ) {
 			return;

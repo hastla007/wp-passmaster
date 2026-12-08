@@ -182,18 +182,12 @@ final class Page {
 				$summary[ $refund_label ] = sprintf( __( 'erstattet %1$s, einbehalten %2$s', 'pass-captain' ), Scope::money( (int) $fee['refunded'], (string) $fee_currency ), Scope::money( (int) $fee['kept'], (string) $fee_currency ) );
 			}
 		}
-		foreach ( (array) ( $report['noshow_fees'] ?? array() ) as $fee_currency => $fee ) {
-			// E18-3: payment orders of no-show fees (no tickets) are part of the gross sales above.
-			/* translators: %s: VAT amount */
-			$fee_tax = sprintf( __( 'USt %s', 'pass-captain' ), Scope::money( (int) $fee['tax'], (string) $fee_currency ) );
+		foreach ( (array) ( $report['noshow_fees'] ?? array() ) as $noshow_currency => $noshow ) {
+			// E18-3: no-show fee payments are not ticket revenue; they are not part of the figures above.
 			/* translators: %s: currency code */
-			$fee_label = sprintf( __( 'davon No-Show-Gebühren (%s)', 'pass-captain' ), $fee_currency );
-			$summary[ $fee_label ] = Scope::money( (int) $fee['gross'], (string) $fee_currency ) . ' (' . $fee_tax . ')';
-			if ( (int) $fee['refunded'] ) {
-				/* translators: %s: currency code */
-				$refund_label = sprintf( __( 'No-Show-Gebühren erstattet (%s)', 'pass-captain' ), $fee_currency );
-				$summary[ $refund_label ] = '-' . Scope::money( (int) $fee['refunded'], (string) $fee_currency );
-			}
+			$noshow_label = sprintf( __( 'No-Show-Gebühren (%s, nicht im Ticketumsatz)', 'pass-captain' ), $noshow_currency );
+			/* translators: 1: fees after refunds, 2: number of payments, 3: VAT amount, 4: refunded fees */
+			$summary[ $noshow_label ] = sprintf( __( '%1$s aus %2$d Zahlungen (USt %3$s, erstattet %4$s)', 'pass-captain' ), Scope::money( (int) $noshow['revenue'], (string) $noshow_currency ), (int) $noshow['orders'], Scope::money( (int) $noshow['revenue_tax'], (string) $noshow_currency ), Scope::money( (int) $noshow['refunded'], (string) $noshow_currency ) );
 		}
 		$summary = self::metrics( $summary, $report, $filters );
 		foreach ( $summary as $k => $v ) { echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>'; }

@@ -45,6 +45,12 @@ final class OrderPortal {
 			wp_safe_redirect( add_query_arg( self::link_args( $public_id, $token ) + array( 'wpcap_consent_result' => is_wp_error( $result ) ? 'error' : $result ), home_url( '/' ) ) . '#wpcap-consents' );
 			\PassCaptain\Http::end();
 		}
+		// SET-PC-17: withdrawal of a checkout consent of the order, same pattern (result shown in the consent card).
+		if ( \PassCaptain\Http::is_post() && isset( $_POST[ CheckoutConsents::PORTAL_OP ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in CheckoutConsents::handle_portal_post().
+			$result = CheckoutConsents::handle_portal_post( $order, wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			wp_safe_redirect( add_query_arg( self::link_args( $public_id, $token ) + array( 'wpcap_consent_result' => is_wp_error( $result ) ? 'error' : $result ), home_url( '/' ) ) . '#wpcap-consents' );
+			\PassCaptain\Http::end();
+		}
 		// Marketing opt-in: "Werbe-E-Mails abbestellen" for the order's e-mail address, same pattern.
 		if ( \PassCaptain\Http::is_post() && isset( $_POST['wpcap_marketing_op'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in MarketingConsent::handle_portal_post().
 			$result = MarketingConsent::handle_portal_post( $order, wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing

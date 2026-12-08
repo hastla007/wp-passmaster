@@ -58,8 +58,8 @@ final class Attendees {
 	 * collected and fully validated when the offer is accepted, A536).
 	 * $options['allow_missing']: tickets without any attendee entry are accepted even with required
 	 * fields (trusted adapters only; entries that are given are still validated).
-	 * $options['allow_missing_types']: the same for these ticket types only (for adapters that cannot ask
-	 * some types; since the package follow-up the core checkout validates package tickets like single tickets).
+	 * $options['allow_missing_types']: the same for these ticket types only (tickets of packages,
+	 * Sales\Packages: the checkout form asks no attendee data for them; the portal collects it).
 	 * $options['skip_required']: given entries may leave required fields empty (complimentary tickets:
 	 * staff only know the guest's name; the guest completes the rest in the portal).
 	 * For backwards compatibility the third/fourth parameters may also be the booleans
@@ -109,6 +109,22 @@ final class Attendees {
 		}
 		// Add-on products and package lines (Sales\Addons, Sales\Packages) get no tickets, so no attendee data is asked or kept for them.
 		$addon_types = Sales\Addons::non_admission_ids( $known_types );
+		// Packages: the tickets of a package are tickets of its components' own types, and their attendee data is
+		// given per component type (as for a single ticket of that type). An entry for the package type itself
+		// would be dropped, so one that carries data (strict channels: any entry) is refused and names the entry.
+		$package_types = $attendees && $addon_types ? Sales\Packages::ids( $addon_types ) : array();
+		if ( $package_types ) {
+			$seen = array();
+			foreach ( $attendees as $index => $entry ) {
+				$entry_type = is_array( $entry ) ? absint( $entry['ticket_type_id'] ?? 0 ) : 0;
+				if ( ! in_array( $entry_type, $package_types, true ) ) { continue; }
+				$position = $seen[ $entry_type ] ?? 0;
+				$seen[ $entry_type ] = $position + 1;
+				if ( $strict || Sales\Packages::entry_has_data( $entry ) ) {
+					return new \WP_Error( 'wpcap_attendees_invalid', __( 'Angaben zu Teilnehmenden gehören zu den Tickets im Paket, nicht zum Paket selbst. Bitte gib sie je enthaltener Ticketart an.', 'pass-captain' ), array( 'status' => 400, 'index' => (int) $index, 'ticket_type_id' => $entry_type, 'position' => (int) $position, 'reason' => 'package_attendee' ) );
+				}
+			}
+		}
 		foreach ( $lines as $type_id => $quantity ) {
 			if ( in_array( (int) $type_id, $addon_types, true ) ) { continue; }
 			$allow_missing = $allow_missing_all || in_array( (int) $type_id, $missing_types, true );

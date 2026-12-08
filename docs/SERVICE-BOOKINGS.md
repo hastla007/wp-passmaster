@@ -206,11 +206,6 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Zahlungsfrist). Der Preis-Snapshot nennt `noshow_fee` (`fee_id`, `booking_id`, `slot_id`). Stripe, PayPal
   und Mollie leiten auf ihre Zahlungsseite weiter, Überweisung zeigt Bankdaten, Verwendungszweck und Frist.
   Dieselbe Zahlart nutzt die offene Bestellung erneut; eine andere Zahlart storniert sie und legt eine neue an.
-- **Bestellart** (E18-3): Der Snapshot-Eintrag `noshow_fee` ist das Kennzeichen der Zahlungsbestellung
-  (`NoShowFees::order_type()`, kein eigenes Datenbankfeld). Webhook `order.paid` (Schema 1.1) und
-  Connector-Ereignis `order_paid` (Vertrag 1.3.0) tragen `order_type` = `noshow_fee`, alle anderen Bestellungen
-  `tickets`. Der Umsatzbericht zeigt „davon No-Show-Gebühren“ je Währung (Brutto, USt, Erstattungen) als eigene
-  Zeile und im CSV einen eigenen Abschnitt; die Gebühr bleibt in den Summen enthalten.
 - **Bezahlt** (`wpcap_order_paid`, idempotent): Status `paid`, Audit `service_noshow_fee_paid`, Mail
   `service_noshow_fee_paid` mit Link zur Bestellung (Beleg; dort auch die Rechnung) und gegebenenfalls der
   Rechnungsnummer. Die Rechnung entsteht wie bei jeder Bestellung mit der Einstellung `auto_invoice`
@@ -219,8 +214,30 @@ Code: `src/Services/NoShowFees.php`; Liste und Aktionen unter **Ressourcen & Zei
   Nachprüfung verspäteter Zahlungen keinen offenen Verkauf und keine Kapazität (`Orders\Payment`).
   Zahlt jemand eine nicht mehr offene Gebühr (bereits bezahlt, storniert), bleibt sie unverändert; Audit
   `service_noshow_fee_payment_unmatched` und Support-Log, die Erstattung erfolgt über die Bestellung.
-- Die Zahlungsbestellung erscheint wie andere Bestellungen in Bestellliste, Berichten und Exporten (Umsatz des
-  Events der Ressource) und löst die üblichen Bestell-Ereignisse aus (z. B. Webhook `order.paid` ohne Tickets).
+- Die Zahlungsbestellung erscheint wie andere Bestellungen in Bestellliste, Buchhaltungsexport und Belegen und
+  löst die üblichen Bestell-Ereignisse aus (Webhook `order.paid` ohne Tickets). **Kennzeichnung (E18-3):** Das
+  Bestellobjekt der Webhooks trägt `order_type` = `noshow_fee` (sonst `standard`; [WEBHOOKS.md](WEBHOOKS.md)).
+  Der Umsatzbericht zählt die Zahlung **nicht** als Ticketumsatz (nicht in Summen, Events, Terminen, Ticketarten,
+  Kanälen, Steuersätzen, Kampagnen), sondern zeigt je Währung eine eigene Zeile „No-Show-Gebühren (…, nicht im
+  Ticketumsatz)“ mit Zahlungen, Betrag nach Erstattungen, USt und Erstattungen (CSV: Abschnitt
+  „No-Show-Gebühren“ je Steuersatz; Daten `noshow_fees`). Das Abrechnungsblatt je Termin weist sie ebenfalls
+  getrennt aus, außerhalb der Deal-Basis. Die USt wird so ausgewiesen, wie sie berechnet wurde (Satz der Ticketart);
+  die steuerliche Behandlung der Gebühr ist offen (E18-2, Steuerberatung).
+- **Folgeentscheidungen der Inhaberin vom 07.12.2026 (D07a, nur Ergänzungen):**
+  - *Veranstalter-Abrechnungen* (`Partners\Settlements`): Die Zahlungsbestellung ist nie eine Abrechnungsposition –
+    keine Provision, keine Ticketgebühr, nicht im Ticketumsatz und nicht im Auszahlungsbetrag. Sie steht als eigene
+    Zeile daneben (`totals.noshow_fees`: Zahlungen der Bestellungen des Monats, Erstattungen des Monats, USt je Satz
+    wie berechnet; Hinweis im Dokument, Abschnitt in der CSV). Eine Gebühr, die vor dieser Änderung schon als
+    Verkauf abgerechnet wurde, behält ihre Korrektur bei einer Erstattung. Ob und wie die Gebühr an den Veranstalter
+    weitergegeben wird, ist mit der steuerlichen Prüfung offen (E18-2).
+  - *Partner-API*: `/partner/reports` mit Block `noshow_fees` je Währung (wie der Umsatzbericht),
+    `/partner/orders` mit `order_type`, `/partner/settlements` mit `noshow_fees` und `service_period`
+    ([PARTNER-API.md](PARTNER-API.md)).
+  - *Netzwerkbericht* (Multisite): je Site `noshow_fees` und im Bericht `noshow_totals` (Anteil der No-Show-Gebühren
+    an Bestellungen, Brutto, Erstattungen, Netto); die bisherigen Zahlen bleiben unverändert. CSV: nach den
+    bisherigen Zeilen ein eigener Kopf mit `order_type` und Zeilen `noshow_fee` je Site und Währung plus Summe.
+  - *Connector-Ereignisse*: `order_type` in den Bestell-Payloads und in `refund_completed`
+    ([EXTENSIONS.md](EXTENSIONS.md#connectoren)).
 
 ### Verkauf über WooCommerce (PASS-FE-17)
 
@@ -235,10 +252,10 @@ unbezahlte Stornierung gibt frei, Komplett-Erstattung beendet. Eine WooCommerce-
 oder storniert die Buchung ihrer Position (`release_refunded_tickets()`, keine zweite Erstattung). Stornierungen und
 günstigere Umbuchungen in Pass Captain erstatten über eine WooCommerce-Erstattung der Buchungsposition (Filter
 `wpcap_service_refund_external`); Zahlarten ohne automatische Erstattung bekommen eine Bestellnotiz. Die
-Buchungsliste verlinkt die WooCommerce-Bestellung. Teilnehmerfelder der Preis-Ticketart fragt der WooCommerce-Checkout
-je Platz ab; die Antworten landen an den Tickets der Buchung (FE17-W2). Für Bestellungen ohne Checkout wählt das Team
-das Zeitfenster im Bestelleditor, REST-Bestellungen übergeben `_wpcap_service_slot_id` als Positionsmeta (FE17-W3).
-Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
+Buchungsliste verlinkt die WooCommerce-Bestellung. Block-Produktseiten bekommen dieselbe Auswahl als Formular (mit
+JavaScript über die Store API), Teilnehmerfelder der Preis-Ticketart fragt der WooCommerce-Checkout ab, und im Admin
+oder per REST angelegte Bestellungen bekommen das Zeitfenster im Bestelleditor bzw. als Positionsmeta
+`_wpcap_service_slot_id` (FE17-W1 bis W3). Einzelheiten und Grenzen: [WOOCOMMERCE.md](WOOCOMMERCE.md),
 „Zeitfenster (Servicebuchungen) verkaufen“.
 
 ### Zugang für Kund:innen
@@ -350,7 +367,7 @@ des Passes.
 ## Audit-Log (Auszug)
 
 `service_booking_reserved|confirmed|pending_confirmation|capacity_lost|cancelled|declined|rebooked|checked_in|no_show|refund_failed|partner_confirmed|order_attached|expired|reduced`,
-`woocommerce_service_refund_manual`,
+`woocommerce_service_refund_manual`, `woocommerce_order_slot_chosen`,
 `service_noshow_fee_sent|cancelled|payment_started|paid|payment_unmatched`,
 `service_resource_partner_changed`, `service_waitlist_joined|offered|accepted|declined|left|removed|offer_expired`,
 `waitlist_confirmed`, `waitlist_offer_made|offer_accepted|offer_declined|offer_expired|unsubscribed`, `member_pass_service_redeemed`,
@@ -370,23 +387,26 @@ Live-Region, Du-Form, REST-Routen mit Berechtigungsprüfung; keine Abbuchung in 
 `zz_p27_noshow_fee.php` (No-Show-Gebühr per Zahlungslink: Rechte, Versand/erneuter Versand, Linkseite, Stripe,
 PayPal und Mollie mit HTTP-Stubs, Überweisung, Beleg/Rechnung, verspätete Zahlung, Fristablauf ohne Mahnung,
 Storno, nicht zuordenbare Zahlung, kostenlose Ressource, Admin-Liste),
+`zz_d07a_noshow_settlement.php` (No-Show-Gebühr in Veranstalter-Abrechnung, Partner-API, Netzwerkbericht und
+Connector-Ereignissen; Leistungszeitraum der Abrechnungsdokumente),
 `zzzz_services_h_woocommerce.php` (Verkauf über WooCommerce: Produktverknüpfung und Rechte, Produktseite, Hold beim
 Hinzufügen klassisch und per Store API, doppeltes Hinzufügen und Überbuchung abgelehnt, Mengenänderung, Entfernen,
 abgelaufener Hold, Checkout mit Rechnungsadresse und erneutem Versuch, Zahlung genau einmal trotz wiederholter
 Statuswechsel, Storno/fehlgeschlagene Zahlung, Erstattung mit Menge je Position, Komplett-Erstattung, Stornierung in
-Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS),
-`zz_fe17_w2_w3.php` (Teilnehmerfelder der Preis-Ticketart im klassischen und im Block-Checkout bis an die Tickets;
-Zeitfenster-Auswahl im Bestelleditor mit Berechtigung, Nonce, Ressourcen- und Kapazitätsprüfung, Sperre nach der
-Buchung, Ticketausstellung nach dem Speichern bei bezahlter Bestellung; REST-Positionsmeta mit Prüfung).
+Pass Captain mit WooCommerce-Erstattung und manueller Zahlart, Admin-Link mit HPOS);
+`zzzz_services_i_woocommerce_fe17w.php` (FE17-W1 bis W3: Konfiguration des Wählers, Formular der Block-Produktseite
+auch ohne JavaScript, Store-API-Produktdaten, Teilnehmerfelder klassisch und im Block bis zu den Tickets, Bestelleditor
+mit Nonce, Berechtigung, Prüfungen und Buchung bei Zahlung, sofortige Buchung einer schon bezahlten Bestellung,
+REST-Positionsmeta mit Fehlern 400/409) und `tests/js/wc-service-slots.test.js`.
 
 ## Offene Punkte
 
 - **No-Show-Gebühr bei kostenlosen Ressourcen**: Der Zahlungslink braucht eine Ressource mit Ticketart; ohne
   Preis wird die Gebühr weiterhin nur vermerkt.
-- **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben. Offen: ein Zeitfenster-Wähler
-  als Block bzw. für reine Store-API-Frontends (heute das klassische Produktformular; die Store API nimmt
-  `wpcap_service` an) und Nachladen der Wochen ohne Seitenwechsel. Teilnehmerfelder im WooCommerce-Checkout
-  (FE17-W2) und die Zeitfenster-Auswahl für Admin-/REST-Bestellungen (FE17-W3) sind gebaut.
+- **Verkauf von Zeitfenstern über WooCommerce** (PASS-FE-17): gebaut, siehe oben, einschließlich der Folgepunkte
+  FE17-W1 bis W3 (Wähler auf Block-Produktseiten mit Nachladen der Wochen und Store API, Produktdaten für reine
+  Store-API-Frontends, Teilnehmerfelder der Preis-Ticketart im WooCommerce-Checkout, Zeitfenster-Auswahl im
+  Bestelleditor und als REST-Positionsmeta). Offen: nichts aus dieser Liste.
 - Die Verwaltungsansicht der Buchungsseite (Buchungs-Token) bietet nur Ziele zum gleichen Preis an; eine
   Umbuchung auf ein teureres Zeitfenster mit Zuzahlung geht über das Bestellportal bzw. die REST-Routen mit
   Bestellzugang.

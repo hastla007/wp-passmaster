@@ -264,15 +264,11 @@ final class BuyerLimits {
 		$source = sanitize_key( (string) ( $internal['source'] ?? ( $internal['key_namespace'] ?? 'native' ) ) );
 		$by_event = array();
 		$names = array();
-		$unseated = array();
 		foreach ( (array) $selected as $line ) {
 			$event_id = (int) $line['event_id'];
 			$type_id = (int) $line['type']->ticket_type_id;
 			$by_event[ $event_id ][ $type_id ] = ( $by_event[ $event_id ][ $type_id ] ?? 0 ) + (int) $line['quantity'];
 			$names[ $type_id ] = (string) $line['type']->name;
-			// Add-on products and package lines are no tickets: they count for no "whole event" limit (a
-			// package's ticket components are lines of their own type and count).
-			if ( ! \PassCaptain\Sales\Addons::admits( $line['type'] ) ) { $unseated[ $type_id ] = true; }
 		}
 		ksort( $by_event, SORT_NUMERIC );
 		$limits = array();
@@ -291,7 +287,7 @@ final class BuyerLimits {
 		$table = Holds::table( 'buyers' );
 		foreach ( $limits as $event_id => $event_limits ) {
 			$ordered = $by_event[ $event_id ];
-			$ordered_total = array_sum( array_diff_key( $ordered, $unseated ) );
+			$ordered_total = array_sum( $ordered );
 			foreach ( $keys as $key ) {
 				// Exclusive row lock, also when the row is new (no shared-lock upgrade, no gap lock).
 				$wpdb->query( $wpdb->prepare( "INSERT INTO $table (event_id,buyer_key,holdings,updated_at) VALUES (%d,%s,'{}',%s) ON DUPLICATE KEY UPDATE updated_at=VALUES(updated_at)", $event_id, $key, $now ) );
@@ -301,7 +297,7 @@ final class BuyerLimits {
 				$holdings = is_array( $holdings ) ? $holdings : array();
 				$current = self::current( $holdings, $now );
 				if ( null === $current ) { throw new \RuntimeException( 'db_busy' ); }
-				$had_total = self::ticket_total( $current['types'] );
+				$had_total = array_sum( $current['types'] );
 				if ( isset( $event_limits[0] ) && $had_total + $ordered_total > $event_limits[0] ) {
 					/* translators: 1: maximum tickets per person, 2: tickets the buyer already has */
 					self::$messages['allocation_buyer_limit'] = sprintf( __( 'Pro Person sind höchstens %1$d Tickets für dieses Event möglich; du hast bereits %2$d.', 'pass-captain' ), $event_limits[0], $had_total );
@@ -383,8 +379,8 @@ final class BuyerLimits {
 				unset( $holdings[ (string) $order_id ] );
 				$current = self::current( $holdings, $now );
 				if ( null === $current ) { return \PassCaptain\Errors::busy( '', 'db_busy' ); }
-				$had_total = self::ticket_total( $current['types'] );
-				if ( isset( $event_limits[0] ) && $had_total + self::ticket_total( $ordered ) > $event_limits[0] ) {
+				$had_total = array_sum( $current['types'] );
+				if ( isset( $event_limits[0] ) && $had_total + array_sum( $ordered ) > $event_limits[0] ) {
 					/* translators: 1: maximum tickets per person, 2: tickets the buyer already has */
 					return new \WP_Error( 'allocation_buyer_limit', sprintf( __( 'Pro Person sind höchstens %1$d Tickets für dieses Event möglich; du hast bereits %2$d.', 'pass-captain' ), $event_limits[0], $had_total ), array( 'status' => 409 ) );
 				}
@@ -448,7 +444,7 @@ final class BuyerLimits {
 			$holdings[ (string) $order_id ] = $recorded;
 			$current = self::current( $holdings, $now );
 			if ( null === $current ) { return \PassCaptain\Errors::busy( '', 'db_busy' ); }
-			if ( isset( $limits[0] ) && self::ticket_total( $current['types'] ) + $quantity > $limits[0] ) {
+			if ( isset( $limits[0] ) && array_sum( $current['types'] ) + $quantity > $limits[0] ) {
 				/* translators: %d: maximum tickets per person */
 				return new \WP_Error( 'allocation_buyer_limit', sprintf( _n( 'Pro Person ist höchstens %d Ticket für dieses Event möglich.', 'Pro Person sind höchstens %d Tickets für dieses Event möglich.', $limits[0], 'pass-captain' ), $limits[0]), array( 'status' => 409 ) );
 			}
@@ -510,15 +506,6 @@ final class BuyerLimits {
 		return array( 'types' => $types, 'holdings' => $kept );
 	}
 
-	/**
-	 * Sum of the units of types that admit (tickets), without add-on products and package lines.
-	 *
-	 * @param array<int,int> $types type_id => units.
-	 */
-	public static function ticket_total( array $types ) {
-		return array_sum( array_diff_key( $types, array_fill_keys( \PassCaptain\Sales\Addons::non_admission_ids( array_keys( $types ) ), true ) ) );
-	}
-
 	/** Tickets a buyer (e-mail) currently has for an event (for staff/tests; non-locking). */
 	public static function count_for( $event_id, $email, $user_id = 0 ) {
 		global $wpdb;
@@ -527,7 +514,7 @@ final class BuyerLimits {
 			$raw = $wpdb->get_var( $wpdb->prepare( 'SELECT holdings FROM %i WHERE event_id=%d AND buyer_key=%s', Holds::table( 'buyers' ), absint( $event_id ), $key ) );
 			$holdings = json_decode( (string) $raw, true );
 			$current = self::current( is_array( $holdings ) ? $holdings : array(), \PassCaptain\Clock::mysql() );
-			$max = max( $max, self::ticket_total( $current ? $current['types'] : array() ) );
+			$max = max( $max, array_sum( $current ? $current['types'] : array() ) );
 		}
 		return $max;
 	}
@@ -559,7 +546,7 @@ final class BuyerLimits {
 			$holdings = json_decode( (string) $raw, true );
 			$current = self::current( is_array( $holdings ) ? $holdings : array(), $now );
 			if ( ! $current ) { continue; }
-			$total = max( $total, self::ticket_total( $current['types'] ) );
+			$total = max( $total, array_sum( $current['types'] ) );
 			$of_type = max( $of_type, (int) ( $current['types'][ $type_id ] ?? 0 ) );
 		}
 		$max = $limits[ $type_id ] ?? 0;
