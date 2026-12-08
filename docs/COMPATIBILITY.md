@@ -5,7 +5,7 @@
 | Komponente | Freigegeben | In CI geprüft | Hinweis |
 |---|---|---|---|
 | PHP | 8.5 | 8.5 (Syntax, Integration, Last-Smoke); 8.6 experimentell (nicht blockierend) | Minimum 8.5 (`Requires PHP`, `composer.json`, eigene Ladeprüfung) – darunter lädt das Plugin nicht |
-| WordPress | 7.0 bis 7.1 | 7.0 (Minimum) und aktuelle Version (ZIP-Installationstest) | `Requires at least: 7.0` (WordPress 6.8 wirft unter PHP 8.5 Core-Deprecations), `Tested up to: 7.1` |
+| WordPress | 7.0 bis 7.2 | 7.0 (Minimum) und aktuelle Version (ZIP-Installationstest) | `Requires at least: 7.0` (WordPress 6.8 wirft unter PHP 8.5 Core-Deprecations), `Tested up to: 7.2` |
 | WooCommerce (optional) | 11.2.2 bis 11.3 | 11.2.2 (Minimum) und aktuelle Version, jeweils HPOS an und aus | `WC requires at least` / `WC tested up to` im Plugin-Header (11.2.0/11.2.1 übernehmen Bestell-/Zahlungsdaten eines früheren Store-API-Checkouts im selben PHP-Prozess, behoben in 11.2.2) |
 | MariaDB | 12.3 | 12.3 × PHP 8.5 (8.6 experimentell) | Minimum 12.3; ältere Server: nur Warnung in „Website-Zustand“, keine Sperre |
 | MySQL | 9.7 | 9.7 × PHP 8.5 (8.6 experimentell) | Minimum 9.7; ältere Server: nur Warnung in „Website-Zustand“, keine Sperre; siehe unten |

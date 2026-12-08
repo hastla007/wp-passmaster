@@ -39,7 +39,7 @@ parameters:
 		-
 			message: '#^Property WP_Screen\:\:\$id \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
-			count: 5
+			count: 6
 			path: src/Admin/Menu.php
 
 		-
@@ -411,7 +411,7 @@ parameters:
 		-
 			message: '#^Action callback returns bool but should not return anything\.$#'
 			identifier: return.void
-			count: 2
+			count: 3
 			path: src/Modules/Partners.php
 
 		-

@@ -149,6 +149,7 @@ final class Menu {
 		add_action( 'admin_notices', array( self::class, 'entry_window_notice' ) );
 		add_action( 'admin_notices', array( self::class, 'missing_payment_notice' ) );
 		add_action( 'admin_notices', array( self::class, 'pay_later_gateway_notice' ) );
+		add_action( 'admin_notices', array( self::class, 'legal_texts_notice' ) );
 		UserScope::register();
 		StatusPage::register();
 		DashboardWidget::register();
@@ -326,6 +327,38 @@ final class Menu {
 		/* translators: %s: currency codes */
 		$title = sprintf( __( 'Pass Captain: Keine verfügbare Zahlungsart für %s.', 'pass-captain' ), implode( ', ', $missing ) );
 		echo '<div class="notice notice-error"><p><strong>' . esc_html( $title ) . '</strong> ' . esc_html__( 'Veröffentlichte Events können auf der Website nicht gebucht werden; die Eventkarten zeigen „Online-Verkauf derzeit nicht möglich“.', 'pass-captain' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Zahlungsart einrichten', 'pass-captain' ) . '</a></p></div>';
+	}
+
+	/**
+	 * D10/D11 (owner decision 08.12.2026): legal texts that are missing for the seller's country – small-business
+	 * sellers outside DE/AT without an own note (their invoices carry no note) and an empty or foreign
+	 * "no right of withdrawal" notice. Nothing is changed automatically. Plugin pages and the dashboard.
+	 */
+	public static function legal_texts_notice() {
+		if ( ! current_user_can( SettingsPage::CAP ) ) { return; }
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only selects the screen.
+		$dashboard = $screen && 'dashboard' === ( $screen->id ?? '' );
+		if ( ! $dashboard && ! str_starts_with( $page, 'wpcap' ) && 'pass-captain' !== $page ) { return; }
+		echo self::legal_texts_notice_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in legal_texts_notice_html().
+	}
+
+	/** HTML of legal_texts_notice() ('' when nothing is missing). */
+	public static function legal_texts_notice_html() {
+		$items = array();
+		$gaps = \PassCaptain\Partners\SalesModel::small_business_note_gaps();
+		if ( $gaps ) {
+			/* translators: %s: seller names */
+			$items[] = esc_html( sprintf( __( 'Kleinunternehmer ohne eigenen Hinweistext außerhalb von Deutschland und Österreich: %s. Für diese Länder gibt es keinen Standardtext; Rechnungen tragen bis dahin keinen Kleinunternehmer-Hinweis. Bitte den Hinweis nach dem Recht des Landes eintragen (Einstellungen → Rechnungen bzw. Veranstalter).', 'pass-captain' ), implode( ', ', $gaps ) ) );
+		}
+		$withdrawal = \PassCaptain\Frontend\LegalNotice::withdrawal_text_issue();
+		if ( 'missing' === $withdrawal ) {
+			$items[] = esc_html__( 'Der Hinweis „kein Widerrufsrecht“ ist eingeschaltet, aber ohne Text: Der Checkout zeigt keinen Widerrufshinweis. Bitte einen Text für dein Land eintragen oder ein Länderprofil übernehmen (Einstellungen → Rechtstexte).', 'pass-captain' );
+		} elseif ( 'foreign_law' === $withdrawal ) {
+			$items[] = esc_html__( 'Der Hinweis „kein Widerrufsrecht“ ist noch der frühere Standardtext mit deutschem und österreichischem Recht (§ 312g BGB / § 18 FAGG), das Verkäuferland ist aber ein anderes. Bitte den Text für dein Land prüfen (Einstellungen → Rechtstexte).', 'pass-captain' );
+		}
+		if ( ! $items ) { return ''; }
+		return '<div class="notice notice-warning wpcap-legal-texts-notice"><p><strong>' . esc_html__( 'Pass Captain: Rechtstexte fehlen (Rechtsprüfung)', 'pass-captain' ) . '</strong></p><ul><li>' . implode( '</li><li>', $items ) . '</li></ul><p><a href="' . esc_url( Forms::page_url( SettingsPage::SLUG, SettingsPage::url_args( 'legal' ) ) ) . '">' . esc_html__( 'Rechtstexte öffnen', 'pass-captain' ) . '</a> · <a href="' . esc_url( Forms::page_url( SettingsPage::SLUG, SettingsPage::url_args( 'invoices' ) ) ) . '">' . esc_html__( 'Rechnungssteller öffnen', 'pass-captain' ) . '</a></p></div>';
 	}
 
 	/**

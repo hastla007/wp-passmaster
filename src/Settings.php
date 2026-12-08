@@ -125,7 +125,10 @@ final class Settings {
 			'require_terms'             => 0,
 			// Withdrawal notices next to the order button (Frontend\LegalNotice); defaults, to be checked by the operator.
 			'withdrawal_notice'         => 1,
-			'withdrawal_notice_text'    => __( 'Hinweis: Bei Tickets für Veranstaltungen mit festem Termin besteht in der Regel kein Widerrufsrecht (§ 312g Abs. 2 Nr. 9 BGB / § 18 Abs. 1 Z 10 FAGG). Deine Bestellung ist nach dem Absenden verbindlich.', 'pass-captain' ),
+			// D11 / SET-PC-P3-10 (owner decision 08.12.2026): new installs start without a text (no § 312g BGB /
+			// § 18 FAGG without a country preset; the admin notice names the gap). Installs from before keep the
+			// former default (see legacy_withdrawal_default()).
+			'withdrawal_notice_text'    => self::legacy_withdrawal_default() ? self::legacy_withdrawal_text() : '',
 			'withdrawal_right_text'     => __( 'Für Produkte ohne festen Veranstaltungstermin (z. B. Mitgliedspässe oder Gutscheine) besteht ein gesetzliches Widerrufsrecht. Einzelheiten findest du in der Widerrufsbelehrung in den Verbraucherinformationen.', 'pass-captain' ),
 			'refund_approval_threshold' => 0,
 			// A425: presale/service fee of the own online checkout (gross, minor units; 0 = off).
@@ -205,6 +208,8 @@ final class Settings {
 			'seller_small_business_note' => '',
 			'invoice_prefix'            => 'WPC',
 			'billing_required_threshold_minor' => 25000,
+			// D13: own threshold per order currency ("CHF = 400.00" per line); other currencies keep the value above.
+			'billing_required_threshold_by_currency' => '',
 			'credit_note_prefix'        => 'RK', // Rechnungskorrektur; installs from before schema 3.8.3 keep 'GS' (Installer).
 			'auto_invoice'              => 0,
 			// A380: chart of accounts of the DATEV booking batch (skr03|skr04) and an optional own money account.
@@ -359,6 +364,22 @@ final class Settings {
 			'checkout_bot_check'        => 1,
 			'checkout_min_fill_seconds' => 3,
 		);
+	}
+
+	/**
+	 * Option set by the installer of a new site (D11): 'empty' = the default withdrawal notice is empty. Sites
+	 * without it existed before the change and keep the former default text (no silent change).
+	 */
+	const WITHDRAWAL_DEFAULT_OPTION = 'wpcap_withdrawal_default';
+
+	/** Whether this site keeps the former default withdrawal notice (installed before D11). */
+	public static function legacy_withdrawal_default() {
+		return 'empty' !== ( function_exists( 'get_option' ) ? get_option( self::WITHDRAWAL_DEFAULT_OPTION, '' ) : '' );
+	}
+
+	/** The former default withdrawal notice (DE/AT law), in the current language. */
+	public static function legacy_withdrawal_text() {
+		return __( 'Hinweis: Bei Tickets für Veranstaltungen mit festem Termin besteht in der Regel kein Widerrufsrecht (§ 312g Abs. 2 Nr. 9 BGB / § 18 Abs. 1 Z 10 FAGG). Deine Bestellung ist nach dem Absenden verbindlich.', 'pass-captain' );
 	}
 
 	/** All settings merged with defaults. */

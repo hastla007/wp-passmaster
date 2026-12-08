@@ -61,6 +61,20 @@ final class LegalNotice {
 		return '' !== $text ? array( 'kind' => 'right', 'text' => $text ) : array( 'kind' => '', 'text' => '' );
 	}
 
+	/**
+	 * D11 / SET-PC-P3-10: problem of the "no right of withdrawal" notice for the admin notice: 'missing' (switched
+	 * on, but no text in the default language: the checkout shows nothing), 'foreign_law' (the former default
+	 * text citing § 312g BGB / § 18 FAGG while the seller country is neither DE nor AT) or ''.
+	 */
+	public static function withdrawal_text_issue() {
+		if ( ! Settings::get( 'withdrawal_notice' ) ) { return ''; }
+		$text = trim( (string) Settings::get( 'withdrawal_notice_text' ) );
+		if ( '' === trim( wp_strip_all_tags( $text ) ) ) { return 'missing'; }
+		$country = \PassCaptain\Partners\SalesModel::country( Settings::get( 'seller_country' ) );
+		if ( ! in_array( $country, array( 'DE', 'AT' ), true ) && $text === trim( Settings::legacy_withdrawal_text() ) ) { return 'foreign_law'; }
+		return '';
+	}
+
 	/** URL of the privacy policy: setting privacy_url (SET-PC-19), else the WordPress privacy page ('' when none). */
 	public static function privacy_url() {
 		$own = trim( (string) Settings::get( 'privacy_url', '' ) );

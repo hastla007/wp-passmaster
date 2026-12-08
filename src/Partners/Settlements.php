@@ -1185,8 +1185,10 @@ final class Settlements {
 			$h .= '<tr><td>' . esc_html( $no_vat ? '—' : $pct( $bp ) ) . '</td><td class="n">' . esc_html( $money( $r['net'] ) ) . '</td><td class="n">' . esc_html( $money( $r['tax'] ) ) . '</td><td class="n">' . esc_html( $money( $r['gross'] ) ) . '</td></tr>';
 		}
 		$h .= '<tr><th>' . esc_html__( 'Gutschriftsbetrag', 'pass-captain' ) . '</th><th class="n">' . esc_html( $money( (int) ( $sb['net'] ?? 0 ) ) ) . '</th><th class="n">' . esc_html( $money( (int) ( $sb['tax'] ?? 0 ) ) ) . '</th><th class="n">' . esc_html( $money( (int) ( $sb['gross'] ?? 0 ) ) ) . '</th></tr></tbody></table>';
+		$sb_note = (string) ( $supplier['small_business_note'] ?? SalesModel::default_small_business_note( (string) ( $supplier['country'] ?? '' ) ) );
 		if ( ! empty( $sb['small_business'] ) ) {
-			$h .= '<p class="note">' . esc_html( (string) ( $supplier['small_business_note'] ?? SalesModel::default_small_business_note() ) ) . '</p>';
+			// D10: no built-in note outside DE/AT; an empty note prints nothing (never a foreign country's text).
+			$h .= '' !== $sb_note ? '<p class="note">' . esc_html( $sb_note ) . '</p>' : '';
 		} elseif ( ! empty( $sb['reverse_charge'] ) ) {
 			$h .= '<p class="note">' . esc_html( SalesModel::reverse_charge_note() ) . '</p><p><small>' . esc_html__( 'Die Steuer schuldet der Leistungsempfänger (§ 13b UStG / Art. 196 MwStSystRL / § 19 Abs. 1 öUStG).', 'pass-captain' ) . '</small></p>';
 		}

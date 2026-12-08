@@ -67,14 +67,22 @@ Bestellansicht zeigt das Verkaufsmodell bzw. den Rechnungssteller der Bestellung
 | Steuernummer | Pflichtangabe, wenn keine USt-IdNr. vorhanden ist |
 | USt-IdNr. qualifiziert bestätigt am | Dokumentation der Prüfung (BZSt/VIES); ohne Datum warnt die Admin-Ansicht |
 | Präfix Rechnungsnummern | nur Buchstaben/Ziffern, eindeutig, nicht gleich den Plattform-Präfixen; leer = `V{ID}` |
-| Kleinunternehmer + Hinweistext | keine USt auf Veranstalter-Belegen; Standardtext nach Land: DE § 19 UStG, AT § 6 Abs. 1 Z 27 UStG; eigener Text hat Vorrang |
+| Kleinunternehmer + Hinweistext | keine USt auf Veranstalter-Belegen; Standardtext nur für DE (§ 19 UStG) und AT (§ 6 Abs. 1 Z 27 UStG); für alle anderen Länder ist ein eigener Text Pflicht (Speichern wird sonst abgelehnt, `wpcap_small_business_note_required`); eigener Text hat Vorrang |
 | Eigenes Rechnungslayout | nur Vermittler: Logo (Mediathek-ID), Fußzeile, Zahlungsziel/-hinweis, Verkäufer-Kennungen, Sprache wie die Einstellung „Rechnungslayout“ (SET-PC-14); ersetzt auf Rechnungen im Namen des Veranstalters die Einstellung vollständig, leer = Einstellung (dort nur Sprache und Zahlungsziel); beim Ausstellen festgeschrieben ([OPERATIONS.md](OPERATIONS.md#rechnungslayout-und-pflichtangaben-set-pc-14)) |
 
 Plattformdaten (Einstellungen → Rechnungssteller): Name, Anschrift, USt-IdNr., **Steuernummer**,
 **Land** (Standard DE) und **Kleinunternehmer** mit optionalem Hinweistext. Ist die Plattform selbst
 Kleinunternehmer, tragen ihre Rechnungen (Eigenhändler-Modell und Plattform-Events) den Hinweis
-(leer = Standardtext für das Land), und eine Rechnung wird verweigert, solange die Bestellung
-Umsatzsteuer enthält (`wpcap_invoice_small_business_vat`, § 14c UStG) – Ticketarten dann mit 0 % anlegen.
+(leer = Standardtext, nur für DE und AT), und eine Rechnung wird verweigert, solange die Bestellung
+Umsatzsteuer enthält (`wpcap_invoice_small_business_vat`; die Meldung nennt § 14c UStG nur bei Land DE) –
+Ticketarten dann mit 0 % anlegen.
+
+**Kleinunternehmer außerhalb von DE/AT (Entscheidung D10, 08.12.2026, Rechtsprüfung):** Es gibt keinen
+Standardtext; beim Speichern (Einstellungen → Rechnungssteller, Veranstalter-Formular) ist ein eigener
+Hinweis Pflicht. Rechnungen und Gutschriften drucken nie den Text eines anderen Landes. Bestehende
+Installationen, die vorher ohne Text gespeichert hatten, behalten ihre Daten; ihre Belege tragen dann keinen
+Hinweis, und ein Admin-Hinweis „Rechtstexte fehlen“ nennt Plattform bzw. Veranstalter. Ein Veranstalter ohne
+Text bleibt bearbeitbar, solange Kleinunternehmer, Hinweis und Land nicht mitgesendet werden.
 
 **Kleinunternehmer schon beim Anlegen und im Checkout:** Maßgeblich ist der Rechnungssteller der Tickets
 (Vermittler-Veranstalter: dessen Feld „Kleinunternehmer“; Eigenhändler-Veranstalter und Events ohne
@@ -104,7 +112,12 @@ Veranstalter: die Plattform-Einstellung `seller_small_business`).
   Bestellbutton „Vertragspartner: {Veranstalter}, {Anschrift}“ (rechtlicher Name, sonst Anzeigename;
   Rechnungsanschrift). Dieselbe Zeile steht in der Bestellübersicht (Bestellportal), in der Ticket-Mail und
   in der Mail mit dem Bestellzugang (Platzhalter `{contract_partner}`, im Eigenhändler-Modell leer; eigene
-  Mailvorlagen müssen den Platzhalter selbst aufnehmen). Es gelten die aktuellen Veranstalterdaten.
+  Mailvorlagen müssen den Platzhalter selbst aufnehmen). Im Checkout gelten die aktuellen Veranstalterdaten;
+  beim Anlegen der Bestellung werden Name, Anschrift, USt-IdNr., Steuernummer und Land festgeschrieben
+  (Entscheidung D3, § 312f BGB; Tabelle `wpcap_partner_order_snapshots`). Bestellportal und
+  `{contract_partner}` zeigen diesen Schnappschuss, auch wenn der Veranstalter später seine Daten oder sein
+  Verkaufsmodell ändert. Bestellungen von vor dieser Änderung (ohne Schnappschuss) zeigen wie bisher die
+  aktuellen Veranstalterdaten.
 - Der Beleg enthält „Vermittelt durch {Plattform}, {Anschrift} (USt-IdNr.)“ und den Hinweis, dass die
   Plattform im Namen und für Rechnung des Veranstalters handelt.
 - **Gemischte Bestellungen** (Vermittler-Veranstalter zusammen mit anderen Veranstaltern oder
