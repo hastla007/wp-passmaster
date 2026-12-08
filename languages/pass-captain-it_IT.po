@@ -11076,6 +11076,70 @@ msgstr "Ricevuta di annullamento"
 msgid "Wirklich stornieren?"
 msgstr "Annullare davvero?"
 
+#: src/BoxOffice/Service.php
+msgid "Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe."
+msgstr "Per questa vendita non ci sono più pacchetti aperti oppure un annullamento è in attesa di approvazione."
+
+#: src/BoxOffice/Service.php
+msgid "Bitte die Anzahl der zu stornierenden Pakete angeben."
+msgstr "Indica il numero di pacchetti da annullare."
+
+#: src/BoxOffice/Service.php
+msgid "ganze Pakete"
+msgstr "pacchetti interi"
+
+#: src/BoxOffice/Service.php
+msgid "An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden."
+msgstr "Alla cassa i posti possono essere scelti solo per i biglietti di un pacchetto."
+
+#: src/BoxOffice/Page.php
+msgid "Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt."
+msgstr "Mappa della sala: i posti vengono assegnati automaticamente (migliori posti liberi, se possibile vicini) o scelti qui sotto."
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Pakete"
+msgstr "Posti per i pacchetti"
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Paket-Tickets selbst wählen"
+msgstr "Scegli manualmente i posti per i biglietti del pacchetto"
+
+#: src/BoxOffice/Page.php
+msgid "Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben."
+msgstr "Senza scelta la cassa assegna i migliori posti liberi, se possibile vicini per i biglietti di un pacchetto. Anche i componenti senza posti scelti vengono assegnati automaticamente."
+
+#: src/BoxOffice/Page.php
+msgid "Ganze Pakete stornieren"
+msgstr "Annulla pacchetti interi"
+
+#: src/BoxOffice/Page.php
+msgid "Diese Pakete wirklich stornieren?"
+msgstr "Annullare davvero questi pacchetti?"
+
+#. translators: 1: package name, 2: number of packages that can still be stornoed
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "%1$s (noch %2$d offen)"
+msgstr "%1$s (ancora %2$d aperti)"
+
+#. translators: %s: amounts for 1, 2, … packages
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "Auszahlung für 1, 2, … Pakete: %s"
+msgstr "Rimborso per 1, 2, … pacchetti: %s"
+
+#: src/BoxOffice/Page.php
+msgid "Pakete stornieren"
+msgstr "Annulla pacchetti"
+
+#: src/BoxOffice/Page.php
+msgid "Paket-Storno angelegt; er wartet auf Freigabe."
+msgstr "Annullamento dei pacchetti creato; è in attesa di approvazione."
+
+#: src/BoxOffice/Page.php
+msgid "Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken."
+msgstr "Pacchetti annullati. Paga l’importo o accreditalo sul terminale di pagamento e stampa la ricevuta di rimborso."
+
 #: src/BoxOffice/Page.php:332
 msgid "Nur einzelne Tickets stornieren"
 msgstr "Annulla solo singoli biglietti"

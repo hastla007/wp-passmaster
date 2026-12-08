@@ -1120,8 +1120,8 @@ Entscheidungen (Design):
   Tickets einzeln erstatten; vor der Ausführung wird unter Sperre erneut geprüft (sonst schlägt die Erstattung
   mit „Mindestens ein Paket wurde inzwischen bereits erstattet“ fehl). Grenzen: Erstattungen per „Betrag
   erstatten“ sind keiner Zeile zugeordnet und werden nicht gegengerechnet (der Betrag ist durch den offenen
-  Bestellbetrag begrenzt); im Bestellportal (Käufer:innen) und an der Kasse gibt es die Paket-Erstattung noch
-  nicht (offen, siehe TODO.md).
+  Bestellbetrag begrenzt); im Bestellportal (Käufer:innen) gibt es die Paket-Erstattung bewusst nicht
+  (Entscheidung der Inhaberin 08.12.2026), an der Kasse siehe unten.
 - **Eventseite:** eigener Block „Pakete & Kombi-Tickets“ (`fieldset.wpcap-packages`, `data-kind="package"`),
   Beschreibung „enthält 1 × …, 1 × …“, Preis „inkl. USt.“ ohne Satz (gemischte Sätze). Pakete zählen nicht für
   „ab“-Preis, Ausverkauft-Anzeige des Termins und Warteliste.
@@ -1130,6 +1130,17 @@ Entscheidungen (Design):
 - **Kasse (Folgeaufgabe 8, 07.12.2026):** Die Verkaufstabelle zeigt Pakete als „Name (Paket)“ mit dem Inhalt
   („enthält 1 × …“) und Zusatzprodukte als „Name (Zusatzprodukt)“ (`data-kind` an der Zeile); für beide
   gibt es keinen Teilnehmerblock.
+- **Ganze Pakete an der Kasse stornieren (Entscheidung der Inhaberin 08.12.2026):** Ein gebuchter Kassenverkauf
+  mit Paketen (Liste „Verkäufe dieser Schicht“ oder „Beleg suchen“) zeigt unter „Ganze Pakete stornieren“ je
+  Paket ein Anzahlfeld (höchstens die noch offenen Pakete) mit dem Auszahlungsbetrag für 1, 2, … Pakete. Der
+  Storno ist dieselbe Erstattung wie „Ganze Pakete erstatten“ im Erstattungsformular (Tickets der Bestandteile,
+  Anteil der Zusatzprodukte, Paketzeile; `Sales\PackageRefunds`) und wird wie jeder Kassen-Storno ausgezahlt
+  und in die offene Schicht gebucht (Auszahlungsbeleg, Z-Bericht). Es gelten die Regeln des Kassen-Stornos:
+  Erstattungsrecht (mit Freigabe-Schwelle und 2FA), nur Verkäufe der eigenen Schicht (oder Freigabe-/Admin-Recht),
+  für bar/Karte eine offene Schicht, eingecheckte Tickets nur mit `wpcap_boxoffice_override` und Grund (Audit
+  `pos_storno_override`), nur mit Netzverbindung. Ein erneutes Absenden desselben Formulars erstattet nichts
+  doppelt; ist danach kein Ticket mehr offen, wird der Verkauf wie bei einem Komplett-Storno storniert
+  (Stornobelegnummer). Audit `pos_storno_packages`.
 - **Kontingente (Folgeaufgabe 7, 07.12.2026):** Kontingentpools von Serien (auch ohne Namensfilter),
   Platzzählung der Pässe (`Passes\Capacity::core_used()`, Pass-Verfügbarkeitsfilter) und Zuteilungen
   (`Allocations\Capacity`, Termin-Sperren) zählen nur Tickets: Paketzeilen und Zusatzprodukte belegen keine
@@ -1173,12 +1184,26 @@ Entscheidungen (Design):
   - **Umtausch:** ein Paket-Ticket mit Platz wird nach der Regel oben (dieselbe Ticketart an einem anderen
     Termin) umgetauscht; mit Saalplan am Zieltermin wählt das Personal den Platz oder es wird der beste freie
     vergeben, der alte Platz wird frei. **Erstattung:** der Platz des erstatteten Tickets wird frei.
-  - **Kasse, WooCommerce, `wpcap_create_order()` ohne `seats`:** keine Platzwahl; die besten freien passenden
-    Plätze werden je Bestandteil automatisch vergeben (Rollstuhl- und Begleitplätze nicht), die Kasse kennzeichnet
-    das Paket mit dem Hinweis „Saalplan: Sitzplätze werden automatisch zugewiesen“. `wpcap_create_order()` nimmt
+  - **Kasse, WooCommerce, `wpcap_create_order()` ohne `seats`:** die besten freien passenden Plätze werden je
+    Bestandteil automatisch vergeben (Rollstuhl- und Begleitplätze nicht). **Nebeneinander (Entscheidung der
+    Inhaberin 08.12.2026):** Für die Tickets eines Pakets sucht die automatische Vergabe zuerst einen Block
+    nebeneinanderliegender freier Plätze in einer Reihe (gleiche Gruppe und Reihe, nach Position, kein anderer
+    Platz dazwischen) – zuerst für alle Bestandteile des Pakets an diesem Termin zusammen, sonst je Bestandteil;
+    gibt es keinen solchen Block, werden wie bisher die besten freien Plätze vergeben (nur bevorzugt, nie
+    erzwungen). Einzeltickets bleiben bei den besten freien Plätzen. Die Kasse kennzeichnet das Paket mit dem
+    Hinweis „Saalplan: Sitzplätze werden automatisch zugewiesen (…, nach Möglichkeit nebeneinander) oder unten
+    selbst gewählt“.
+  - **Platzwahl an der Kasse (Entscheidung der Inhaberin 08.12.2026):** Standard bleibt die automatische Vergabe.
+    Mit „Sitzplätze für Paket-Tickets selbst wählen“ erscheint je Termin mit Saalplan-Bestandteilen ein
+    Platzwähler (derselbe wie auf der Eventseite); die Kasse wählt die Plätze je Bestandteil. Ein Bestandteil
+    ohne gewählte Plätze wird automatisch vergeben, ein Bestandteil mit nur einem Teil seiner Plätze wird
+    abgelehnt. Die Plätze werden wie online geprüft (`seat_unavailable`, `seat_zone_mismatch`,
+    `seat_quantity_mismatch`). Die Saalplandaten lädt die Kasse über admin-post `wpcap_pos_seats` (Kassenrecht,
+    Nonce; auch für nicht veröffentlichte Events und nach Ende des Online-Verkaufs, nicht für abgesagte). Für
+    Einzeltickets bietet die Kasse weiterhin keine Platzwahl (400 `wpcap_pos_seats`). `wpcap_create_order()` nimmt
     optional `seats` (gleiche Form, siehe [EXTENSIONS.md](EXTENSIONS.md)); Gründe `seat_*` in
     [CONTRACTS.md](CONTRACTS.md#ablehnungsgründe-von-wpcap_create_order).
-  - **Grenzen:** Kasse und WooCommerce bieten keine Platzwahl (wie für Einzeltickets). Ist ein Paket vor dieser
+  - **Grenzen:** WooCommerce bietet keine Platzwahl, die Kasse nur für Paket-Bestandteile. Ist ein Paket vor dieser
     Änderung Bereichen zugeordnet worden, bleibt die alte Zuordnung gespeichert, wird aber ignoriert (beim
     nächsten Speichern der Verknüpfung ohne Bereiche für das Paket verschwindet sie).
 - **Add-on-Vertrag:** `wpcap_create_order()` und `wpcap_get_order_items()` liefern neben `ticket_count`
