@@ -230,9 +230,9 @@ $pm_admin = array(
 	'wpcap_ops_refund_resolve' => 'manage_options', 'wpcap_ops_schema_retry' => 'manage_options', 'wpcap_ops_payment_case' => 'manage_options', 'wpcap_reports_export' => 'wpcap_view_reports',
 	// Sales rules (W8): tax profiles, event sections (tax country, price rules, buyer limits).
 	'wpcap_tax_profile_action' => 'manage_options', 'wpcap_sales_event_action' => 'wpcap_manage_events', 'wpcap_storno_rules' => 'wpcap_manage_events',
-	'wpcap_pos_open' => 'wpcap_manage_orders', 'wpcap_pos_sell' => 'wpcap_manage_orders', 'wpcap_pos_storno' => 'wpcap_manage_orders', 'wpcap_pos_storno_reject' => 'wpcap_approve_refunds',
+	'wpcap_pos_open' => 'wpcap_manage_orders', 'wpcap_pos_sell' => 'wpcap_manage_orders', 'wpcap_pos_storno' => 'wpcap_manage_orders', 'wpcap_pos_storno_reject' => 'wpcap_approve_refunds', 'wpcap_pos_storno_packages' => 'wpcap_manage_orders',
 	'wpcap_pos_finalize' => 'wpcap_manage_orders', 'wpcap_pos_close' => 'wpcap_manage_orders', 'wpcap_pos_receipt' => 'wpcap_manage_orders', 'wpcap_pos_tickets' => 'wpcap_manage_orders',
-	'wpcap_pos_availability' => 'wpcap_manage_orders', 'wpcap_pos_settings' => 'manage_options', 'wpcap_pos_fiscal_confirm' => 'manage_options',
+	'wpcap_pos_availability' => 'wpcap_manage_orders', 'wpcap_pos_seats' => 'wpcap_manage_orders', 'wpcap_pos_settings' => 'manage_options', 'wpcap_pos_fiscal_confirm' => 'manage_options',
 	// Card-terminal payments (add-on devices): admin-post fallback and the POS status poll/cancel via admin-ajax; cashier of the sale or administrator.
 	'wpcap_pos_device_cancel' => 'wpcap_manage_orders', 'ajax:wpcap_pos_device_status' => 'wpcap_manage_orders', 'ajax:wpcap_pos_device_cancel' => 'wpcap_manage_orders',
 	'wpcap_calendar_save' => 'wpcap_manage_settings', 'wpcap_mail_template_save' => 'wpcap_manage_settings', 'wpcap_mail_template_reset' => 'wpcap_manage_settings',

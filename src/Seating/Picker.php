@@ -120,23 +120,41 @@ final class Picker {
 	}
 
 	/**
+	 * Box office (packages follow-up, 08.12.2026): optional seat choice for the seated ticket components of
+	 * packages, one picker per date (data-package-only with the component types, data-partial: a component
+	 * without chosen seats gets the best free seats as before). The seat data comes from the staff endpoint
+	 * of the box office ($url), which also serves dates whose online sale is over.
+	 *
+	 * @param int    $occurrence_id Occurrence of the seat map.
+	 * @param string $legend        Legend of the fieldset.
+	 * @param int[]  $types         Seated component types of that date.
+	 * @param string $url           Seat data URL (admin-post wpcap_pos_seats with nonce).
+	 */
+	public static function staff_box( $occurrence_id, $legend, array $types, $url ) {
+		self::box( (int) $occurrence_id, (string) $legend, array_values( array_map( 'intval', $types ) ), (string) $url, true );
+	}
+
+	/**
 	 * One picker container (filled by assets/seating/picker.js).
 	 *
 	 * @param int        $occurrence_id Occurrence of the seat map.
 	 * @param string     $legend        Legend of the fieldset.
 	 * @param int[]|bool $package_only  False for the card's picker; for a picker of package components the
 	 *                                  seated component types of that date (data-package-types).
+	 * @param string     $url           Seat data URL ('' = the public REST endpoint of the date).
+	 * @param bool       $partial       Box office: a ticket type without any chosen seat is fine (its seats
+	 *                                  are assigned automatically, data-partial).
 	 */
-	private static function box( $occurrence_id, $legend, $package_only ) {
+	private static function box( $occurrence_id, $legend, $package_only, $url = '', $partial = false ) {
 		if ( function_exists( 'wp_enqueue_script' ) ) {
 			wp_enqueue_script( 'wpcap-seating-picker', WPCAP_URL . 'assets/seating/picker.js', array(), WPCAP_VERSION, true );
 			wp_enqueue_style( 'wpcap-seating-picker', WPCAP_URL . 'assets/seating/picker.css', array(), WPCAP_VERSION );
 		}
-		$url = rest_url( Rest::NS . '/seating/occurrences/' . $occurrence_id );
+		$url = '' !== $url ? $url : rest_url( Rest::NS . '/seating/occurrences/' . $occurrence_id );
 		// A504: a second card of the same date on the page gets its own id.
 		self::$rendered[ $occurrence_id ] = ( self::$rendered[ $occurrence_id ] ?? 0 ) + 1;
 		$id = 'wpcap-seats-' . $occurrence_id . ( self::$rendered[ $occurrence_id ] > 1 ? '-i' . self::$rendered[ $occurrence_id ] : '' );
-		echo '<fieldset class="wpcap-seating" id="' . esc_attr( $id ) . '" data-occurrence="' . esc_attr( (string) $occurrence_id ) . '" data-url="' . esc_attr( esc_url_raw( $url ) ) . '" data-i18n="' . esc_attr( wp_json_encode( self::i18n() ) ) . '"' . ( $package_only ? ' data-package-only="1" data-package-types="' . esc_attr( (string) wp_json_encode( array_values( array_map( 'intval', (array) $package_only ) ) ) ) . '" hidden' : '' ) . '>';
+		echo '<fieldset class="wpcap-seating" id="' . esc_attr( $id ) . '" data-occurrence="' . esc_attr( (string) $occurrence_id ) . '" data-url="' . esc_attr( esc_url_raw( $url ) ) . '" data-i18n="' . esc_attr( wp_json_encode( self::i18n() ) ) . '"' . ( $package_only ? ' data-package-only="1" data-package-types="' . esc_attr( (string) wp_json_encode( array_values( array_map( 'intval', (array) $package_only ) ) ) ) . '" hidden' : '' ) . ( $partial ? ' data-partial="1"' : '' ) . '>';
 		echo '<legend>' . esc_html( $legend ) . '</legend>';
 		echo '<p class="wpcap-seating-status" role="status" aria-live="polite">' . esc_html__( 'Saalplan wird geladen …', 'pass-captain' ) . '</p>';
 		echo '<noscript><p>' . esc_html__( 'Für die Sitzplatzwahl wird JavaScript benötigt.', 'pass-captain' ) . '</p></noscript>';
