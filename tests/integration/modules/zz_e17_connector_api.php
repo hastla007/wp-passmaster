@@ -193,6 +193,8 @@ if ( $e17_has_audit ) {
 	$e17_flood = 'e17_flood_' . substr( md5( uniqid( '', true ) ), 0, 8 );
 	$e17_flood_filter = static function ( $list ) use ( $e17_flood ) { $list[] = new E17_Stub_Connector( $e17_flood ); return $list; };
 	add_filter( 'wp_pass_captain_connectors_v1', $e17_flood_filter );
+	// Fixed minute windows: do not start the flood just before a window ends, or the last call lands in the next one.
+	if ( PassCaptain\RateLimit::reset_in( 60 ) < 10 ) { sleep( PassCaptain\RateLimit::reset_in( 60 ) + 1 ); }
 	$e17_results = array();
 	for ( $e17_i = 0; $e17_i <= PassCaptain\Integrations\ConnectorAudit::RATE_LIMIT; $e17_i++ ) { $e17_results[] = wpcap_connector_audit( $e17_flood, 'flood', '', 0, array( 'n' => $e17_i ) ); }
 	$e17_last = end( $e17_results );

@@ -27,6 +27,8 @@ final class Partners {
 		Sales::register();
 		// Sales models (docs/SALES-MODELS.md): one order = one seller.
 		add_action( 'wpcap_order_creating', array( SalesModel::class, 'guard_checkout' ), 10, 1 );
+		// D3: contract partner (organizer in the agent model) frozen with the order.
+		add_action( 'wpcap_order_creating', array( SalesModel::class, 'snapshot_contract_partner' ), 11, 1 );
 		// Usage rows of finished orders no longer count: removed, so the contingent check reads only
 		// rows that may still count (open holds and paid sales).
 		add_action( 'wpcap_capacity_released', array( \PassCaptain\Partners\Sales::class, 'prune_usage' ), 20, 1 );
@@ -308,6 +310,22 @@ final class Partners {
 				created_at datetime NOT NULL,
 				PRIMARY KEY  (history_id),
 				KEY partner_from (partner_id,valid_from)
+			) ENGINE=InnoDB $charset;",
+			// D3 (owner decision 08.12.2026, § 312f BGB): contract partner of an order in the agent model as it
+			// was when the order was created (SalesModel::snapshot_contract_partner()); shown in the portal and
+			// in {contract_partner} instead of the current organizer data. Orders without a row (older orders,
+			// own_name model) keep using the current data.
+			"CREATE TABLE {$prefix}wpcap_partner_order_snapshots (
+				order_id bigint(20) unsigned NOT NULL,
+				partner_id bigint(20) unsigned NOT NULL,
+				name varchar(190) NOT NULL DEFAULT '',
+				address longtext NOT NULL,
+				vat_id varchar(64) NOT NULL DEFAULT '',
+				tax_number varchar(64) NOT NULL DEFAULT '',
+				country char(2) NOT NULL DEFAULT '',
+				created_at datetime NOT NULL,
+				PRIMARY KEY  (order_id),
+				KEY partner_id (partner_id)
 			) ENGINE=InnoDB $charset;",
 			// Selling via the partner API (src/Partners/Sales.php): price list / assortment per ticket type.
 			"CREATE TABLE {$prefix}wpcap_partner_prices (

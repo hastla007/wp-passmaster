@@ -8306,14 +8306,6 @@ msgstr "Small business (no VAT on own invoices)"
 msgid "Rechnungen der Plattform tragen dann den Kleinunternehmer-Hinweis und werden verweigert, solange Ticketarten Umsatzsteuer enthalten (Ticketarten mit 0 % anlegen)."
 msgstr "The platform's invoices then carry the small-business note and are refused while ticket types contain VAT (create ticket types with 0 %)."
 
-#: src/Admin/SettingsPage.php:496
-msgid "Kleinunternehmer-Hinweis (leer = Standardtext für das Land)"
-msgstr "Small-business note (empty = default text for the country)"
-
-#: src/Admin/SettingsPage.php:496
-msgid "DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“"
-msgstr "DE: “Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.” – AT: “Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.”"
-
 #: src/Admin/SettingsPage.php:497
 msgid "Präfix Rechnungsnummer"
 msgstr "Invoice number prefix"
@@ -31504,10 +31496,6 @@ msgstr "Text buyers confirm at checkout when “Require terms acceptance” is e
 msgid "Pflichtinformationen für Verbraucher, verlinkt im Checkout und in der Bestätigung. Rechtlich prüfen lassen."
 msgstr "Mandatory consumer information, linked at checkout and in the confirmation. Have this reviewed legally."
 
-#: src/Admin/SettingsPage.php:347
-msgid "Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Rechtlich prüfen lassen."
-msgstr "Notice at checkout that tickets for a fixed date usually carry no right of withdrawal. Have this reviewed legally."
-
 #: src/Admin/SettingsPage.php:435
 msgid "Bis zu diesem Zeitpunkt vor Beginn dürfen Käufer Teilnehmerangaben im Bestellportal ändern."
 msgstr "Until this time before the start, buyers can change attendee details in the order portal."
@@ -37049,6 +37037,82 @@ msgstr "PREVIEW"
 #: src/InvoiceLayout.php:308
 msgid "Beispielkonzert – Stehplatz"
 msgstr "Sample concert – standing"
+
+#. translators: %s: seller names
+#: src/Admin/Menu.php:351
+#, php-format
+msgid "Kleinunternehmer ohne eigenen Hinweistext außerhalb von Deutschland und Österreich: %s. Für diese Länder gibt es keinen Standardtext; Rechnungen tragen bis dahin keinen Kleinunternehmer-Hinweis. Bitte den Hinweis nach dem Recht des Landes eintragen (Einstellungen → Rechnungen bzw. Veranstalter)."
+msgstr "Small businesses outside Germany and Austria without their own note: %s. There is no default text for these countries; until one is entered, invoices carry no small-business note. Please enter the note required by that country’s law (Settings → Invoices or Organizers)."
+
+#: src/Admin/Menu.php:355
+msgid "Der Hinweis „kein Widerrufsrecht“ ist eingeschaltet, aber ohne Text: Der Checkout zeigt keinen Widerrufshinweis. Bitte einen Text für dein Land eintragen oder ein Länderprofil übernehmen (Einstellungen → Rechtstexte)."
+msgstr "The “no right of withdrawal” notice is switched on but has no text: the checkout shows no withdrawal notice. Please enter a text for your country or apply a country preset (Settings → Legal texts)."
+
+#: src/Admin/Menu.php:357
+msgid "Der Hinweis „kein Widerrufsrecht“ ist noch der frühere Standardtext mit deutschem und österreichischem Recht (§ 312g BGB / § 18 FAGG), das Verkäuferland ist aber ein anderes. Bitte den Text für dein Land prüfen (Einstellungen → Rechtstexte)."
+msgstr "The “no right of withdrawal” notice is still the former default text citing German and Austrian law (§ 312g BGB / § 18 FAGG), but the seller country is a different one. Please check the text for your country (Settings → Legal texts)."
+
+#: src/Admin/Menu.php:360
+msgid "Pass Captain: Rechtstexte fehlen (Rechtsprüfung)"
+msgstr "Pass Captain: Legal texts missing (legal review)"
+
+#: src/Admin/Menu.php:360
+msgid "Rechtstexte öffnen"
+msgstr "Open legal texts"
+
+#: src/Admin/Menu.php:360
+msgid "Rechnungssteller öffnen"
+msgstr "Open invoice issuer"
+
+#: src/Admin/SettingsPage.php:460
+msgid "Hinweis im Checkout, dass für Tickets mit festem Termin in der Regel kein Widerrufsrecht besteht. Neue Installationen starten ohne Text; ein Länderprofil schlägt einen Text für dein Land vor. Leer = kein Hinweis. Rechtlich prüfen lassen."
+msgstr "Checkout notice that tickets with a fixed date usually have no right of withdrawal. New installations start without a text; a country preset proposes a text for your country. Empty = no notice. Have it reviewed legally."
+
+#: src/Admin/SettingsPage.php:675
+msgid "Kleinunternehmer-Hinweis (leer = Standardtext, nur für DE und AT)"
+msgstr "Small-business note (empty = default text, only for DE and AT)"
+
+#: src/Admin/SettingsPage.php:675
+msgid "DE: „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ – AT: „Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.“ Für alle anderen Länder gibt es keinen Standardtext: Als Kleinunternehmer musst du hier den Hinweis nach dem Recht deines Landes eintragen. Rechtlich prüfen lassen."
+msgstr "DE: “Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.” – AT: “Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.” There is no default text for any other country: as a small business you must enter the note required by your country’s law here. Have it reviewed legally."
+
+#: src/Admin/SettingsPage.php:679
+msgid "Rechnungsadresse verlangen ab Betrag je Währung"
+msgstr "Require billing address from amount per currency"
+
+#: src/Admin/SettingsPage.php:679
+msgid "Je Zeile eine Währung mit dem Betrag in dieser Währung, z. B. „CHF = 400,00“ oder „EUR = 250,00“ (0 = nie). Gilt für Bestellungen in dieser Währung; für alle anderen Währungen gilt der Wert darüber (in Minor-Einheiten der Bestellwährung, wie bisher). Leer = nur der Wert darüber. Rechtlich prüfen lassen."
+msgstr "One currency per line with the amount in that currency, e.g. “CHF = 400.00” or “EUR = 250.00” (0 = never). Applies to orders in that currency; all other currencies use the value above (in minor units of the order currency, as before). Empty = only the value above. Have it reviewed legally."
+
+#: src/Admin/SettingsPage.php:1192
+msgid "Kleinunternehmer-Hinweis"
+msgstr "Small-business note"
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/Billing.php:314
+#, php-format
+msgid "„Rechnungsadresse verlangen ab Betrag je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 400,00“ (Betrag in dieser Währung, 0 = nie), jede Währung nur einmal."
+msgstr "“Require billing address from amount per currency” is invalid (%s). Expected one line per currency such as “CHF = 400.00” (amount in that currency, 0 = never), each currency only once."
+
+#. translators: 1: field label, 2: country code
+#: src/Partners/SalesModel.php:86
+#, php-format
+msgid "„%1$s“ fehlt: Für das Land %2$s gibt es keinen Standardtext. Bitte trage den Hinweis ein, der nach dem Recht dieses Landes auf Rechnungen ohne Umsatzsteuer stehen muss (Rechtsprüfung)."
+msgstr "“%1$s” is missing: there is no default text for the country %2$s. Please enter the note that the law of this country requires on invoices without VAT (legal review)."
+
+#: src/Partners/SalesModel.php:102
+msgid "Plattform (Rechnungssteller)"
+msgstr "Platform (invoice issuer)"
+
+#: src/Partners/SalesModel.php:376
+msgid "Die Plattform ist als Kleinunternehmer eingestellt, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 % anlegen oder die Einstellung „Kleinunternehmer“ prüfen."
+msgstr "The platform is set up as a small business, but the order includes VAT. An invoice showing tax must not be issued then. Please set up the ticket types with 0 % or check the “Small business” setting."
+
+#. translators: %s: organizer
+#: src/Partners/SalesModel.php:399
+#, php-format
+msgid "Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 %% anlegen."
+msgstr "The organizer “%s” is a small business, but the order includes VAT. An invoice showing tax must not be issued then. Please set up the ticket types with 0 %%."
 
 #: src/CheckoutConsents.php
 msgid "Bei der Bestellung erteilt"

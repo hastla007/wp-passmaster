@@ -50,12 +50,64 @@ final class SalesModel {
 		return in_array( $model, self::MODELS, true ) ? $model : self::OWN_NAME;
 	}
 
-	/** Default note for small businesses by country (DE § 19 UStG, AT § 6 Abs. 1 Z 27 UStG); an own text always wins. */
+	/** Countries with a built-in small-business note (D10, owner decision 08.12.2026). */
+	const SMALL_BUSINESS_NOTE_COUNTRIES = array( 'DE', 'AT' );
+
+	/**
+	 * Default note for small businesses by country: DE § 19 UStG, AT § 6 Abs. 1 Z 27 UStG, '' for every other
+	 * country (D10 / SET-PC-P3-04: no foreign law on the invoice; there an own text is mandatory, see
+	 * small_business_note_error()). An own text always wins.
+	 */
 	public static function default_small_business_note( $country = 'DE' ) {
-		if ( 'AT' === self::country( $country ) ) {
+		$country = self::country( $country );
+		if ( 'AT' === $country ) {
 			return __( 'Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung gemäß § 6 Abs. 1 Z 27 UStG.', 'pass-captain' );
 		}
-		return __( 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).', 'pass-captain' );
+		if ( 'DE' === $country ) {
+			return __( 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).', 'pass-captain' );
+		}
+		return '';
+	}
+
+	/**
+	 * D10: a small business outside DE/AT needs its own note (there is no built-in text for its country).
+	 *
+	 * @param bool   $small_business Small-business status after saving.
+	 * @param string $country        Seller country after saving (two letters; '' counts as "no built-in text").
+	 * @param string $note           Own note after saving.
+	 * @param string $label          Name of the field in the message.
+	 * @return \WP_Error|null
+	 */
+	public static function small_business_note_error( $small_business, $country, $note, $label ) {
+		if ( ! $small_business || '' !== trim( (string) $note ) || '' !== self::default_small_business_note( $country ) ) { return null; }
+		$country = self::country( $country );
+		return new \WP_Error( 'wpcap_small_business_note_required', sprintf(
+			/* translators: 1: field label, 2: country code */
+			__( '„%1$s“ fehlt: Für das Land %2$s gibt es keinen Standardtext. Bitte trage den Hinweis ein, der nach dem Recht dieses Landes auf Rechnungen ohne Umsatzsteuer stehen muss (Rechtsprüfung).', 'pass-captain' ),
+			$label,
+			'' !== $country ? $country : '–'
+		), array( 'status' => 400, 'field' => 'small_business_note' ) );
+	}
+
+	/**
+	 * D10: sellers that are small businesses outside DE/AT and have no own note (installs from before the
+	 * change; their invoices now carry no note instead of the German one). For the admin notice.
+	 *
+	 * @return string[] Names ('' key = the platform).
+	 */
+	public static function small_business_note_gaps() {
+		$gaps = array();
+		$platform = Invoices::seller();
+		if ( $platform['small_business'] && '' === $platform['small_business_note'] ) {
+			$gaps[] = '' !== $platform['name'] ? $platform['name'] : __( 'Plattform (Rechnungssteller)', 'pass-captain' );
+		}
+		if ( \PassCaptain\Privacy::has_table( 'wpcap_partners' ) ) {
+			global $wpdb;
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE small_business=1 AND small_business_note='' ORDER BY name", $wpdb->prefix . 'wpcap_partners' ) ) as $partner ) {
+				if ( '' === self::default_small_business_note( self::partner_country( $partner ) ) ) { $gaps[] = (string) $partner->name; }
+			}
+		}
+		return $gaps;
 	}
 
 	public static function reverse_charge_note() {
@@ -318,7 +370,11 @@ final class SalesModel {
 			if ( ! empty( $context['seller']['small_business'] ) ) {
 				foreach ( $items as $item ) {
 					if ( (int) $item->tax_minor > 0 ) {
-						return new \WP_Error( 'wpcap_invoice_small_business_vat', __( 'Die Plattform ist als Kleinunternehmer eingestellt, die Bestellung enthält aber Umsatzsteuer. Ein Steuerausweis wäre unzulässig (§ 14c UStG). Bitte die Ticketarten mit 0 % anlegen oder die Einstellung „Kleinunternehmer“ prüfen.', 'pass-captain' ), array( 'status' => 409 ) );
+						// D10: § 14c UStG is German law; other countries get the message without the paragraph.
+						$message = 'DE' === self::country( $context['seller']['country'] ?? '' )
+							? __( 'Die Plattform ist als Kleinunternehmer eingestellt, die Bestellung enthält aber Umsatzsteuer. Ein Steuerausweis wäre unzulässig (§ 14c UStG). Bitte die Ticketarten mit 0 % anlegen oder die Einstellung „Kleinunternehmer“ prüfen.', 'pass-captain' )
+							: __( 'Die Plattform ist als Kleinunternehmer eingestellt, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 % anlegen oder die Einstellung „Kleinunternehmer“ prüfen.', 'pass-captain' );
+						return new \WP_Error( 'wpcap_invoice_small_business_vat', $message, array( 'status' => 409 ) );
 					}
 				}
 			}
@@ -336,8 +392,11 @@ final class SalesModel {
 			foreach ( $items as $item ) {
 				if ( (int) $item->tax_minor > 0 ) {
 					return new \WP_Error( 'wpcap_invoice_small_business_vat', sprintf(
-						/* translators: %s: organizer */
-						__( 'Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Ein Steuerausweis wäre unzulässig (§ 14c UStG). Bitte die Ticketarten mit 0 %% anlegen.', 'pass-captain' ),
+						'DE' === self::country( $context['seller']['country'] ?? '' )
+							/* translators: %s: organizer */
+							? __( 'Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Ein Steuerausweis wäre unzulässig (§ 14c UStG). Bitte die Ticketarten mit 0 %% anlegen.', 'pass-captain' )
+							/* translators: %s: organizer */
+							: __( 'Der Veranstalter „%s“ ist Kleinunternehmer, die Bestellung enthält aber Umsatzsteuer. Eine Rechnung mit Steuerausweis darf dann nicht ausgestellt werden. Bitte die Ticketarten mit 0 %% anlegen.', 'pass-captain' ),
 						$context['seller']['name']
 					), array( 'status' => 409 ) );
 				}
@@ -510,15 +569,57 @@ final class SalesModel {
 	}
 
 	/**
-	 * Contract partner of an order in the agent model (current organizer data, as order_context()); null
-	 * for the own_name model, platform events and mixed orders.
+	 * Contract partner of an order in the agent model: the snapshot taken when the order was created (D3,
+	 * § 312f BGB), else – older orders – the current organizer data as order_context(); null for the own_name
+	 * model, platform events and mixed orders.
 	 *
-	 * @return array{name:string,address:string}|null
+	 * @return array{name:string,address:string,vat_id:string,snapshot:bool}|null
 	 */
 	public static function contract_partner_for_order( $order_id ) {
+		$snapshot = self::contract_partner_snapshot( $order_id );
+		if ( $snapshot ) {
+			return array( 'name' => (string) $snapshot->name, 'address' => (string) $snapshot->address, 'vat_id' => (string) $snapshot->vat_id, 'snapshot' => true );
+		}
 		$context = self::order_context( $order_id );
 		if ( is_wp_error( $context ) || self::AGENT !== $context['model'] ) { return null; }
-		return array( 'name' => (string) $context['seller']['name'], 'address' => (string) $context['seller']['address'] );
+		return array( 'name' => (string) $context['seller']['name'], 'address' => (string) $context['seller']['address'], 'vat_id' => (string) $context['seller']['vat_id'], 'snapshot' => false );
+	}
+
+	/** Stored contract partner snapshot of an order (D3), or null (older orders, own_name model, table missing). */
+	public static function contract_partner_snapshot( $order_id ) {
+		global $wpdb;
+		if ( ! absint( $order_id ) || ! \PassCaptain\Privacy::has_table( 'wpcap_partner_order_snapshots' ) ) { return null; }
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE order_id=%d', $wpdb->prefix . 'wpcap_partner_order_snapshots', absint( $order_id ) ) );
+		return is_object( $row ) ? $row : null;
+	}
+
+	/**
+	 * D3 (action wpcap_order_creating, inside the order transaction, after guard_checkout()): freezes name,
+	 * address, VAT ID, tax number and country of the organizer of an agent-model order, so later changes to
+	 * the organizer do not change the contract partner the buyer was shown (§ 312f BGB). Own_name orders,
+	 * platform events and mixed orders get no row. Idempotent (one row per order).
+	 *
+	 * @return bool Whether a snapshot was written.
+	 */
+	public static function snapshot_contract_partner( $order_id ) {
+		global $wpdb;
+		$order_id = absint( $order_id );
+		if ( ! $order_id || ! \PassCaptain\Privacy::has_table( 'wpcap_partner_order_snapshots' ) ) { return false; }
+		$context = self::order_context( $order_id );
+		if ( is_wp_error( $context ) || self::AGENT !== $context['model'] ) { return false; }
+		$seller = (array) $context['seller'];
+		return false !== $wpdb->query( $wpdb->prepare(
+			'INSERT IGNORE INTO %i (order_id,partner_id,name,address,vat_id,tax_number,country,created_at) VALUES (%d,%d,%s,%s,%s,%s,%s,%s)',
+			$wpdb->prefix . 'wpcap_partner_order_snapshots',
+			$order_id,
+			(int) $context['partner_id'],
+			\PassCaptain\Text::cut( (string) $seller['name'], 190 ),
+			(string) $seller['address'],
+			\PassCaptain\Text::cut( (string) $seller['vat_id'], 64 ),
+			\PassCaptain\Text::cut( (string) $seller['tax_number'], 64 ),
+			self::country( $seller['country'] ),
+			\PassCaptain\Clock::mysql()
+		) ) && $wpdb->rows_affected > 0;
 	}
 
 	/** "Vertragspartner: Name, Straße, Ort" (address lines joined with commas). */

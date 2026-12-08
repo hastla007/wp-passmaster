@@ -2880,8 +2880,11 @@ Rundungsregeln (alle in Ganzzahlen, ohne Gleitkomma):
   Währung.
 
 Hinweis: Der Schwellenwert „Name und Anschrift ab Bestellbetrag“ (`billing_required_threshold_minor`) ist
-ein Betrag in Nebeneinheiten und wird nicht umgerechnet; für Währungen mit anderer Nebeneinheit über den
-Filter `wpcap_billing_required_threshold` je Währung setzen.
+ein Betrag in Nebeneinheiten und wird nicht umgerechnet. Eigene Schwellen je Währung stehen in
+„Rechnungsadresse verlangen ab Betrag je Währung“ (`billing_required_threshold_by_currency`, je Zeile
+z. B. `CHF = 400.00`, Betrag in dieser Währung; Entscheidung D13, Rechtsprüfung, Standard leer). Für
+Währungen ohne Zeile gilt weiter der Einzelwert; der Filter `wpcap_billing_required_threshold` erhält den
+so ermittelten Wert und hat das letzte Wort.
 
 Die Eigenschaftstests (`tests/integration/modules/zz_a200.php`, fester Seed) prüfen diese Regeln mit
 zufälligen Bestellungen, Rabatten, Steuersätzen und Erstattungsschritten in EUR, JPY, KWD und BHD.
