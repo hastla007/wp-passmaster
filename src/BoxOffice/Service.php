@@ -955,6 +955,8 @@ final class Service {
 		$order = Orders::get( $order->order_id );
 
 		if ( ! $order ) { return self::busy(); }
+		// SET-PC-23: cash rounding of the payable amount (0 without a rule, under fiscalization or for other methods).
+		$rounding = 'cash' === $sale->payment_method ? CashRounding::difference( (int) $order->total_minor, CashRounding::step( (string) $order->currency, (int) $order->order_id ) ) : 0;
 		// A failed locking read must not look like "session closed" (that cancels the paid order).
 		if ( false === $wpdb->query( 'START TRANSACTION' ) ) { return self::busy(); }
 		$session = $wpdb->get_row( $wpdb->prepare( "SELECT status FROM {$p}wpcap_boxoffice_sessions WHERE session_id=%d FOR UPDATE", $sale->session_id ) );
@@ -973,18 +975,20 @@ final class Service {
 		}
 		$number = Invoices::next_document_number( 'receipt', self::receipt_prefix(), true );
 		if ( is_wp_error( $number ) ) { $wpdb->query( 'ROLLBACK' ); return $number; }
-		$updated = $wpdb->update( "{$p}wpcap_boxoffice_sales", array(
+		$booked = array(
 			'receipt_number' => $number,
 			'currency' => $order->currency,
 			'total_minor' => (int) $order->total_minor,
 			'tax_minor' => (int) $order->tax_minor,
 			'status' => 'completed',
-		), array( 'sale_id' => (int) $sale->sale_id, 'status' => 'pending' ) );
+		);
+		if ( $rounding ) { $booked['rounding_minor'] = $rounding; }
+		$updated = $wpdb->update( "{$p}wpcap_boxoffice_sales", $booked, array( 'sale_id' => (int) $sale->sale_id, 'status' => 'pending' ) );
 		if ( ! $updated ) { $wpdb->query( 'ROLLBACK' ); return self::error( 'wpcap_pos_save', __( 'Der Verkauf konnte nicht gespeichert werden.', 'pass-captain' ), 500 ); }
 		if ( false === $wpdb->query( 'COMMIT' ) ) { return self::busy(); }
 		if ( 'invoice' === $sale->payment_method ) { Invoices::issue_for_order( $order->order_id ); }
 		if ( ! self::is_placeholder_email( $order->customer_email ) ) { Orders::rotate_access_link( $order->order_id ); }
-		Audit::record( 'pos_sale', 'order', (int) $order->order_id, array( 'sale_id' => (int) $sale->sale_id, 'receipt' => $number, 'method' => $sale->payment_method, 'total_minor' => (int) $order->total_minor ) );
+		Audit::record( 'pos_sale', 'order', (int) $order->order_id, array( 'sale_id' => (int) $sale->sale_id, 'receipt' => $number, 'method' => $sale->payment_method, 'total_minor' => (int) $order->total_minor ) + ( $rounding ? array( 'rounding_minor' => $rounding ) : array() ) );
 		return array( 'sale' => self::sale( $sale->sale_id ), 'reused' => false );
 	}
 
@@ -1519,6 +1523,7 @@ final class Service {
 		}
 		ksort( $vat );
 		$issuer = self::receipt_issuer( (int) $sale->order_id );
+		$rounding = (int) ( $sale->rounding_minor ?? 0 );
 		return array(
 			'order_id' => (int) $sale->order_id,
 			'sale_id' => (int) $sale->sale_id,
@@ -1538,14 +1543,25 @@ final class Service {
 			'currency' => $sale->currency,
 			'method' => $sale->payment_method,
 			'method_label' => self::method_label( $sale->payment_method ),
+			// SET-PC-23: cash rounding (0 = none) and the amount paid in cash; the storno part of a voided sale.
+			'rounding_minor' => $rounding,
+			'payable_minor' => (int) $sale->total_minor + $rounding,
+			'storno_rounding_minor' => self::storno_rounding( $sale ),
 			'tendered_minor' => null === $sale->tendered_minor ? null : (int) $sale->tendered_minor,
-			'change_minor' => null === $sale->tendered_minor ? null : max( 0, (int) $sale->tendered_minor - (int) $sale->total_minor ),
+			'change_minor' => null === $sale->tendered_minor ? null : max( 0, (int) $sale->tendered_minor - (int) $sale->total_minor - $rounding ),
 			'cashier' => self::receipt_cashier( $sale->cashier_id ),
 			'session_id' => (int) $sale->session_id,
 			'register' => self::register_label( $sale->session_id ),
 			'order' => $order ? $order->public_id : '',
 			'footer' => (string) Settings::get( 'boxoffice_receipt_footer' ),
 		);
+	}
+
+	/** SET-PC-23: cash rounding of the storno payout of a sale (movement of its storno refund; 0 = none). */
+	private static function storno_rounding( $sale ) {
+		if ( ! (int) $sale->storno_refund_id || ! CashRounding::ready() ) { return 0; }
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT rounding_minor FROM %i WHERE refund_id=%d', $wpdb->prefix . 'wpcap_boxoffice_movements', (int) $sale->storno_refund_id ) );
 	}
 
 	/** Order lines of a receipt, with the values as paid (OrderLines::paid_columns()). */
@@ -1641,6 +1657,12 @@ final class Service {
 		}
 		$h .= '</table>';
 		foreach ( (array) ( $r['seller_notes'] ?? array() ) as $note ) { $h .= '<p class="small">' . esc_html( (string) $note ) . '</p>'; }
+		// SET-PC-23: rounding line and the amount paid (or paid back) in cash.
+		$rounding = $storno ? (int) $r['storno_rounding_minor'] : (int) $r['rounding_minor'];
+		if ( $rounding ) {
+			$cash = $storno ? (int) $r['total_minor'] - $rounding : (int) $r['payable_minor'];
+			$h .= '<table><tr><td>' . esc_html__( 'Rundung', 'pass-captain' ) . '</td><td class="n">' . esc_html( ( $rounding > 0 ? '+' : '' ) . $m( $rounding ) ) . '</td></tr></table><table class="big"><tr><td>' . esc_html( $storno ? __( 'AUSZAHLUNG BAR', 'pass-captain' ) : __( 'ZU ZAHLEN BAR', 'pass-captain' ) ) . '</td><td class="n">' . esc_html( $sign . $m( $cash ) ) . '</td></tr></table>';
+		}
 		$h .= '<div class="sep"></div><p>' . esc_html( __( 'Zahlart:', 'pass-captain' ) . ' ' . $r['method_label'] ) . '</p>';
 		if ( ! $storno && null !== $r['tendered_minor'] ) {
 			$h .= '<table><tr><td>' . esc_html__( 'Gegeben', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( $r['tendered_minor'] ) ) . '</td></tr><tr><td>' . esc_html__( 'Rückgeld', 'pass-captain' ) . '</td><td class="n">' . esc_html( $m( $r['change_minor'] ) ) . '</td></tr></table>';

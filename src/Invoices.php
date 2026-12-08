@@ -30,6 +30,7 @@ final class Invoices {
 		add_action( 'wpcap_order_paid', array( __CLASS__, 'maybe_auto_issue' ) );
 		add_action( 'wpcap_refund_completed', array( __CLASS__, 'credit_note_for_refund' ) );
 		add_action( 'admin_post_wpcap_print_invoice', array( __CLASS__, 'handle_admin_print' ) );
+		add_action( 'admin_post_wpcap_invoice_layout_preview', array( InvoiceLayout::class, 'handle_preview' ) ); // SET-PC-14
 		add_action( 'admin_post_wpcap_export_accounting', array( __CLASS__, 'handle_export' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_render_customer_invoice' ) );
 		// Add-on attachments (e.g. e-invoice XML) for the ticket mail of an order with invoice.
@@ -90,7 +91,12 @@ final class Invoices {
 		// PASS-INV-15: service date (start/end, local date of the occurrence) per invoice line, in line order.
 		// SET-PC-15: lines without an occurrence follow the setting invoice_service_date_fallback (default: no date).
 		$snapshot['service_dates'] = array_map( static function ( $item ) use ( $order ) { return self::line_service_dates( $item, $order ); }, array_values( $items ) );
-		$saved = $wpdb->insert( $p . 'wpcap_invoices', array( 'order_id' => $order_id, 'invoice_number' => $number, 'currency' => $order->currency, 'subtotal_minor' => $order_subtotal, 'tax_minor' => (int) $order->tax_minor, 'total_minor' => $invoice_total, 'buyer_snapshot' => wp_json_encode( $snapshot ), 'issued_at' => Clock::mysql(), 'status' => 'issued' ) );
+		$issued_at = Clock::mysql();
+		// SET-PC-14: layout and mandatory data frozen with the invoice (only when the setting has values), so a
+		// later change of the setting leaves this invoice unchanged.
+		$layout = InvoiceLayout::for_invoice( $order, (string) $seller_context['model'], $issued_at );
+		if ( null !== $layout ) { $snapshot['layout'] = $layout; }
+		$saved = $wpdb->insert( $p . 'wpcap_invoices', array( 'order_id' => $order_id, 'invoice_number' => $number, 'currency' => $order->currency, 'subtotal_minor' => $order_subtotal, 'tax_minor' => (int) $order->tax_minor, 'total_minor' => $invoice_total, 'buyer_snapshot' => wp_json_encode( $snapshot ), 'issued_at' => $issued_at, 'status' => 'issued' ) );
 		$invoice_id = (int) $wpdb->insert_id;
 		if ( false === $saved || ! $invoice_id ) { $wpdb->query( 'ROLLBACK' ); return new \WP_Error( 'wpcap_invoice_create', __( 'Rechnung konnte nicht erstellt werden.', 'pass-captain' ), array( 'status' => 500 ) ); }
 		// Same allocation as orders, reports and settlements (stored line discounts, OrderLines). Orders
@@ -1035,13 +1041,38 @@ final class Invoices {
 		$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE invoice_id=%d ORDER BY invoice_line_id', $p . 'wpcap_invoice_lines', $invoice->invoice_id ) );
 		$credits = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE invoice_id=%d ORDER BY credit_note_id', $p . 'wpcap_credit_notes', $invoice->invoice_id ) );
 		$snapshot = (array) json_decode( (string) $invoice->buyer_snapshot, true );
+		return self::render_document( $invoice, (array) $lines, (array) $credits, $snapshot, $link_context );
+	}
+
+	/**
+	 * HTML of an invoice document from its rows (render_html(); the layout preview of SET-PC-14 passes a sample
+	 * invoice). The layout of the snapshot (InvoiceLayout::of()) adds logo, seller identifiers, payment note and
+	 * footer and sets the language; invoices without one render as before.
+	 *
+	 * @param object   $invoice      Invoice row.
+	 * @param object[] $lines        Invoice lines.
+	 * @param object[] $credits      Credit notes of the invoice.
+	 * @param array    $snapshot     Buyer snapshot of the invoice.
+	 * @param array    $link_context Context for add-on links (see render_html()).
+	 * @param bool     $preview      Sample document: no add-on links, no QR-bill.
+	 */
+	public static function render_document( $invoice, array $lines, array $credits, array $snapshot, array $link_context = array(), $preview = false ) {
+		$layout = InvoiceLayout::of( $snapshot );
+		return (string) InvoiceLayout::in_locale( $layout, static function () use ( $invoice, $lines, $credits, $snapshot, $link_context, $preview, $layout ) {
+			return self::document_html( $invoice, $lines, $credits, $snapshot, $link_context, $preview, $layout );
+		} );
+	}
+
+	/** render_document() in the language of the document. */
+	private static function document_html( $invoice, array $lines, array $credits, array $snapshot, array $link_context, $preview, array $layout ) {
 		$seller = (array) ( $snapshot['seller'] ?? self::seller() );
 		$money = static function ( $minor ) use ( $invoice ) { return Money::format( $minor, $invoice->currency ); };
 		$rates = self::rate_summary( $lines );
 		ob_start();
-		?><!doctype html><html <?php echo \PassCaptain\Frontend\Format::html_lang_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Format. ?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo esc_html( $invoice->invoice_number ); ?></title><style>body{font:14px/1.45 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d2327}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border-bottom:1px solid #dcdcde;padding:.4rem;text-align:left}td.n,th.n{text-align:right}caption{text-align:left;font-weight:600;padding:.25rem 0}.seller,.buyer{white-space:pre-line}.buyer{margin:1rem 0}@media print{button{display:none}}</style></head><body>
-		<?php $seller_lines = self::seller_lines( $seller ); ?>
-		<header><div class="seller"><strong><?php echo esc_html( array_shift( $seller_lines ) ); ?></strong>
+		?><!doctype html><html <?php echo \PassCaptain\Frontend\Format::html_lang_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Format. ?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo esc_html( $invoice->invoice_number ); ?></title><style>body{font:14px/1.45 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d2327}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border-bottom:1px solid #dcdcde;padding:.4rem;text-align:left}td.n,th.n{text-align:right}caption{text-align:left;font-weight:600;padding:.25rem 0}.seller,.buyer{white-space:pre-line}.buyer{margin:1rem 0}<?php if ( $layout['logo'] || $layout['footer'] ) : ?>.wpcap-invoice-logo{float:right;max-width:12rem;max-height:5rem;margin:0 0 1rem 1rem}.wpcap-invoice-footer{white-space:pre-line;border-top:1px solid #dcdcde;margin-top:2rem;padding-top:.5rem;font-size:12px;color:#50575e}<?php endif; ?>@media print{button{display:none}}</style></head><body>
+		<?php $seller_lines = array_merge( self::seller_lines( $seller ), InvoiceLayout::seller_id_lines( $layout ) ); // SET-PC-14: seller identifiers below VAT ID and tax number. ?>
+		<?php $logo_url = InvoiceLayout::logo_url( $layout ); ?>
+		<header><?php if ( '' !== $logo_url ) : ?><img class="wpcap-invoice-logo" src="<?php echo esc_url( $logo_url ); ?>" alt=""><?php endif; ?><div class="seller"><strong><?php echo esc_html( array_shift( $seller_lines ) ); ?></strong>
 <?php echo esc_html( implode( "\n", $seller_lines ) ); ?></div></header>
 		<h1><?php echo esc_html( __( 'Rechnung', 'pass-captain' ) . ' ' . $invoice->invoice_number ); ?></h1>
 		<p><?php echo esc_html( __( 'Rechnungsdatum:', 'pass-captain' ) . ' ' . Frontend\Format::local( $invoice->issued_at, null, 'date' ) ); ?><?php if ( ! Billing::address_lines( $snapshot ) ) : ?><br><?php echo esc_html( __( 'Rechnungsempfänger:', 'pass-captain' ) . ' ' . ( $snapshot['email'] ?? '' ) ); ?><?php endif; ?></p>
@@ -1059,6 +1090,8 @@ final class Invoices {
 		<tr><th><?php esc_html_e( 'Rechnungsbetrag', 'pass-captain' ); ?></th><th class="n"><?php echo esc_html( $money( (int) $invoice->total_minor ) ); ?></th></tr>
 		</tbody></table>
 		<?php echo self::payments_html( $invoice, $snapshot, $money ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in payments_html(). ?>
+		<?php $payment_text = InvoiceLayout::payment_text( $layout, (string) $invoice->invoice_number ); // SET-PC-14: payment term / note. ?>
+		<?php if ( '' !== $payment_text ) : ?><p class="wpcap-payment-terms"><?php echo esc_html( $payment_text ); ?></p><?php endif; ?>
 		<?php foreach ( self::seller_notes( $snapshot ) as $note ) : ?><p class="wpcap-seller-note"><?php echo esc_html( $note ); ?></p><?php endforeach; ?>
 		<?php foreach ( $credits as $credit ) : ?><h2><?php echo esc_html( __( 'Rechnungskorrektur', 'pass-captain' ) . ' ' . $credit->credit_note_number ); ?></h2><p><?php echo esc_html( sprintf( /* translators: 1: invoice number, 2: date */ __( 'Korrektur zu Rechnung %1$s vom %2$s', 'pass-captain' ), $invoice->invoice_number, Frontend\Format::local( $credit->issued_at, null, 'date' ) ) ); ?></p><?php $credit_rates = self::credit_rates( $credit ); ?>
 		<table class="wpcap-vat-summary"><caption><?php esc_html_e( 'Aufstellung nach Steuersätzen', 'pass-captain' ); ?></caption><thead><tr><th><?php esc_html_e( 'USt-Satz', 'pass-captain' ); ?></th><th class="n"><?php esc_html_e( 'Netto', 'pass-captain' ); ?></th><th class="n"><?php esc_html_e( 'USt.', 'pass-captain' ); ?></th><th class="n"><?php esc_html_e( 'Brutto', 'pass-captain' ); ?></th></tr></thead><tbody>
@@ -1069,9 +1102,10 @@ final class Invoices {
 		<tr><th><?php esc_html_e( 'Korrekturbetrag', 'pass-captain' ); ?></th><th class="n">-<?php echo esc_html( $money( (int) $credit->total_minor ) ); ?></th></tr></tbody></table>
 		<?php if ( 'voided' === ( $credit->status ?? '' ) ) : ?><p class="wpcap-credit-voided"><strong><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'Storniert am %s: Die Erstattung ist beim Zahlungsanbieter fehlgeschlagen; der Betrag wurde nicht zurückgezahlt.', 'pass-captain' ), wp_date( Frontend\Format::date_format(), strtotime( (string) $credit->voided_at . ' UTC' ) ) ) ); ?></strong></p><?php endif; ?>
 		<?php if ( '' !== (string) ( $credit->reversal_number ?? '' ) ) : ?><p><strong><?php echo esc_html( sprintf( /* translators: 1: reversal document number, 2: date */ __( 'Storniert durch Beleg %1$s vom %2$s (Erstattung beim Zahlungsanbieter gescheitert)', 'pass-captain' ), $credit->reversal_number, Frontend\Format::local( $credit->reversed_at, null, 'date' ) ) ); ?></strong></p><?php echo self::reversal_html( $credit, $invoice, $money ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in reversal_html(). ?><?php endif; ?><?php endforeach; ?>
-		<?php $extra_links = Api\Invoices::links_html( (int) $invoice->invoice_id, 'invoice', array_merge( array( 'audience' => 'admin', 'order_id' => (int) $invoice->order_id ), $link_context, array( 'location' => 'invoice_view' ) ) ); ?>
+		<?php $extra_links = $preview ? '' : Api\Invoices::links_html( (int) $invoice->invoice_id, 'invoice', array_merge( array( 'audience' => 'admin', 'order_id' => (int) $invoice->order_id ), $link_context, array( 'location' => 'invoice_view' ) ) ); ?>
 		<?php if ( '' !== $extra_links ) : ?><p class="wpcap-invoice-extra"><?php echo $extra_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in links_html(). ?></p><?php endif; ?>
-		<?php $qr_bill = Payments\SwissQrBill::for_invoice( $invoice, $seller, $snapshot ); // SET-PC-42: payment part for open bank transfers (CH/LI). ?>
+		<?php if ( '' !== $layout['footer'] ) : // SET-PC-14: footer of the document. ?><footer class="wpcap-invoice-footer"><?php echo esc_html( implode( "\n", InvoiceLayout::footer_lines( $layout ) ) ); ?></footer><?php endif; ?>
+		<?php $qr_bill = $preview ? null : Payments\SwissQrBill::for_invoice( $invoice, $seller, $snapshot ); // SET-PC-42: payment part for open bank transfers (CH/LI). ?>
 		<?php if ( $qr_bill ) { echo Payments\SwissQrBill::html( $qr_bill ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in SwissQrBill::html(). ?>
 		<?php echo Frontend\PrintButton::html( __( 'Drucken oder als PDF speichern', 'pass-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html(). ?>
 		</body></html><?php

@@ -146,7 +146,7 @@ final class Page {
 			}
 			echo '<div id="wpcap-pos-attendees" class="wpcap-pos-attendees"></div>';
 			echo '<noscript><p class="description">' . esc_html__( 'Für Teilnehmerangaben wird JavaScript benötigt.', 'pass-captain' ) . '</p></noscript>';
-			echo '<p><strong>' . esc_html__( 'Summe:', 'pass-captain' ) . ' <span id="wpcap-pos-total">' . esc_html( \PassCaptain\Money::number( 0, $session->currency ) ) . '</span> ' . esc_html( $session->currency ) . '</strong></p><p>';
+			echo '<p><strong>' . esc_html__( 'Summe:', 'pass-captain' ) . ' <span id="wpcap-pos-total">' . esc_html( \PassCaptain\Money::number( 0, $session->currency ) ) . '</span> ' . esc_html( $session->currency ) . '</strong> <span id="wpcap-pos-rounded"></span></p><p>';
 			$sale_methods = Service::sale_methods();
 			$first = (string) array_key_first( $sale_methods );
 			foreach ( $sale_methods as $key => $def ) {
@@ -177,6 +177,9 @@ final class Page {
 			\PassCaptain\Assets::inline_script( 'wpcap-pos', 'window.wpcapPos=' . wp_json_encode( array(
 				'availabilityUrl' => $availability_url,
 				'changeLabel' => __( 'Rückgeld:', 'pass-captain' ),
+				// SET-PC-23: rounding step of cash payments (minor units, 0 = none) and its label.
+				'roundingStep' => CashRounding::step( (string) $session->currency ),
+				'roundedLabel' => __( 'Bar zu zahlen (gerundet):', 'pass-captain' ),
 				/* translators: 1: running ticket number, 2: ticket type */
 				'attendee' => __( 'Ticket %1$d · %2$s', 'pass-captain' ),
 				'name' => __( 'Name', 'pass-captain' ),
@@ -255,7 +258,15 @@ final class Page {
 		echo '</label> <label>' . esc_html__( 'Sprache der Kassenbons', 'pass-captain' ) . ' <input type="text" name="boxoffice_receipt_locale" size="8" placeholder="de_DE" value="' . esc_attr( (string) Settings::get( 'boxoffice_receipt_locale', '' ) ) . '"></label></p>';
 		echo '<p><label><input type="checkbox" name="boxoffice_blind_default" value="1"' . checked( (bool) Settings::get( 'boxoffice_blind_default', 1 ), true, false ) . '> ' . esc_html__( 'Blindzählung als Standard für neue Kassen', 'pass-captain' ) . '</label></p>';
 		echo '<p><label><input type="checkbox" name="boxoffice_fiscal_closing" value="1"' . checked( (bool) Settings::get( 'boxoffice_fiscal_closing', 0 ), true, false ) . '> ' . esc_html__( 'Schichtabschluss an den Fiskal-Anbieter melden', 'pass-captain' ) . '</label><br><span class="description">' . esc_html__( 'Beim Kassenabschluss wird der Abschluss je Rechtsträger an den Fiskal-Anbieter übermittelt, sofern dessen Adapter das unterstützt. Ergebnis, Referenz und Signatur stehen im Z-Bericht und im Fiskal-Ereignisprotokoll. Nur mit aktivem Modul Fiskalisierung.', 'pass-captain' ) . '</span></p>';
+		echo '<p><label>' . esc_html__( 'Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses', 'pass-captain' ) . ' <input type="number" name="boxoffice_fiscal_closing_retries" min="0" max="' . (int) \PassCaptain\Fiscalization\ShiftClosing::MAX_AUTO_RETRIES . '" class="small-text" value="' . (int) Settings::get( 'boxoffice_fiscal_closing_retries', 0 ) . '"></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::closing_retries_help() ) . '</span></p>';
 		echo '<p class="description">' . esc_html__( 'Differenzen bis zum genannten Betrag brauchen beim Abschluss und bei der Übergabe keinen Grund (0 = jede Differenz). „Stückelung Pflicht“: Anfangsbestand, Zählung und Übergabe nach Scheinen und Münzen. Sprache leer = Sprache der Kassenoberfläche.', 'pass-captain' ) . '</p></fieldset>';
+		// SET-PC-23: cash rounding and denominations per currency.
+		echo '<fieldset><legend><strong>' . esc_html__( 'Bargeld-Rundung und Stückelung', 'pass-captain' ) . '</strong></legend>';
+		echo '<p><label>' . esc_html__( 'Bargeld-Rundung je Währung', 'pass-captain' ) . '<br><textarea name="boxoffice_cash_rounding" rows="3" cols="40" maxlength="' . (int) CashRounding::MAX_LENGTH . '" placeholder="CHF = 0,05">' . esc_textarea( (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) . '</textarea></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::cash_rounding_help() ) . '</span></p>';
+		if ( '' !== trim( (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) && CashRounding::fiscal_blocked() ) {
+			echo '<p class="notice notice-warning inline">' . esc_html__( 'Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert.', 'pass-captain' ) . '</p>';
+		}
+		echo '<p><label>' . esc_html__( 'Stückelung je Währung', 'pass-captain' ) . '<br><textarea name="boxoffice_denominations" rows="3" cols="70" maxlength="' . (int) CashRounding::MAX_LENGTH . '">' . esc_textarea( (string) Settings::get( 'boxoffice_denominations', '' ) ) . '</textarea></label><br><span class="description">' . esc_html( \PassCaptain\Modules\BoxOffice::denominations_help() ) . '</span></p></fieldset>';
 		echo '<p><label>' . esc_html__( 'Zugelassene Kassenregister (eine Zeile je Register)', 'pass-captain' ) . '<br><textarea name="boxoffice_terminals" rows="5" cols="70" maxlength="10000">' . esc_textarea( TerminalRegistry::raw() ) . '</textarea></label><br><span class="description">' . esc_html__( 'Format: Standort-ID|Kassen-ID|Anzeigename. Beispiel: 23|BOX-01|Abendkassa Haupteingang. Sobald Einträge gespeichert sind, können Kassierer nur noch ein freigegebenes Register wählen.', 'pass-captain' ) . '</span></p>';
 		echo '<p><button class="button">' . esc_html__( 'Kassen- und Belegeinstellungen speichern', 'pass-captain' ) . '</button></p></form>';
 		self::render_fiscal_confirmations();
@@ -663,6 +674,25 @@ final class Page {
 		return $checked;
 	}
 
+	/**
+	 * SET-PC-23 and the closing retries: checks cash rounding, denominations and the number of automatic
+	 * retries through the settings register (errors are reported, not corrected).
+	 *
+	 * @return array|\WP_Error key => value to store.
+	 */
+	public static function check_cash_rules( array $in ) {
+		$out = array();
+		foreach ( array( 'boxoffice_cash_rounding', 'boxoffice_denominations' ) as $key ) {
+			$value = \PassCaptain\SettingsSchema::validate_complete( $key, Forms::textarea( $in, $key, CashRounding::MAX_LENGTH + 1 ) );
+			if ( is_wp_error( $value ) ) { return $value; }
+			$out[ $key ] = $value;
+		}
+		$retries = \PassCaptain\SettingsSchema::validate( 'boxoffice_fiscal_closing_retries', $in['boxoffice_fiscal_closing_retries'] ?? 0 );
+		if ( is_wp_error( $retries ) ) { return $retries; }
+		$out['boxoffice_fiscal_closing_retries'] = (int) $retries;
+		return $out;
+	}
+
 	public static function handle_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Keine Berechtigung.', 'pass-captain' ), 403 ); }
 		Forms::verify( 'wpcap_pos_settings' );
@@ -678,9 +708,11 @@ final class Page {
 		if ( is_wp_error( $rules ) ) { Forms::finish( $rules, '', self::back() ); }
 		$fiscal_countries = \PassCaptain\SettingsSchema::validate( 'boxoffice_fiscal_required_countries', $in['boxoffice_fiscal_required_countries'] ?? '' ); // SET-PC-05
 		if ( is_wp_error( $fiscal_countries ) ) { Forms::finish( $fiscal_countries, '', self::back() ); }
+		$cash = self::check_cash_rules( $in ); // SET-PC-23 and closing retries.
+		if ( is_wp_error( $cash ) ) { Forms::finish( $cash, '', self::back() ); }
 		// The earlier global confirmation is only shown (and can only be withdrawn) while it is on; it is never set again here.
 		$legacy = Forms::flag( $in, 'boxoffice_cash_confirmed_shown' ) && ! Forms::flag( $in, 'boxoffice_cash_confirmed' ) ? array( 'boxoffice_cash_confirmed' => 0 ) : array();
-		Settings::update( $rules + array(
+		Settings::update( $rules + $cash + array(
 			'boxoffice_receipt_prefix' => Service::clean_receipt_prefix( Forms::text( $in, 'boxoffice_receipt_prefix', 190 ) ),
 			'boxoffice_receipt_footer' => $footer,
 			'boxoffice_terminals' => $terminals,
@@ -688,7 +720,7 @@ final class Page {
 			'boxoffice_fiscal_closing' => Forms::flag( $in, 'boxoffice_fiscal_closing' ) ? 1 : 0,
 			'boxoffice_fiscal_required_countries' => $fiscal_countries,
 		) + $legacy );
-		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ), 'fiscal_required_countries' => (string) Settings::get( 'boxoffice_fiscal_required_countries' ) ) );
+		Audit::record( 'boxoffice_settings_saved', 'settings', 0, array( 'cash_confirmed' => (bool) Settings::get( 'boxoffice_cash_confirmed' ), 'fiscal_closing' => (bool) Settings::get( 'boxoffice_fiscal_closing' ), 'fiscal_closing_retries' => (int) Settings::get( 'boxoffice_fiscal_closing_retries', 0 ), 'fiscal_required_countries' => (string) Settings::get( 'boxoffice_fiscal_required_countries' ), 'cash_rounding' => (string) Settings::get( 'boxoffice_cash_rounding', '' ) ) );
 		Forms::finish( true, __( 'Einstellungen gespeichert.', 'pass-captain' ), self::back() );
 	}
 

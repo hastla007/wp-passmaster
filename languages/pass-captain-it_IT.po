@@ -36514,3 +36514,473 @@ msgstr "I posti di un pacchetto si scelgono per componente, non per il pacchetto
 #, php-format
 msgid "Sitzplätze für Paket-Tickets am %s"
 msgstr "Posti per i biglietti del pacchetto il %s"
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:101
+#, php-format
+msgid "„Bargeld-Rundung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 0,05“ mit 0,05, 0,10 oder „aus“, nur für Währungen mit zwei Nachkommastellen."
+msgstr "«Arrotondamento contanti per valuta» non è valido (%s). È attesa una riga per valuta, ad es. «CHF = 0,05» con 0,05, 0,10 o «aus» (disattivato), solo per valute con due decimali."
+
+#. translators: %s: comma separated line numbers or currency codes
+#: src/BoxOffice/CashRounding.php:183
+#, php-format
+msgid "„Stückelung je Währung“ ist ungültig (%s). Erwartet wird je Zeile z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“."
+msgstr "«Tagli per valuta» non è valido (%s). È attesa una riga per valuta, ad es. «CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05»."
+
+#: src/BoxOffice/Page.php:182
+msgid "Bar zu zahlen (gerundet):"
+msgstr "Da pagare in contanti (arrotondato):"
+
+#: src/BoxOffice/Page.php:261 src/Modules/BoxOffice.php:453
+msgid "Automatische Wiederholungen eines fehlgeschlagenen Kassenabschlusses"
+msgstr "Tentativi automatici di una chiusura di cassa non riuscita"
+
+#: src/BoxOffice/Page.php:264
+msgid "Bargeld-Rundung und Stückelung"
+msgstr "Arrotondamento contanti e tagli"
+
+#: src/BoxOffice/Page.php:265 src/Modules/BoxOffice.php:454
+msgid "Bargeld-Rundung je Währung"
+msgstr "Arrotondamento contanti per valuta"
+
+#: src/BoxOffice/Page.php:267
+msgid "Die Bargeld-Rundung ist derzeit ausgesetzt, weil eine Fiskalisierung die Kassenbelege signiert."
+msgstr "L’arrotondamento dei contanti è attualmente sospeso perché una soluzione di fiscalizzazione firma gli scontrini di cassa."
+
+#: src/BoxOffice/Page.php:269 src/Modules/BoxOffice.php:455
+msgid "Stückelung je Währung"
+msgstr "Tagli per valuta"
+
+#: src/BoxOffice/Service.php:1663 src/BoxOffice/ZReport.php:415
+#: src/BoxOffice/ZReport.php:463
+msgid "Rundung"
+msgstr "Arrotondamento"
+
+#: src/BoxOffice/Service.php:1663 src/BoxOffice/ZReport.php:463
+msgid "AUSZAHLUNG BAR"
+msgstr "RIMBORSO IN CONTANTI"
+
+#: src/BoxOffice/Service.php:1663
+msgid "ZU ZAHLEN BAR"
+msgstr "DA PAGARE IN CONTANTI"
+
+#: src/BoxOffice/ZReport.php:395
+msgid "Rundung (Bargeld)"
+msgstr "Arrotondamento (contanti)"
+
+#: src/Fiscalization/ProfileTemplates.php:34
+msgid "Vorschlag aus der Fähigkeitsliste der Dokumentation, keine rechtliche Festlegung. Rechtsprüfung je Land: Regelwerksversion, Rechtsreferenz und Prüfvermerk trägt die prüfende Person ein."
+msgstr "Proposta tratta dall’elenco delle funzionalità della documentazione, non una determinazione giuridica. Verifica legale per paese: la persona incaricata inserisce versione del regolamento, riferimento normativo e nota di verifica."
+
+#: src/Fiscalization/ProfileTemplates.php:37
+msgid "Österreich – Registrierkasse (RKSV), Kasse"
+msgstr "Austria – registratore di cassa (RKSV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:47
+msgid "Deutschland – TSE (KassenSichV), Kasse"
+msgstr "Germania – TSE (KassenSichV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:57
+msgid "Ungarn – Belegdatenmeldung (NAV), Kasse"
+msgstr "Ungheria – trasmissione dati scontrini (NAV), cassa"
+
+#: src/Fiscalization/ProfileTemplates.php:139
+msgid "Die Profilvorlage ist unbekannt."
+msgstr "Il modello di profilo è sconosciuto."
+
+#: src/Fiscalization/ProfileTemplates.php:143
+msgid "Die Profilvorlage passt nicht zu Land oder Kanal des Profils."
+msgstr "Il modello di profilo non corrisponde al paese o al canale del profilo."
+
+#: src/Fiscalization/ShiftClosing.php:243
+msgid "Z-Bericht oder Schicht nicht gefunden."
+msgstr "Report Z o turno non trovato."
+
+#: src/Fiscalization/ShiftClosing.php:247
+msgid "Dieser Kassenabschluss wird gerade gesendet. Bitte kurz warten und die Seite neu laden."
+msgstr "Questa chiusura di cassa è in fase di invio. Attendi un momento e ricarica la pagina."
+
+#: src/Fiscalization/ShiftClosing.php:251
+msgid "Für diesen Rechtsträger ist kein fehlgeschlagener Kassenabschluss offen."
+msgstr "Non c’è alcuna chiusura di cassa non riuscita in sospeso per questo soggetto giuridico."
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+msgid "Sendeversuche"
+msgstr "Tentativi di invio"
+
+#. translators: 1: number of attempts, 2: date and time of the last attempt
+#: src/Fiscalization/ShiftClosing.php:367
+#, php-format
+msgid "%1$d, zuletzt %2$s"
+msgstr "%1$d, ultimo %2$s"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+#, php-format
+msgid "automatisch am %s; sonst unter Fiskalisierung „Erneut senden“"
+msgstr "automaticamente il %s; altrimenti «Invia di nuovo» in Fiscalizzazione"
+
+#. translators: %s: date and time
+#: src/Fiscalization/ShiftClosing.php:371
+msgid "unter Fiskalisierung „Erneut senden“"
+msgstr "«Invia di nuovo» in Fiscalizzazione"
+
+#: src/Modules/BoxOffice.php:461
+msgid "Wie oft ein fehlgeschlagener Kassenabschluss beim Fiskal-Anbieter automatisch erneut gesendet wird (Abstände 5, 15, 60, 240, 720 Minuten, derselbe Idempotenzschlüssel). 0 = nie automatisch; unter Fiskalisierung kann ein fehlgeschlagener Abschluss jederzeit mit „Erneut senden“ wiederholt werden."
+msgstr "Quante volte una chiusura di cassa non riuscita viene inviata di nuovo automaticamente al fornitore fiscale (intervalli di 5, 15, 60, 240, 720 minuti, stessa chiave di idempotenza). 0 = mai automaticamente; in Fiscalizzazione una chiusura non riuscita può essere ripetuta in qualsiasi momento con «Invia di nuovo»."
+
+#: src/Modules/BoxOffice.php:466
+msgid "Je Zeile eine Währung und der Rundungsschritt für Barzahlungen an der Kasse, z. B. „CHF = 0,05“ oder „EUR = 0,10“ („aus“ = keine Rundung; nur Währungen mit zwei Nachkommastellen). Leer = keine Rundung. Gerundet wird nur der bar gezahlte bzw. bar ausgezahlte Betrag; Bestellung, Umsatzsteuer und Rechnung behalten den genauen Betrag. Bon, Auszahlungsbeleg und Z-Bericht (auch CSV) zeigen eine Zeile „Rundung“, der Soll-Bestand enthält sie. Solange eine Fiskalisierung die Kassenbelege signiert oder eine Bestellung Fiskalbelege hat, wird nicht gerundet. Rechtsprüfung und Steuerberatung: Ob und wie gerundet werden darf, ist je Land zu prüfen."
+msgstr "Una valuta per riga con il passo di arrotondamento per i pagamenti in contanti alla cassa, ad es. «CHF = 0,05» o «EUR = 0,10» («aus» = nessun arrotondamento; solo valute con due decimali). Vuoto = nessun arrotondamento. Viene arrotondato solo l’importo pagato o rimborsato in contanti; ordine, IVA e fattura mantengono l’importo esatto. Scontrino, ricevuta di rimborso e report Z (anche CSV) mostrano una riga «Arrotondamento», e il saldo atteso la include. Finché una soluzione di fiscalizzazione firma gli scontrini di cassa o un ordine ha documenti fiscali, non si arrotonda. Verifica legale e consulenza fiscale: se e come si possa arrotondare va verificato per paese."
+
+#: src/Modules/BoxOffice.php:471
+msgid "Je Zeile eine Währung und ihre Scheine und Münzen für die Bargeldzählung, durch Semikolon getrennt, z. B. „CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05“. Leer = eingebaute Liste (EUR-Stückelung, für CHF ohne 1- und 2-Rappen-Münzen)."
+msgstr "Una valuta per riga con banconote e monete per il conteggio dei contanti, separate da punto e virgola, ad es. «CHF = 1000; 200; 100; 50; 20; 10; 5; 2; 1; 0,50; 0,20; 0,10; 0,05». Vuoto = elenco integrato (tagli EUR; per CHF senza monete da 1 e 2 centesimi)."
+
+#: src/Modules/Fiscalization.php:1374
+msgid "Der Kassenabschluss wurde erneut gesendet und vom Anbieter bestätigt."
+msgstr "La chiusura di cassa è stata inviata di nuovo e confermata dal fornitore."
+
+#: src/Modules/Fiscalization.php:1375
+msgid "Der Kassenabschluss konnte nicht gesendet werden. Ergebnis und Fehlercode stehen im Fiskal-Ereignisprotokoll und im Z-Bericht."
+msgstr "Non è stato possibile inviare la chiusura di cassa. Risultato e codice di errore sono nel registro degli eventi fiscali e nel report Z."
+
+#: src/Modules/Fiscalization.php:1394
+msgid "Vorlage (optional)"
+msgstr "Modello (facoltativo)"
+
+#: src/Modules/Fiscalization.php:1398
+msgid "Eine Vorlage füllt leere Felder (Regelwerk, Regelwerksversion, Adapterfähigkeiten). Status, Umgebung, Rechts-/Prüfreferenz und die Bestätigung der fachlichen Prüfung setzt sie nie: Die Produktivfreigabe bleibt an den Prüfvermerk gebunden. Rechtsprüfung je Land: Vorlagen sind Vorschläge, keine rechtliche Festlegung."
+msgstr "Un modello compila i campi vuoti (regolamento, versione del regolamento, funzionalità dell’adattatore). Non imposta mai stato, ambiente, riferimento normativo/di verifica né la conferma della verifica tecnica: l’abilitazione in produzione resta legata alla nota di verifica. Verifica legale per paese: i modelli sono proposte, non una determinazione giuridica."
+
+#: src/Modules/Fiscalization.php:1551
+msgid "Fehlgeschlagene Kassenabschlüsse"
+msgstr "Chiusure di cassa non riuscite"
+
+#: src/Modules/Fiscalization.php:1551
+msgid "„Erneut senden“ übermittelt denselben Abschluss mit demselben Idempotenzschlüssel noch einmal; ein Anbieter, der ihn schon erhalten hat, legt ihn nicht doppelt an."
+msgstr "«Invia di nuovo» trasmette di nuovo la stessa chiusura con la stessa chiave di idempotenza; un fornitore che l’ha già ricevuta non la crea due volte."
+
+#. translators: 1: Z number, 2: register id, 3: shift id
+#: src/Modules/Fiscalization.php:1556
+#, php-format
+msgid "Z %1$d (Kasse %2$d, Schicht %3$d)"
+msgstr "Z %1$d (cassa %2$d, turno %3$d)"
+
+#. translators: %s: date and time
+#: src/Modules/Fiscalization.php:1559
+#, php-format
+msgid "Nächster automatischer Versuch: %s"
+msgstr "Prossimo tentativo automatico: %s"
+
+#: src/Admin/SettingsPage.php:187 src/CheckoutConsents.php:634
+msgid "Kennung"
+msgstr "Identificativo"
+
+#: src/Admin/SettingsPage.php:187
+msgid "Events (IDs)"
+msgstr "Eventi (ID)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:191
+#, php-format
+msgid "Kennung der Einwilligung %d"
+msgstr "Identificativo del consenso %d"
+
+#. translators: 1: row number, 2: locale code
+#: src/Admin/SettingsPage.php:192
+#, php-format
+msgid "Text der Einwilligung %1$d (%2$s)"
+msgstr "Testo del consenso %1$d (%2$s)"
+
+#: src/Admin/SettingsPage.php:194
+msgid "leer = Text der Standardsprache"
+msgstr "vuoto = testo della lingua predefinita"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:196
+#, php-format
+msgid "Einwilligung %d ist Pflicht"
+msgstr "Il consenso %d è obbligatorio"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:197
+#, php-format
+msgid "Reihenfolge der Einwilligung %d"
+msgstr "Ordine del consenso %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:198
+#, php-format
+msgid "Events der Einwilligung %d (IDs, leer = alle)"
+msgstr "Eventi del consenso %d (ID, vuoto = tutti)"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:199
+#, php-format
+msgid "Einwilligung %d aktiv"
+msgstr "Consenso %d attivo"
+
+#: src/Admin/SettingsPage.php:219
+msgid "Oben rechts auf Rechnung, Korrektur und Stornobeleg; leer = kein Logo."
+msgstr "In alto a destra su fattura, nota di rettifica e documento di storno; vuoto = nessun logo."
+
+#: src/Admin/SettingsPage.php:220
+msgid "Verkäufer-Kennungen"
+msgstr "Identificativi del venditore"
+
+#: src/Admin/SettingsPage.php:223
+msgid "Bezeichnung, z. B. Handelsregister"
+msgstr "Denominazione, ad es. registro delle imprese"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:223
+#, php-format
+msgid "Bezeichnung der Kennung %d"
+msgstr "Denominazione dell’identificativo %d"
+
+#. translators: %d: row number
+#: src/Admin/SettingsPage.php:224
+#, php-format
+msgid "Wert der Kennung %d"
+msgstr "Valore dell’identificativo %d"
+
+#: src/Admin/SettingsPage.php:226
+msgid "Erscheinen im Verkäuferblock unter USt-IdNr. und Steuernummer, z. B. Handelsregister, Geschäftsführung, Registernummer. Leere Zeilen werden ignoriert."
+msgstr "Compaiono nel blocco del venditore sotto partita IVA e codice fiscale, ad es. registro delle imprese, amministrazione, numero di iscrizione. Le righe vuote vengono ignorate."
+
+#: src/Admin/SettingsPage.php:227
+msgid "Zahlungsziel (Tage)"
+msgstr "Termine di pagamento (giorni)"
+
+#: src/Admin/SettingsPage.php:227
+msgid "0 = kein Zahlungsziel. Fälligkeit = Rechnungsdatum plus Tage."
+msgstr "0 = nessun termine di pagamento. Scadenza = data della fattura più giorni."
+
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
+#: src/Admin/SettingsPage.php:229
+msgid "Unter den Summen. Platzhalter {due_date}, {days}, {invoice_number}. Leer = mit Zahlungsziel ein eingebauter Satz, sonst nichts."
+msgstr "Sotto i totali. Segnaposto {due_date}, {days}, {invoice_number}. Vuoto = con termine di pagamento una frase predefinita, altrimenti nulla."
+
+#: src/Admin/SettingsPage.php:231
+msgid "Am Ende der Rechnung, im PDF auf jeder Seite (höchstens drei Zeilen), z. B. Bankverbindung oder Sitz der Gesellschaft."
+msgstr "Alla fine della fattura, nel PDF su ogni pagina (al massimo tre righe), ad es. coordinate bancarie o sede legale."
+
+#: src/Admin/SettingsPage.php:232
+msgid "Sprache der Rechnung"
+msgstr "Lingua della fattura"
+
+#: src/Admin/SettingsPage.php:234
+msgid "Wird beim Ausstellen festgelegt und gilt dann auch für Korrektur und Stornobeleg."
+msgstr "Viene fissata all’emissione e vale poi anche per nota di rettifica e documento di storno."
+
+#. translators: %s: locale code
+#: src/Admin/SettingsPage.php:236
+#, php-format
+msgid "Texte für %s"
+msgstr "Testi per %s"
+
+#: src/Admin/SettingsPage.php:239
+msgid "Leer = Text der Standardsprache."
+msgstr "Vuoto = testo della lingua predefinita."
+
+#: src/Admin/SettingsPage.php:244
+msgid "Vorschau mit den gespeicherten Einstellungen:"
+msgstr "Anteprima con le impostazioni salvate:"
+
+#: src/Admin/SettingsPage.php:244
+msgid "PDF"
+msgstr "PDF"
+
+#: src/Admin/SettingsPage.php:485 src/Admin/SettingsPage.php:490
+msgid "Zusätzliche Einwilligungen im Checkout"
+msgstr "Consensi aggiuntivi al checkout"
+
+#: src/Admin/SettingsPage.php:487
+msgid "Weitere Kästchen im eigenen Checkout und im WooCommerce-Checkout, z. B. Einwilligung in Foto- und Videoaufnahmen. Nie vorangekreuzt; Pflicht-Kästchen prüft der Server. Jede erteilte Einwilligung wird mit Textfassung, Sprache, Zeitpunkt und Quelle bei der Bestellung gespeichert. Rechtsprüfung: Formulierungen und Pflicht rechtlich prüfen lassen."
+msgstr "Caselle aggiuntive nel checkout proprio e in quello di WooCommerce, ad es. consenso a foto e video. Mai preselezionate; il server verifica quelle obbligatorie. Ogni consenso dato viene salvato con l’ordine insieme a versione del testo, lingua, momento e origine. Verifica legale: fai controllare formulazioni e obbligatorietà."
+
+#: src/Admin/SettingsPage.php:490
+msgid "Je Zeile: Kennung (Kleinbuchstaben, Ziffern, Unterstrich; bleibt der Nachweis-Schlüssel), Text in der Standardsprache und je Sprache (höchstens 190 Zeichen, nur Text), Pflicht, Reihenfolge, Events (Event-IDs, leer = alle Events) und aktiv. Ein geänderter Text gilt als neue Fassung. Leere Zeile = keine Einwilligung."
+msgstr "Per riga: identificativo (lettere minuscole, cifre, trattino basso; resta la chiave della prova), testo nella lingua predefinita e per lingua (al massimo 190 caratteri, solo testo), obbligatorio, ordine, eventi (ID evento, vuoto = tutti) e attivo. Un testo modificato vale come nuova versione. Riga vuota = nessun consenso."
+
+#: src/Admin/SettingsPage.php:696 src/Admin/SettingsPage.php:701
+msgid "Rechnungslayout und Pflichtangaben"
+msgstr "Layout della fattura e dati obbligatori"
+
+#: src/Admin/SettingsPage.php:698
+msgid "Gilt für neue Rechnungen samt ihren Korrekturen und Stornobelegen (Ansicht und PDF); bereits ausgestellte Rechnungen bleiben unverändert. Alles leer = Rechnung wie bisher. Rechtsprüfung: Welche Angaben auf einer Rechnung Pflicht sind, hängt vom Land ab."
+msgstr "Vale per le nuove fatture con le relative note di rettifica e documenti di storno (vista e PDF); le fatture già emesse restano invariate. Tutto vuoto = fattura come finora. Verifica legale: i dati obbligatori di una fattura dipendono dal paese."
+
+#. translators: Keep the placeholders {due_date}, {days} and {invoice_number} unchanged.
+#: src/Admin/SettingsPage.php:701
+msgid "Logo (Mediathek-ID, JPEG oder PNG), Fußzeile, Zahlungsziel in Tagen und Zahlungshinweis (Platzhalter {due_date}, {days}, {invoice_number}), frei benennbare Verkäufer-Kennungen (z. B. Handelsregister), Sprache der Rechnung und Texte je Sprache. Logo, Fußzeile und Kennungen gelten nur für Rechnungen der Plattform, nicht im Vermittlermodell."
+msgstr "Logo (ID della libreria media, JPEG o PNG), piè di pagina, termine di pagamento in giorni e nota di pagamento (segnaposto {due_date}, {days}, {invoice_number}), identificativi del venditore con nome libero (ad es. registro delle imprese), lingua della fattura e testi per lingua. Logo, piè di pagina e identificativi valgono solo per le fatture della piattaforma, non nel modello di intermediazione."
+
+#: src/CheckoutConsents.php:133
+msgid "„Zusätzliche Einwilligungen im Checkout“ erwartet eine Liste von Werten."
+msgstr "«Consensi aggiuntivi al checkout» richiede un elenco di valori."
+
+#. translators: %d: row number
+#: src/CheckoutConsents.php:147
+#, php-format
+msgid "Einwilligung %d"
+msgstr "Consenso %d"
+
+#. translators: %s: row name
+#: src/CheckoutConsents.php:150
+#, php-format
+msgid "%s: Die Kennung darf nur Kleinbuchstaben, Ziffern und Unterstriche enthalten, muss mit einem Buchstaben beginnen und höchstens 40 Zeichen lang sein."
+msgstr "%s: l’identificativo può contenere solo lettere minuscole, cifre e trattini bassi, deve iniziare con una lettera ed essere lungo al massimo 40 caratteri."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:155
+#, php-format
+msgid "%s: Bitte einen Text eingeben."
+msgstr "%s: inserisci un testo."
+
+#. translators: 1: row name or identifier, 2: maximum number of characters
+#: src/CheckoutConsents.php:170
+#, php-format
+msgid "%1$s: Ein Text ist länger als %2$d Zeichen."
+msgstr "%1$s: un testo supera i %2$d caratteri."
+
+#. translators: %s: row name or identifier
+#: src/CheckoutConsents.php:181
+#, php-format
+msgid "%s: Die Reihenfolge muss eine ganze Zahl sein."
+msgstr "%s: l’ordine deve essere un numero intero."
+
+#. translators: %s: identifier
+#: src/CheckoutConsents.php:195
+#, php-format
+msgid "Die Kennung „%s“ ist doppelt vergeben."
+msgstr "L’identificativo «%s» è usato due volte."
+
+#. translators: %d: maximum number of consents
+#: src/CheckoutConsents.php:207
+#, php-format
+msgid "Höchstens %d zusätzliche Einwilligungen sind möglich."
+msgstr "Sono possibili al massimo %d consensi aggiuntivi."
+
+#: src/CheckoutConsents.php:224
+msgid "Events bitte als Event-IDs angeben, durch Komma getrennt."
+msgstr "Indica gli eventi come ID evento, separati da virgole."
+
+#. translators: %s: list of event ids
+#: src/CheckoutConsents.php:235
+#, php-format
+msgid "Diese Events gibt es nicht: %s."
+msgstr "Questi eventi non esistono: %s."
+
+#. translators: %s: consent text
+#: src/CheckoutConsents.php:374 src/Integrations/WooCommerce/Attendees.php:574
+#, php-format
+msgid "Bitte bestätige: „%s“"
+msgstr "Conferma: «%s»"
+
+#: src/CheckoutConsents.php:594
+msgid "Einwilligungen im Checkout"
+msgstr "Consensi al checkout"
+
+#: src/CheckoutConsents.php:610 src/CheckoutConsents.php:615
+#: src/CheckoutConsents.php:630
+msgid "Pass Captain Einwilligungen im Checkout"
+msgstr "Consensi al checkout di Pass Captain"
+
+#: src/Integrations/WooCommerce/Attendees.php:480
+msgid "Zusätzliche Einwilligungen: Kennung, Text, Textversion und Pflicht."
+msgstr "Consensi aggiuntivi: identificativo, testo, versione del testo e obbligatorietà."
+
+#: src/Integrations/WooCommerce/Attendees.php:509
+msgid "Angekreuzte zusätzliche Einwilligungen: Kennung => Textversion."
+msgstr "Consensi aggiuntivi selezionati: identificativo => versione del testo."
+
+#: src/InvoiceLayout.php:105
+msgid "„Rechnungslayout“ erwartet eine Liste von Werten."
+msgstr "«Layout della fattura» richiede un elenco di valori."
+
+#: src/InvoiceLayout.php:111
+msgid "Rechnungslogo: Bitte die ID eines JPEG- oder PNG-Bildes aus der Mediathek angeben."
+msgstr "Logo della fattura: indica l’ID di un’immagine JPEG o PNG della libreria media."
+
+#. translators: %d: maximum number of days
+#: src/InvoiceLayout.php:116
+#, php-format
+msgid "Zahlungsziel: Bitte eine Zahl von 0 bis %d Tagen angeben."
+msgstr "Termine di pagamento: indica un numero da 0 a %d giorni."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:123
+#, php-format
+msgid "Unbekannte Sprache „%s“."
+msgstr "Lingua sconosciuta «%s»."
+
+#. translators: 1: field name, 2: maximum number of characters
+#: src/InvoiceLayout.php:132
+#, php-format
+msgid "%1$s: höchstens %2$d Zeichen."
+msgstr "%1$s: al massimo %2$d caratteri."
+
+#: src/InvoiceLayout.php:143
+msgid "Verkäufer-Kennungen: Bitte jeweils Bezeichnung und Wert angeben."
+msgstr "Identificativi del venditore: indica sempre denominazione e valore."
+
+#. translators: 1: maximum characters of the label, 2: maximum characters of the value
+#: src/InvoiceLayout.php:146
+#, php-format
+msgid "Verkäufer-Kennungen: Bezeichnung höchstens %1$d, Wert höchstens %2$d Zeichen."
+msgstr "Identificativi del venditore: denominazione al massimo %1$d, valore al massimo %2$d caratteri."
+
+#. translators: %d: maximum number of identifiers
+#: src/InvoiceLayout.php:151
+#, php-format
+msgid "Verkäufer-Kennungen: höchstens %d Einträge."
+msgstr "Identificativi del venditore: al massimo %d voci."
+
+#. translators: %s: locale code
+#: src/InvoiceLayout.php:157
+#, php-format
+msgid "Sprache der Rechnung: Unbekannte Sprache „%s“."
+msgstr "Lingua della fattura: lingua sconosciuta «%s»."
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Person, die die Rechnung ansieht (bisheriges Verhalten)"
+msgstr "Lingua della persona che visualizza la fattura (comportamento precedente)"
+
+#: src/InvoiceLayout.php:170
+msgid "Sprache der Bestellung"
+msgstr "Lingua dell’ordine"
+
+#. translators: 1: number of days, 2: due date
+#: src/InvoiceLayout.php:261
+#, php-format
+msgid "Zahlungsziel: %1$d Tag, fällig am %2$s."
+msgid_plural "Zahlungsziel: %1$d Tage, fällig am %2$s."
+msgstr[0] "Termine di pagamento: %1$d giorno, scadenza il %2$s."
+msgstr[1] "Termine di pagamento: %1$d giorni, scadenza il %2$s."
+
+#: src/InvoiceLayout.php:299
+msgid "Beispiel GmbH"
+msgstr "Esempio S.r.l."
+
+#: src/InvoiceLayout.php:300
+msgid "Max Mustermann"
+msgstr "Mario Rossi"
+
+#: src/InvoiceLayout.php:301
+msgid "Musterstraße 1"
+msgstr "Via Esempio 1"
+
+#: src/InvoiceLayout.php:303
+msgid "Musterstadt"
+msgstr "Città Esempio"
+
+#: src/InvoiceLayout.php:306
+msgid "VORSCHAU"
+msgstr "ANTEPRIMA"
+
+#: src/InvoiceLayout.php:308
+msgid "Beispielkonzert – Stehplatz"
+msgstr "Concerto di esempio – posto in piedi"

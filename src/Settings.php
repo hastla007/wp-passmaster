@@ -248,6 +248,20 @@ final class Settings {
 			// per language in legal_texts. Without opt-in, Pass contacts stay transactional (MarketingConsent).
 			'marketing_optin'           => 0,
 			'marketing_optin_text'      => '',
+			// SET-PC-17: additional consent checkboxes in the checkout (key => label, translations, required,
+			// position, events, active); empty = none, the checkout stays as before (CheckoutConsents).
+			'checkout_consents'         => array(),
+			// SET-PC-14: invoice layout and mandatory data (logo, footer, payment term and note, seller
+			// identifiers, invoice language, texts per language); all empty = the former invoice (InvoiceLayout).
+			'invoice_layout'            => array(
+				'logo'         => 0,
+				'footer'       => '',
+				'payment_days' => 0,
+				'payment_note' => '',
+				'seller_ids'   => array(),
+				'language'     => '',
+				'translations' => array(),
+			),
 			// Voucher Captain redemptions without purpose data: 'multi' (payment, VAT at redemption) or 'single'.
 			'voucher_default_purpose'   => 'multi',
 			'delete_data_on_uninstall'  => 0,

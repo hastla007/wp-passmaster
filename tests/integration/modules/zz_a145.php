@@ -33,6 +33,7 @@ $wpa145_post = Menu::handlers();
 // admin-post/AJAX actions registered outside Admin\Menu (action => callable), found by the source scan below.
 $wpa145_extra_post = array(
 	'wpcap_print_invoice' => array( PassCaptain\Invoices::class, 'handle_admin_print' ),
+	'wpcap_invoice_layout_preview' => array( PassCaptain\InvoiceLayout::class, 'handle_preview' ), // SET-PC-14: settings preview (SettingsAccess::can_manage()).
 	'wpcap_export_accounting' => array( PassCaptain\Invoices::class, 'handle_export' ),
 	'wpcap_accept_waitlist' => array( PassCaptain\Waitlists::class, 'handle_accept_request' ),
 	'wpcap_payment_return' => array( PassCaptain\Payments\ReturnNotice::class, 'handle_action' ), // A554: keyed by wpcap_rk.

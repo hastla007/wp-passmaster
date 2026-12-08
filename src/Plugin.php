@@ -99,6 +99,7 @@ final class Plugin {
 		UserAccess::register();
 		Consents::register();
 		MarketingConsent::register(); // Marketing opt-in at purchase: privacy, retention, Workflow Captain consent bridge.
+		CheckoutConsents::register(); // SET-PC-17: additional checkout consents – order detail, privacy, retention.
 		ServiceBookingFlow::register();
 		// Public booking page for service slots: [wpcap_service_booking] / block pass-captain/service-booking (A268).
 		Frontend\ServiceBooking::register();
@@ -318,7 +319,7 @@ final class Plugin {
 	 * of the list because it runs without the plugin classes). wpcap_workflow_dispatch: legacy hook of the
 	 * removed workflow outbox (up to 1.6.0), only still listed so that a leftover event is removed.
 	 */
-	const CRON_HOOKS = array( 'wpcap_cleanup_reservations', 'wpcap_process_messages', 'wpcap_process_jobs', 'wpcap_webhooks_dispatch', Suite\Outbox::DISPATCH_HOOK, 'wpcap_workflow_dispatch', 'wpcap_process_fiscal_order', CapacityCounters::HOOK, Installer::UPGRADE_HOOK, Privacy\Retention::HOOK, Privacy::WALLET_PURGE_HOOK, Waitlists::HOOK, PageCache::SALES_HOOK, Mollie\MollieGateway::REFRESH_HOOK, NetworkInstall::HOOK );
+	const CRON_HOOKS = array( 'wpcap_cleanup_reservations', 'wpcap_process_messages', 'wpcap_process_jobs', 'wpcap_webhooks_dispatch', Suite\Outbox::DISPATCH_HOOK, 'wpcap_workflow_dispatch', 'wpcap_process_fiscal_order', Fiscalization\ShiftClosing::RETRY_HOOK, CapacityCounters::HOOK, Installer::UPGRADE_HOOK, Privacy\Retention::HOOK, Privacy::WALLET_PURGE_HOOK, Waitlists::HOOK, PageCache::SALES_HOOK, Mollie\MollieGateway::REFRESH_HOOK, NetworkInstall::HOOK );
 
 	/**
 	 * Every cron hook the plugin schedules (recurring jobs, one-off runs and TimeBudget continuation

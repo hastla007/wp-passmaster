@@ -716,6 +716,8 @@ final class OrderAdapter {
 		$attendees = Attendees::for_order( $wc_order );
 		// Optional marketing opt-in of the WooCommerce checkout: recorded once, with the first (seller) order.
 		$marketing = \PassCaptain\MarketingConsent::woo_optin( $wc_order );
+		// SET-PC-17: additional consents of the WooCommerce checkout, recorded with every seller order whose events they apply to.
+		$consents  = \PassCaptain\CheckoutConsents::woo_consents( $wc_order );
 		$created   = array();
 		$hold      = 0;
 		foreach ( $allocation['sellers'] as $key => $seller ) {
@@ -749,6 +751,7 @@ final class OrderAdapter {
 					'fiscal_payment_method' => '' !== $payment_method ? $payment_method : 'unknown',
 					'attendees_deferred'    => (bool) $after_payment,
 					'marketing_optin'       => $created ? null : $marketing,
+					'checkout_consents'     => $consents,
 				) + ServiceSlots::core_internal( $service, $types )
 			);
 			if ( is_wp_error( $result ) ) {

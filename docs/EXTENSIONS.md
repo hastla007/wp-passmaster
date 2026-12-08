@@ -67,6 +67,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.16.0 | 1.7.0 | eine Schutzklasse für ausgehende Anfragen `OutboundHttp` (`validate_url()`, `fetch()`, `pin_entries()`, `is_local_ip()`, Richtlinien `allow_local`/`no_exceptions`/`max_timeout`; `Security\OutboundHttp` veraltet; `wpcap_outbound_http_exceptions` gilt nicht für vom Admin eingetragene Ziele) (N03); WooCommerce-Zeitfenster: `ServiceSlotPicker`, `ServiceSlotOrders`, Store-API-Produktdaten `extensions.wpcap.service_slots`, REST-Bestellposition `_wpcap_service_slot_id` (`wpcap_service_slot_invalid`, `wpcap_service_slot_locked`), Teilnehmerfelder für Zeitfensterzeilen (FE17-W1 bis W3) |
 | 1.17.0 | 1.7.0 | Entscheidungen der Inhaberin vom 07.12.2026: No-Show-Gebühren außerhalb des Abrechnungsumsatzes (`totals.noshow_fees`), Leistungszeitraum der Abrechnung (`service_period`, Leistungsdatum je Position), Partner-API `/reports` `noshow_fees`, `/orders` `order_type`, `/settlements` `service_period` und `noshow_fees`, Netzwerkbericht `noshow_fees`, Connector-Vertrag 1.3.0 (`order_type`); Umtausch von Paket-Tickets nur innerhalb ihrer Ticketart (`wpcap_exchange_package`, `package_line_conflict`), WooCommerce-Paketsteuer nach Bestandteilen, `admission_ticket_count` (`actions` 1.4.0) |
 | 1.18.0 | 1.7.0 | Pakete: Ticketart einzeln und im Paket in einer Bestellung (Schema 3.18.7 `wpcap_tickets.item_id`, `package_id` in `wpcap_get_order_items()`, `package_component_conflict` entfällt), ganze Pakete erstatten (Schema 3.18.8 `wpcap_refunds.line_units`, Webhook `refund.packages`), Webhook `admission_ticket_count` (`order.paid`/`order.cancelled`/`refund.reversed` 1.2, `order.refunded` 1.3), Platzwahl je Saalplan-Bestandteil (`seats` in `wpcap_create_order()`, sieben Gründe `seat_*`, `components[].seated`; `actions` 1.5.0, `public` 1.5); Kauf-Ereignis fürs Tracking auf der Rückkehrseite |
+| 1.19.0 | 1.7.0 | Fiskalisierung: fehlgeschlagenen Kassenabschluss erneut senden (automatische Wiederholungen `boxoffice_fiscal_closing_retries`), Fiskal-Profilvorlagen je Land und Kanal (Filter `wp_pass_captain_fiscal_profile_templates_v1`, REST `GET /fiscal/profile-templates`), Bargeld-Rundung und Stückelung je Währung (`rounding_minor` an Kassenverkauf und -bewegung), Rechnungslayout und Pflichtangaben (Schlüssel `layout` der Rechnungsdaten), zusätzliche Einwilligungen im Checkout (`public` 1.6: `checkout_consents` in `POST /checkout`, 400 `wpcap_consent_required`; Store API `extensions.wpcap.checkout_consents`). Nur Ergänzungen. |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -149,6 +150,7 @@ Tabelle jeden versionierten Hook des Codes enthält und keinen nennt, den es nic
 | `wp_pass_captain_payment_rules_v1` | 1.7.0 |
 | `wp_pass_captain_invoice_number_v1` | 1.7.0 |
 | `wp_pass_captain_boxoffice_fiscal_required_v1` | 1.7.0 |
+| `wp_pass_captain_fiscal_profile_templates_v1` | 1.7.0 |
 | `wp_pass_captain_ticket_mail_inline_max_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_read_v1` | 1.5.0 |
 | `wp_pass_captain_ticket_mail_list_max_v1` | 1.5.0 |
@@ -952,6 +954,40 @@ nachgewiesen und über `wpcap_has_marketing_consent()` abfragbar. In der Bestell
 Schaltfläche „Werbe-E-Mails abbestellen“. Datenschutz: eigener Exporter und Löscher (Löschen = Widerruf und
 Anonymisieren), Aufbewahrung wie die Käuferdaten in Bestellungen (`retention_order_years` nach dem Widerruf).
 
+## Zusätzliche Einwilligungen im Checkout
+
+SET-PC-17 (Mechanismus ohne Vorentscheidung; Texte und Pflicht-Kennzeichen legt der Betreiber nach Rechtsprüfung fest):
+Die Einstellung „Zusätzliche Einwilligungen im Checkout“ (`checkout_consents`, Reiter „Rechtliches“, im Register mit
+**Rechtsprüfung** markiert, Standard leer = bisheriges Verhalten) enthält bis zu 20 Einwilligungen, je mit Kennung
+(`[a-z][a-z0-9_]`, höchstens 40 Zeichen), Text (Klartext, höchstens 190 Zeichen) und Übersetzungen je Sprache,
+Pflicht-Kennzeichen, Reihenfolge, Event-Auswahl (leer = alle Events) und Aktiv-Schalter. Gespeichert wird sie als
+Map `kennung => { label, translations, required, position, events, active }` (Import und WP-CLI nehmen dieselbe Form;
+Prüfung über das Register, `CheckoutConsents::sanitize()`).
+
+- **Eigener Checkout:** Die Event-Karte zeigt die Kästchen der Events vor dem Bestellknopf, **nie vorangekreuzt**;
+  Pflicht-Kästchen tragen `required`. Die REST-Bestellung (`POST /checkout`) nimmt `checkout_consents` als Objekt
+  `kennung => Textversion` (die angezeigte Version, SHA-256; `true`/`"1"` = aktuelle Version). Fehlt eine
+  Pflicht-Einwilligung, lehnt der Server mit `wpcap_consent_required` ab (Status 400, `data.field`
+  `checkout_consent_<kennung>`, `data.consent`). Kasse, Gästeliste, Wartelisten-Angebote und vertraute Adapter werden
+  nicht gefragt (wie die Altersbestätigung); `wpcap_create_order()` ist ein vertrauter Kanal und fragt ebenfalls nicht.
+- **WooCommerce:** klassischer Checkout (Felder `wpcap_checkout_consents[kennung]` und
+  `wpcap_checkout_consents_version[kennung]`, Prüfung in `woocommerce_after_checkout_validation`) und Checkout-Block
+  (Warenkorb-Daten `extensions.wpcap.checkout_consents`: Liste aus `key`, `label`, `version`, `required`;
+  Checkout-Daten `extensions.wpcap.checkout_consents`: `kennung => Textversion`; fehlt eine Pflicht-Einwilligung,
+  bricht die Store API mit `wpcap_consent_required` ab). Die angekreuzten Einwilligungen liegen als Bestellmeta
+  `_wpcap_checkout_consents` an der WooCommerce-Bestellung und werden mit jeder Pass-Bestellung (je Verkäufer)
+  nachgewiesen, deren Events sie betreffen.
+- **Nachweis:** je angekreuzter Einwilligung eine Zeile in `wpcap_consent_log` (`ticket_id` 0, `field_id` 0,
+  `field_key` `checkout_consent:<kennung>`) mit Bestellung, exaktem Text samt Version (`wpcap_consent_texts`,
+  Zweck `checkout_consent:<kennung>`), Sprache, Zeitpunkt (UTC), Quelle (`checkout` oder `woocommerce`),
+  `note` `required`/`optional` und der Person nur als verschlüsseltem Hash der E-Mail-Adresse; Audit
+  `checkout_consent_granted` ohne Adresse. Keine Schemaänderung. Sichtbar in der Bestelldetailansicht
+  („Einwilligungen im Checkout“), im Datenschutz-Export (Exporter `pass-captain-checkout-consents`); der Löscher
+  und die Aufbewahrung (`retention_order_years`) entfernen den Personenbezug, der Nachweis bleibt anonym.
+- **Keine öffentliche Lesefunktion:** Eine Lese-API für Kontakte und Einwilligungen (PC-4b) ist nicht entschieden;
+  Add-ons lesen den Nachweis bis dahin nicht über eine öffentliche Funktion. Einen Widerruf gibt es für diese
+  Einwilligungen (noch) nicht.
+
 ## Pass Captain Pro / Add-on-Schnittstellen
 
 Andockpunkte, die für das Premium-Add-on „Pass Captain Pro“ entstanden sind (Repository `hastla007/captain-pro`,
@@ -1048,6 +1084,7 @@ die Belegerstellung nicht ab.
 | `totals` | `net_minor`, `vat_minor`, `gross_minor`, `discount_minor`, `voucher_payments_minor` (Mehrzweckgutscheine), `paid_minor`, `due_minor` |
 | `references` | `order_id`, `order_public_id`, `buyer_reference` (Bestell-/Referenznummer des Käufers, z. B. Leitweg-ID), `terms_version`; Korrektur zusätzlich `invoice_id`, `invoice_number`, `invoice_date`, `refund_id`, `reason`; Stornobeleg wie die Korrektur und zusätzlich `correction_id`, `correction_number`, `correction_date`, `reversal_reason` (`provider_refund_failed`); Abrechnung `settlement_id`, `partner_id`, `period`, `payment_reference` |
 | `swiss_qr` | (nur Rechnung; Ergänzung ohne neue Vertragsversion, Entscheidung der Inhaberin 07.12.2026: Zahlungsdaten für ZUGFeRD/XRechnung des Add-ons) Zahlungsdaten der Schweizer QR-Rechnung (SET-PC-42) oder `null`: `iban` (IBAN oder QR-IBAN), `reference_type` (`QRR`, `SCOR`, `NON`), `reference` (`''` bei `NON`), `amount_minor` (int; `null` nur bei offenem Betrag, den der Kern nicht erzeugt), `currency` (`CHF`/`EUR`), `creditor` und `debtor` (`name`, `street`, `building_number`, `postal_code`, `city`, `country`; `debtor` = `null` ohne strukturierte Käuferadresse), `additional_information` (Mitteilung, höchstens 140 Zeichen), `payable` (bool: `true`, solange die Bestellung auf die Überweisung wartet – genau dann zeigen Rechnungsansicht und PDF den Zahlteil). Dieselben Daten wie der Zahlteil (`SwissQrBill::invoice_data()`, Filter `wpcap_swiss_qr_bill_data`), aber **unabhängig vom Zahlungsstand**: Dieselbe Rechnung liefert vor und nach der Zahlung dieselben Zahlungsdaten (nur `payable` wechselt), damit eine später erneut erzeugte E-Rechnung gleich bleibt. `null` nur ohne QR-Rechnung: Einstellung „QR-Rechnung“ aus, Rechnungssteller nicht in CH/LI, Währung nicht CHF/EUR, kein CH/LI-Konto, keine strukturierte Adresse oder der Filter blendet sie aus. Auch eine per Karte bezahlte Rechnung trägt die Daten dann mit `payable` = `false`. Korrekturen, Stornobelege und Abrechnungen haben den Schlüssel nicht. |
+| `layout` | (Rechnung, Korrektur, Stornobeleg; SET-PC-14, additiv) Layout und Pflichtangaben, die beim Ausstellen der Rechnung aus der Einstellung „Rechnungslayout“ (`invoice_layout`) festgeschrieben wurden, oder `null` (Rechnung ohne Layout, z. B. vor SET-PC-14 oder solange die Einstellung leer ist): `language` (Locale der Rechnung, `''` = Sprache der Person, die sie ansieht), `logo_id` (Mediathek-ID, 0 = keins), `footer` (Fußzeile, Klartext mit Zeilenumbrüchen), `payment_days` (Zahlungsziel in Tagen, 0 = keins), `due_date` (Y-m-d, `''` = keins; Rechnungsdatum in der Zeitzone der Website plus Tage), `payment_terms` (die gedruckte Zahlungszeile in der Sprache der Rechnung, `''` = keine), `seller_identifiers` (Liste aus `label`/`value`, z. B. Handelsregister). Korrekturen und Stornobelege tragen das Layout ihrer Rechnung ohne Zahlungsziel (`payment_days` 0, `due_date`/`payment_terms` leer). Im Vermittlungsmodell (Agentur) enthält es nur Sprache und Zahlungsziel – Logo, Fußzeile und Kennungen gehören der Plattform, nicht dem Veranstalter. Abrechnungen haben den Schlüssel nicht. Ein später ersetztes Logo-Bild wird mit seiner Mediathek-ID angezeigt (nur die ID ist festgeschrieben). |
 | `notes[]`, `sales_model` | Hinweise des Belegs (Kleinunternehmer, Vermittlung, Leistungsort, Reverse Charge), Verkaufsmodell |
 | `corrections[]` | (Rechnung) IDs der Rechnungskorrekturen |
 | `correction_reversals[]` | (Rechnung, seit P2-05) IDs der Stornobelege (= `credit_note_id` der stornierten Korrekturen) |

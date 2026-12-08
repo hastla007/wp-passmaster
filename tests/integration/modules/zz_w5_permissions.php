@@ -122,6 +122,7 @@ $pm_routes = array(
 	'GET pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/profiles' => 'cap:manage_options',
+	'GET pass-captain/v1/fiscal/profile-templates' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/health-check' => 'cap:manage_options',
 	'PUT pass-captain/v1/fiscal/sellers/(?P<seller_id>\d+)/provider' => 'cap:manage_options',
 	'POST pass-captain/v1/fiscal/documents/(?P<document_id>\d+)/reconcile' => 'cap:manage_options',
@@ -249,6 +250,7 @@ $pm_admin = array(
 	'wpcap_connector_action' => 'manage_options',
 	// Registered outside Menu::handlers().
 	'wpcap_print_invoice' => 'wpcap_view_finance', 'wpcap_export_accounting' => 'wpcap_view_finance',
+	'wpcap_invoice_layout_preview' => 'wpcap_manage_settings', // SET-PC-14: invoice layout preview (sample invoice, nothing stored).
 	'wpcap_accept_waitlist' => 'token:waitlist offer token from the e-mail (admin_post_nopriv)',
 	'wpcap_payment_retry' => 'token:order return token from the payment return URL (admin_post_nopriv)',
 	'wpcap_payment_release' => 'token:order return token from the payment return URL (admin_post_nopriv)',
@@ -261,7 +263,7 @@ $pm_admin = array(
 	'ajax:wpcap_mail_template_preview' => 'wpcap_manage_settings',
 	// Fiscalization (PR #14).
 	'wpcap_fiscal_save_seller' => 'manage_options', 'wpcap_fiscal_save_provider' => 'manage_options', 'wpcap_fiscal_save_credentials' => 'manage_options',
-	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options',
+	'wpcap_fiscal_save_profile' => 'manage_options', 'wpcap_fiscal_assign_seller' => 'manage_options', 'wpcap_fiscal_retry_order' => 'manage_options', 'wpcap_fiscal_retry_closing' => 'manage_options',
 	'wpcap_fiscal_health_check' => 'manage_options', 'wpcap_fiscal_reconcile' => 'manage_options', 'wpcap_fiscal_export' => 'manage_options',
 	'wpcap_fiscal_manual_resolution' => 'manage_options', 'wpcap_fiscal_submit_efsta_void' => 'manage_options',
 	// Arbeitsliste line (merged).
@@ -572,6 +574,7 @@ check( 'REST: administrators pass every capability route (positive control)' . (
 
 $pm_handlers = \PassCaptain\Admin\Menu::handlers() + array(
 	'wpcap_print_invoice' => array( \PassCaptain\Invoices::class, 'handle_admin_print' ),
+	'wpcap_invoice_layout_preview' => array( \PassCaptain\InvoiceLayout::class, 'handle_preview' ),
 	'wpcap_export_accounting' => array( \PassCaptain\Invoices::class, 'handle_export' ),
 	'wpcap_accept_waitlist' => array( \PassCaptain\Waitlists::class, 'handle_accept_request' ),
 	'wpcap_payment_retry' => array( \PassCaptain\Payments\ReturnNotice::class, 'handle_retry' ),

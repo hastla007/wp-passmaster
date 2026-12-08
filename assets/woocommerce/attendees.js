@@ -5,6 +5,9 @@
  * `extensions.wpcap.attendee_types`), blocks "Place order" through the checkout validation store
  * while required answers are missing and sends the answers as checkout extension data
  * (`extensions.wpcap.attendees`, JSON). The server validates again.
+ * SET-PC-17: additional consents of the events in the cart (`extensions.wpcap.checkout_consents`: key, label,
+ * version, required) as never pre-ticked checkboxes; ticked ones are sent as `checkout_consents` (key => text
+ * version), a required one that is not ticked blocks "Place order" (and is checked by the server).
  */
 (function (wp, wc) {
 	'use strict';
@@ -65,6 +68,21 @@
 			});
 		});
 		return errors;
+	}
+
+	// SET-PC-17: validation ids and errors of the required consents that are not ticked.
+	function consentId(key) { return 'wpcap-consent-' + key; }
+	function consentErrors(offers, ticked) {
+		const errors = {};
+		(offers || []).forEach(function (offer) {
+			if (offer.required && !ticked[offer.key]) errors[consentId(offer.key)] = format(t.consentRequired || 'Please confirm: "%s"', [offer.label]);
+		});
+		return errors;
+	}
+	function consentPayload(offers, ticked) {
+		const out = {};
+		(offers || []).forEach(function (offer) { if (ticked[offer.key]) out[offer.key] = String(offer.version || '1'); });
+		return out;
 	}
 
 	function Field(props) {
@@ -141,6 +159,12 @@
 			return (cart && cart.extensions && cart.extensions.wpcap && cart.extensions.wpcap.marketing_optin) || null;
 		}, []);
 		const [optin, setOptin] = useState(false);
+		// SET-PC-17: additional consents (never pre-ticked).
+		const consents = useSelect(function (select) {
+			const cart = select(CART).getCartData();
+			return (cart && cart.extensions && cart.extensions.wpcap && cart.extensions.wpcap.checkout_consents) || [];
+		}, []);
+		const [ticked, setTicked] = useState({});
 		const [values, setValues] = useState({});
 		const ids = slots(types).reduce(function (all, slot) {
 			const base = 'wpcap-att-' + slot.type.ticket_type_id + '-' + slot.index;
@@ -149,6 +173,7 @@
 			(slot.type.fields || []).forEach(function (field) { all.push(base + '-' + field.key); });
 			return all;
 		}, []);
+		consents.forEach(function (offer) { if (offer.required) ids.push(consentId(offer.key)); });
 		const validation = useSelect(function (select) {
 			const store = select(VALIDATION);
 			const out = {};
@@ -161,8 +186,9 @@
 				attendees: JSON.stringify(values),
 				marketing_optin: !!(marketing && optin),
 				marketing_optin_version: marketing ? String(marketing.version || '') : '',
+				checkout_consents: consentPayload(consents, ticked),
 			});
-			const errors = errorsFor(types, values);
+			const errors = Object.assign(errorsFor(types, values), consentErrors(consents, ticked));
 			const store = wp.data.dispatch(VALIDATION);
 			const current = wp.data.select(VALIDATION);
 			const set = {};
@@ -177,7 +203,7 @@
 			});
 			if (Object.keys(set).length) store.setValidationErrors(set);
 			if (clear.length) store.clearValidationErrors(clear);
-		}, [values, JSON.stringify(types), optin, marketing ? marketing.version : '']);
+		}, [values, JSON.stringify(types), optin, marketing ? marketing.version : '', JSON.stringify(consents), JSON.stringify(ticked)]);
 
 		useEffect(function () {
 			return function () { wp.data.dispatch(VALIDATION).clearValidationErrors(ids); };
@@ -191,7 +217,22 @@
 				onChange: function (event) { setOptin(!!event.target.checked); },
 			}), h('span', null, String(marketing.label || '')))) : null;
 
-		if (!types.length) return marketingField;
+		const consentFields = consents.length ? h('div', { className: 'wpcap-woo-consents' }, consents.map(function (offer) {
+			return h(Field, {
+				key: offer.key,
+				id: consentId(offer.key),
+				type: 'checkbox',
+				label: String(offer.label || ''),
+				required: !!offer.required,
+				value: ticked[offer.key] ? '1' : '',
+				error: validation[consentId(offer.key)],
+				onChange: function (v) {
+					setTicked(function (previous) { return Object.assign({}, previous, { [offer.key]: v === '1' }); });
+				},
+			});
+		})) : null;
+
+		if (!types.length) return consentFields ? h('div', null, consentFields, marketingField) : marketingField;
 
 		function update(typeId, index, key, value) {
 			setValues(function (previous) {
@@ -235,6 +276,7 @@
 					})
 				);
 			}),
+			consentFields,
 			marketingField
 		);
 	}
