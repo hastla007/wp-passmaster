@@ -221,12 +221,19 @@ final class Reservations {
 		$trusted = is_array( $internal ) && ( ! empty( $internal['external'] ) || ! empty( $internal['key_namespace'] ) || ! empty( $internal['seat_auto_assign'] ) );
 		$by_occurrence = array();
 		$package_lines = array();
+		$together = array(); // occurrence id => package id => ticket type id => seats of its components.
 		foreach ( (array) $selected as $line ) {
 			$type = $line['type'];
 			// Packages follow-up 4: the package line itself holds no ticket and gets no seat (also when an
 			// old mapping names it); its ticket components are lines of their own types and get seats here.
 			if ( isset( $line['package']['components'] ) ) { $package_lines[ (int) $type->ticket_type_id ] = true; continue; }
-			$by_occurrence[ (int) $type->occurrence_id ][ (int) $type->ticket_type_id ] = (int) $line['quantity'];
+			// A type may be a line of its own and a package component in one order (packages follow-up 1):
+			// its seats are counted over all its lines.
+			$by_occurrence[ (int) $type->occurrence_id ][ (int) $type->ticket_type_id ] = ( $by_occurrence[ (int) $type->occurrence_id ][ (int) $type->ticket_type_id ] ?? 0 ) + (int) $line['quantity'];
+			if ( isset( $line['package']['package_id'] ) ) {
+				$package_id = (int) $line['package']['package_id'];
+				$together[ (int) $type->occurrence_id ][ $package_id ][ (int) $type->ticket_type_id ] = ( $together[ (int) $type->occurrence_id ][ $package_id ][ (int) $type->ticket_type_id ] ?? 0 ) + (int) $line['quantity'];
+			}
 		}
 		$known_types = array();
 		foreach ( $by_occurrence as $types ) { $known_types += $types; }
@@ -258,16 +265,18 @@ final class Reservations {
 			}
 			if ( ! $explicit && ! $auto ) { continue; }
 			if ( null === $expires ) { $expires = self::hold_expiry( $order_id ); }
-			self::claim( (int) $order_id, (int) $occurrence_id, $link, $mapping, $explicit, $auto, $expires );
+			self::claim( (int) $order_id, (int) $occurrence_id, $link, $mapping, $explicit, $auto, $expires, $together[ $occurrence_id ] ?? array() );
 		}
 	}
 
 	/**
 	 * Claims seats for an order. Caller holds the link row lock (FOR UPDATE) inside a transaction.
 	 *
+	 * @param array $together Package id => ticket type id => seats of the package's components at this date:
+	 *                        their automatic seats are side by side in one row where possible (adjacent()).
 	 * @throws \RuntimeException
 	 */
-	private static function claim( $order_id, $occurrence_id, $link, array $mapping, array $explicit, array $auto, $expires ) {
+	private static function claim( $order_id, $occurrence_id, $link, array $mapping, array $explicit, array $auto, $expires, array $together = array() ) {
 		global $wpdb;
 		// Every statement is checked: after a deadlock/lock wait timeout the server rolled the order
 		// transaction back, and later statements would autocommit orphaned claims that block seats.
@@ -302,6 +311,32 @@ final class Reservations {
 		if ( $companions > $accessible ) { throw new \RuntimeException( 'seat_companion_only' ); }
 		$taken_keys = array();
 		foreach ( $plan as $entry ) { $taken_keys[] = $entry[1]->seat_key; }
+		// Packages follow-up (box office, 08.12.2026): the automatic seats of a package's components are
+		// preferably side by side in one row – all components of the package together, else each component
+		// on its own; without such a block the best free seats are taken as before (never enforced).
+		foreach ( $together as $group ) {
+			$want = array();
+			foreach ( (array) $group as $type_id => $count ) {
+				$left = min( (int) $count, (int) ( $auto[ $type_id ] ?? 0 ) );
+				if ( $left > 0 ) { $want[ (int) $type_id ] = $left; }
+			}
+			if ( array_sum( $want ) < 2 ) { continue; }
+			$block = self::adjacent( $occurrence_id, (int) $link->version_id, $mapping, $want, $taken_keys );
+			if ( ! $block && count( $want ) > 1 ) {
+				// No block for the whole package: each component with several seats on its own.
+				$block = array();
+				foreach ( $want as $type_id => $count ) {
+					$exclude = array_merge( $taken_keys, array_map( static function ( $entry ) { return $entry[1]->seat_key; }, $block ) );
+					if ( $count > 1 ) { $block = array_merge( $block, (array) self::adjacent( $occurrence_id, (int) $link->version_id, $mapping, array( $type_id => $count ), $exclude ) ); }
+				}
+			}
+			foreach ( (array) $block as list( $type_id, $seat ) ) {
+				$plan[] = array( $type_id, $seat );
+				$taken_keys[] = $seat->seat_key;
+				--$auto[ $type_id ];
+			}
+		}
+		$auto = array_filter( $auto );
 		foreach ( $auto as $type_id => $quantity ) {
 			$picked = self::free_seats( $occurrence_id, (int) $link->version_id, $mapping[ $type_id ], $quantity, $taken_keys );
 			if ( '' !== (string) $wpdb->last_error ) { throw new \RuntimeException( 'db_busy' ); }
@@ -331,6 +366,104 @@ final class Reservations {
 			// deadlock/lock wait timeout means the transaction is gone (retry).
 			if ( ! $ok ) { throw new \RuntimeException( \PassCaptain\DbSession::is_busy_error( $wpdb->last_error ) ? 'db_busy' : 'seat_unavailable' ); }
 		}
+	}
+
+	/**
+	 * Side-by-side seats for the components of a package (automatic assignment): the best block of seats that
+	 * follow each other in one row (same group and row, by position; no other seat between them) where every
+	 * seat is free and the block can be split over the components by their zones/categories. Same seat rules
+	 * as free_seats() (no companion seat, a wheelchair space only with `wpcap_seating_auto_assign_accessible`
+	 * and then last); "best" = the lowest sort order sum, like the best free seats. Standing spots are never
+	 * part of a block. The caller holds the link row lock; the chosen seats are locked FOR UPDATE.
+	 *
+	 * @param array<int,string[]> $mapping      Ticket type id => zones/categories (Layouts::type_zones()).
+	 * @param array<int,int>      $want         Ticket type id => seats (at least 2 in total).
+	 * @param string[]            $exclude_keys Seat keys already planned for this order.
+	 * @return array|null List of [ticket type id, seat row] in seat order; null without such a block.
+	 * @throws \RuntimeException db_busy.
+	 */
+	private static function adjacent( $occurrence_id, $version_id, array $mapping, array $want, array $exclude_keys ) {
+		global $wpdb;
+		$size = array_sum( $want );
+		if ( $size < 2 || $size > self::MAX_SEATS_PER_ORDER ) { return null; }
+		foreach ( array_keys( $want ) as $type_id ) { if ( empty( $mapping[ $type_id ] ) ) { return null; } }
+		/** This filter is documented in free_seats(). */
+		$allow = (bool) apply_filters( 'wpcap_seating_auto_assign_accessible', false, (int) $occurrence_id );
+		$companion = Layouts::companion_ready() ? ',s.is_companion' : ',0 AS is_companion';
+		$rows = (array) $wpdb->get_results( $wpdb->prepare(
+			'SELECT s.seat_id,s.seat_key,s.group_key,s.row_label,s.zone,s.category,s.is_accessible' . $companion . ',s.sort_order,(EXISTS (SELECT 1 FROM %i c WHERE c.occurrence_id=%d AND c.active_key=s.seat_key)) AS taken FROM %i s WHERE s.version_id=%d AND s.kind=%s ORDER BY s.group_key,s.row_label,s.pos_x,s.seat_id', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- static column fragment ($companion).
+			self::t( 'claims' ), (int) $occurrence_id, self::t( 'seats' ), (int) $version_id, 'seat'
+		) );
+		if ( '' !== (string) $wpdb->last_error ) { throw new \RuntimeException( 'db_busy' ); }
+		$excluded = array_flip( array_map( 'strval', $exclude_keys ) );
+		$by_row = array();
+		foreach ( $rows as $seat ) { $by_row[ $seat->group_key . "\n" . $seat->row_label ][] = $seat; }
+		// Types a seat may take (empty = not usable).
+		$fits = static function ( $seat ) use ( $mapping, $want, $allow, $excluded ) {
+			if ( (int) $seat->taken || isset( $excluded[ (string) $seat->seat_key ] ) || (int) $seat->is_companion || ( (int) $seat->is_accessible && ! $allow ) ) { return array(); }
+			$out = array();
+			foreach ( array_keys( $want ) as $type_id ) {
+				if ( in_array( (string) $seat->zone, $mapping[ $type_id ], true ) || in_array( (string) $seat->category, $mapping[ $type_id ], true ) ) { $out[] = (int) $type_id; }
+			}
+			return $out;
+		};
+		$best = null;
+		foreach ( $by_row as $row ) {
+			$types = array_map( $fits, $row );
+			$count = count( $row );
+			for ( $i = 0; $i + $size <= $count; $i++ ) {
+				$window = array_slice( $types, $i, $size );
+				if ( in_array( array(), $window, true ) ) { continue; }
+				$score = array( 0, 0 );
+				for ( $k = $i; $k < $i + $size; $k++ ) { $score[0] += (int) $row[ $k ]->is_accessible; $score[1] += (int) $row[ $k ]->sort_order; }
+				if ( null !== $best && ( $score <=> $best['score'] ) >= 0 ) { continue; }
+				$split = self::split_block( $window, $want );
+				if ( null === $split ) { continue; }
+				$best = array( 'score' => $score, 'seats' => array_slice( $row, $i, $size ), 'types' => $split );
+			}
+		}
+		if ( null === $best ) { return null; }
+		$ids = array_map( static function ( $seat ) { return (int) $seat->seat_id; }, $best['seats'] );
+		$locked = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE version_id=%d AND seat_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY seat_id FOR UPDATE', array_merge( array( self::t( 'seats' ), (int) $version_id ), $ids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- generated placeholders.
+		if ( '' !== (string) $wpdb->last_error ) { throw new \RuntimeException( 'db_busy' ); }
+		$full = array();
+		foreach ( $locked as $seat ) { $full[ (int) $seat->seat_id ] = $seat; }
+		$out = array();
+		foreach ( $ids as $k => $seat_id ) {
+			if ( ! isset( $full[ $seat_id ] ) ) { return null; }
+			$out[] = array( (int) $best['types'][ $k ], $full[ $seat_id ] );
+		}
+		return $out;
+	}
+
+	/**
+	 * Splits a block of seats over ticket types (bipartite matching, blocks are small): for each seat of the
+	 * block the types it may take, and the seats wanted per type.
+	 *
+	 * @param array<int,int[]> $window Seat index => ticket type ids the seat fits.
+	 * @param array<int,int>   $want   Ticket type id => seats.
+	 * @return int[]|null Seat index => ticket type id; null when the block cannot be split that way.
+	 */
+	private static function split_block( array $window, array $want ) {
+		$slots = array(); // Slot index => ticket type id (one slot per wanted seat).
+		foreach ( $want as $type_id => $count ) { for ( $n = 0; $n < $count; $n++ ) { $slots[] = (int) $type_id; } }
+		$slot_of = array(); // Slot index => seat index.
+		$augment = static function ( $seat, array &$seen ) use ( &$augment, $window, $slots, &$slot_of ) {
+			foreach ( $slots as $slot => $type_id ) {
+				if ( isset( $seen[ $slot ] ) || ! in_array( $type_id, $window[ $seat ], true ) ) { continue; }
+				$seen[ $slot ] = true;
+				if ( ! isset( $slot_of[ $slot ] ) || $augment( $slot_of[ $slot ], $seen ) ) { $slot_of[ $slot ] = $seat; return true; }
+			}
+			return false;
+		};
+		foreach ( array_keys( $window ) as $seat ) {
+			$seen = array();
+			if ( ! $augment( $seat, $seen ) ) { return null; }
+		}
+		$out = array();
+		foreach ( $slot_of as $slot => $seat ) { $out[ $seat ] = $slots[ $slot ]; }
+		ksort( $out );
+		return array_values( $out );
 	}
 
 	/**
@@ -687,13 +820,15 @@ final class Reservations {
 	 * the layout, seat attributes and a free/taken flag; occurrence_status "scheduled" and
 	 * sales_open true (A610: the REST endpoint answers closed dates with closed_state()).
 	 *
+	 * @param bool $staff Box office (seat choice for package components, the caller checked the capability):
+	 *                    also dates of events that are not published, and after the end of the online sale.
 	 * @return array|null Null when the occurrence has no (public) seat map.
 	 */
-	public static function availability( $occurrence_id ) {
+	public static function availability( $occurrence_id, $staff = false ) {
 		global $wpdb;
 		$p = $wpdb->prefix;
 		$occurrence = $wpdb->get_row( $wpdb->prepare( 'SELECT o.occurrence_id,o.status,e.status AS event_status FROM %i o INNER JOIN %i e ON e.event_id=o.event_id WHERE o.occurrence_id=%d', $p . 'wpcap_occurrences', $p . 'wpcap_events', absint( $occurrence_id ) ) );
-		if ( ! $occurrence || 'published' !== $occurrence->event_status || 'scheduled' !== $occurrence->status ) { return null; }
+		if ( ! $occurrence || 'scheduled' !== $occurrence->status || ( $staff ? 'cancelled' === $occurrence->event_status : 'published' !== $occurrence->event_status ) ) { return null; }
 		$link = Layouts::link( $occurrence->occurrence_id );
 		$version = $link ? Layouts::version( $link->version_id ) : null;
 		if ( ! $version ) { return null; }

@@ -191,8 +191,9 @@ check( 'order paid between selection and update keeps its state and gets no side
 $batch = array();
 for ( $i = 0; $i < 3; $i++ ) { $b = p1f_order( $t8, 1, "p1f-b$i@example.com" ); expire_holds_of( $b['order_id'] ); $batch[] = $b['order_id']; }
 $GLOBALS['wpcap_test_filters']['wpcap_expire_holds_batch'] = 2;
-$run1 = Orders::expire_holds();
-$run2 = Orders::expire_holds();
+// Only this batch: holds of earlier modules that lapse during a long run would otherwise fill the batches too.
+$run1 = Orders::expire_holds( 200, $batch );
+$run2 = Orders::expire_holds( 200, $batch );
 unset( $GLOBALS['wpcap_test_filters']['wpcap_expire_holds_batch'] );
 check( 'expire_holds works in batches', 2 === $run1 && 1 === $run2 && 3 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}wpcap_orders WHERE payment_status='expired' AND order_id IN (" . implode( ',', $batch ) . ')' ) );
 

@@ -32,6 +32,8 @@ $z3_rows = static function ( $key ) use ( $wpdb, $z3_table ) {
 /* ------------------------------------------------------------------------------------------ */
 echo "Z3 QA-V2/PERF-16: rate-limit counters in wpcap_rate_limits\n";
 wpcap_test_reset_transients();
+// Isolation: counters left by earlier modules (rate-limited requests in a long run) must not count here.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $z3_table ) );
 $z3_idx = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $z3_table ) );
 $z3_idx_names = array_unique( array_map( static fn( $r ) => $r->Key_name . ':' . $r->Column_name, $z3_idx ) );
 check( 'schema: wpcap_rate_limits with primary key bucket_key and index on expires_at (DB 3.16.0)', in_array( 'PRIMARY:bucket_key', $z3_idx_names, true ) && in_array( 'expires_at:expires_at', $z3_idx_names, true ) && version_compare( Z3Installer::DB_VERSION, '3.16.0', '>=' ) );

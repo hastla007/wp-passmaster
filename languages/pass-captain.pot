@@ -12650,6 +12650,70 @@ msgstr ""
 msgid "Wirklich stornieren?"
 msgstr ""
 
+#: src/BoxOffice/Service.php
+msgid "Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe."
+msgstr ""
+
+#: src/BoxOffice/Service.php
+msgid "Bitte die Anzahl der zu stornierenden Pakete angeben."
+msgstr ""
+
+#: src/BoxOffice/Service.php
+msgid "ganze Pakete"
+msgstr ""
+
+#: src/BoxOffice/Service.php
+msgid "An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden."
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt."
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Pakete"
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Paket-Tickets selbst wählen"
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben."
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Ganze Pakete stornieren"
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Diese Pakete wirklich stornieren?"
+msgstr ""
+
+#. translators: 1: package name, 2: number of packages that can still be stornoed
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "%1$s (noch %2$d offen)"
+msgstr ""
+
+#. translators: %s: amounts for 1, 2, … packages
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "Auszahlung für 1, 2, … Pakete: %s"
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Pakete stornieren"
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Paket-Storno angelegt; er wartet auf Freigabe."
+msgstr ""
+
+#: src/BoxOffice/Page.php
+msgid "Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken."
+msgstr ""
+
 #: src/BoxOffice/Page.php:332
 msgid "Nur einzelne Tickets stornieren"
 msgstr ""
@@ -36896,4 +36960,32 @@ msgstr ""
 
 #: src/Partners/AdminPage.php
 msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
+msgstr ""
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr ""
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr ""
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr ""
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr ""
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr ""
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
 msgstr ""

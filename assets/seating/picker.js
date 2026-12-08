@@ -100,6 +100,7 @@
 		// shown only while a package with such a component is chosen; it never locks the card's form.
 		this.packageOnly = box.dataset.packageOnly === '1';
 		this.packageTypes = this.packageOnly ? parse(box.dataset.packageTypes, []).map(String) : null;
+		this.partial = box.dataset.partial === '1';
 		this.load(true);
 		const self = this;
 		this.timer = window.setInterval(function () { if (!document.hidden) self.load(false); }, 30000);
@@ -628,7 +629,8 @@
 		for (const typeId of Object.keys(types)) {
 			const want = q[typeId] ? q[typeId].qty : 0;
 			const have = (seats[typeId] || []).length;
-			if (want !== have) { detail.error = format(this.t.countMismatch, q[typeId] ? q[typeId].name : typeId, have, want); return; }
+			// Box office (data-partial): a type without any chosen seat gets the best free seats on the server.
+			if (want !== have && !(this.partial && have === 0)) { detail.error = format(this.t.countMismatch, q[typeId] ? q[typeId].name : typeId, have, want); return; }
 		}
 		// Several pickers in one form (card date and dates of package components) share the payload `seats`.
 		if (Object.keys(seats).length) detail.payload.seats = Object.assign({}, detail.payload.seats || {}, seats);

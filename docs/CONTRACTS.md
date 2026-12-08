@@ -53,7 +53,9 @@ eigenen Workflow-Vertrag, keine Ereignis-Outbox für Workflows und keine Überga
 Workflow Captain (und jedes andere Automations-Plugin) nutzt nur
 
 - die `wpcap_*`-Actions ([HOOKS.md](HOOKS.md), Zeitpunkte im [Suite-Katalog](HOOKS.md#suite-katalog-seit-welcher-version-zeitpunkt-grund)),
-- die Lesefassade `wpcap_get_*_state()` ([EXTENSIONS.md](EXTENSIONS.md#lesefassade-für-zustände)) und
+- die Lesefassade `wpcap_get_*_state()` ([EXTENSIONS.md](EXTENSIONS.md#lesefassade-für-zustände)), dazu der
+  Einwilligungsstatus `wpcap_get_order_consent_state()` / `wpcap_get_ticket_consent_state()` (PC-4b, nur der Stand,
+  keine Kontaktdaten; [EXTENSIONS.md](EXTENSIONS.md#einwilligungsstatus-pc-4b)) und
 - die [öffentlichen Aktionsfunktionen](#öffentliche-aktionsfunktionen-pc-7) `wpcap_resend_ticket_mail()`,
   `wpcap_revoke_ticket()`, `wpcap_cancel_event()`, `wpcap_reschedule_occurrence()` und `wpcap_confirm_attendance()`.
 

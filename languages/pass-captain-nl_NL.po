@@ -11084,6 +11084,70 @@ msgstr "Annuleringsbon"
 msgid "Wirklich stornieren?"
 msgstr "Echt annuleren?"
 
+#: src/BoxOffice/Service.php
+msgid "Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe."
+msgstr "Voor deze verkoop staat geen pakket meer open of er wacht een annulering op goedkeuring."
+
+#: src/BoxOffice/Service.php
+msgid "Bitte die Anzahl der zu stornierenden Pakete angeben."
+msgstr "Geef het aantal te annuleren pakketten op."
+
+#: src/BoxOffice/Service.php
+msgid "ganze Pakete"
+msgstr "hele pakketten"
+
+#: src/BoxOffice/Service.php
+msgid "An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden."
+msgstr "Aan de kassa kunnen alleen voor de tickets van een pakket stoelen worden gekozen."
+
+#: src/BoxOffice/Page.php
+msgid "Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt."
+msgstr "Zaalplan: stoelen worden automatisch toegewezen (beste vrije stoelen, waar mogelijk naast elkaar) of hieronder gekozen."
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Pakete"
+msgstr "Stoelen voor pakketten"
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Paket-Tickets selbst wählen"
+msgstr "Stoelen voor pakkettickets zelf kiezen"
+
+#: src/BoxOffice/Page.php
+msgid "Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben."
+msgstr "Zonder keuze wijst de kassa de beste vrije stoelen toe, voor de tickets van een pakket waar mogelijk naast elkaar. Onderdelen zonder gekozen stoelen worden ook automatisch toegewezen."
+
+#: src/BoxOffice/Page.php
+msgid "Ganze Pakete stornieren"
+msgstr "Hele pakketten annuleren"
+
+#: src/BoxOffice/Page.php
+msgid "Diese Pakete wirklich stornieren?"
+msgstr "Deze pakketten echt annuleren?"
+
+#. translators: 1: package name, 2: number of packages that can still be stornoed
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "%1$s (noch %2$d offen)"
+msgstr "%1$s (nog %2$d open)"
+
+#. translators: %s: amounts for 1, 2, … packages
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "Auszahlung für 1, 2, … Pakete: %s"
+msgstr "Uitbetaling voor 1, 2, … pakketten: %s"
+
+#: src/BoxOffice/Page.php
+msgid "Pakete stornieren"
+msgstr "Pakketten annuleren"
+
+#: src/BoxOffice/Page.php
+msgid "Paket-Storno angelegt; er wartet auf Freigabe."
+msgstr "Pakketannulering aangemaakt; deze wacht op goedkeuring."
+
+#: src/BoxOffice/Page.php
+msgid "Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken."
+msgstr "Pakketten geannuleerd. Betaal het bedrag uit of schrijf het terug op de pinterminal en druk de uitbetalingsbon af."
+
 #: src/BoxOffice/Page.php:332
 msgid "Nur einzelne Tickets stornieren"
 msgstr "Alleen afzonderlijke tickets annuleren"
@@ -37000,3 +37064,31 @@ msgstr "Geldt voor klantfacturen op naam van deze organisator (bemiddelingsmodel
 #: src/Partners/AdminPage.php
 msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
 msgstr "Voorbeeld van een factuur op naam van de organisator (opgeslagen gegevens):"
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr "Gegeven bij de bestelling"
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Deze toestemming maakt deel uit van je bestelling. Een intrekking wordt vastgelegd; je bestelling en je tickets blijven geldig."
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr "Juridische controle: verplichte toestemmingen maken deel uit van het contract. Een intrekking wordt alleen vastgelegd; de bestelling en de tickets blijven geldig."
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr "%1$s: %2$s (bron: %3$s, taal: %4$s, tekstversie %5$s)"
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr "Gebruikers-ID %d"
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Je intrekking is vastgelegd. Deze toestemming maakt deel uit van je bestelling; je bestelling en je tickets blijven geldig."

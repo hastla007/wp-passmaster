@@ -49,6 +49,7 @@ final class Menu {
 			'wpcap_reject_refund' => array( OrdersPage::class, 'handle_reject_refund' ),
 			'wpcap_resolve_refund' => array( OrdersPage::class, 'handle_resolve_refund' ),
 			'wpcap_consent_withdraw' => array( \PassCaptain\Consents::class, 'handle_admin_withdraw' ),
+			\PassCaptain\CheckoutConsents::ADMIN_ACTION => array( \PassCaptain\CheckoutConsents::class, 'handle_admin_withdraw' ), // SET-PC-17: withdrawal of a checkout consent.
 			'wpcap_export_consents' => array( \PassCaptain\Consents::class, 'handle_export' ),
 			'wpcap_revoke_ticket' => array( TicketsPage::class, 'handle_revoke_ticket' ),
 			'wpcap_undo_checkin' => array( TicketsPage::class, 'handle_undo_checkin' ),
@@ -392,6 +393,8 @@ final class Menu {
 		. '#wpbody-content .wpcap-admin .wpcap-field-error{color:#b32d2e;margin:4px 0 0}#wpbody-content .wpcap-admin .wpcap-pro-hint{color:#50575e}#wpbody-content .wpcap-admin .wpcap-pro-hint-badge{font-weight:600;text-transform:uppercase;font-size:11px;border:1px solid #8c8f94;border-radius:2px;padding:0 4px}#wpbody-content .wpcap-admin [aria-invalid="true"]{border-color:#b32d2e;box-shadow:0 0 0 1px #b32d2e}'
 		// SET-PC-P5-08: wide tables scroll inside their own region on narrow screens (no page-wide horizontal scroll).
 		. '#wpbody-content .wpcap-admin .wpcap-table-scroll{max-width:100%;overflow-x:auto}#wpbody-content .wpcap-admin .wpcap-table-scroll:focus{outline:2px solid #2271b1;outline-offset:2px}'
+		// SET-PC-P5-08: a select with long option texts (e.g. DATEV chart of accounts) never widens the page beyond 320 px.
+		. '#wpbody-content .wpcap-admin select{max-width:100%}'
 		. '#wpbody-content .wpcap-admin details>summary{min-height:24px;padding:2px 0;line-height:24px;cursor:pointer}#wpbody-content .wpcap-admin .button-link{min-height:24px;min-width:24px;padding:2px 0;line-height:20px}'
 		. '#wpbody-content input[type=checkbox],#wpbody-content input[type=radio]{width:1.5rem;height:1.5rem;margin-top:0}'
 		. '#wpbody-content input[type=checkbox]:checked::before{width:1.8rem;height:1.8rem;margin:-.15rem -.3rem}'

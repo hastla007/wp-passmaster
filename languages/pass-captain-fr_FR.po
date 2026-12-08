@@ -11084,6 +11084,70 @@ msgstr "Reçu d’annulation"
 msgid "Wirklich stornieren?"
 msgstr "Vraiment annuler ?"
 
+#: src/BoxOffice/Service.php
+msgid "Für diesen Verkauf ist kein Paket mehr offen oder ein Storno wartet auf Freigabe."
+msgstr "Plus aucun forfait de cette vente n’est ouvert, ou une annulation est en attente de validation."
+
+#: src/BoxOffice/Service.php
+msgid "Bitte die Anzahl der zu stornierenden Pakete angeben."
+msgstr "Veuillez indiquer le nombre de forfaits à annuler."
+
+#: src/BoxOffice/Service.php
+msgid "ganze Pakete"
+msgstr "forfaits entiers"
+
+#: src/BoxOffice/Service.php
+msgid "An der Kasse können Sitzplätze nur für die Tickets eines Pakets gewählt werden."
+msgstr "À la caisse, les places ne peuvent être choisies que pour les billets d’un forfait."
+
+#: src/BoxOffice/Page.php
+msgid "Saalplan: Sitzplätze werden automatisch zugewiesen (beste freie Plätze, nach Möglichkeit nebeneinander) oder unten selbst gewählt."
+msgstr "Plan de salle : les places sont attribuées automatiquement (meilleures places libres, côte à côte si possible) ou choisies ci-dessous."
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Pakete"
+msgstr "Places pour les forfaits"
+
+#: src/BoxOffice/Page.php
+msgid "Sitzplätze für Paket-Tickets selbst wählen"
+msgstr "Choisir soi-même les places des billets de forfait"
+
+#: src/BoxOffice/Page.php
+msgid "Ohne Auswahl vergibt die Kasse die besten freien Plätze, für die Tickets eines Pakets nach Möglichkeit nebeneinander. Bestandteile ohne gewählte Plätze werden ebenso automatisch vergeben."
+msgstr "Sans choix, la caisse attribue les meilleures places libres, côte à côte pour les billets d’un forfait si possible. Les éléments sans places choisies sont également attribués automatiquement."
+
+#: src/BoxOffice/Page.php
+msgid "Ganze Pakete stornieren"
+msgstr "Annuler des forfaits entiers"
+
+#: src/BoxOffice/Page.php
+msgid "Diese Pakete wirklich stornieren?"
+msgstr "Vraiment annuler ces forfaits ?"
+
+#. translators: 1: package name, 2: number of packages that can still be stornoed
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "%1$s (noch %2$d offen)"
+msgstr "%1$s (encore %2$d ouverts)"
+
+#. translators: %s: amounts for 1, 2, … packages
+#: src/BoxOffice/Page.php
+#, php-format
+msgid "Auszahlung für 1, 2, … Pakete: %s"
+msgstr "Remboursement pour 1, 2, … forfaits : %s"
+
+#: src/BoxOffice/Page.php
+msgid "Pakete stornieren"
+msgstr "Annuler les forfaits"
+
+#: src/BoxOffice/Page.php
+msgid "Paket-Storno angelegt; er wartet auf Freigabe."
+msgstr "Annulation de forfaits créée ; elle est en attente de validation."
+
+#: src/BoxOffice/Page.php
+msgid "Pakete storniert. Bitte Betrag auszahlen bzw. am Kartenterminal gutschreiben und den Auszahlungsbeleg drucken."
+msgstr "Forfaits annulés. Veuillez verser le montant ou le créditer sur le terminal de paiement, puis imprimer le reçu de remboursement."
+
 #: src/BoxOffice/Page.php:332
 msgid "Nur einzelne Tickets stornieren"
 msgstr "Annuler uniquement certains tickets"
@@ -37000,3 +37064,31 @@ msgstr "S’applique aux factures clients au nom de cet organisateur (modèle d�
 #: src/Partners/AdminPage.php
 msgid "Vorschau einer Rechnung im Namen des Veranstalters (gespeicherte Angaben):"
 msgstr "Aperçu d’une facture au nom de l’organisateur (données enregistrées) :"
+
+#: src/CheckoutConsents.php
+msgid "Bei der Bestellung erteilt"
+msgstr "Donné lors de la commande"
+
+#: src/CheckoutConsents.php
+msgid "Diese Einwilligung ist Teil deiner Bestellung. Ein Widerruf wird festgehalten; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Ce consentement fait partie de votre commande. Un retrait est enregistré ; votre commande et vos billets restent valables."
+
+#: src/CheckoutConsents.php
+msgid "Rechtsprüfung: Pflicht-Einwilligungen sind Teil des Vertrags. Ein Widerruf wird nur protokolliert; die Bestellung und ihre Tickets bleiben bestehen."
+msgstr "Vérification juridique : les consentements obligatoires font partie du contrat. Un retrait est seulement enregistré ; la commande et ses billets restent valables."
+
+#. translators: 1: date and time, 2: granted/withdrawn, 3: source, 4: language, 5: short text version
+#: src/CheckoutConsents.php
+#, php-format
+msgid "%1$s: %2$s (Quelle: %3$s, Sprache: %4$s, Textversion %5$s)"
+msgstr "%1$s : %2$s (source : %3$s, langue : %4$s, version du texte %5$s)"
+
+#. translators: %d: WordPress user ID
+#: src/CheckoutConsents.php
+#, php-format
+msgid "Benutzer-ID %d"
+msgstr "ID utilisateur %d"
+
+#: src/Consents.php
+msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr "Votre retrait a été enregistré. Ce consentement fait partie de votre commande ; votre commande et vos billets restent valables."

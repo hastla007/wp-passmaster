@@ -470,6 +470,7 @@ final class Consents {
 	public static function result_notice( $flag ) {
 		$flag = sanitize_key( (string) $flag );
 		if ( 'withdrawn' === $flag ) { return __( 'Deine Einwilligung wurde widerrufen. Der Widerruf gilt ab jetzt.', 'pass-captain' ); }
+		if ( 'withdrawn_required' === $flag ) { return __( 'Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen.', 'pass-captain' ); }
 		if ( 'granted' === $flag ) { return __( 'Deine Einwilligung wurde gespeichert. Du kannst sie hier jederzeit widerrufen.', 'pass-captain' ); }
 		if ( 'error' === $flag ) { return __( 'Die Einwilligung konnte nicht geändert werden. Bitte lade die Seite neu und versuche es erneut.', 'pass-captain' ); }
 		return '';
@@ -499,7 +500,9 @@ final class Consents {
 	public static function portal_html( $order, array $tickets, $notice = '' ) {
 		$cards = self::self_service_cards( $tickets, (string) $order->public_id );
 		$records = class_exists( Sales\Consents::class ) && Privacy::has_table( 'wpcap_consents' ) ? Sales\Consents::portal_items( $order, false ) : '';
-		return self::section_html( $records . $cards, $notice );
+		// SET-PC-17: consents of the checkout (order level) with their state and withdrawal (owner decision 08.12.2026).
+		$checkout = CheckoutConsents::portal_items( $order );
+		return self::section_html( $checkout . $records . $cards, $notice );
 	}
 
 	/** Section wrapper of the consent card ('' without cards). */

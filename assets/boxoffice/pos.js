@@ -306,11 +306,35 @@
 		update();
 	});
 	form.addEventListener('change', update);
+	/*
+	 * Packages follow-up (08.12.2026): optional seat choice for package components. The seat pickers
+	 * (assets/seating/picker.js, data-partial) are shown while "selbst wählen" is ticked; on submit they fill
+	 * the payload like in the online checkout (event wpcap:checkout-payload) and the chosen seats go into the
+	 * hidden field `seats`. Components without chosen seats get the best free seats on the server.
+	 */
+	var seatToggle = form.querySelector('input[name="seat_manual"]');
+	var seatBox = document.getElementById('wpcap-pos-seats');
+	var seatField = form.querySelector('input[name="seats"]');
+	var seatError = document.getElementById('wpcap-pos-seat-error');
+	function syncSeats() { if (seatBox && seatToggle) { seatBox.hidden = !seatToggle.checked; } }
+	if (seatToggle) { seatToggle.addEventListener('change', syncSeats); syncSeats(); }
+	/** The chosen seats as JSON, '' without seat choice; null when the pickers refuse (message shown). */
+	function collectSeats() {
+		if (!seatToggle || !seatToggle.checked || !seatField) { return ''; }
+		var detail = { form: form, items: [], payload: {}, error: '', field: null };
+		document.dispatchEvent(new CustomEvent('wpcap:checkout-payload', { detail: detail }));
+		if (seatError) { seatError.textContent = detail.error || ''; }
+		if (detail.error) { return null; }
+		return JSON.stringify(detail.payload.seats || {});
+	}
 	form.addEventListener('submit', function (event) {
 		// Stopped by the offline guard (initOffline): not sent, so a later submit must still work.
 		if (event.defaultPrevented) { return; }
 		// The form key makes a double submit harmless; this only avoids a second request.
 		if (submitted) { event.preventDefault(); return; }
+		var seats = collectSeats();
+		if (seats === null) { event.preventDefault(); if (seatError) { seatError.setAttribute('tabindex', '-1'); seatError.focus(); } return; }
+		if (seatField) { seatField.value = seats; }
 		submitted = true;
 	});
 	update();
