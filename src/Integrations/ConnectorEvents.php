@@ -21,8 +21,8 @@
  * - attendance_confirmed  ← first wpcap_ticket_checked_in of a ticket or wpcap_attendance_confirmed, once per
  *                           ticket (contract 1.2.0, like the webhook attendance.confirmed)
  * - ticket_transferred    ← wpcap_ticket_transferred (contract 1.2.0; portal transfer, assignment, admin holder change)
- * - consent_granted       ← wpcap_consent_granted (contract 1.4.0; consents of participant fields, both kinds, E-17)
- * - consent_withdrawn     ← wpcap_consent_withdrawn (contract 1.4.0; withdrawal, holder change, transfer, erasure)
+ * - consent_granted / consent_withdrawn ← wpcap_consent_granted / wpcap_consent_withdrawn (contract 1.4.0, both
+ *                           field kinds, E-17; withdrawal also on holder change, transfer, erasure)
  *
  * One `connector_delivery` job per event and connector: a connector that fails is retried on its
  * own without delivering the event to the others twice. The job key is derived from the event's
@@ -45,11 +45,11 @@
 
 namespace PassCaptain\Integrations;
 
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
 use PassCaptain\Clock;
 use PassCaptain\Integrations\Vouchers\TicketService;
 use PassCaptain\Jobs;
-
-if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class ConnectorEvents {
 	const JOB = 'connector_delivery';
