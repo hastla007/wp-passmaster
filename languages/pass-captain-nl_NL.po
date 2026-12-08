@@ -27299,10 +27299,6 @@ msgstr "Gegeven (UTC) en bron"
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Ingetrokken (UTC) en bron"
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "Betrokken e-mailadres"
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr "De prijsregel kon niet worden opgeslagen."

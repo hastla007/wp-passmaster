@@ -30405,10 +30405,6 @@ msgstr ""
 msgid "Widerrufen (UTC) und Quelle"
 msgstr ""
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr ""
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr ""

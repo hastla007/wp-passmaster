@@ -27300,10 +27300,6 @@ msgstr "Erteilt (UTC) und Quelle"
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Widerrufen (UTC) und Quelle"
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "Betroffene E-Mail"
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr "Die Preisregel konnte nicht gespeichert werden."
