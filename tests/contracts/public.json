@@ -157,9 +157,61 @@
         "message": "string"
       }
     },
+    "POST /orders/{public_id}/cancel-quote": {
+      "direction": "inbound",
+      "request": {
+        "public_id": "{{public_id}}",
+        "access_token": "{{access_token}}",
+        "nonce": "{{nonce}}",
+        "ticket_public_ids": [
+          "{{ticket_public_id}}"
+        ]
+      },
+      "response": {
+        "ticket_ids": [
+          "int"
+        ],
+        "currency": "string",
+        "ticket_value_minor": "int",
+        "service_fee_refund_minor": "int",
+        "service_fee_kept_minor": "int",
+        "cancellation_fee_minor": "int",
+        "refund_minor": "int",
+        "needs_approval": "bool",
+        "ticket_value_formatted": "string",
+        "service_fee_kept_formatted": "string",
+        "cancellation_fee_formatted": "string",
+        "refund_formatted": "string"
+      }
+    },
+    "POST /orders/{public_id}/cancel": {
+      "direction": "inbound",
+      "request": {
+        "public_id": "{{public_id}}",
+        "access_token": "{{access_token}}",
+        "nonce": "{{nonce}}",
+        "ticket_public_ids": [
+          "{{ticket_public_id}}"
+        ],
+        "idempotency_key": "{{idempotency_key}}",
+        "expected_refund_minor": "{{expected_refund_minor}}"
+      },
+      "response": {
+        "status": "string",
+        "status_label": "string",
+        "amount_minor": "int",
+        "currency": "string",
+        "amount": "string",
+        "ticket_count": "int",
+        "created_at": "string",
+        "cancellation_fee_minor": "int",
+        "message": "string",
+        "?reused": "bool"
+      }
+    },
     "error": {
       "direction": "inbound",
-      "request": {},
+      "request": [],
       "response": {
         "code": "string",
         "message": "string",

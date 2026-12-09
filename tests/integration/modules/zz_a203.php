@@ -192,6 +192,24 @@ $a203_denied = wpa203_dispatch( wpa203_request( 'GET', '/orders/' . $a203_co['pu
 check( 'errors keep the WP_Error JSON shape (code, message, data.status)', is_wp_error( $a203_denied ) && 403 === $a203_denied->get_error_data()['status'] );
 wpa203_contract( 'public', 'error', 'response', wpa203_body( $a203_denied ) );
 Orders::confirm_manual_payment( $a203_co['order_id'] );
+// R2-08: buyer self-cancellation in the order portal (cancel-quote, cancel; contract 1.12.0).
+$a203_bc_saved = PassCaptain\Settings::get( 'portal_self_cancel' );
+PassCaptain\Settings::update( array( 'portal_self_cancel' => 1 ) );
+$a203_bc = Orders::create( array( 'email' => 'wpa203-cancel@example.com', 'items' => array( array( 'ticket_type_id' => $a203_type, 'quantity' => 1 ) ), 'idempotency_key' => 'wpa203-bc-' . uniqid() ) );
+Orders::confirm_manual_payment( (int) $a203_bc['order_id'] );
+$a203_bc_pub = (string) Orders::get( (int) $a203_bc['order_id'] )->public_id;
+$a203_bc_token = bin2hex( random_bytes( 32 ) );
+$wpdb->update( "{$p}wpcap_orders", array( 'access_token_hash' => hash( 'sha256', $a203_bc_token ), 'access_expires_at' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ), array( 'order_id' => (int) $a203_bc['order_id'] ) );
+$a203_bc_vars = array( 'public_id' => $a203_bc_pub, 'access_token' => $a203_bc_token, 'nonce' => PassCaptain\PortalSelfService::refund_form_sig( $a203_bc_pub, $a203_bc_token ), 'ticket_public_id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT public_id FROM {$p}wpcap_tickets WHERE order_id=%d", (int) $a203_bc['order_id'] ) ), 'idempotency_key' => 'wpa203-bc-' . uniqid() );
+$GLOBALS['wpcap_test_transients'] = array();
+$a203_bc_quote = wpa203_dispatch( wpa203_request( 'POST', '/orders/' . $a203_bc_pub . '/cancel-quote', wpa203_req( 'public', 'POST /orders/{public_id}/cancel-quote', $a203_bc_vars ), array(), true ), null, array( PassCaptain\BuyerCancellation::class, 'rest_quote' ) );
+check( 'POST /orders/{public_id}/cancel-quote answers with the committed request', is_array( $a203_bc_quote ) && isset( $a203_bc_quote['refund_minor'] ) );
+wpa203_contract( 'public', 'POST /orders/{public_id}/cancel-quote', 'response', $a203_bc_quote );
+$a203_bc_vars['expected_refund_minor'] = (int) ( is_array( $a203_bc_quote ) ? ( $a203_bc_quote['refund_minor'] ?? 0 ) : 0 );
+$a203_bc_cancel = wpa203_dispatch( wpa203_request( 'POST', '/orders/' . $a203_bc_pub . '/cancel', wpa203_req( 'public', 'POST /orders/{public_id}/cancel', $a203_bc_vars ), array(), true ), null, array( PassCaptain\BuyerCancellation::class, 'rest_cancel' ) );
+check( 'POST /orders/{public_id}/cancel cancels with the committed request', is_array( $a203_bc_cancel ) && isset( $a203_bc_cancel['cancellation_fee_minor'] ) );
+wpa203_contract( 'public', 'POST /orders/{public_id}/cancel', 'response', $a203_bc_cancel );
+PassCaptain\Settings::update( array( 'portal_self_cancel' => $a203_bc_saved ) );
 
 echo "A203: partner API contract\n";
 $a203_partner = PassCaptain\Partners\Repository::save( array( 'name' => 'WPA203 Veranstalter', 'currency' => 'EUR' ) );
@@ -268,6 +286,12 @@ $a203_sync_params['scans'][] = array( 'code' => $a203_codes[2], 'idempotency_key
 $a203_sync = wpa203_dispatch( wpa203_request( 'POST', '/app/scan/sync', $a203_sync_params, array( 'Authorization' => 'Bearer ' . $a203_pair['token'] ) ), array( PassCaptain\Mobile\Api::class, 'authenticate' ), array( PassCaptain\Mobile\Api::class, 'sync' ) );
 check( 'sync: unknown scan fields are ignored, missing optional fields (scanned_at, direction) default', is_array( $a203_sync ) && 2 === count( $a203_sync['results'] ) && true === $a203_sync['results'][1]['ok'] && 'in' === $a203_sync['results'][1]['direction'] );
 wpa203_contract( 'app', 'POST /app/scan/sync', 'response', $a203_sync );
+// R2-08: server info before pairing (app 1.1) and the bulk check-in (app 1.2).
+wpa203_contract( 'app', 'GET /app/info', 'response', wpa203_dispatch( wpa203_request( 'GET', '/app/info', wpa203_req( 'app', 'GET /app/info' ) ), null, array( PassCaptain\Mobile\Api::class, 'info' ) ) );
+$a203_batch_order = Orders::create( array( 'email' => 'wpa203-batch@example.com', 'items' => array( array( 'ticket_type_id' => $a203_free, 'quantity' => 1 ) ), 'idempotency_key' => 'wpa203-batch-' . uniqid() ) );
+$a203_batch = $a203_app( 'POST', 'POST /app/scan/batch', '/app/scan/batch', 'batch', array( 'ticket_public_id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT public_id FROM {$p}wpcap_tickets WHERE order_id=%d", (int) $a203_batch_order['order_id'] ) ), 'batch_key' => 'wpa203-batch-1', 'occurrence_id' => $a203_free_occ ) );
+check( 'bulk check-in with the committed request admits the ticket', is_array( $a203_batch ) && 1 === (int) ( $a203_batch['counts']['done'] ?? 0 ) );
+wpa203_contract( 'app', 'POST /app/scan/batch', 'response', $a203_batch );
 $a203_app_v2 = $a203_app( 'GET', 'GET /app/me', '/app/me', 'me', array(), array( 'X-WPCAP-Contract' => '2.0' ) );
 $a203_app_v11 = $a203_app( 'GET', 'GET /app/me', '/app/me', 'me', array(), array( 'X-WPCAP-Contract' => '1.0' ) );
 check( 'an app built for 1.0 still works against 1.2, an app for 2.0 gets a clean 400', is_array( $a203_app_v11 ) && is_wp_error( $a203_app_v2 ) && 400 === $a203_app_v2->get_error_data()['status'] );

@@ -351,6 +351,19 @@ brauchen eine Ressource, die die Person verwaltet (`ServiceResources::can_manage
 Widerrufen/Ändern (`POST /member-passes/{id}/revoke`, Admin) erfordert dieselbe Berechtigung für **jede** Regel
 des Passes.
 
+## REST-Routen der Zeitfenster
+
+Neben den oben genannten Routen (Check-in, Annahme eines Wartelisten-Angebots, Position) registriert
+`src/Services/Api.php` im Namensraum `pass-captain/v1` diese Routen:
+
+| Route | Berechtigung | Zweck |
+|---|---|---|
+| `POST /service-bookings/{id}/no-show` | angemeldet und Verwaltungsrecht für die Ressource der Buchung (`wpcap_manage_events` mit Zugriff auf das Event oder Veranstalter der Ressource, `ServiceResources::can_manage()`), wie `/check-in` und `/decide` | Buchung als No-Show markieren (nur bestätigte Buchungen, Quelle `rest`); bei der Regel `forfeit` wird die No-Show-Gebühr vermerkt, siehe [Check-in und No-Show](#check-in-und-no-show) |
+| `POST /service-waitlist/{id}/decline` | öffentlich, Token des Eintrags (Header `X-WPCAP-Access-Token` oder Parameter `token`) | offenes Angebot ablehnen; die Plätze gehen an den nächsten Eintrag. Antwort `status` `declined` |
+| `POST /service-waitlist/{id}/leave` | öffentlich, Token des Eintrags wie oben | sich von der Warteliste austragen (wartend oder mit Angebot) |
+
+Diese Routen gehören zu keinem versionierten Vertrag mit Fixture in `tests/contracts/`.
+
 ## Mails (Vorlagen editierbar, deutsche Standardtexte)
 
 `service_booking_confirmed`, `service_booking_pending`, `service_booking_partner_request`,

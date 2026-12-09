@@ -539,7 +539,11 @@ Geheimnisse (alle Zugangsdaten und Schlüssel), Aufbewahrungsfristen (`retention
 `log_retention_days`), „Daten beim Löschen entfernen“, Module deaktivieren/ausblenden, den lokalen Fiskaldienst
 (`fiscal_allow_local_service`), die Kassenpflicht-Sperre der Box Office (`boxoffice_fiscal_required_countries`,
 `boxoffice_cash_confirmed`, SET-PC-05), vertrauenswürdige Proxys und den Zugriffsschutz (Audit lesender Zugriffe, MFA,
-Supportzugang). Markiert sind sie im Einstellungs-Register (`capability`, `SettingsSchema::ADMIN_ONLY`); die
+Supportzugang); außerdem den Endpunkt des allgemeinen SMS-Gateways (`sms.http_endpoint`), sobald ein SMS-Geheimnis
+(`sms_http_secret`) hinterlegt ist – wer den Endpunkt verlegt, bekäme das Geheimnis als Auth-Header
+(`SettingsAccess::SECRET_DESTINATIONS`, Ablehnung `secret_destination`; Leeren bleibt erlaubt) – und jedes Feld, das ein
+Add-on oder eine unbekannte Quelle im Einstellungs-Register anmeldet, solange der Eintrag kein eigenes `capability`
+nennt (Quelle `addon`/`unknown`, Vertrag 1.14.0). Markiert sind sie im Einstellungs-Register (`capability`, `SettingsSchema::ADMIN_ONLY`); die
 Oberfläche zeigt sie lesend, und Speichern, Import, Zurücksetzen und Länderprofile lehnen eine Änderung serverseitig
 ab – auch wenn ein Wert von Hand mitgeschickt wird. WP-CLI läuft ohne Rechteprüfung (Serverzugang), achtet aber
 Netzwerk-Sperren. Weiter nur mit `manage_options`: Entwickler-API und Webhooks, Wallet-Zertifikate, Kasse
@@ -742,6 +746,30 @@ danach nicht mehr lesen dürfte (beim Löschen alle; Audit `developer_key_revoke
 Die Zuordnung steht in `DeveloperKeys::ROUTES`; weitere Scopes gibt es bewusst nicht: Routen mit
 Personendaten (Warteliste, Gästelisten, Bestellungen) bleiben eingeloggten Personen bzw. der Partner-API mit
 eigenem Schlüsselmodell vorbehalten.
+
+## Weitere REST-Routen: Zweck und Berechtigung
+
+Routen im Namensraum `pass-captain/v1`, die sonst nirgends beschrieben sind (Quelle `src/Rest/Controller.php`). Sie
+gehören zu keinem versionierten Vertrag mit Fixture in `tests/contracts/` (Bestellportal, Web-Scanner und Admin-Werkzeuge
+nutzen sie selbst); ihre Form kann sich mit einer Plugin-Version ändern. „Bestellzugang“ heißt: öffentliche Route
+(`permission_callback` offen), der Callback prüft die öffentliche Bestell-ID im Pfad zusammen mit dem Zugangstoken der
+Bestellung aus dem Header `X-WPCAP-Access-Token` (oder dem Parameter `access_token`, siehe
+[Zugangstokens nicht in URLs](#zugangstokens-nicht-in-urls-sec-7--priv-14)); ein falscher Token ergibt
+`wpcap_order_access_denied` (403).
+
+| Route | Berechtigung | Zweck und Parameter |
+|---|---|---|
+| `POST /orders/{public_id}/transfer` | Bestellzugang | Ticket an eine andere Person übertragen (`ticket_public_id`, `recipient_email`): nur bezahlte Bestellungen, gültige Tickets vor Terminbeginn, höchstens einmal je Ticket und nicht nach einem Inhaberwechsel; neuer Code, Mail an die neue Person. Antwort `{ "status": "transferred" }` |
+| `POST /orders/{public_id}/resend` | Bestellzugang | Tickets erneut senden (je Empfänger eine Mail, in der Regel mit neuen Codes; übertragene Tickets und Tickets mit begonnenem Einlass bleiben unverändert, A593; `only_own` = nur Tickets, die keiner anderen Person zugewiesen sind). Ratenlimit 20 je Client und Stunde, je Bestellung Einstellung `rate_portal_resend_per_hour` (Standard 3, Filter `wpcap_portal_resend_limit`). Antwort `status` `sent`, `email` (maskiert) |
+| `POST /orders/{public_id}/billing` | Bestellzugang | Rechnungsdaten der Käuferin ansehen bzw. korrigieren, solange keine Rechnung ausgestellt ist (`billing`-Objekt; ohne Objekt werden sie ausgeschaltet). Ratenlimit 30 je Client und Stunde. Antwort `billing` |
+| `POST /tickets/validate` | `wpcap_checkin` (angemeldet) | Web-Scanner: Ticketcode prüfen ohne Einlass (`token` = Code); Personendaten nur der Teilnehmername und nur mit `scanner_show_attendee` |
+| `POST /occurrences/{occurrence_id}/admission-days` | `wpcap_manage_events` (angemeldet) und Zugriff auf den Termin | Einlassregeln je Veranstaltungstag eines mehrtägigen Termins setzen: JSON `days` (1–31 Einträge `date` `JJJJ-MM-TT` innerhalb des Termins, `policy` `single_entry`/`daily`/`reentry`, `max_entries` 1–20); alles oder nichts. Antwort `status` `saved`, `day_count` |
+| `POST /campaigns/preview` | öffentlich | Unverbindliche Rabattvorschau für den Checkout (`code`, `items` mit `ticket_type_id`, `quantity`); sperrt und reserviert nichts, der Checkout rechnet neu. Ratenlimit 30 je Client in 10 Minuten (Filter `wpcap_campaign_preview_rate_limit`). Antwort `subtotal_minor`, `discount_minor`, `total_minor`, `currency` |
+| `GET /events/{event_id}/translations` | öffentlich | Übersetzung eines veröffentlichten Events (`locale`, Standard die aktuelle Sprache): `locale`, `name`, `description`, `location`, `updated_at`; sonst `wpcap_translation_not_found` (404) |
+| `POST /events/{event_id}/translations` | `wpcap_manage_events` (angemeldet) und Zugriff auf das Event | Übersetzung anlegen oder ersetzen: JSON `locale`, `name` (Pflicht), `description`, `location` |
+
+Die Freigabe und Ablehnung von Mitgliedspässen (`POST /member-passes/{id}/approve|reject`) steht in
+[PASSES.md](PASSES.md), die Routen der Zeitfenster in [SERVICE-BOOKINGS.md](SERVICE-BOOKINGS.md#rest-routen-der-zeitfenster).
 
 ## PII je Rolle
 
