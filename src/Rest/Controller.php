@@ -1375,7 +1375,7 @@ final class Controller {
 		return rest_ensure_response( $minimise ? \PassCaptain\Security\DataPolicy::strip_payment( (array) $data ) : $data );
 	}
 
-	/** Uncached figures of GET /reports/events/{id} (see event_report()); day boundaries in $tz (A199). */
+	/** Uncached figures of GET /events/{id}/reports/summary (see event_report()); day boundaries in $tz (A199). */
 	public static function event_report_data( $event_id, $from, $to, $tz = null ) {
 		global $wpdb;
 		$tz = $tz ?? \PassCaptain\Reports\Scope::site_timezone();

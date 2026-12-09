@@ -30,6 +30,8 @@ final class MetaCleanup {
 	const SERVICE_ITEM_KEYS = array( '_wpcap_service_booking_id', '_wpcap_service_slot_id' );
 	const SERVICE_ORDER_KEYS = array( '_wpcap_service_refunds' );
 	const SERVICE_PRODUCT_KEY = '_wpcap_service_resource_id';
+	/** Refund meta (OrderAdapter::CHECKIN_OVERRIDE_META): free-text reason for refunding checked-in tickets (E11-1). */
+	const REFUND_KEY = '_wpcap_checkin_override_reason';
 	const BATCH = 100;
 
 	/**
@@ -55,6 +57,12 @@ final class MetaCleanup {
 				$seen[ $order->get_id() ] = true;
 				++$fresh;
 				foreach ( array_merge( self::ORDER_KEYS, self::SERVICE_ORDER_KEYS ) as $key ) { $order->delete_meta_data( $key ); }
+				// Refunds are child objects of the order; the reason also stays in the audit log and the order notes.
+				foreach ( method_exists( $order, 'get_refunds' ) ? (array) $order->get_refunds() : array() as $refund ) {
+					if ( ! is_object( $refund ) || ! method_exists( $refund, 'delete_meta_data' ) || '' === (string) $refund->get_meta( self::REFUND_KEY, true ) ) { continue; }
+					$refund->delete_meta_data( self::REFUND_KEY );
+					$refund->save();
+				}
 				foreach ( (array) $order->get_items( 'line_item' ) as $item ) {
 					if ( ! is_object( $item ) || ! method_exists( $item, 'delete_meta_data' ) ) { continue; }
 					$dirty = false;

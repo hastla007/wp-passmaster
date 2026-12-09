@@ -291,7 +291,8 @@ final class AdminPage {
 					Forms::open_form( 'wpcap_seating_unlink' );
 					Forms::hidden( 'layout_id', (int) $layout->layout_id );
 					Forms::hidden( 'occurrence_id', (int) $occurrence->occurrence_id );
-					submit_button( __( 'Verknüpfung entfernen', 'pass-captain' ), 'link-delete', 'submit', false );
+					// R3-04: removing the link also drops the zone mapping of the ticket types, so it asks first.
+					echo '<button type="submit" name="submit" class="button link-delete" data-wpcap-confirm="' . esc_attr__( 'Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren.', 'pass-captain' ) . '">' . esc_html__( 'Verknüpfung entfernen', 'pass-captain' ) . '</button>';
 					echo '</form>';
 				}
 			}

@@ -2654,11 +2654,6 @@ msgid "widerrufen"
 msgstr "ingetrokken"
 
 #. translators: %d: number of scans
-#: src/Admin/DevicesPage.php:99
-msgid "aktiv bis"
-msgstr "actief tot"
-
-#. translators: %d: number of scans
 #. translators: 1: from date, 2: to date
 #: src/Admin/DevicesPage.php:99 src/OfflineScanner/AdminPage.php:181
 #: src/OfflineScanner/AdminPage.php:182 src/Partners/AdminPage.php:625
@@ -22560,10 +22555,6 @@ msgstr "alle evenementen van de organisator"
 msgid "IP:"
 msgstr "IP:"
 
-#: src/Partners/AdminPage.php:619
-msgid "gültig bis"
-msgstr "geldig tot"
-
 #. translators: %d: limit
 #: src/Partners/AdminPage.php:620
 #, php-format
@@ -37142,3 +37133,81 @@ msgstr "Gebruikers-ID %d"
 #: src/Consents.php
 msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
 msgstr "Je intrekking is vastgelegd. Deze toestemming maakt deel uit van je bestelling; je bestelling en je tickets blijven geldig."
+
+#. translators: %s: date and time
+#: src/Admin/DevicesPage.php:99
+#, php-format
+msgid "aktiv bis %s"
+msgstr "actief tot %s"
+
+#: src/Admin/OrdersPage.php:1452
+msgid "Grund der Stornierung (optional)"
+msgstr "Reden van annulering (optioneel)"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:121
+#, php-format
+msgid "Supportzugriff für %s jetzt widerrufen? Die Person verliert die Rechte sofort."
+msgstr "Supporttoegang voor %s nu intrekken? De persoon verliest de rechten direct."
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:124
+#, php-format
+msgid "Supportzugriff für %s widerrufen"
+msgstr "Supporttoegang voor %s intrekken"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:222
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen?"
+msgstr "%s verwijderen uit het toegangspersoneel van deze datum?"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:227
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen"
+msgstr "%s verwijderen uit het toegangspersoneel van deze datum"
+
+#: src/Admin/TicketsPage.php:1061
+msgid "Grund des Widerrufs"
+msgstr "Reden van intrekking"
+
+#: src/Admission/ConflictsPage.php:117
+msgid "Notiz zur Klärung"
+msgstr "Notitie bij de afhandeling"
+
+#. translators: %s: admission area name
+#: src/Admission/RulesPage.php:216
+#, php-format
+msgid "Person für „%s“ zuweisen (Login oder E-Mail)"
+msgstr "Persoon toewijzen aan ‘%s’ (login of e-mail)"
+
+#: src/BoxOffice/ShiftPage.php:485
+msgid "Grund für das Stornieren der Übergabe"
+msgstr "Reden voor het annuleren van de overdracht"
+
+#: src/Modules/Fiscalization.php:1531
+msgid "efsta-Vollstorno jetzt senden? Es gibt nur einen Sendeversuch."
+msgstr "efsta-volledige storno nu verzenden? Er is maar één verzendpoging."
+
+#. translators: %s: rule name
+#: src/Sales/AdminSections.php:159
+#, php-format
+msgid "Preisregel „%s“ wirklich entfernen?"
+msgstr "Prijsregel ‘%s’ echt verwijderen?"
+
+#. translators: %s: what the buyer limit applies to (event, occurrence or ticket type)
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ entfernen"
+msgstr "Koperslimiet voor ‘%s’ verwijderen"
+
+#. translators: %s: what the buyer limit applies to
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ wirklich entfernen?"
+msgstr "Koperslimiet voor ‘%s’ echt verwijderen?"
+
+#: src/Seating/AdminPage.php:295
+msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
+msgstr "Koppeling met de zaalplattegrond verwijderen? De zonetoewijzing van de tickettypes gaat daarbij verloren."

@@ -203,7 +203,7 @@ final class Queues {
 		if ( 'held' === $status ) {
 			$expires = strtotime( $created_at . ' UTC' ) + \PassCaptain\Sms\Service::HELD_DAYS * DAY_IN_SECONDS;
 			/* translators: %s: date and time the held message expires */
-			return sprintf( __( 'Wegen des Monatsbudgets zurückgehalten, verfällt am %s', 'pass-captain' ), wp_date( 'd.m.Y H:i', $expires ) );
+			return sprintf( __( 'Wegen des Monatsbudgets zurückgehalten, verfällt am %s', 'pass-captain' ), wp_date( \PassCaptain\Frontend\Format::datetime_format(), $expires ) );
 		}
 		if ( 'unknown' === $status ) {
 			return __( 'Versandergebnis unklar – vor „Erneut versuchen“ beim Anbieter prüfen, ob die SMS angekommen ist', 'pass-captain' );

@@ -22,6 +22,7 @@ dem neuen Hook und WordPress meldet sie bei aktivem `WP_DEBUG` als veraltet
 | Alter Name (veraltet) | Neuer Name |
 |---|---|
 | `wp_pass_captain_process_job_v1` | `wpcap_process_job` |
+| `wp_pass_captain_email_template_v1` | `wpcap_email_template` |
 | `wp_pass_captain_event_card_html` | `wpcap_event_card_html` |
 | `wp_pass_captain_currencies` | `wpcap_currencies` |
 
@@ -555,7 +556,7 @@ Actions in diesen Tabellen sind mit „(Action)“ gekennzeichnet.
 | `wpcap_portal_pdf_max_tickets` | `int $max` (50, 1–200) | A627: höchstens so viele Tickets je PDF im Bestellportal; größere Bestellungen bekommen einen Download je Teil („Tickets 1–50 von 120“, Formularwert `all-2` …). |
 | `wp_pass_captain_ticket_pdf_limits_v1` | `array $limits` (`max_tickets` = 50, `max_bytes` = 5 MB), `object|null $order` | Grenzen für den PDF-Anhang der Ticket-E-Mail. Darüber (mehr Tickets oder größere Datei) wird kein PDF angehängt; die Mail enthält dann einen Hinweis auf die Ticketlinks. `0` = keine Grenze. |
 | `wp_pass_captain_print_batch_limit_v1` | `int $limit` (500) | Höchstzahl der Tickets, die ein Stapeldruck mit QR-Codes neu codiert (größere Termine in Teilen, Feld „Ab Ticket Nr.“). |
-| `wp_pass_captain_email_template_v1` | `array|null $template, string $template_key, array $payload, string $recipient` | Vorlage für Nachrichten aus `wpcap_message_queue`; Rückgabe `['subject' => …, 'body' => …]`, optional `format` (`text`/`html`), `locale` und `headers` (einzeilige Header, z. B. `List-Unsubscribe`). Erinnerungen nutzen den Schlüssel `wpcap_reminder` (mit Abmeldelink und One-Click-Header). `$recipient` (Empfängeradresse) ab R3. Ein Filter, der eine Exception wirft, hält die Warteschlange nicht mehr an: die Nachricht wird mit Backoff erneut versucht. |
+| `wp_pass_captain_email_template_v1` | `array|null $template, string $template_key, array $payload, string $recipient` | **Veraltet seit 1.5.0, neuer Name `wpcap_email_template`** (Callbacks laufen nach dem neuen Filter mit dessen Ergebnis, siehe „Umbenannte Hooks“). Vorlage für Nachrichten aus `wpcap_message_queue`; Rückgabe `['subject' => …, 'body' => …]`, optional `format` (`text`/`html`), `locale` und `headers` (einzeilige Header, z. B. `List-Unsubscribe`). Erinnerungen nutzen den Schlüssel `wpcap_reminder` (mit Abmeldelink und One-Click-Header). `$recipient` (Empfängeradresse) ab R3. Ein Filter, der eine Exception wirft, hält die Warteschlange nicht mehr an: die Nachricht wird mit Backoff erneut versucht. |
 | `wp_pass_captain_ticket_mail_inline_max_v1` | `int $max` (10), `int $order_id` | Bis zu dieser Ticketzahl wird die Ticket-Mail im bestätigenden Request versendet; größere Bestellungen (und jede Bestellung aus einem Zahlungs-Webhook) liefert der Outbox-Job sofort im Hintergrund aus (neue Codes, keine Klartext-Codes in der Datenbank). |
 | `wp_pass_captain_ticket_pdf_max_tickets_v1` | `int $max` (200), `int $order_id` | Höchstzahl Tickets im PDF-Anhang einer Ticket-Mail (Erstversand, Zustell-Retry, Neuversand, Neuausstellung); darüber nur Links. |
 | `wp_pass_captain_ticket_mail_list_max_v1` | `int $max` (25), `int $order_id` | Ist das PDF mit allen Tickets angehängt, listet der Mailtext nur so viele Tickets plus Hinweis (Gmail kürzt ab ~102 KB). Ohne PDF bleibt die Liste vollständig. |
@@ -797,7 +798,7 @@ Actions in diesen Tabellen sind mit „(Action)“ gekennzeichnet.
 | `wpcap_refuse_mixed_seller_orders` | `bool $refuse` (true), `int $order_id` | Bestellungen ablehnen, die Rechnungen verschiedener Verkäufer bräuchten (Prüfung in `wpcap_order_creating`, Abbruchcode `mixed_sellers`). |
 | `wpcap_reseller_statement_document` | `string $document` (`reseller_invoice`), `object $partner` | Beleg der Vergütung in der Reseller-Abrechnung: `reseller_invoice` (Reseller stellt Rechnung) oder `self_billing` (Gutschrift der Plattform). |
 | `wpcap_report_channel` | `string $channel, string $provider` | Verkaufskanal einer Bestellung im Umsatzbericht (`pos`, `partner`, `woocommerce`, `online`) anhand des Zahlungsanbieters; unbekannte Werte zählen als `online`. |
-| `wpcap_report_cache_ttl` | `int $seconds` (300, 0–900) | Lebensdauer gecachter Berichte (`Reports\Cache`, z. B. REST `/reports/events/{id}`); nur Sicherheitsnetz, Änderungen invalidieren sofort über Generationsschlüssel. 0 = kein Cache. Siehe [OPERATIONS.md](OPERATIONS.md#berichts-caches-und-invalidierung-a201). |
+| `wpcap_report_cache_ttl` | `int $seconds` (300, 0–900) | Lebensdauer gecachter Berichte (`Reports\Cache`, z. B. REST `GET /events/{id}/reports/summary`); nur Sicherheitsnetz, Änderungen invalidieren sofort über Generationsschlüssel. 0 = kein Cache. Siehe [OPERATIONS.md](OPERATIONS.md#berichts-caches-und-invalidierung-a201). |
 | `wpcap_report_cache_invalidate` (Action) | `int $event_id` (0 = ganze Site) | Eigene Writer (eigene Tabellen, Importe außerhalb von `$wpdb`) verwerfen gecachte Berichte eines Events bzw. der Site. |
 | `wpcap_comp_payment_providers` | `string[] $providers` (`comp`, `pos_free`) | Zahlungsanbieter von Freikarten; deren Tickets zählen in Berichten nicht als Verkauf. |
 | `wpcap_datev_accounts` | `array $accounts` (`revenue` Satz in Basispunkten => Konto, `revenue_default`, `bu_keys` Satz => BU-Schlüssel, `contra` Geldkonto, `contra_by_provider` Zahlungsanbieter => Konto) | Kontenzuordnung des Buchungsstapels im DATEV-Format (Standard SKR03: 8400/8300/8200 gegen 1360); siehe [OPERATIONS.md](OPERATIONS.md#buchungsstapel-datev-format). |
@@ -883,7 +884,7 @@ registriert ist. Neue Add-ons nutzen den neuen Namen (siehe Tabelle „Umbenannt
 | Filter | Wert, Argumente | Zweck |
 |---|---|---|
 | `wp_pass_captain_process_job_v1` | `bool|WP_Error $handled, string $job_type, array $payload, int $job_id` | Veraltet, neuer Name `wpcap_process_job`. Hintergrundjobs aus `wpcap_jobs` verarbeiten (`true` = erledigt). `false` oder ein `WP_Error` = erneut versuchen (mit Backoff, nach 8 Versuchen `dead_letter`); die Meldung eines `WP_Error` erscheint als letzter Fehler auf der Systemstatus-Seite. Fremde Job-Typen den Wert unverändert zurückgeben. |
-| `wp_pass_captain_email_template_v1` | `wpcap_email_template` |
+| `wp_pass_captain_email_template_v1` | `array|null $template, string $template_key, array $payload, string $recipient` | Veraltet, neuer Name `wpcap_email_template`. Vorlage für Nachrichten aus `wpcap_message_queue` (Beschreibung beim neuen Namen). |
 | `wp_pass_captain_event_card_html` | `string $html, object $event, array $types` | Veraltet, neuer Name `wpcap_event_card_html` (versionierter Vertrag: `wp_pass_captain_event_card_html_v1`). |
 | `wp_pass_captain_currencies` | `string[] $currencies` | Veraltet, neuer Name `wpcap_currencies` (versionierter Vertrag: `wp_pass_captain_currencies_v1`). |
 

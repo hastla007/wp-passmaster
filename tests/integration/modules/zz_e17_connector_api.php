@@ -224,7 +224,7 @@ if ( $e17_has_audit ) {
 	remove_filter( 'wp_pass_captain_connectors_v1', $e17_flood_filter );
 	remove_filter( 'wp_pass_captain_connectors_v1', $e17_filter );
 	$e17_audit_doc = $e17_section( 'Protokolleintrag eines Connectors', '###' );
-	$e17_missing = array_values( array_filter( array( '`wpcap_connector_audit(', 'Vertragsversion 1.4.0', '`connector_log_<action>`', '`source`', '`wpcap_connector_audit_source`', '`wpcap_connector_audit_invalid`', '`wpcap_connector_audit_rate_limited`', 'höchstens 60', 'höchstens 10' ), static fn( $w ) => false === strpos( $e17_audit_doc, $w ) ) );
+	$e17_missing = array_values( array_filter( array( '`wpcap_connector_audit(', 'Seit `WPCAP_CONTRACT_VERSION` 1.4.0', '`connector_log_<action>`', '`source`', '`wpcap_connector_audit_source`', '`wpcap_connector_audit_invalid`', '`wpcap_connector_audit_rate_limited`', 'höchstens 60', 'höchstens 10' ), static fn( $w ) => false === strpos( $e17_audit_doc, $w ) ) );
 	$e17_object_doc = array_values( array_filter( PassCaptain\Integrations\ConnectorAudit::OBJECT_TYPES, static fn( $t ) => false === strpos( $e17_audit_doc, '`' . $t . '`' ) ) );
 	check( 'E17-2: docs/EXTENSIONS.md "Protokolleintrag eines Connectors" documents function, version, rules, object types and error codes' . ( $e17_missing || $e17_object_doc ? ': ' . implode( ', ', array_merge( $e17_missing, $e17_object_doc ) ) : '' ), '' !== $e17_audit_doc && array() === $e17_missing && array() === $e17_object_doc && 10 === PassCaptain\Integrations\ConnectorAudit::MAX_DETAILS );
 }
@@ -278,7 +278,7 @@ if ( $e17_has_optin ) {
 	}
 	check( 'E17-3: no file in src/ writes wpcap_enabled_connectors directly (single writer ConnectorRegistry::store())' . ( $e17_writers ? ': ' . implode( ', ', $e17_writers ) : '' ), array() === $e17_writers && 'wpcap_enabled_connectors' === PassCaptain\Integrations\ConnectorRegistry::OPTION );
 	$e17_optin_doc = $e17_section( 'Freigabe eines Connectors (Opt-in)', '###' );
-	$e17_missing = array_values( array_filter( array( '`wpcap_set_connector_enabled( $key, $enabled )`', '`wpcap_is_connector_enabled( $key )`', 'Vertragsversion 1.4.0', '`manage_options`', '`wpcap_connector_invalid`', '`wpcap_connector_forbidden`', '`wpcap_connector_unknown`', '`wpcap_connector_busy`', '`connector_enabled`', '`connector_disabled`', 'gehören **nicht** zum Vertrag' ), static fn( $w ) => false === strpos( $e17_optin_doc, $w ) ) );
+	$e17_missing = array_values( array_filter( array( '`wpcap_set_connector_enabled( $key, $enabled )`', '`wpcap_is_connector_enabled( $key )`', 'Seit `WPCAP_CONTRACT_VERSION` 1.4.0', '`manage_options`', '`wpcap_connector_invalid`', '`wpcap_connector_forbidden`', '`wpcap_connector_unknown`', '`wpcap_connector_busy`', '`connector_enabled`', '`connector_disabled`', 'gehören **nicht** zum Vertrag' ), static fn( $w ) => false === strpos( $e17_optin_doc, $w ) ) );
 	check( 'E17-3: docs/EXTENSIONS.md "Freigabe eines Connectors (Opt-in)" documents both functions, rules, errors and that the option is not part of the contract' . ( $e17_missing ? ': ' . implode( ', ', $e17_missing ) : '' ), '' !== $e17_optin_doc && array() === $e17_missing );
 }
 

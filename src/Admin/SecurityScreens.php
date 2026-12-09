@@ -117,9 +117,11 @@ final class SecurityScreens {
 		foreach ( $grants as $grant ) {
 			echo '<tr><td>' . esc_html( Forms::user_label( (int) $grant->user_id ) ) . '</td><td>' . esc_html( implode( ', ', array_map( static function ( $c ) use ( $labels ) { return $labels[ $c ] ?? $c; }, explode( ',', (string) $grant->capabilities ) ) ) ) . '</td><td>' . esc_html( (string) $grant->reason ) . '</td><td>' . esc_html( (string) $grant->expires_at ) . '</td><td>' . esc_html( $status[ $grant->status ] ?? $grant->status ) . '</td><td>';
 			if ( 'active' === $grant->status ) {
-				Forms::open_form( self::REVOKE_ACTION, null, 'style="display:inline"' );
+				$grant_user = Forms::user_label( (int) $grant->user_id );
+				Forms::open_form( self::REVOKE_ACTION, null, 'style="display:inline" data-wpcap-confirm="' . esc_attr( sprintf( /* translators: %s: user */ __( 'Supportzugriff für %s jetzt widerrufen? Die Person verliert die Rechte sofort.', 'pass-captain' ), $grant_user ) ) . '"' );
 				Forms::hidden( 'grant_id', (int) $grant->grant_id );
-				echo '<button class="button-link button-link-delete" type="submit">' . esc_html__( 'Widerrufen', 'pass-captain' ) . '</button></form>';
+				/* translators: %s: user */
+				echo '<button class="button-link button-link-delete" type="submit" aria-label="' . esc_attr( sprintf( __( 'Supportzugriff für %s widerrufen', 'pass-captain' ), $grant_user ) ) . '">' . esc_html__( 'Widerrufen', 'pass-captain' ) . '</button></form>';
 			}
 			echo '</td></tr>';
 		}
@@ -215,12 +217,14 @@ final class SecurityScreens {
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Benutzer', 'pass-captain' ) . '</th><th>' . esc_html__( 'Aktion', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		if ( ! $staff ) { echo '<tr><td colspan="2">' . esc_html__( 'Kein terminbezogenes Personal.', 'pass-captain' ) . '</td></tr>'; }
 		foreach ( $staff as $row ) {
-			echo '<tr><td>' . esc_html( Forms::user_label( (int) $row->user_id ) ) . '</td><td>';
-			Forms::open_form( self::REMOVE_OCC_ACTION, null, 'style="display:inline"' );
+			$staff_user = Forms::user_label( (int) $row->user_id );
+			echo '<tr><td>' . esc_html( $staff_user ) . '</td><td>';
+			Forms::open_form( self::REMOVE_OCC_ACTION, null, 'style="display:inline" data-wpcap-confirm="' . esc_attr( sprintf( /* translators: %s: user */ __( '%s aus dem Einlasspersonal dieses Termins entfernen?', 'pass-captain' ), $staff_user ) ) . '"' );
 			Forms::hidden( 'occurrence_id', (int) $occ->occurrence_id );
 			Forms::hidden( 'user_id', (int) $row->user_id );
 			Forms::hidden( 'capability', (string) $row->capability );
-			echo '<button class="button-link button-link-delete" type="submit">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form></td></tr>';
+			/* translators: %s: user */
+			echo '<button class="button-link button-link-delete" type="submit" aria-label="' . esc_attr( sprintf( __( '%s aus dem Einlasspersonal dieses Termins entfernen', 'pass-captain' ), $staff_user ) ) . '">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form></td></tr>';
 		}
 		echo '</tbody></table>';
 		Forms::open_form( self::ASSIGN_OCC_ACTION );

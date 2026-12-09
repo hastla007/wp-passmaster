@@ -319,7 +319,7 @@ final class Types {
 				'subject' => static function () { return __( 'Bitte bestätige deine Eintragung in die Warteliste', 'pass-captain' ); },
 				/* translators: 1: resource, 2: date, 3: confirmation link, 4: expiry */
 				'body' => static function () { return sprintf( __( "Bitte bestätige deine Eintragung in die Warteliste für %1\$s am %2\$s:\n%3\$s\n\nDer Link ist bis %4\$s gültig. Ohne Bestätigung wirst du nicht eingetragen und die Anfrage wird danach gelöscht. Falls du dich nicht eingetragen hast, kannst du diese E-Mail ignorieren.", 'pass-captain' ), '{resource_name}', '{slot_date}', '{confirm_link}', '{confirm_expires}' ); },
-				'sample' => static function () { return array( 'resource_name' => 'Segelboot „Möwe“', 'slot_date' => '15.06.2027 10:00 (Europe/Vienna)', 'quantity' => 1, 'confirm_expires' => '13.06.2027 10:00 UTC', 'confirm_link' => Mailer::link( home_url( '/?wpcap_service_waitlist=7&do=confirm&token=' . str_repeat( 'c3', 32 ) ) ) ); },
+				'sample' => static function () { return array( 'resource_name' => 'Segelboot „Möwe“', 'slot_date' => '15.06.2027 10:00 (Europe/Vienna)', 'quantity' => 1, 'confirm_expires' => '13.06.2027 10:00 (Europe/Vienna)', 'confirm_link' => Mailer::link( home_url( '/?wpcap_service_waitlist=7&do=confirm&token=' . str_repeat( 'c3', 32 ) ) ) ); },
 			),
 			'service_waitlist_offer' => array(
 				'label' => __( 'Warteliste Zeitfenster: Platzangebot', 'pass-captain' ),

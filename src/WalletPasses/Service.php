@@ -200,6 +200,9 @@ final class Service {
 			if ( ! $provider ) { continue; }
 			try {
 				$pass = ! $build && method_exists( $provider, 'pass_ref' ) ? $provider->pass_ref( $ticket ) : self::in_locale( $ticket, static function () use ( $provider, $ticket ) { return $provider->create_pass( $ticket ); } );
+				// R3-10: a provider (add-on, filter wp_pass_captain_wallet_provider_v1) that returns no pass
+				// with a serial number has not created one: logged, no pass row with an empty serial.
+				if ( ! is_array( $pass ) || '' === (string) ( $pass['serial_number'] ?? '' ) ) { throw new \UnexpectedValueException( 'provider returned no pass serial number' ); }
 				Store::save_pass( $ticket_id, $key, (string) $pass['serial_number'], (string) ( $pass['provider_ref'] ?? '' ), $ticket['voided'] ? 'voided' : 'active' );
 				if ( 'apple' === $key ) { $pass['download_url'] = self::download_url( $pass['serial_number'] ); }
 				if ( 'google' === $key && $provider instanceof GoogleProvider ) { $pass['save_url'] = self::google_link( $ticket_id ); }

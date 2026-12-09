@@ -1449,7 +1449,7 @@ final class OrdersPage {
 		if ( $can_cancel ) {
 			Forms::open_form( 'wpcap_cancel_order', 'wpcap_cancel_order_' . $order->order_id, 'style="display:inline"' );
 			Forms::hidden( 'order_id', $order->order_id );
-			echo '<input type="text" name="reason" placeholder="' . esc_attr__( 'Grund (optional)', 'pass-captain' ) . '" maxlength="255"> ';
+			echo '<input type="text" name="reason" placeholder="' . esc_attr__( 'Grund (optional)', 'pass-captain' ) . '" ' . Forms::aria_label( __( 'Grund der Stornierung (optional)', 'pass-captain' ) ) . ' maxlength="255"> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Forms::aria_label() escapes.
 			echo '<button class="button" type="submit" data-wpcap-confirm="' . esc_attr( __( 'Unbezahlte Bestellung stornieren und Reservierung freigeben?', 'pass-captain' ) ) . '">' . esc_html__( 'Stornieren', 'pass-captain' ) . '</button></form> ';
 		}
 		if ( $can_resend ) {
@@ -1614,7 +1614,7 @@ final class OrdersPage {
 								<button class="button button-primary" type="submit" data-wpcap-confirm="<?php echo esc_attr( __( 'Erstattung freigeben und auszahlen?', 'pass-captain' ) ); ?>"><?php esc_html_e( 'Freigeben', 'pass-captain' ); ?></button>
 								</form>
 								<?php Forms::open_form( 'wpcap_reject_refund', 'wpcap_reject_refund_' . $refund['refund_id'], 'style="display:inline"' ); Forms::hidden( 'refund_id', $refund['refund_id'] ); Forms::hidden( 'order_id', $refund['order_id'] ); if ( $queue ) { Forms::hidden( 'return', 'queue' ); } ?>
-								<input type="text" name="reason" required maxlength="255" placeholder="<?php esc_attr_e( 'Grund der Ablehnung', 'pass-captain' ); ?>">
+								<input type="text" name="reason" required maxlength="255" placeholder="<?php esc_attr_e( 'Grund der Ablehnung', 'pass-captain' ); ?>" aria-label="<?php esc_attr_e( 'Grund der Ablehnung', 'pass-captain' ); ?>">
 								<button class="button" type="submit"><?php esc_html_e( 'Ablehnen', 'pass-captain' ); ?></button>
 								</form>
 							<?php endif; ?>

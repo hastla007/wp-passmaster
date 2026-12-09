@@ -314,7 +314,7 @@ final class ServiceSlots {
 			echo '<a class="wpcap-wc-service-prev" data-week="' . esc_attr( $data['prev'] ) . '" href="' . esc_url( add_query_arg( 'wpcap_week', $data['prev'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( '← Vorherige Woche', 'pass-captain' ) . '</a> ';
 		}
 		/* translators: 1: first day of the week, 2: last day of the week */
-		echo '<strong>' . esc_html( sprintf( __( 'Woche vom %1$s bis %2$s', 'pass-captain' ), wp_date( 'd.m.Y', $start->getTimestamp(), $zone ), wp_date( 'd.m.Y', $start->modify( '+6 days' )->getTimestamp(), $zone ) ) ) . '</strong>';
+		echo '<strong>' . esc_html( sprintf( __( 'Woche vom %1$s bis %2$s', 'pass-captain' ), wp_date( \PassCaptain\Frontend\Format::date_format(), $start->getTimestamp(), $zone ), wp_date( \PassCaptain\Frontend\Format::date_format(), $start->modify( '+6 days' )->getTimestamp(), $zone ) ) ) . '</strong>';
 		if ( '' !== $data['next'] ) {
 			echo ' <a class="wpcap-wc-service-next" data-week="' . esc_attr( $data['next'] ) . '" href="' . esc_url( add_query_arg( 'wpcap_week', $data['next'] ) . '#wpcap-wc-service' ) . '">' . esc_html__( 'Nächste Woche →', 'pass-captain' ) . '</a>';
 		}
@@ -882,7 +882,7 @@ final class ServiceSlots {
 		}
 		$amount   = (int) $lines['amount_minor'];
 		$decimals = OrderAdapter::currency_decimals( $wc->get_currency() );
-		$money    = number_format( $amount / ( 10 ** $decimals ), $decimals, ',', '.' ) . ' ' . $wc->get_currency();
+		$money    = \PassCaptain\Money::format( $amount, (string) $wc->get_currency() ); // R3-07: site number format.
 		$threshold = (int) Settings::get( 'refund_approval_threshold' );
 		$staff     = in_array( $actor, array( 'admin', 'partner' ), true ) && current_user_can( Refunds::APPROVE_CAP );
 		$manual    = '';
