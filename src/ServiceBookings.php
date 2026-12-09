@@ -1101,23 +1101,35 @@ final class ServiceBookings {
 		$resource = ServiceResources::resource( (int) $slot->resource_id );
 		$policy = ServiceResources::rules( $resource )['price_policy'];
 		$old_unit = (int) $booking->quantity ? intdiv( (int) $booking->amount_minor, (int) $booking->quantity ) : 0;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.*,r.name AS resource_name,r.ticket_type_id,r.timezone,r.event_id FROM %i s INNER JOIN %i r ON r.resource_id=s.resource_id WHERE r.event_id=%d AND r.status='active' AND s.status='open' AND s.starts_at>%s AND s.slot_id<>%d ORDER BY s.starts_at LIMIT 300", $wpdb->prefix . 'wpcap_service_slots', $wpdb->prefix . 'wpcap_resources', (int) $resource->event_id, Clock::mysql(), (int) $slot->slot_id ) );
-		$out = array();
-		foreach ( (array) $rows as $row ) {
-			$target = ServiceResources::resource( (int) $row->resource_id );
-			list( $unit ) = ServiceResources::price_of( $target );
-			if ( (int) $target->ticket_type_id === (int) $resource->ticket_type_id ) { $unit = $old_unit; }
-			if ( $unit !== $old_unit && 'same_price' === $policy ) { continue; }
-			if ( $unit > $old_unit && ( ! $supplements || ! self::supplement_possible( $booking, $target ) ) ) { continue; }
-			$row->supplement_minor = max( 0, ( $unit - $old_unit ) * (int) $booking->quantity );
-			$free = (int) $row->capacity - ServiceResources::booked_quantity( (int) $row->slot_id ) - ServiceWaitlist::held_quantity( (int) $row->slot_id );
-			if ( $free < (int) $booking->quantity ) { continue; }
-			$row->free = $free;
-			$row->unit_minor = $unit;
-			$out[] = $row;
-			if ( count( $out ) >= $limit ) { break; }
-		}
-		return $out;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*,r.name AS resource_name,r.ticket_type_id,r.timezone,r.event_id FROM %i s INNER JOIN %i r ON r.resource_id=s.resource_id WHERE r.event_id=%d AND r.status='active' AND s.status='open' AND s.starts_at>%s AND s.slot_id<>%d ORDER BY s.starts_at LIMIT 300", $wpdb->prefix . 'wpcap_service_slots', $wpdb->prefix . 'wpcap_resources', (int) $resource->event_id, Clock::mysql(), (int) $slot->slot_id ) );
+		if ( ! $rows ) { return array(); }
+		// R3-09: booked and offered places in one GROUP BY each, resources and their prices once per
+		// resource (same result as booked_quantity(), held_quantity(), resource() and price_of() per slot).
+		return self::with_read_cache( static function () use ( $booking, $rows, $resource, $policy, $old_unit, $limit, $supplements ) {
+			$slot_ids = array_map( static function ( $row ) { return (int) $row->slot_id; }, $rows );
+			$booked = self::booked_map( $slot_ids );
+			$held = ServiceWaitlist::held_map( $slot_ids );
+			self::preload_resources( array_map( static function ( $row ) { return (int) $row->resource_id; }, $rows ) );
+			$prices = array();
+			$out = array();
+			foreach ( $rows as $row ) {
+				$target = self::cached_resource( (int) $row->resource_id );
+				if ( ! $target ) { continue; }
+				if ( ! array_key_exists( (int) $target->resource_id, $prices ) ) { $prices[ (int) $target->resource_id ] = ServiceResources::price_of( $target )[0]; }
+				$unit = $prices[ (int) $target->resource_id ];
+				if ( (int) $target->ticket_type_id === (int) $resource->ticket_type_id ) { $unit = $old_unit; }
+				if ( $unit !== $old_unit && 'same_price' === $policy ) { continue; }
+				if ( $unit > $old_unit && ( ! $supplements || ! self::supplement_possible( $booking, $target ) ) ) { continue; }
+				$row->supplement_minor = max( 0, ( $unit - $old_unit ) * (int) $booking->quantity );
+				$free = (int) $row->capacity - ( $booked[ (int) $row->slot_id ] ?? 0 ) - ( $held[ (int) $row->slot_id ] ?? 0 );
+				if ( $free < (int) $booking->quantity ) { continue; }
+				$row->free = $free;
+				$row->unit_minor = $unit;
+				$out[] = $row;
+				if ( count( $out ) >= $limit ) { break; }
+			}
+			return $out;
+		} );
 	}
 
 	/* ================================================================== Check-in and no-show */

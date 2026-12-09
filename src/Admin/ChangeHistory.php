@@ -174,11 +174,11 @@ final class ChangeHistory {
 			case 'dates':
 			case 'exclusions':
 				$dates = is_array( $value ) ? $value : explode( ',', (string) $value );
-				return implode( ', ', array_map( static function ( $d ) { $t = strtotime( (string) $d ); return $t ? gmdate( 'd.m.Y', $t ) : (string) $d; }, $dates ) );
+				return implode( ', ', array_map( static function ( $d ) { $t = strtotime( (string) $d ); return $t ? wp_date( \PassCaptain\Frontend\Format::date_format(), $t, new \DateTimeZone( 'UTC' ) ) : (string) $d; }, $dates ) );
 			case 'start_date':
 			case 'until':
 				$t = strtotime( (string) $value );
-				return $t ? gmdate( 'd.m.Y', $t ) : (string) $value;
+				return $t ? wp_date( \PassCaptain\Frontend\Format::date_format(), $t, new \DateTimeZone( 'UTC' ) ) : (string) $value;
 			case 'kind':
 				$kinds = class_exists( '\\PassCaptain\\Series\\Pricing' ) ? \PassCaptain\Series\Pricing::kind_labels() : array();
 				return $kinds[ $value ] ?? (string) $value;

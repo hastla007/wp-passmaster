@@ -428,7 +428,7 @@ final class AdminPage {
 		echo '<h3>' . esc_html__( 'Verlauf der Konditionen', 'pass-captain' ) . '</h3><p class="description">' . esc_html__( 'Provision, Ticketgebühr und Erstattungsregel gelten für Bestellungen ab dem jeweiligen Zeitpunkt; Erstattungen folgen den Konditionen ihres Verkaufs.', 'pass-captain' ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Gültig ab', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Provision', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Gebühr pro Ticket', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Erstattungsregel', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
-			$from = $row->valid_from ? Scope::local( $row->valid_from, $tz, 'd.m.Y H:i' ) : __( 'von Beginn an', 'pass-captain' );
+			$from = $row->valid_from ? Scope::local( $row->valid_from, $tz ) : __( 'von Beginn an', 'pass-captain' );
 			echo '<tr><td>' . esc_html( $from ) . '</td><td>' . esc_html( Forms::percent_input( (int) $row->commission_bp ) . ' %' ) . '</td><td>' . esc_html( Scope::money( (int) $row->fee_per_ticket_minor, (string) $partner->currency ) ) . '</td><td>' . esc_html( $policies[ $row->refund_policy ] ?? (string) $row->refund_policy ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -442,8 +442,8 @@ final class AdminPage {
 		echo '<h3>' . esc_html__( 'Zuordnungsverlauf der Events', 'pass-captain' ) . '</h3><p class="description">' . esc_html__( 'Verkäufe werden dem Veranstalter zugerechnet, dem das Event beim Bestelldatum zugeordnet war; Erstattungen folgen dem Verkauf.', 'pass-captain' ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Event', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Gültig ab', 'pass-captain' ) . '</th><th scope="col">' . esc_html__( 'Gültig bis', 'pass-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
-			$from = $row->valid_from ? Scope::local( $row->valid_from, $tz, 'd.m.Y H:i' ) : __( 'von Beginn an', 'pass-captain' );
-			$to = $row->valid_to ? Scope::local( $row->valid_to, $tz, 'd.m.Y H:i' ) : __( 'aktuell', 'pass-captain' );
+			$from = $row->valid_from ? Scope::local( $row->valid_from, $tz ) : __( 'von Beginn an', 'pass-captain' );
+			$to = $row->valid_to ? Scope::local( $row->valid_to, $tz ) : __( 'aktuell', 'pass-captain' );
 			echo '<tr><td>' . esc_html( (string) ( $row->event_name ?? '' ) ) . ' <small>#' . (int) $row->event_id . '</small></td><td>' . esc_html( $from ) . '</td><td>' . esc_html( $to ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -616,7 +616,7 @@ final class AdminPage {
 				$limits = array();
 				$limits[] = $events ? __( 'Events:', 'pass-captain' ) . ' ' . implode( ', ', $events ) : __( 'alle Veranstalter-Events', 'pass-captain' );
 				if ( $k->ip_allowlist ) { $limits[] = __( 'IP:', 'pass-captain' ) . ' ' . str_replace( "\n", ', ', $k->ip_allowlist ); }
-				if ( $k->expires_at ) { $limits[] = __( 'gültig bis', 'pass-captain' ) . ' ' . Forms::datetime( $k->expires_at, $tz, false ); }
+				if ( $k->expires_at ) { $limits[] = sprintf( /* translators: %s: date and time */ __( 'gültig bis %s', 'pass-captain' ), Forms::datetime( $k->expires_at, $tz, false ) ); }
 				if ( (int) $k->rate_limit ) { $limits[] = sprintf( /* translators: %d: limit */ __( '%d Anfragen/Min.', 'pass-captain' ), (int) $k->rate_limit ); }
 				$key_types = Keys::restricted_types( $k );
 				if ( $key_types ) { $limits[] = __( 'Ticketarten:', 'pass-captain' ) . ' ' . implode( ', ', $key_types ); }

@@ -71,7 +71,7 @@ final class TaxPage {
 	}
 
 	private static function date_label( $date ) {
-		return $date ? wp_date( 'd.m.Y', (int) strtotime( $date . ' 12:00:00 UTC' ), new \DateTimeZone( 'UTC' ) ) : '…';
+		return $date ? wp_date( \PassCaptain\Frontend\Format::date_format(), (int) strtotime( $date . ' 12:00:00 UTC' ), new \DateTimeZone( 'UTC' ) ) : '…';
 	}
 
 	public static function render() {

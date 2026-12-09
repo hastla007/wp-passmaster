@@ -214,7 +214,7 @@ final class AdminPage {
 		if ( ! $cert ) { echo '—'; } else {
 			$expired = $cert['valid_to'] < \PassCaptain\Clock::real();
 			$soon = ! $expired && $cert['valid_to'] < \PassCaptain\Clock::real() + Credentials::EXPIRY_WARNING_DAYS * DAY_IN_SECONDS;
-			echo esc_html( $cert['subject'] ) . '<br>' . esc_html( sprintf( /* translators: 1: from date, 2: to date */ __( 'gültig von %1$s bis %2$s', 'pass-captain' ), gmdate( 'd.m.Y', $cert['valid_from'] ), gmdate( 'd.m.Y', $cert['valid_to'] ) ) );
+			echo esc_html( $cert['subject'] ) . '<br>' . esc_html( sprintf( /* translators: 1: from date, 2: to date */ __( 'gültig von %1$s bis %2$s', 'pass-captain' ), wp_date( \PassCaptain\Frontend\Format::date_format(), (int) $cert['valid_from'], new \DateTimeZone( 'UTC' ) ), wp_date( \PassCaptain\Frontend\Format::date_format(), (int) $cert['valid_to'], new \DateTimeZone( 'UTC' ) ) ) );
 			if ( $expired || $soon ) { echo ' <strong style="color:#b32d2e">' . esc_html( $expired ? __( 'abgelaufen', 'pass-captain' ) : __( 'läuft bald ab', 'pass-captain' ) ) . '</strong>'; }
 		}
 		echo '</td></tr>';
@@ -299,7 +299,7 @@ final class AdminPage {
 			if ( ! is_array( $log ) || ! $log ) { continue; }
 			echo '<h2>' . esc_html( $title ) . '</h2><table class="widefat striped" style="max-width:900px"><tbody>';
 			foreach ( array_reverse( $log ) as $entry ) {
-				echo '<tr><td>' . esc_html( gmdate( 'd.m.Y H:i', (int) $entry['time'] ) ) . ' UTC</td><td>' . esc_html( $entry['code'] ) . '</td><td>' . esc_html( $entry['message'] ) . '</td></tr>';
+				echo '<tr><td>' . esc_html( (string) wp_date( \PassCaptain\Frontend\Format::datetime_format(), (int) $entry['time'], new \DateTimeZone( 'UTC' ) ) ) . ' UTC</td><td>' . esc_html( $entry['code'] ) . '</td><td>' . esc_html( $entry['message'] ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
 		}

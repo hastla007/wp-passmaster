@@ -31,6 +31,25 @@ final class ServiceWaitlist {
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(quantity),0) FROM %i WHERE slot_id=%d AND entry_id<>%d AND status='offered' AND offer_expires_at>%s", $wpdb->prefix . 'wpcap_service_waitlist', absint( $slot_id ), absint( $exclude_entry_id ), Clock::mysql() ) );
 	}
 
+	/**
+	 * R3-09: held_quantity() for many slots with one GROUP BY query: slot id => places held by open
+	 * offers (slots without such offers are missing, i.e. 0).
+	 *
+	 * @param int[] $slot_ids Slots.
+	 * @return array<int,int>
+	 */
+	public static function held_map( array $slot_ids ) {
+		global $wpdb;
+		$slot_ids = array_values( array_unique( array_filter( array_map( 'absint', $slot_ids ) ) ) );
+		if ( ! $slot_ids ) { return array(); }
+		$out = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer ids only.
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT slot_id,COALESCE(SUM(quantity),0) AS held FROM {$wpdb->prefix}wpcap_service_waitlist WHERE slot_id IN (" . implode( ',', $slot_ids ) . ") AND status='offered' AND offer_expires_at>%s GROUP BY slot_id", Clock::mysql() ) ) as $row ) {
+			$out[ (int) $row->slot_id ] = (int) $row->held;
+		}
+		return $out;
+	}
+
 	public static function get( $entry_id ) {
 		global $wpdb;
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE entry_id=%d', $wpdb->prefix . 'wpcap_service_waitlist', absint( $entry_id ) ) );
@@ -89,7 +108,7 @@ final class ServiceWaitlist {
 				$entry_id = (int) $wpdb->insert_id;
 			}
 			if ( ! $ok || ! $entry_id || false === $wpdb->query( 'COMMIT' ) ) { $wpdb->query( 'ROLLBACK' ); return self::busy(); }
-			Mail\Mailer::send( 'service_waitlist_confirm', $email, self::vars( $slot, $resource ) + array( 'quantity' => $quantity, 'confirm_link' => Mail\Mailer::link( self::link( $entry_id, $confirm, 'confirm' ) ), 'confirm_expires' => wp_date( 'd.m.Y H:i T', $expires ) ) );
+			Mail\Mailer::send( 'service_waitlist_confirm', $email, self::vars( $slot, $resource ) + array( 'quantity' => $quantity, 'confirm_link' => Mail\Mailer::link( self::link( $entry_id, $confirm, 'confirm' ) ), 'confirm_expires' => Frontend\Format::deadline( (int) $expires, ServiceResources::timezone_of( $resource ) ) ) );
 			return self::join_response( true );
 		}
 		$position = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(position),0) FROM %i WHERE slot_id=%d', $p . 'wpcap_service_waitlist', $slot_id ) );

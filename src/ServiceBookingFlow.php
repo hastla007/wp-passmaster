@@ -424,26 +424,41 @@ final class ServiceBookingFlow {
 	public static function supplement_options( $booking ) {
 		if ( ! ServiceBookings::flow_ready() || ! (int) $booking->order_id || ! in_array( (string) $booking->status, ServiceBookings::REBOOKABLE, true ) ) { return array(); }
 		if ( ServiceBookings::open_supplement( (int) $booking->booking_id ) || ! Payments\Registry::enabled( (string) $booking->currency ) ) { return array(); }
-		$public = array();
-		foreach ( ServiceBookings::public_slots( (int) $booking->event_id ) as $slot ) { $public[ (int) $slot['slot_id'] ] = $slot; }
-		$out = array();
-		foreach ( ServiceBookings::rebook_options( $booking ) as $row ) {
-			$supplement = (int) ( $row->supplement_minor ?? 0 );
-			$slot = $public[ (int) $row->slot_id ] ?? null;
-			if ( $supplement <= 0 || ! $slot || (int) $slot['available'] < (int) $booking->quantity ) { continue; }
-			$bookable = ServiceBookings::bookable_slot( (int) $row->slot_id );
-			if ( ! $bookable || ServiceBookings::rule_error( $bookable, (string) $booking->customer_email, (int) $booking->booking_id, (int) $booking->quantity ) || ServiceBookings::blocking_slot( $bookable, (int) $booking->booking_id ) ) { continue; }
-			$out[] = array(
-				'slot_id' => (int) $row->slot_id,
-				'resource_name' => (string) $slot['resource_name'],
-				'starts_at' => (string) $slot['starts_at'],
-				'ends_at' => (string) $slot['ends_at'],
-				'available' => min( (int) $slot['available'], (int) $row->free ),
-				'supplement_minor' => $supplement,
-				'currency' => (string) $booking->currency,
-			);
-		}
-		return $out;
+		// R3-09: slot rows, customer rules and overlap blocks are read in batches (as in rebook_options())
+		// instead of bookable_slot(), rule_error() and blocking_slot() per slot.
+		return ServiceBookings::with_read_cache( static function () use ( $booking ) {
+			$public = array();
+			foreach ( ServiceBookings::public_slots( (int) $booking->event_id ) as $slot ) { $public[ (int) $slot['slot_id'] ] = $slot; }
+			$listed = array();
+			foreach ( ServiceBookings::rebook_options( $booking ) as $row ) {
+				$slot = $public[ (int) $row->slot_id ] ?? null;
+				if ( (int) ( $row->supplement_minor ?? 0 ) <= 0 || ! $slot || (int) $slot['available'] < (int) $booking->quantity ) { continue; }
+				$listed[] = array( $row, $slot );
+			}
+			if ( ! $listed ) { return array(); }
+			$bookable = ServiceBookings::bookable_slots( array_map( static function ( $pair ) { return (int) $pair[0]->slot_id; }, $listed ) );
+			$candidates = array();
+			foreach ( $listed as $pair ) {
+				$target = $bookable[ (int) $pair[0]->slot_id ] ?? null;
+				if ( ! $target || ServiceBookings::rule_error( $target, (string) $booking->customer_email, (int) $booking->booking_id, (int) $booking->quantity ) ) { continue; }
+				$candidates[] = array( $pair[0], $pair[1], $target );
+			}
+			$blocked = ServiceBookings::blocked_slot_ids( array_column( $candidates, 2 ), (int) $booking->booking_id );
+			$out = array();
+			foreach ( $candidates as list( $row, $slot ) ) {
+				if ( isset( $blocked[ (int) $row->slot_id ] ) ) { continue; }
+				$out[] = array(
+					'slot_id' => (int) $row->slot_id,
+					'resource_name' => (string) $slot['resource_name'],
+					'starts_at' => (string) $slot['starts_at'],
+					'ends_at' => (string) $slot['ends_at'],
+					'available' => min( (int) $slot['available'], (int) $row->free ),
+					'supplement_minor' => (int) $row->supplement_minor,
+					'currency' => (string) $booking->currency,
+				);
+			}
+			return $out;
+		} );
 	}
 
 	/** Open supplementary payment of a booking (dearer rebooking waiting for payment) for the booking page, or null. */
