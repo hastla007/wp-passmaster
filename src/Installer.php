@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal Not part of the public add-on API (A402): may change in any release.
  */
 final class Installer {
-	const DB_VERSION = '3.18.9';
+	const DB_VERSION = '3.18.10';
 
 	public static function install() {
 		global $wpdb;
@@ -844,6 +844,10 @@ final class Installer {
 				approved_by bigint(20) unsigned NOT NULL DEFAULT 0,
 				approved_at datetime NULL,
 				created_at datetime NOT NULL,
+				extension_until datetime NULL,
+				extension_reason varchar(255) NOT NULL DEFAULT '',
+				extension_requested_by bigint(20) unsigned NOT NULL DEFAULT 0,
+				extension_requested_at datetime NULL,
 				PRIMARY KEY  (pass_id),
 				UNIQUE KEY public_id (public_id),
 				UNIQUE KEY token_hash (token_hash),

@@ -18,6 +18,7 @@ if ( ! defined( 'WPCAP_PUBLIC_CLASSES' ) ) {
 			// src/Api/* (versioned PHP API, docs/EXTENSIONS.md "Öffentliche PHP-API").
 			'PassCaptain\\Api\\Actions',
 			'PassCaptain\\Api\\Auth',
+			'PassCaptain\\Api\\Customers', // Contract 1.23.0: TICKET_KEYS, PASS_KEYS (EXTENSIONS.md "Kundenübersicht").
 			'PassCaptain\\Api\\Invoices',
 			'PassCaptain\\Api\\OrderInfo',
 			'PassCaptain\\Api\\ReadFacade',

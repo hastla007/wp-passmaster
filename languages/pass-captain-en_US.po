@@ -37212,3 +37212,73 @@ msgstr "Really remove the buyer limit for “%s”?"
 #: src/Seating/AdminPage.php:295
 msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr "Remove the link to the seating plan? The ticket types’ zone assignment will be lost."
+
+#: src/Admin/MembershipsPage.php:55
+msgid "Verlängerung freigegeben."
+msgstr "Extension approved."
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Beantragte Verlängerungen"
+msgstr "Requested extensions"
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende."
+msgstr "Until a second person approves it, the pass stays valid until its previous end."
+
+#: src/Admin/MembershipsPage.php:111
+msgid "Neu gültig bis"
+msgstr "New end of validity"
+
+#: src/Api/Customers.php:219
+msgid "Bitte eine gültige E-Mail-Adresse oder Benutzer-ID angeben."
+msgstr "Please enter a valid email address or user ID."
+
+#: src/Api/Customers.php:250
+msgid "Keine Berechtigung für diese Abfrage."
+msgstr "You are not allowed to run this query."
+
+#: src/Memberships.php:292
+#: src/Memberships.php:580
+msgid "Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden."
+msgstr "The extension has changed in the meantime. Please reload the list."
+
+#: src/Memberships.php:538
+msgid "Nur aktive Mitgliedspässe können verlängert werden."
+msgstr "Only active membership passes can be extended."
+
+#: src/Memberships.php:540
+msgid "Bitte einen Grund für die Verlängerung angeben."
+msgstr "Please enter a reason for the extension."
+
+#: src/Memberships.php:542
+msgid "Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben."
+msgstr "Invalid date: please use YYYY-MM-DD or YYYY-MM-DD hh:mm:ss."
+
+#: src/Memberships.php:543
+msgid "Das neue Ende muss nach dem bisherigen Ende des Passes liegen."
+msgstr "The new end must be later than the pass’s current end."
+
+#: src/Memberships.php:550
+#: src/Memberships.php:561
+msgid "Der Pass wurde inzwischen geändert. Bitte erneut versuchen."
+msgstr "The pass has changed in the meantime. Please try again."
+
+#: src/Memberships.php:556
+msgid "Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden."
+msgstr "Membership passes can only be extended after the database update."
+
+#: src/Memberships.php:575
+msgid "Eine selbst beantragte Verlängerung muss eine andere Person freigeben."
+msgstr "An extension you requested yourself must be approved by another person."
+
+#: src/Memberships.php:578
+msgid "Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen."
+msgstr "The requested extension is no longer later than the pass’s current end. Please reject it."
+
+#: src/Rest/Controller.php:214
+msgid "Nur Pässe mit diesem Status (pending, active, revoked, rejected)."
+msgstr "Only passes with this status (pending, active, revoked, rejected)."
+
+#: src/Rest/Controller.php:220
+msgid "Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal)."
+msgstr "Only passes of this member email address (case-insensitive)."

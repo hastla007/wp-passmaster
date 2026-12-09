@@ -37211,3 +37211,73 @@ msgstr "Supprimer vraiment la limite par acheteur pour « %s » ?"
 #: src/Seating/AdminPage.php:295
 msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr "Supprimer le lien avec le plan de salle ? L’affectation des zones aux types de billets sera perdue."
+
+#: src/Admin/MembershipsPage.php:55
+msgid "Verlängerung freigegeben."
+msgstr "Prolongation validée."
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Beantragte Verlängerungen"
+msgstr "Prolongations demandées"
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende."
+msgstr "Jusqu’à la validation par une deuxième personne, la carte reste valable jusqu’à sa date de fin actuelle."
+
+#: src/Admin/MembershipsPage.php:111
+msgid "Neu gültig bis"
+msgstr "Nouvelle fin de validité"
+
+#: src/Api/Customers.php:219
+msgid "Bitte eine gültige E-Mail-Adresse oder Benutzer-ID angeben."
+msgstr "Veuillez indiquer une adresse e-mail ou un identifiant d’utilisateur valide."
+
+#: src/Api/Customers.php:250
+msgid "Keine Berechtigung für diese Abfrage."
+msgstr "Vous n’êtes pas autorisé à effectuer cette requête."
+
+#: src/Memberships.php:292
+#: src/Memberships.php:580
+msgid "Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden."
+msgstr "La prolongation a été modifiée entre-temps. Veuillez recharger la liste."
+
+#: src/Memberships.php:538
+msgid "Nur aktive Mitgliedspässe können verlängert werden."
+msgstr "Seules les cartes de membre actives peuvent être prolongées."
+
+#: src/Memberships.php:540
+msgid "Bitte einen Grund für die Verlängerung angeben."
+msgstr "Veuillez indiquer un motif pour la prolongation."
+
+#: src/Memberships.php:542
+msgid "Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben."
+msgstr "Date non valide : veuillez utiliser AAAA-MM-JJ ou AAAA-MM-JJ hh:mm:ss."
+
+#: src/Memberships.php:543
+msgid "Das neue Ende muss nach dem bisherigen Ende des Passes liegen."
+msgstr "La nouvelle date de fin doit être postérieure à la date de fin actuelle de la carte."
+
+#: src/Memberships.php:550
+#: src/Memberships.php:561
+msgid "Der Pass wurde inzwischen geändert. Bitte erneut versuchen."
+msgstr "La carte a été modifiée entre-temps. Veuillez réessayer."
+
+#: src/Memberships.php:556
+msgid "Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden."
+msgstr "Les cartes de membre ne peuvent être prolongées qu’après la mise à jour de la base de données."
+
+#: src/Memberships.php:575
+msgid "Eine selbst beantragte Verlängerung muss eine andere Person freigeben."
+msgstr "Une prolongation demandée par soi-même doit être validée par une autre personne."
+
+#: src/Memberships.php:578
+msgid "Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen."
+msgstr "La prolongation demandée n’est plus postérieure à la date de fin actuelle de la carte. Veuillez la refuser."
+
+#: src/Rest/Controller.php:214
+msgid "Nur Pässe mit diesem Status (pending, active, revoked, rejected)."
+msgstr "Uniquement les cartes ayant ce statut (pending, active, revoked, rejected)."
+
+#: src/Rest/Controller.php:220
+msgid "Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal)."
+msgstr "Uniquement les cartes de cette adresse e-mail de membre (sans tenir compte de la casse)."

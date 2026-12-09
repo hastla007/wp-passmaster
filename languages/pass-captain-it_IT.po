@@ -37211,3 +37211,73 @@ msgstr "Rimuovere davvero il limite per acquirente di «%s»?"
 #: src/Seating/AdminPage.php:295
 msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr "Rimuovere il collegamento alla piantina? L’assegnazione delle zone ai tipi di biglietto andrà persa."
+
+#: src/Admin/MembershipsPage.php:55
+msgid "Verlängerung freigegeben."
+msgstr "Proroga approvata."
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Beantragte Verlängerungen"
+msgstr "Proroghe richieste"
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende."
+msgstr "Fino all'approvazione da parte di una seconda persona, il pass resta valido fino alla scadenza precedente."
+
+#: src/Admin/MembershipsPage.php:111
+msgid "Neu gültig bis"
+msgstr "Nuova validità fino al"
+
+#: src/Api/Customers.php:219
+msgid "Bitte eine gültige E-Mail-Adresse oder Benutzer-ID angeben."
+msgstr "Inserisci un indirizzo e-mail o un ID utente valido."
+
+#: src/Api/Customers.php:250
+msgid "Keine Berechtigung für diese Abfrage."
+msgstr "Non hai l'autorizzazione per questa richiesta."
+
+#: src/Memberships.php:292
+#: src/Memberships.php:580
+msgid "Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden."
+msgstr "Nel frattempo la proroga è stata modificata. Ricarica l'elenco."
+
+#: src/Memberships.php:538
+msgid "Nur aktive Mitgliedspässe können verlängert werden."
+msgstr "Solo i pass associativi attivi possono essere prorogati."
+
+#: src/Memberships.php:540
+msgid "Bitte einen Grund für die Verlängerung angeben."
+msgstr "Indica un motivo per la proroga."
+
+#: src/Memberships.php:542
+msgid "Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben."
+msgstr "Data non valida: usa AAAA-MM-GG o AAAA-MM-GG hh:mm:ss."
+
+#: src/Memberships.php:543
+msgid "Das neue Ende muss nach dem bisherigen Ende des Passes liegen."
+msgstr "La nuova scadenza deve essere successiva alla scadenza attuale del pass."
+
+#: src/Memberships.php:550
+#: src/Memberships.php:561
+msgid "Der Pass wurde inzwischen geändert. Bitte erneut versuchen."
+msgstr "Nel frattempo il pass è stato modificato. Riprova."
+
+#: src/Memberships.php:556
+msgid "Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden."
+msgstr "I pass associativi possono essere prorogati solo dopo l'aggiornamento del database."
+
+#: src/Memberships.php:575
+msgid "Eine selbst beantragte Verlängerung muss eine andere Person freigeben."
+msgstr "Una proroga richiesta da te deve essere approvata da un'altra persona."
+
+#: src/Memberships.php:578
+msgid "Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen."
+msgstr "La proroga richiesta non è più successiva alla scadenza attuale del pass. Rifiutala."
+
+#: src/Rest/Controller.php:214
+msgid "Nur Pässe mit diesem Status (pending, active, revoked, rejected)."
+msgstr "Solo pass con questo stato (pending, active, revoked, rejected)."
+
+#: src/Rest/Controller.php:220
+msgid "Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal)."
+msgstr "Solo pass di questo indirizzo e-mail del socio (senza distinzione tra maiuscole e minuscole)."

@@ -50,7 +50,10 @@ final class MembershipsPage {
 		$in = Forms::post();
 		Forms::verify( 'wpcap_member_pass_' . Forms::int( $in, 'pass_id' ) );
 		$labels = array( 'approve' => __( 'Mitgliedspass freigegeben und versendet.', 'pass-captain' ), 'reject' => __( 'Antrag abgelehnt.', 'pass-captain' ), 'revoke' => __( 'Mitgliedspass widerrufen.', 'pass-captain' ) );
-		Forms::finish( self::decide( $in ), $labels[ Forms::choice( $in, 'do', array_keys( $labels ), 'revoke' ) ], self::url() );
+		$result = self::decide( $in );
+		$label = $labels[ Forms::choice( $in, 'do', array_keys( $labels ), 'revoke' ) ];
+		if ( is_array( $result ) && 'extended' === ( $result['status'] ?? '' ) ) { $label = __( 'Verlängerung freigegeben.', 'pass-captain' ); }
+		Forms::finish( $result, $label, self::url() );
 	}
 
 	public static function status_label( $status ) {
@@ -85,6 +88,33 @@ final class MembershipsPage {
 			if ( current_user_can( Memberships::APPROVE_CAP ) ) { $actions['reject'] = __( 'Ablehnen', 'pass-captain' ); }
 			$actions['revoke'] = __( 'Widerrufen', 'pass-captain' );
 			if ( Memberships::self_approval( $pass ) ) { echo '<p class="description">' . esc_html__( 'Selbst beantragt – Freigabe durch eine andere Person.', 'pass-captain' ) . '</p>'; }
+			foreach ( $actions as $do => $label ) {
+				Forms::open_form( 'wpcap_member_pass', 'wpcap_member_pass_' . (int) $pass->pass_id, 'style="display:inline"' );
+				Forms::hidden( 'pass_id', (int) $pass->pass_id );
+				Forms::hidden( 'do', $do );
+				echo '<button type="submit" class="button' . ( 'approve' === $do ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '</button></form> ';
+			}
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * Requested extensions of active passes (contract 1.23.0, wpcap_extend_member_pass() by staff without
+	 * administrator rights) with approve/reject buttons; same rights and four-eyes rule as pass requests.
+	 */
+	private static function render_extension_requests() {
+		$passes = Memberships::list_passes( '', 200, array( 'extension_pending' => true ) );
+		if ( ! $passes ) { return; }
+		$tz = wp_timezone_string();
+		echo '<h2>' . esc_html__( 'Beantragte Verlängerungen', 'pass-captain' ) . '</h2><p class="description">' . esc_html__( 'Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende.', 'pass-captain' ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'E-Mail', 'pass-captain' ) . '</th><th>' . esc_html__( 'Gültig bis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Neu gültig bis', 'pass-captain' ) . '</th><th>' . esc_html__( 'Grund', 'pass-captain' ) . '</th><th>' . esc_html__( 'Beantragt von', 'pass-captain' ) . '</th><th>' . esc_html__( 'Aktionen', 'pass-captain' ) . '</th></tr></thead><tbody>';
+		foreach ( $passes as $pass ) {
+			echo '<tr><td>' . esc_html( $pass->member_email ) . '</td><td>' . esc_html( Forms::datetime( $pass->valid_until, $tz, false ) ) . '</td><td>' . esc_html( Forms::datetime( $pass->extension_until, $tz, false ) ) . '</td><td>' . esc_html( (string) $pass->extension_reason ) . '</td><td>' . esc_html( self::user_label( $pass->extension_requested_by ?? 0 ) ) . '</td><td>';
+			$actions = array();
+			if ( Memberships::can_decide_extension( $pass ) ) { $actions['approve'] = __( 'Freigeben', 'pass-captain' ); }
+			if ( current_user_can( Memberships::APPROVE_CAP ) ) { $actions['reject'] = __( 'Ablehnen', 'pass-captain' ); }
+			if ( Memberships::extension_self_approval( $pass ) ) { echo '<p class="description">' . esc_html__( 'Selbst beantragt – Freigabe durch eine andere Person.', 'pass-captain' ) . '</p>'; }
 			foreach ( $actions as $do => $label ) {
 				Forms::open_form( 'wpcap_member_pass', 'wpcap_member_pass_' . (int) $pass->pass_id, 'style="display:inline"' );
 				Forms::hidden( 'pass_id', (int) $pass->pass_id );
@@ -219,6 +249,7 @@ final class MembershipsPage {
 		echo '<div class="wrap wpcap-admin"><h1>' . esc_html__( 'Mitgliedspässe', 'pass-captain' ) . '</h1>';
 		Forms::render_notices();
 		self::render_requests();
+		self::render_extension_requests();
 		if ( ! current_user_can( self::CAP ) ) { echo '</div>'; return; }
 		$pass_id = absint( Forms::query_arg( 'pass_id', 0 ) );
 		if ( $pass_id ) {

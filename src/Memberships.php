@@ -14,6 +14,12 @@
  * only then the code is created and mailed. Site administrators (`manage_options`) issue directly.
  * Lists and actions: admin page "Mitgliedspässe" (Admin\MembershipsPage) and REST.
  *
+ * Extending (contract 1.23.0, extend()): a later end of validity follows the same four-eyes rule.
+ * Site administrators extend directly; staff with `wpcap_manage_orders` and scope for every rule only
+ * request it (columns extension_* of schema 3.18.10, the pass stays valid until its previous end);
+ * approve() and reject() decide a pending extension of an active pass like a pending pass. Every
+ * extension that takes effect fires `wpcap_member_pass_extended`.
+ *
  * Redeeming (A480, A482): the pass row is locked FOR UPDATE as the first statement of the
  * transaction, so the usage counts read afterwards see every redemption committed before (a plain
  * read before the lock would fix the snapshot and miss concurrent redemptions). Each event use is
@@ -37,6 +43,27 @@ final class Memberships {
 	const APPROVE_CAP = 'wpcap_approve_comps';
 	/** Capability that requests passes. */
 	const REQUEST_CAP = 'wpcap_manage_orders';
+
+	/** Whether the extension columns of schema 3.18.10 exist (pending extensions; deferred upgrades). */
+	public static function extension_ready() {
+		return Log::has_column( 'wpcap_member_passes', 'extension_until' );
+	}
+
+	/** Whether the pass row carries an extension waiting for approval. */
+	public static function has_pending_extension( $pass ) {
+		return $pass && ! empty( $pass->extension_until ) && 0 !== strpos( (string) $pass->extension_until, '0000' );
+	}
+
+	/** Whether the current user may approve the pending extension (approve cap, scope, not the person who asked). */
+	public static function can_decide_extension( $pass ) {
+		if ( ! self::has_pending_extension( $pass ) || ! current_user_can( self::APPROVE_CAP ) || ! self::in_scope( self::event_ids( $pass->pass_id ), self::APPROVE_CAP ) ) { return false; }
+		return ! self::extension_self_approval( $pass );
+	}
+
+	/** The current user asked for this extension and is no administrator: four-eyes principle forbids the approval. */
+	public static function extension_self_approval( $pass ) {
+		return ! current_user_can( 'manage_options' ) && (int) ( $pass->extension_requested_by ?? 0 ) && (int) $pass->extension_requested_by === get_current_user_id();
+	}
 
 	/** Whether the columns of schema 3.10.18 exist (deferred upgrades). */
 	public static function schema_ready() {
@@ -242,6 +269,7 @@ final class Memberships {
 		global $wpdb;
 		$pass = self::get( $pass_id );
 		if ( ! $pass ) { return self::error( 'wpcap_pass_not_found', __( 'Pass nicht gefunden.', 'pass-captain' ), 404 ); }
+		if ( 'active' === $pass->status && self::has_pending_extension( $pass ) ) { return self::approve_extension( $pass ); }
 		if ( self::self_approval( $pass ) ) { return self::error( 'wpcap_pass_four_eyes', __( 'Einen selbst beantragten Mitgliedspass muss eine andere Person freigeben.', 'pass-captain' ), 403 ); }
 		if ( ! self::can_decide( $pass ) ) { return self::error( 'wpcap_pass_forbidden', __( 'Keine Berechtigung für diesen Pass.', 'pass-captain' ), 403 ); }
 		if ( 'pending' !== $pass->status ) { return self::error( 'wpcap_pass_state', __( 'Nur beantragte Pässe können freigegeben werden.', 'pass-captain' ), 409 ); }
@@ -253,12 +281,18 @@ final class Memberships {
 		return array( 'pass_id' => (int) $pass->pass_id, 'status' => 'active', 'token' => $token );
 	}
 
-	/** Rejects a requested pass (same rights as approve()). */
+	/** Rejects a requested pass or the pending extension of an active pass (same rights as approve()). */
 	public static function reject( $pass_id ) {
 		global $wpdb;
 		$pass = self::get( $pass_id );
 		if ( ! $pass ) { return self::error( 'wpcap_pass_not_found', __( 'Pass nicht gefunden.', 'pass-captain' ), 404 ); }
 		if ( ! current_user_can( self::APPROVE_CAP ) || ! self::in_scope( self::event_ids( $pass->pass_id ), self::APPROVE_CAP ) ) { return self::error( 'wpcap_pass_forbidden', __( 'Keine Berechtigung für diesen Pass.', 'pass-captain' ), 403 ); }
+		if ( 'active' === $pass->status && self::has_pending_extension( $pass ) ) {
+			$cleared = $wpdb->query( $wpdb->prepare( "UPDATE %i SET extension_until=NULL,extension_reason='',extension_requested_by=0,extension_requested_at=NULL WHERE pass_id=%d AND status='active' AND extension_until=%s", $wpdb->prefix . 'wpcap_member_passes', (int) $pass->pass_id, (string) $pass->extension_until ) );
+			if ( 1 !== (int) $cleared ) { return self::error( 'wpcap_pass_state', __( 'Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden.', 'pass-captain' ), 409 ); }
+			Audit::record( 'member_pass_extension_rejected', 'member_pass', (int) $pass->pass_id, array( 'valid_until' => (string) $pass->extension_until, 'requested_by' => (int) $pass->extension_requested_by ) );
+			return true;
+		}
 		$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}wpcap_member_passes SET status='rejected',approved_by=%d,approved_at=%s WHERE pass_id=%d AND status='pending'", get_current_user_id(), Clock::mysql(), (int) $pass->pass_id ) );
 		if ( 1 !== (int) $updated ) { return self::error( 'wpcap_pass_state', __( 'Nur beantragte Pässe können abgelehnt werden.', 'pass-captain' ), 409 ); }
 		Audit::record( 'member_pass_rejected', 'member_pass', (int) $pass->pass_id );
@@ -268,16 +302,27 @@ final class Memberships {
 	/**
 	 * Passes for the admin list, newest first; only passes whose rules are all in the user's scope.
 	 *
-	 * @param string $status '' = all.
+	 * @param string $status  '' = all.
+	 * @param int    $limit   Most rows read (1–1000) before the scope filter.
+	 * @param array  $filters email (member e-mail, trimmed, case-insensitive; contract 1.23.0),
+	 *                        extension_pending (bool: only active passes with an extension waiting for approval).
 	 * @return object[] Rows with rules, uses and requester/approver.
 	 */
-	public static function list_passes( $status = '', $limit = 200 ) {
+	public static function list_passes( $status = '', $limit = 200, array $filters = array() ) {
 		global $wpdb;
-		$p = $wpdb->prefix;
 		$limit = max( 1, min( 1000, (int) $limit ) );
-		$rows = (array) ( '' !== $status
-			? $wpdb->get_results( $wpdb->prepare( "SELECT m.*,(SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_pass_uses u WHERE u.pass_id=m.pass_id) AS uses FROM {$wpdb->prefix}wpcap_member_passes m WHERE m.status=%s ORDER BY m.pass_id DESC LIMIT %d", sanitize_key( $status ), $limit ) )
-			: $wpdb->get_results( $wpdb->prepare( "SELECT m.*,(SELECT COUNT(*) FROM {$wpdb->prefix}wpcap_pass_uses u WHERE u.pass_id=m.pass_id) AS uses FROM {$wpdb->prefix}wpcap_member_passes m ORDER BY m.pass_id DESC LIMIT %d", $limit ) ) );
+		$where = array( '1=1' );
+		$args = array( $wpdb->prefix . 'wpcap_pass_uses', $wpdb->prefix . 'wpcap_member_passes' );
+		if ( '' !== $status ) { $where[] = 'm.status=%s'; $args[] = sanitize_key( $status ); }
+		$email = strtolower( trim( (string) ( $filters['email'] ?? '' ) ) );
+		// The column has a case-insensitive collation (KEY member_status); the lower-cased value only spares a LOWER() on the index.
+		if ( '' !== $email ) { $where[] = 'm.member_email=%s'; $args[] = $email; }
+		if ( ! empty( $filters['extension_pending'] ) ) {
+			if ( ! self::extension_ready() ) { return array(); }
+			$where[] = "m.status='active' AND m.extension_until IS NOT NULL";
+		}
+		$args[] = $limit;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT m.*,(SELECT COUNT(*) FROM %i u WHERE u.pass_id=m.pass_id) AS uses FROM %i m WHERE ' . implode( ' AND ', $where ) . ' ORDER BY m.pass_id DESC LIMIT %d', $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- fixed fragments with placeholders, replacements passed as one array.
 		$out = array();
 		foreach ( $rows as $row ) {
 			$events = self::event_ids( $row->pass_id );
@@ -455,6 +500,99 @@ final class Memberships {
 		$wpdb->delete( $wpdb->prefix . 'wpcap_pass_uses', array( 'pass_use_id' => (int) $use->pass_use_id ), array( '%d' ) );
 		Audit::record( 'member_pass_use_released', 'member_pass', (int) $use->pass_id, array( 'pass_use_id' => (int) $use->pass_use_id, 'booking_id' => (int) $use->booking_id ) );
 		return true;
+	}
+
+	/**
+	 * Valid end for extend(): Y-m-d (end of that day in the site time zone, like issue()) or Y-m-d H:i:s (UTC).
+	 *
+	 * @return string|null UTC Y-m-d H:i:s, null for any other input.
+	 */
+	public static function extension_date( $value ) {
+		$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}):(\d{2}))?$/', $value, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) { return null; }
+		if ( isset( $m[4] ) && ( (int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 59 ) ) { return null; }
+		$utc = self::normalize_validity( $value, true );
+		$ts = strtotime( $utc . ' UTC' );
+		return false === $ts ? null : gmdate( 'Y-m-d H:i:s', $ts );
+	}
+
+	/**
+	 * Extends the validity of an active pass to a later end (contract 1.23.0), as the current user.
+	 *
+	 * Rights: `wpcap_manage_orders` and scope for every rule (current_user_can_manage_pass(), as revoking).
+	 * Four-eyes rule as for issuing (A481): administrators (`manage_options`) extend directly; everyone else
+	 * only requests the extension, a second person approves or rejects it (approve()/reject()). A new request
+	 * replaces an earlier pending one; asking again for the same end changes nothing.
+	 *
+	 * @param int    $pass_id     Pass id.
+	 * @param string $valid_until New end: Y-m-d (end of that day, site time zone) or Y-m-d H:i:s (UTC).
+	 * @param string $reason      Reason (required, up to 255 characters).
+	 * @return array|\WP_Error pass_id, valid_until (UTC Y-m-d H:i:s: the new end, for pending_approval and
+	 *                         unchanged the requested end), status (extended|pending_approval|unchanged).
+	 */
+	public static function extend( $pass_id, $valid_until, $reason ) {
+		global $wpdb;
+		$pass = self::get( $pass_id );
+		if ( ! $pass ) { return self::error( 'wpcap_pass_not_found', __( 'Pass nicht gefunden.', 'pass-captain' ), 404 ); }
+		if ( ! current_user_can( self::REQUEST_CAP ) || ! self::current_user_can_manage_pass( (int) $pass->pass_id ) ) { return self::error( 'wpcap_forbidden', __( 'Keine Berechtigung für diesen Pass.', 'pass-captain' ), 403 ); }
+		if ( 'active' !== (string) $pass->status ) { return self::error( 'wpcap_pass_not_extendable', __( 'Nur aktive Mitgliedspässe können verlängert werden.', 'pass-captain' ), 409 ); }
+		$reason = Text::cut( sanitize_text_field( is_scalar( $reason ) ? (string) $reason : '' ), 255 );
+		if ( '' === $reason ) { return self::error( 'wpcap_reason_required', __( 'Bitte einen Grund für die Verlängerung angeben.', 'pass-captain' ) ); }
+		$until = self::extension_date( $valid_until );
+		if ( null === $until ) { return self::error( 'wpcap_invalid_date', __( 'Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben.', 'pass-captain' ) ); }
+		if ( strtotime( $until . ' UTC' ) <= strtotime( $pass->valid_until . ' UTC' ) ) { return self::error( 'wpcap_invalid_date', __( 'Das neue Ende muss nach dem bisherigen Ende des Passes liegen.', 'pass-captain' ) ); }
+		$ready = self::extension_ready();
+		$table = $wpdb->prefix . 'wpcap_member_passes';
+		if ( current_user_can( 'manage_options' ) ) {
+			// The previous end is part of the condition: a concurrent change makes this a no-op instead of a silent overwrite.
+			$clear = $ready ? ",extension_until=NULL,extension_reason='',extension_requested_by=0,extension_requested_at=NULL" : '';
+			$updated = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET valid_until=%s' . $clear . " WHERE pass_id=%d AND status='active' AND valid_until=%s", $table, $until, (int) $pass->pass_id, (string) $pass->valid_until ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed fragment.
+			if ( 1 !== (int) $updated ) { return self::error( 'wpcap_pass_not_extendable', __( 'Der Pass wurde inzwischen geändert. Bitte erneut versuchen.', 'pass-captain' ), 409 ); }
+			$replaced = self::has_pending_extension( $pass ) ? (string) $pass->extension_until : '';
+			Audit::record( 'member_pass_extended', 'member_pass', (int) $pass->pass_id, array( 'valid_until' => $until, 'previous_until' => (string) $pass->valid_until, 'reason' => $reason, 'approval' => 'direct' ) + ( '' !== $replaced ? array( 'replaced_request' => $replaced ) : array() ) );
+			self::fire_extended( (int) $pass->pass_id, $until, (string) $pass->valid_until, $reason, get_current_user_id(), get_current_user_id(), 'direct' );
+			return array( 'pass_id' => (int) $pass->pass_id, 'valid_until' => $until, 'status' => 'extended' );
+		}
+		if ( ! $ready ) { return self::error( 'wpcap_pass_not_extendable', __( 'Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden.', 'pass-captain' ), 503 ); }
+		if ( self::has_pending_extension( $pass ) && (string) $pass->extension_until === $until ) {
+			return array( 'pass_id' => (int) $pass->pass_id, 'valid_until' => $until, 'status' => 'unchanged' );
+		}
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET extension_until=%s,extension_reason=%s,extension_requested_by=%d,extension_requested_at=%s WHERE pass_id=%d AND status='active' AND valid_until=%s", $table, $until, $reason, get_current_user_id(), Clock::mysql(), (int) $pass->pass_id, (string) $pass->valid_until ) );
+		if ( 1 !== (int) $updated ) { return self::error( 'wpcap_pass_not_extendable', __( 'Der Pass wurde inzwischen geändert. Bitte erneut versuchen.', 'pass-captain' ), 409 ); }
+		$replaced = self::has_pending_extension( $pass ) ? (string) $pass->extension_until : '';
+		Audit::record( 'member_pass_extension_requested', 'member_pass', (int) $pass->pass_id, array( 'valid_until' => $until, 'previous_until' => (string) $pass->valid_until, 'reason' => $reason ) + ( '' !== $replaced ? array( 'replaced_request' => $replaced ) : array() ) );
+		return array( 'pass_id' => (int) $pass->pass_id, 'valid_until' => $until, 'status' => 'pending_approval' );
+	}
+
+	/**
+	 * Approves the pending extension of an active pass (from approve()): approve cap, scope for every rule,
+	 * never the person who asked for it (administrators excepted).
+	 *
+	 * @return array|\WP_Error pass_id, status (extended), valid_until.
+	 */
+	private static function approve_extension( $pass ) {
+		global $wpdb;
+		if ( self::extension_self_approval( $pass ) ) { return self::error( 'wpcap_pass_four_eyes', __( 'Eine selbst beantragte Verlängerung muss eine andere Person freigeben.', 'pass-captain' ), 403 ); }
+		if ( ! self::can_decide_extension( $pass ) ) { return self::error( 'wpcap_pass_forbidden', __( 'Keine Berechtigung für diesen Pass.', 'pass-captain' ), 403 ); }
+		$until = (string) $pass->extension_until;
+		if ( strtotime( $until . ' UTC' ) <= strtotime( $pass->valid_until . ' UTC' ) ) { return self::error( 'wpcap_pass_state', __( 'Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen.', 'pass-captain' ), 409 ); }
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET valid_until=extension_until,extension_until=NULL,extension_reason='',extension_requested_by=0,extension_requested_at=NULL WHERE pass_id=%d AND status='active' AND extension_until=%s AND valid_until=%s", $wpdb->prefix . 'wpcap_member_passes', (int) $pass->pass_id, $until, (string) $pass->valid_until ) );
+		if ( 1 !== (int) $updated ) { return self::error( 'wpcap_pass_state', __( 'Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden.', 'pass-captain' ), 409 ); }
+		Audit::record( 'member_pass_extension_approved', 'member_pass', (int) $pass->pass_id, array( 'valid_until' => $until, 'previous_until' => (string) $pass->valid_until, 'requested_by' => (int) $pass->extension_requested_by ) );
+		self::fire_extended( (int) $pass->pass_id, $until, (string) $pass->valid_until, (string) $pass->extension_reason, (int) $pass->extension_requested_by, get_current_user_id(), 'approval' );
+		return array( 'pass_id' => (int) $pass->pass_id, 'status' => 'extended', 'valid_until' => $until );
+	}
+
+	/** Action wpcap_member_pass_extended once a longer validity is in effect (after the UPDATE, autocommit). */
+	private static function fire_extended( $pass_id, $valid_until, $previous_until, $reason, $requested_by, $approved_by, $approval ) {
+		/**
+		 * A member pass was extended (contract 1.23.0): directly by an administrator or by the approval of a request.
+		 *
+		 * @param int    $pass_id     Pass id.
+		 * @param string $valid_until New end (UTC, Y-m-d H:i:s).
+		 * @param array  $context     previous_until (UTC), reason, requested_by, approved_by (user ids), approval (direct|approval).
+		 */
+		do_action( 'wpcap_member_pass_extended', (int) $pass_id, (string) $valid_until, array( 'previous_until' => (string) $previous_until, 'reason' => (string) $reason, 'requested_by' => (int) $requested_by, 'approved_by' => (int) $approved_by, 'approval' => (string) $approval ) );
 	}
 
 	/** Pass row without its token hash (the code is never read back). */

@@ -200,8 +200,9 @@ define( 'WPCAP_VERSION', '1.7.0' );
  * 1.20.0 = plugin 1.7.0 plus consent state read functions wpcap_get_order_consent_state() / wpcap_get_ticket_consent_state() (PC-4b, status only, no contact data); withdrawal of checkout consents in portal and admin
  * 1.21.0 = plugin 1.7.0 plus small-business note required outside DE/AT (SET-PC-25), empty withdrawal default on new installs, billing-address threshold per currency (filter wpcap_billing_required_threshold receives the per-currency value), organizer snapshot per order
  * 1.22.0 = plugin 1.7.0 plus one consent log for both consent field kinds (E-17, schema 3.18.9): wpcap_consent_granted/wpcap_consent_withdrawn also for fields of type consent with the consent record as second argument, connector contract 1.4.0 (consent_granted, consent_withdrawn)
+ * 1.23.0 = plugin 1.7.0 plus customer overview for helpdesk plugins (schema 3.18.10): wpcap_get_customer_tickets(), wpcap_get_member_passes(), wpcap_extend_member_pass() (four-eyes rule as for issuing, approve/reject also decide a pending extension), action wpcap_member_pass_extended, GET /member-passes parameter email and field pending_extension; additive only.
  */
-define( 'WPCAP_CONTRACT_VERSION', '1.22.0' );
+define( 'WPCAP_CONTRACT_VERSION', '1.23.0' );
 define( 'WPCAP_FILE', __FILE__ );
 define( 'WPCAP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPCAP_URL', plugin_dir_url( __FILE__ ) );

@@ -37211,3 +37211,73 @@ msgstr "¿Eliminar de verdad el límite por comprador de «%s»?"
 #: src/Seating/AdminPage.php:295
 msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr "¿Quitar el vínculo con el plano de la sala? Se perderá la asignación de zonas de los tipos de entrada."
+
+#: src/Admin/MembershipsPage.php:55
+msgid "Verlängerung freigegeben."
+msgstr "Prórroga aprobada."
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Beantragte Verlängerungen"
+msgstr "Prórrogas solicitadas"
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende."
+msgstr "Hasta que otra persona lo apruebe, el pase sigue siendo válido hasta su fecha de fin anterior."
+
+#: src/Admin/MembershipsPage.php:111
+msgid "Neu gültig bis"
+msgstr "Nueva validez hasta"
+
+#: src/Api/Customers.php:219
+msgid "Bitte eine gültige E-Mail-Adresse oder Benutzer-ID angeben."
+msgstr "Indica una dirección de correo electrónico o un ID de usuario válidos."
+
+#: src/Api/Customers.php:250
+msgid "Keine Berechtigung für diese Abfrage."
+msgstr "No tienes permiso para esta consulta."
+
+#: src/Memberships.php:292
+#: src/Memberships.php:580
+msgid "Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden."
+msgstr "La prórroga ha cambiado mientras tanto. Vuelve a cargar la lista."
+
+#: src/Memberships.php:538
+msgid "Nur aktive Mitgliedspässe können verlängert werden."
+msgstr "Solo se pueden prorrogar los pases de socio activos."
+
+#: src/Memberships.php:540
+msgid "Bitte einen Grund für die Verlängerung angeben."
+msgstr "Indica un motivo para la prórroga."
+
+#: src/Memberships.php:542
+msgid "Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben."
+msgstr "Fecha no válida: usa AAAA-MM-DD o AAAA-MM-DD hh:mm:ss."
+
+#: src/Memberships.php:543
+msgid "Das neue Ende muss nach dem bisherigen Ende des Passes liegen."
+msgstr "La nueva fecha de fin debe ser posterior a la fecha de fin actual del pase."
+
+#: src/Memberships.php:550
+#: src/Memberships.php:561
+msgid "Der Pass wurde inzwischen geändert. Bitte erneut versuchen."
+msgstr "El pase ha cambiado mientras tanto. Inténtalo de nuevo."
+
+#: src/Memberships.php:556
+msgid "Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden."
+msgstr "Los pases de socio solo se pueden prorrogar después de la actualización de la base de datos."
+
+#: src/Memberships.php:575
+msgid "Eine selbst beantragte Verlängerung muss eine andere Person freigeben."
+msgstr "Una prórroga que has solicitado tú debe aprobarla otra persona."
+
+#: src/Memberships.php:578
+msgid "Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen."
+msgstr "La prórroga solicitada ya no es posterior a la fecha de fin actual del pase. Recházala."
+
+#: src/Rest/Controller.php:214
+msgid "Nur Pässe mit diesem Status (pending, active, revoked, rejected)."
+msgstr "Solo pases con este estado (pending, active, revoked, rejected)."
+
+#: src/Rest/Controller.php:220
+msgid "Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal)."
+msgstr "Solo pases de esta dirección de correo electrónico del socio (sin distinguir mayúsculas y minúsculas)."

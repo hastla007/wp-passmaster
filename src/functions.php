@@ -538,3 +538,55 @@ if ( ! function_exists( 'wpcap_withdraw_marketing_consent' ) ) {
 		return PassCaptain\MarketingConsent::withdraw( $email, (array) $args );
 	}
 }
+
+/*
+ * Customer overview for helpdesk plugins (contract 1.23.0, e.g. the "Customer 360" sidebar of Support Captain Pro),
+ * see PassCaptain\Api\Customers. The viewer/actor needs wpcap_manage_orders; only records in their event scope are
+ * returned. No ticket codes, QR or pass secrets, attendee names or addresses.
+ */
+
+if ( ! function_exists( 'wpcap_get_customer_tickets' ) ) {
+	/**
+	 * Tickets and festival/multi-day passes a customer bought (order buyer) or that were issued to them, newest first.
+	 *
+	 * @param int|string $email_or_user_id E-mail address (trimmed, case-insensitive) or WordPress user id (the account's
+	 *                                     orders plus everything matching the account's e-mail address).
+	 * @param array      $args             limit (default 20, at most 100), viewer (user id, default the current user).
+	 * @return array<string,mixed>|WP_Error items (ticket_id, kind ticket|pass, event_id, event_title, occurrence_id,
+	 *                                      starts_at, status, order_id, checked_in), total, truncated; WP_Error
+	 *                                      wpcap_forbidden or wpcap_invalid_customer.
+	 */
+	function wpcap_get_customer_tickets( $email_or_user_id, $args = array() ) {
+		return PassCaptain\Api\Customers::tickets( $email_or_user_id, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_get_member_passes' ) ) {
+	/**
+	 * Member passes of an e-mail address with the fields of GET /member-passes (no code), newest first.
+	 *
+	 * @param string $email E-mail address (trimmed, case-insensitive).
+	 * @param array  $args  limit (default 50, at most 200), viewer (user id, default the current user).
+	 * @return array<string,mixed>|WP_Error items, total, truncated; WP_Error wpcap_forbidden or wpcap_invalid_customer.
+	 */
+	function wpcap_get_member_passes( $email, $args = array() ) {
+		return PassCaptain\Api\Customers::member_passes( $email, (array) $args );
+	}
+}
+
+if ( ! function_exists( 'wpcap_extend_member_pass' ) ) {
+	/**
+	 * Extends a member pass to a later end. Administrators extend directly; other staff only request the extension,
+	 * which a second person approves or rejects (POST /member-passes/{id}/approve|reject, four-eyes rule as for issuing).
+	 *
+	 * @param int    $pass_id     Pass id.
+	 * @param string $valid_until New end: Y-m-d (end of that day, site time zone) or Y-m-d H:i:s (UTC).
+	 * @param array  $args        reason (required), actor_id (user id, default the current user).
+	 * @return array<string,mixed>|WP_Error pass_id, valid_until (UTC Y-m-d H:i:s), status extended|pending_approval|unchanged;
+	 *                                      WP_Error wpcap_forbidden, wpcap_pass_not_found, wpcap_reason_required,
+	 *                                      wpcap_invalid_date or wpcap_pass_not_extendable.
+	 */
+	function wpcap_extend_member_pass( $pass_id, $valid_until, $args = array() ) {
+		return PassCaptain\Api\Customers::extend_member_pass( $pass_id, $valid_until, (array) $args );
+	}
+}

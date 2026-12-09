@@ -269,7 +269,20 @@ Ticketart, Nutzungen pro Tag und insgesamt), der beim Einlass über `POST /pass-
 - Administratoren (`manage_options`) stellen direkt aus (Antwort 201).
 - `GET /member-passes?status=` und die Admin-Seite listen Pässe im eigenen Event-Bereich mit Regeln,
   Einlösungen, beantragender und freigebender Person; dort wird auch widerrufen
-  (`POST /member-passes/{id}/revoke`).
+  (`POST /member-passes/{id}/revoke`). Seit Vertrag 1.23.0 filtert `GET /member-passes?email=` auf dem Server
+  nach der Mitglieds-E-Mail (Groß-/Kleinschreibung egal, ohne die Grenze der 200 neuesten Pässe); jeder Eintrag hat
+  zusätzlich `pending_extension`. Lesefunktion: `wpcap_get_member_passes()`.
+
+**Verlängern (Vertrag 1.23.0).** `wpcap_extend_member_pass( $pass_id, $valid_until, array( 'reason' => … ) )`
+verschiebt das Ende eines aktiven Passes nach hinten, mit demselben **Vier-Augen-Prinzip** wie beim Ausstellen:
+Administratoren verlängern direkt (`extended`); Mitarbeitende mit `wpcap_manage_orders` und jeder Regel im eigenen
+Bereich stellen nur einen Antrag (`pending_approval`, Spalten `extension_*` von Schema 3.18.10). Der Pass gilt bis zur
+Entscheidung bis zu seinem bisherigen Ende. `POST /member-passes/{id}/approve|reject` und die Liste „Beantragte
+Verlängerungen“ der Admin-Seite entscheiden darüber (Recht `wpcap_approve_comps`, nie die beantragende Person).
+Audit `member_pass_extended`, `member_pass_extension_requested`, `member_pass_extension_approved`,
+`member_pass_extension_rejected`; die Action `wpcap_member_pass_extended` feuert, sobald das neue Ende gilt. Details,
+Fehlercodes und Rückgaben: [EXTENSIONS.md](EXTENSIONS.md#kundenübersicht-für-helpdesk-plugins-customer-360).
+Die Änderung der Gültigkeit auf der Admin-Seite („Gültigkeit speichern“) bleibt wie bisher ohne Freigabe.
 
 **Einlösen (A480, A482).**
 
@@ -292,3 +305,4 @@ Ticketart, Nutzungen pro Tag und insgesamt), der beim Einlass über `POST /pass-
 
 Tests: `tests/integration/modules/zz_a480_a481_a482.php` (parallele Einlösung mit zwei Prozessen,
 Terminbindung, Kapazität und Kontingent, Statistik, Antrag/Freigabe/Vier-Augen/Ablehnen/Widerruf).
+Verlängerung, E-Mail-Filter und Lesefunktionen: `tests/integration/modules/zz_c360_customer_api.php`.

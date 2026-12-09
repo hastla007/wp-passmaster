@@ -71,6 +71,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.20.0 | 1.7.0 | Einwilligungsstatus lesen (PC-4b): `wpcap_get_order_consent_state()`, `wpcap_get_ticket_consent_state()` (`ReadFacade::order_consents()`/`ticket_consents()`) – nur Status (`granted`/`withdrawn`/`never_given`), Textversion und Zeitpunkt, keine Kontaktdaten; Widerruf von Checkout-Einwilligungen im Bestellportal und im Admin (Protokoll in `wpcap_consent_log`). Nur Ergänzungen. |
 | 1.21.0 | 1.7.0 | Rechtstexte (Entscheidungen der Inhaberin vom 08.12.2026): Kleinunternehmer-Hinweis außerhalb DE/AT als Pflichteingabe (SET-PC-25, Fehler `wpcap_small_business_note_required` beim Speichern von Einstellungen und Veranstaltern), Widerrufshinweis bei neuen Installationen leer mit Admin-Hinweis, Schwelle der Rechnungsadresse je Währung (`billing_required_threshold_by_currency`; der Filter `wpcap_billing_required_threshold` erhält den Wert der Währung, falls gesetzt), Veranstalter-Schnappschuss je Bestellung (§ 312f BGB). Nur Ergänzungen. |
 | 1.22.0 | 1.7.0 | Ein Einwilligungsprotokoll für beide Arten von Einwilligungsfeldern (E-17, Entscheidung der Inhaberin vom 25.11.2026, Schema 3.18.9): `wpcap_consent_granted`/`wpcap_consent_withdrawn` feuern auch für Felder vom Typ „Einwilligung“ und erhalten als zweites Argument den Einwilligungsdatensatz (`object $consent`); Webhooks `consent.*` für beide Feldarten; Connector-Vertrag 1.4.0 (`consent_granted`, `consent_withdrawn`). Die öffentlichen Methoden von `Sales\Consents` bleiben als Hüllen über dem Protokoll bestehen (`consent_id` = Protokoll-ID der Erteilung, `subject_email` leer). Nur Ergänzungen. |
+| 1.23.0 | 1.7.0 | Die [Kundenübersicht für Helpdesk-Plugins](#kundenübersicht-für-helpdesk-plugins-customer-360) (Schema 3.18.10, `PassCaptain\Api\Customers`): `wpcap_get_customer_tickets()` (Tickets und Festivalpässe einer Kundin nach E-Mail oder Benutzer-ID), `wpcap_get_member_passes()` (Mitgliedspässe einer E-Mail-Adresse ohne die Grenze der 200 neuesten Pässe), `wpcap_extend_member_pass()` (Verlängerung mit Vier-Augen-Prinzip wie beim Ausstellen; Fehler `wpcap_forbidden`, `wpcap_invalid_customer`, `wpcap_pass_not_found`, `wpcap_reason_required`, `wpcap_invalid_date`, `wpcap_pass_not_extendable`), die Action `wpcap_member_pass_extended`, an `GET /member-passes` der Parameter `email` und das Feld `pending_extension`; `POST /member-passes/{id}/approve` bzw. `/reject` entscheiden auch über eine beantragte Verlängerung (Antwort `status` `extended` mit `valid_until`). Nur Ergänzungen. |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -959,6 +960,74 @@ do {
 ```
 
 Test: `tests/integration/modules/zz_c9_read_contract.php`.
+
+## Kundenübersicht für Helpdesk-Plugins (Customer 360)
+
+Seit `WPCAP_CONTRACT_VERSION` 1.23.0 (Wunsch von Support Captain Pro für die Seitenleiste „Customer 360“ an
+Helpdesk-Tickets). Ein Helpdesk-Plugin liest die Tickets und Pässe einer Kundin und verlängert Mitgliedspässe nur über
+diese Funktionen (`src/functions.php`, Klasse `PassCaptain\Api\Customers`), **nie über die Tabellen** von Pass Captain.
+Die Ergebnisse enthalten keine Ticketcodes, QR- oder Passgeheimnisse, keine Teilnehmernamen und keine Anschriften.
+
+**Recht und Sichtbereich.** Die abfragende Person (`viewer`, bei der Verlängerung `actor_id`; Standard der aktuelle
+Benutzer) braucht `wpcap_manage_orders` wie die Bestell- und Ticketseiten im Admin und die REST-Liste der
+Mitgliedspässe; sonst `WP_Error` `wpcap_forbidden` (403), ebenso bei einer unbekannten Benutzer-ID. Die Funktion läuft
+für die Dauer des Aufrufs als diese Person (danach ist der vorherige Benutzer wieder aktiv). Es gilt ihr
+Event-Sichtbereich (`Access`, wie die Ticketliste im Admin: Event-Zuweisung, Termin-Zuweisung, Orts- und
+Partner-Bereich): Tickets anderer Events fehlen in `items` **und** in `total`. Mitgliedspässe erscheinen nur, wenn alle
+ihre Regeln im Sichtbereich liegen (wie `GET /member-passes`). Administrator:innen sehen alles.
+
+| Funktion | Rückgabe |
+|---|---|
+| `wpcap_get_customer_tickets( int\|string $email_or_user_id, array $args = array() )` | `array` mit `items`, `total` (alle Treffer im Sichtbereich), `truncated` (`total` > Anzahl `items`) oder `WP_Error` `wpcap_forbidden` (403), `wpcap_invalid_customer` (400). `$args`: `limit` (Standard 20, höchstens 100; ungültige Werte = Standard), `viewer` (Benutzer-ID). |
+| `wpcap_get_member_passes( string $email, array $args = array() )` | `array` mit `items`, `total`, `truncated` oder `WP_Error` `wpcap_forbidden`, `wpcap_invalid_customer` (ungültige Adresse). `$args`: `limit` (Standard 50, höchstens 200), `viewer`. Betrachtet werden höchstens die 1.000 neuesten Pässe einer Adresse. |
+| `wpcap_extend_member_pass( int $pass_id, string $valid_until, array $args = array() )` | `array` mit `pass_id` (int), `valid_until` (UTC, `Y-m-d H:i:s`), `status` (`extended`, `pending_approval`, `unchanged`) oder `WP_Error` `wpcap_forbidden` (403), `wpcap_pass_not_found` (404), `wpcap_reason_required` (400), `wpcap_invalid_date` (400), `wpcap_pass_not_extendable` (409; 503 während eines ausstehenden Datenbank-Updates). `$args`: `reason` (Pflicht, bis 255 Zeichen), `actor_id` (Benutzer-ID). |
+
+**Wer ist die Kundin?** Eine E-Mail-Adresse wird getrimmt und ohne Rücksicht auf Groß-/Kleinschreibung verglichen.
+Treffer sind Tickets, deren Bestellung sie gekauft hat (`customer_email`), die auf sie ausgestellt sind (E-Mail am
+Ticket) oder ihr zugewiesen wurden (Ticketzuweisung). Eine Benutzer-ID steht für das Konto: dessen Bestellungen
+(Bestellung mit diesem Konto, wie „Meine Tickets“ und die Käuferlimits) **und** alle Treffer der E-Mail-Adresse des
+Kontos. Eine bloße E-Mail-Adresse findet keine Kontobestellungen mit anderer Adresse. Ein Konto ohne E-Mail-Adresse
+findet nur seine Bestellungen.
+
+Ein Eintrag von `items` (neueste zuerst, nach Ticket-ID absteigend):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `ticket_id` | int | interne Ticket-ID (für `wpcap_get_ticket()`, `wpcap_get_ticket_details()`) |
+| `kind` | string | `ticket` (Ticket eines Termins) oder `pass` (Festival-/Mehrtagespass, Modul Pässe, [PASSES.md](PASSES.md)) |
+| `event_id`, `event_title` | int, string | Event des Termins; bei Pässen das Event des Verkaufstermins (Anker) |
+| `occurrence_id` | int\|null | Termin des Tickets; `null` bei Pässen (sie gelten für mehrere Termine) |
+| `starts_at` | string\|null | Beginn in UTC, ISO 8601 (`2027-05-01T17:00:00Z`); bei Pässen der erste enthaltene Termin |
+| `status` | string | `valid`, `checked_in`, `revoked` oder `refunded` (erstattet, unabhängig vom gespeicherten Status) |
+| `order_id` | int\|null | interne Bestell-ID |
+| `checked_in` | bool | eingelassen (Status `checked_in` oder mehr Einlässe als Rücknahmen; bei Pässen ein Einlass an einem enthaltenen Termin) |
+
+Ein Eintrag von `wpcap_get_member_passes()` hat dieselben Felder wie ein Eintrag von `GET /member-passes`: `pass_id`,
+`email`, `status` (`pending`, `active`, `revoked`, `rejected`), `valid_from`, `valid_until` (UTC, `Y-m-d H:i:s`),
+`requested_by`, `approved_by` (Benutzer-IDs), `uses` (Einlösungen gesamt), `rules` (je Regel `event_id`,
+`ticket_type_id`, `uses_total`, `uses_per_day`; 0 = unbegrenzt) und seit Contract 1.23.0 `pending_extension` (`null` oder
+`valid_until`, `requested_by`, `requested_at`, `reason` einer beantragten Verlängerung). Einen Tarif- oder Planname
+haben Mitgliedspässe nicht; was ein Pass erlaubt, steht in `rules`. Passcode und Code-Hash gibt es nie.
+`GET /pass-captain/v1/member-passes` nimmt seit Contract 1.23.0 den Parameter `email` (gültige E-Mail-Adresse, sonst 400
+`rest_invalid_param`; getrimmt, klein geschrieben) und filtert damit auf dem Server, ohne die Grenze der 200 neuesten
+Pässe aller Adressen.
+
+**Verlängern.** `$valid_until` ist `Y-m-d` (Ende dieses Tages in der Zeitzone der Website, wie beim Ausstellen) oder
+`Y-m-d H:i:s` (UTC) und muss nach dem bisherigen Ende liegen (sonst `wpcap_invalid_date`). Verlängert werden nur aktive
+Pässe, auch bereits abgelaufene; widerrufene, abgelehnte und noch nicht freigegebene Pässe ergeben
+`wpcap_pass_not_extendable`. Recht wie beim Widerrufen: `wpcap_manage_orders` und jede Regel im eigenen Bereich. Es gilt
+das **Vier-Augen-Prinzip wie beim Ausstellen** ([PASSES.md](PASSES.md#mitgliedspässe-kern-srcmembershipsphp)):
+
+- Administrator:innen (`manage_options`) verlängern direkt: `status` `extended`, Audit `member_pass_extended`, Action
+  `wpcap_member_pass_extended` ([HOOKS.md](HOOKS.md)). Eine offene beantragte Verlängerung wird dabei verworfen.
+- Alle anderen beantragen nur: `status` `pending_approval`, `valid_until` = beantragtes Ende, Audit
+  `member_pass_extension_requested`. Der Pass bleibt aktiv und gilt bis zu seinem bisherigen Ende. Ein neuer Antrag
+  ersetzt einen offenen; derselbe Antrag noch einmal ändert nichts (`status` `unchanged`).
+- Eine zweite Person mit `wpcap_approve_comps` und Event-Zuweisung für jede Regel gibt frei oder lehnt ab:
+  `POST /member-passes/{id}/approve` (Antwort `{"pass_id", "status": "extended", "valid_until"}`) bzw. `/reject`
+  (Antwort `{"status": "rejected"}`) oder die Liste „Beantragte Verlängerungen“ auf der Admin-Seite
+  **Mitgliedspässe**. Die beantragende Person kann nie selbst freigeben (`wpcap_pass_four_eyes`). Audit
+  `member_pass_extension_approved` bzw. `member_pass_extension_rejected`; die Action feuert nur bei der Freigabe.
 
 ## Werbe-Einwilligung beim Kauf
 

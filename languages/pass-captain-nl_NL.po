@@ -37211,3 +37211,73 @@ msgstr "Koperslimiet voor ‘%s’ echt verwijderen?"
 #: src/Seating/AdminPage.php:295
 msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr "Koppeling met de zaalplattegrond verwijderen? De zonetoewijzing van de tickettypes gaat daarbij verloren."
+
+#: src/Admin/MembershipsPage.php:55
+msgid "Verlängerung freigegeben."
+msgstr "Verlenging goedgekeurd."
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Beantragte Verlängerungen"
+msgstr "Aangevraagde verlengingen"
+
+#: src/Admin/MembershipsPage.php:110
+msgid "Bis zur Freigabe durch eine zweite Person gilt der Pass bis zu seinem bisherigen Ende."
+msgstr "Tot een tweede persoon de verlenging goedkeurt, blijft de pas geldig tot de huidige einddatum."
+
+#: src/Admin/MembershipsPage.php:111
+msgid "Neu gültig bis"
+msgstr "Nieuw geldig tot"
+
+#: src/Api/Customers.php:219
+msgid "Bitte eine gültige E-Mail-Adresse oder Benutzer-ID angeben."
+msgstr "Geef een geldig e-mailadres of gebruikers-ID op."
+
+#: src/Api/Customers.php:250
+msgid "Keine Berechtigung für diese Abfrage."
+msgstr "Geen toestemming voor deze opvraging."
+
+#: src/Memberships.php:292
+#: src/Memberships.php:580
+msgid "Die Verlängerung wurde inzwischen geändert. Bitte die Liste neu laden."
+msgstr "De verlenging is intussen gewijzigd. Laad de lijst opnieuw."
+
+#: src/Memberships.php:538
+msgid "Nur aktive Mitgliedspässe können verlängert werden."
+msgstr "Alleen actieve ledenpassen kunnen worden verlengd."
+
+#: src/Memberships.php:540
+msgid "Bitte einen Grund für die Verlängerung angeben."
+msgstr "Geef een reden voor de verlenging op."
+
+#: src/Memberships.php:542
+msgid "Ungültiges Datum: bitte JJJJ-MM-TT oder JJJJ-MM-TT hh:mm:ss angeben."
+msgstr "Ongeldige datum: gebruik JJJJ-MM-DD of JJJJ-MM-DD uu:mm:ss."
+
+#: src/Memberships.php:543
+msgid "Das neue Ende muss nach dem bisherigen Ende des Passes liegen."
+msgstr "De nieuwe einddatum moet na de huidige einddatum van de pas liggen."
+
+#: src/Memberships.php:550
+#: src/Memberships.php:561
+msgid "Der Pass wurde inzwischen geändert. Bitte erneut versuchen."
+msgstr "De pas is intussen gewijzigd. Probeer het opnieuw."
+
+#: src/Memberships.php:556
+msgid "Mitgliedspässe können erst nach dem Datenbank-Update verlängert werden."
+msgstr "Ledenpassen kunnen pas na de database-update worden verlengd."
+
+#: src/Memberships.php:575
+msgid "Eine selbst beantragte Verlängerung muss eine andere Person freigeben."
+msgstr "Een zelf aangevraagde verlenging moet door een andere persoon worden goedgekeurd."
+
+#: src/Memberships.php:578
+msgid "Die beantragte Verlängerung liegt nicht mehr nach dem aktuellen Ende des Passes. Bitte ablehnen."
+msgstr "De aangevraagde verlenging ligt niet meer na de huidige einddatum van de pas. Wijs deze af."
+
+#: src/Rest/Controller.php:214
+msgid "Nur Pässe mit diesem Status (pending, active, revoked, rejected)."
+msgstr "Alleen passen met deze status (pending, active, revoked, rejected)."
+
+#: src/Rest/Controller.php:220
+msgid "Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal)."
+msgstr "Alleen passen van dit e-mailadres van het lid (hoofdletterongevoelig)."

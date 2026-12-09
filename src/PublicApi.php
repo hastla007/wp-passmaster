@@ -105,6 +105,10 @@ final class PublicApi {
 		// version of this addition (placeholder: the current WPCAP_CONTRACT_VERSION, never newer than it).
 		'wpcap_get_order_consent_state'  => '1.20.0',
 		'wpcap_get_ticket_consent_state' => '1.20.0',
+		// Customer overview for helpdesk plugins (Api\Customers): tickets, member passes, extending a member pass.
+		'wpcap_get_customer_tickets'     => '1.23.0',
+		'wpcap_get_member_passes'        => '1.23.0',
+		'wpcap_extend_member_pass'       => '1.23.0',
 	);
 
 	/** Public global functions (see FUNCTIONS). */

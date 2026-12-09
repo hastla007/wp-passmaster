@@ -209,6 +209,21 @@ final class Controller {
 				'methods' => \WP_REST_Server::READABLE,
 				'callback' => array( __CLASS__, 'list_member_passes' ),
 				'permission_callback' => array( __CLASS__, 'pos_permission' ),
+				'args' => array(
+					'status' => array(
+						'description' => __( 'Nur Pässe mit diesem Status (pending, active, revoked, rejected).', 'pass-captain' ),
+						'type' => 'string',
+						'sanitize_callback' => 'sanitize_key',
+					),
+					// Contract 1.23.0: server-side filter by member e-mail (trimmed, case-insensitive), without the cap of 200 newest passes overall.
+					'email' => array(
+						'description' => __( 'Nur Pässe dieser Mitglieds-E-Mail-Adresse (Groß-/Kleinschreibung egal).', 'pass-captain' ),
+						'type' => 'string',
+						'format' => 'email',
+						'sanitize_callback' => array( __CLASS__, 'sanitize_member_email' ),
+						'validate_callback' => array( __CLASS__, 'validate_member_email' ),
+					),
+				),
 			),
 		) );
 		register_rest_route( 'pass-captain/v1', '/member-passes/(?P<pass_id>\d+)/revoke', array(
@@ -1233,16 +1248,37 @@ final class Controller {
 		return is_user_logged_in() && current_user_can( Memberships::APPROVE_CAP );
 	}
 
+	/** Member e-mail of GET /member-passes?email=: trimmed, lower case, sanitised. */
+	public static function sanitize_member_email( $value ) {
+		return strtolower( sanitize_email( trim( is_scalar( $value ) ? (string) $value : '' ) ) );
+	}
+
+	/** GET /member-passes?email= must be a valid e-mail address. */
+	public static function validate_member_email( $value ) {
+		if ( ! is_scalar( $value ) || ! is_email( sanitize_email( trim( (string) $value ) ) ) ) {
+			return new \WP_Error( 'rest_invalid_param', __( 'Bitte eine gültige E-Mail-Adresse angeben.', 'pass-captain' ), array( 'status' => 400 ) );
+		}
+		return true;
+	}
+
 	public static function list_member_passes( \WP_REST_Request $request ) {
-		$rows = Memberships::list_passes( sanitize_key( (string) $request->get_param( 'status' ) ) );
-		return rest_ensure_response( array_map( static function ( $row ) {
-			return array( 'pass_id' => (int) $row->pass_id, 'email' => (string) $row->member_email, 'status' => (string) $row->status, 'valid_from' => (string) $row->valid_from, 'valid_until' => (string) $row->valid_until, 'requested_by' => (int) ( $row->requested_by ?? 0 ), 'approved_by' => (int) ( $row->approved_by ?? 0 ), 'uses' => (int) $row->uses, 'rules' => array_map( static function ( $rule ) { return array( 'event_id' => (int) $rule->event_id, 'ticket_type_id' => (int) $rule->ticket_type_id, 'uses_total' => (int) $rule->uses_total, 'uses_per_day' => (int) $rule->uses_per_day ); }, $row->rules ) );
-		}, $rows ) );
+		$email = $request->get_param( 'email' );
+		$filters = array();
+		if ( null !== $email && '' !== (string) $email ) {
+			// Without the route args (direct calls) the value is checked here as well.
+			if ( true !== self::validate_member_email( $email ) ) { return self::validate_member_email( $email ); }
+			$filters['email'] = self::sanitize_member_email( $email );
+		}
+		$rows = Memberships::list_passes( sanitize_key( (string) $request->get_param( 'status' ) ), 200, $filters );
+		return rest_ensure_response( array_map( array( \PassCaptain\Api\Customers::class, 'member_pass_item' ), $rows ) );
 	}
 
 	public static function approve_member_pass( \WP_REST_Request $request ) {
 		$result = Memberships::approve( absint( $request['pass_id'] ) );
-		return is_wp_error( $result ) ? $result : rest_ensure_response( array( 'pass_id' => (int) $result['pass_id'], 'status' => 'issued' ) );
+		if ( is_wp_error( $result ) ) { return $result; }
+		// Contract 1.23.0: approving a pending extension answers "extended" with the new end.
+		if ( 'extended' === ( $result['status'] ?? '' ) ) { return rest_ensure_response( array( 'pass_id' => (int) $result['pass_id'], 'status' => 'extended', 'valid_until' => (string) $result['valid_until'] ) ); }
+		return rest_ensure_response( array( 'pass_id' => (int) $result['pass_id'], 'status' => 'issued' ) );
 	}
 
 	public static function reject_member_pass( \WP_REST_Request $request ) {
