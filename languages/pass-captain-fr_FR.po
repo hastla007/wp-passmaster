@@ -27299,10 +27299,6 @@ msgstr "Donné (UTC) et source"
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Retiré (UTC) et source"
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "E-mail concerné"
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr "La règle de prix n’a pas pu être enregistrée."
@@ -36201,6 +36197,12 @@ msgstr "« %s » est verrouillé dans les valeurs par défaut du réseau et ne p
 #, php-format
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Seuls les administrateurs peuvent modifier « %s »."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "« %s » : seuls les administrateurs peuvent modifier la destination des identifiants enregistrés (point de terminaison)."
 
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."

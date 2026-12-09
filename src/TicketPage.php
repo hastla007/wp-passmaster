@@ -224,7 +224,7 @@ final class TicketPage {
 		$order_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM %i WHERE ticket_id=%d', $p . 'wpcap_tickets', (int) $ticket->ticket_id ) );
 		$latest = array();
 		foreach ( (array) Sales\Consents::for_order( $order_id ) as $record ) {
-			if ( (int) $record->ticket_id === (int) $ticket->ticket_id ) { $latest[ (int) $record->field_id ] = $record; } // Ordered by consent_id: the last one wins.
+			if ( (int) $record->ticket_id === (int) $ticket->ticket_id ) { $latest[ (int) $record->field_id ] = $record; } // Oldest first: the last one wins.
 		}
 		$html = '<section class="manage" id="wpcap-consent-fields"><h2>' . esc_html__( 'Einwilligungen zu diesem Ticket', 'pass-captain' ) . '</h2><ul class="wpcap-consents">';
 		foreach ( $fields as $field ) {
@@ -232,7 +232,7 @@ final class TicketPage {
 			if ( $record && null === $record->withdrawn_at ) {
 				/* translators: %s: date/time */
 				$state = sprintf( __( 'Erteilt am %s', 'pass-captain' ), Frontend\Format::site_datetime( $record->granted_at ) );
-			} elseif ( $record && 'holder_changed' === (string) $record->withdrawn_source ) {
+			} elseif ( $record && in_array( (string) $record->withdrawn_source, array( 'holder_changed', 'holder_change', 'transfer' ), true ) ) {
 				$state = __( 'Nicht erteilt – die Einwilligung der vorherigen Person gilt nicht weiter.', 'pass-captain' );
 			} elseif ( $record ) {
 				/* translators: %s: date/time */

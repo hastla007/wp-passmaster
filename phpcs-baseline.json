@@ -93,7 +93,7 @@
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 19
     },
     "src/Allocations/Capacity.php": {
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 11,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 6,
         "WordPress.DB.PreparedSQL.NotPrepared": 1
     },
     "src/Allocations/Holds.php": {
@@ -127,7 +127,7 @@
         "Squiz.PHP.DisallowMultipleAssignments.Found": 1,
         "WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition": 1,
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 3,
-        "WordPress.DB.PreparedSQL.NotPrepared": 24
+        "WordPress.DB.PreparedSQL.NotPrepared": 22
     },
     "src/BulkRuns.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1,
@@ -152,7 +152,7 @@
     },
     "src/CapacityRelease.php": {
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 2,
-        "WordPress.DB.PreparedSQL.NotPrepared": 4
+        "WordPress.DB.PreparedSQL.NotPrepared": 1
     },
     "src/Checkin.php": {
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 19,
@@ -163,8 +163,8 @@
         "Squiz.PHP.CommentedOutCode.Found": 1
     },
     "src/Consents.php": {
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 16,
-        "WordPress.DB.PreparedSQL.NotPrepared": 4,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 7,
+        "WordPress.DB.PreparedSQL.NotPrepared": 2,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 1
     },
     "src/Exchange/AdminPage.php": {
@@ -179,7 +179,7 @@
     },
     "src/Exchange/Service.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 32
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 29
     },
     "src/Fiscalization/Providers/EfstaEfrAdapter.php": {
         "WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode": 1
@@ -437,7 +437,7 @@
     },
     "src/Passes/Capacity.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 5,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 9,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 3,
         "WordPress.DB.PreparedSQL.NotPrepared": 2
     },
     "src/Passes/Definitions.php": {
@@ -549,9 +549,6 @@
     "src/Sales/AdminSections.php": {
         "Universal.NamingConventions.NoReservedKeywordParameterNames.doFound": 1
     },
-    "src/Sales/Consents.php": {
-        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1
-    },
     "src/Sales/PriceRules.php": {
         "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 2
     },
@@ -564,9 +561,6 @@
     "src/Seating/Layouts.php": {
         "WordPress.DB.PreparedSQL.NotPrepared": 5,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 1
-    },
-    "src/Seating/Picker.php": {
-        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1
     },
     "src/Seating/Reservations.php": {
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed": 1,
@@ -589,7 +583,7 @@
         "Generic.CodeAnalysis.ForLoopWithTestFunctionCall.NotAllowed": 1,
         "Squiz.PHP.DisallowSizeFunctionsInLoops.Found": 2,
         "Universal.NamingConventions.NoReservedKeywordParameterNames.resourceFound": 8,
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 11,
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 9,
         "WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber": 6
     },
     "src/ServiceProviders.php": {
@@ -656,7 +650,7 @@
         "WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode": 1
     },
     "src/WalletPasses/Service.php": {
-        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 16
+        "WordPress.DB.PreparedSQL.InterpolatedNotPrepared": 9
     },
     "src/WalletPasses/Store.php": {
         "WordPress.DB.PreparedSQL.NotPrepared": 4,

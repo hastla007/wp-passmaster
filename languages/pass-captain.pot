@@ -30405,10 +30405,6 @@ msgstr ""
 msgid "Widerrufen (UTC) und Quelle"
 msgstr ""
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr ""
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr ""
@@ -36097,6 +36093,12 @@ msgstr ""
 #: src/SettingsAccess.php:71
 #, php-format
 msgid "„%s“ dürfen nur Administrator:innen ändern."
+msgstr ""
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
 msgstr ""
 
 #: src/SettingsAccess.php:77

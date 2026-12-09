@@ -27299,10 +27299,6 @@ msgstr "Otorgado (UTC) y origen"
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Retirado (UTC) y origen"
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "Correo electrónico afectado"
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr "No se ha podido guardar la regla de precio."
@@ -36201,6 +36197,12 @@ msgstr "«%s» está bloqueado en los valores predeterminados de la red y no se 
 #, php-format
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Solo los administradores pueden cambiar «%s»."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "«%s»: solo los administradores pueden cambiar adónde se envían las credenciales guardadas (endpoint)."
 
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."

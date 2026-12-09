@@ -27300,10 +27300,6 @@ msgstr "Given (UTC) and source"
 msgid "Widerrufen (UTC) und Quelle"
 msgstr "Withdrawn (UTC) and source"
 
-#: src/Sales/Consents.php:468
-msgid "Betroffene E-Mail"
-msgstr "Affected email"
-
 #: src/Sales/PriceRules.php:135 src/Series/Pricing.php:196
 msgid "Die Preisregel konnte nicht gespeichert werden."
 msgstr "The pricing rule could not be saved."
@@ -36202,6 +36198,12 @@ msgstr "“%s” is locked in the network defaults and cannot be changed on this
 #, php-format
 msgid "„%s“ dürfen nur Administrator:innen ändern."
 msgstr "Only administrators may change “%s”."
+
+#. translators: %s: setting label
+#: src/SettingsAccess.php:120
+#, php-format
+msgid "„%s“: Wohin die hinterlegten Zugangsdaten gesendet werden (Endpunkt), dürfen nur Administrator:innen ändern."
+msgstr "“%s”: only administrators may change where the stored credentials are sent (endpoint)."
 
 #: src/SettingsAccess.php:77
 msgid "Netzwerkweit festgelegt: Diesen Wert legt die Netzwerk-Verwaltung fest."

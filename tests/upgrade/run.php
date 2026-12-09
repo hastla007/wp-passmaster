@@ -302,6 +302,13 @@ function snapshot_rows( $prefix ) {
 }
 
 /**
+ * Tables whose rows a one-off data migration moves into another table on purpose (checked separately in
+ * assert_upgraded()): E-17 (schema 3.18.9) moves wpcap_consents into the append-only wpcap_consent_log
+ * (note "legacy:<consent_id>", e-mail only as hash).
+ */
+const MOVED_TABLES = array( 'wpcap_consents' => 'wpcap_consent_log' );
+
+/**
  * Tables that are caches derived from other tables: a data migration may rebuild them, so their
  * rows are not compared. Everything else must survive the upgrade unchanged.
  */
@@ -367,7 +374,7 @@ function decrypt_columns( $prefix, $table, array $now ) {
 function lost_rows( $prefix, array $before ) {
 	$lost = array();
 	foreach ( $before as $t => $snap ) {
-		if ( in_array( $t, DERIVED_TABLES, true ) ) { continue; }
+		if ( in_array( $t, DERIVED_TABLES, true ) || isset( MOVED_TABLES[ $t ] ) ) { continue; }
 		$select = array();
 		foreach ( $snap['cols'] as $c ) {
 			$rename = RENAMED_COLUMNS[ $t ][ $c ] ?? null;
@@ -430,6 +437,16 @@ function assert_upgraded( $label, $prefix, $old_version, array $before_rows, $co
 	check( "$label: version written once", 1 === writes( $prefix, 'wpcap_db_version' ) );
 	$lost = lost_rows( $prefix, $before_rows );
 	check( "$label: existing rows preserved (" . array_sum( array_map( static fn( $x ) => count( $x['lines'] ), $before_rows ) ) . ' rows in ' . count( $before_rows ) . ' tables)', ! $lost, implode( "\n", array_slice( $lost, 0, 10 ) ) );
+	if ( isset( $before_rows['wpcap_consents'] ) && $before_rows['wpcap_consents']['lines'] ) {
+		$moved_missing = array();
+		foreach ( $before_rows['wpcap_consents']['lines'] as $line ) {
+			$old = json_decode( $line, true );
+			$id  = (int) ( $old['consent_id'] ?? 0 );
+			if ( ! $id || ! rows( "SELECT log_id FROM `{$prefix}wpcap_consent_log` WHERE note='legacy:{$id}' LIMIT 1" ) ) { $moved_missing[] = $id; }
+		}
+		$left = rows( "SELECT COUNT(*) AS n FROM `{$prefix}wpcap_consents`" );
+		check( "$label: consents moved into the consent log (E-17, " . count( $before_rows['wpcap_consents']['lines'] ) . ' records)', ! $moved_missing && 0 === (int) ( $left[0]['n'] ?? -1 ), 'missing legacy ids ' . json_encode( $moved_missing ) . ', left in wpcap_consents ' . json_encode( $left ) );
+	}
 	// One-off data migrations.
 	$settings = option( $prefix, 'wpcap_settings' );
 	$pinned = writes( $prefix, 'wpcap_settings', static fn( $o, $n ) => 'GS' === ( $n['credit_note_prefix'] ?? '' ) && 'GS' !== ( is_array( $o ) ? ( $o['credit_note_prefix'] ?? '' ) : '' ) );

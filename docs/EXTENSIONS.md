@@ -70,6 +70,7 @@ Ein Add-on erkennt die vorhandenen Erweiterungspunkte an zwei Konstanten der Hau
 | 1.19.0 | 1.7.0 | Fiskalisierung: fehlgeschlagenen Kassenabschluss erneut senden (automatische Wiederholungen `boxoffice_fiscal_closing_retries`), Fiskal-Profilvorlagen je Land und Kanal (Filter `wp_pass_captain_fiscal_profile_templates_v1`, REST `GET /fiscal/profile-templates`), Bargeld-Rundung und Stückelung je Währung (`rounding_minor` an Kassenverkauf und -bewegung), Rechnungslayout und Pflichtangaben (Schlüssel `layout` der Rechnungsdaten), zusätzliche Einwilligungen im Checkout (`public` 1.6: `checkout_consents` in `POST /checkout`, 400 `wpcap_consent_required`; Store API `extensions.wpcap.checkout_consents`). Nur Ergänzungen. |
 | 1.20.0 | 1.7.0 | Einwilligungsstatus lesen (PC-4b): `wpcap_get_order_consent_state()`, `wpcap_get_ticket_consent_state()` (`ReadFacade::order_consents()`/`ticket_consents()`) – nur Status (`granted`/`withdrawn`/`never_given`), Textversion und Zeitpunkt, keine Kontaktdaten; Widerruf von Checkout-Einwilligungen im Bestellportal und im Admin (Protokoll in `wpcap_consent_log`). Nur Ergänzungen. |
 | 1.21.0 | 1.7.0 | Rechtstexte (Entscheidungen der Inhaberin vom 08.12.2026): Kleinunternehmer-Hinweis außerhalb DE/AT als Pflichteingabe (SET-PC-25, Fehler `wpcap_small_business_note_required` beim Speichern von Einstellungen und Veranstaltern), Widerrufshinweis bei neuen Installationen leer mit Admin-Hinweis, Schwelle der Rechnungsadresse je Währung (`billing_required_threshold_by_currency`; der Filter `wpcap_billing_required_threshold` erhält den Wert der Währung, falls gesetzt), Veranstalter-Schnappschuss je Bestellung (§ 312f BGB). Nur Ergänzungen. |
+| 1.22.0 | 1.7.0 | Ein Einwilligungsprotokoll für beide Arten von Einwilligungsfeldern (E-17, Entscheidung der Inhaberin vom 25.11.2026, Schema 3.18.9): `wpcap_consent_granted`/`wpcap_consent_withdrawn` feuern auch für Felder vom Typ „Einwilligung“ und erhalten als zweites Argument den Einwilligungsdatensatz (`object $consent`); Webhooks `consent.*` für beide Feldarten; Connector-Vertrag 1.4.0 (`consent_granted`, `consent_withdrawn`). Die öffentlichen Methoden von `Sales\Consents` bleiben als Hüllen über dem Protokoll bestehen (`consent_id` = Protokoll-ID der Erteilung, `subject_email` leer). Nur Ergänzungen. |
 
 **Jede Erweiterung hebt die zweite Stelle (ab Vertrag 1.7.0):** Ab jetzt bekommt jeder neue Hook, jedes neue Argument
 oder Ergebnisfeld einer öffentlichen Funktion und jedes neue Merkmal eines Feldes oder Abschnitts einen eigenen
@@ -450,11 +451,12 @@ Ereignisse: `wpcap_ticket_checked_in`, `wpcap_ticket_checked_out`.
 
 Der Connector-Vertrag `PassCaptain\Integrations\ConnectorInterface` (`key()`, `version()`,
 `capabilities()`, `deliver( $event_name, $payload, $idempotency_key )`) ist versioniert: Vertrag `connector`
-**1.2.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
+**1.4.0** (`PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION`, im Payload `contract_version`; Tabelle in
 [CONTRACTS.md](CONTRACTS.md)). 1.0.0 umfasste die acht Ereignisse bis 1.4.0; 1.1.0 (Plugin 1.5.0) ergänzt
 `voucher_redeemed`, `ticket_revoked`, den Grund als Code bei `order_cancelled`/`order_refunded` und das Feld
 `contract_version`; 1.2.0 ergänzt `ticket_checked_out`, `event_cancelled`, `attendance_confirmed` und
-`ticket_transferred` (bisher nur als Webhooks). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
+`ticket_transferred` (bisher nur als Webhooks); 1.4.0 ergänzt `consent_granted` und `consent_withdrawn` (Einwilligungen in
+Teilnehmerfeldern, beide Feldarten, E-17). Eine Minor-Version fügt nur Ereignisse oder Felder hinzu; Connectoren ignorieren unbekannte
 Ereignisse und Felder. Das Feld `order_type` (E18-3, Entscheidung der Inhaberin vom 07.12.2026) in allen
 Bestell-Payloads (`order_paid`, `order_refunded`, `order_cancelled`, `tickets_issued`, `voucher_redeemed`) und in
 `refund_completed` ist eine solche Ergänzung (Connector-Vertrag 1.3.0 seit `WPCAP_CONTRACT_VERSION` 1.17.0). Adapter werden über
@@ -485,8 +487,10 @@ eingeplant.
 | `event_cancelled` | `wpcap_event_cancelled` (einmal je Absage; jeder Termin sendet zusätzlich `occurrence_cancelled`) – seit 1.2.0 | `event_id`, `status`, `occurrence_ids` |
 | `attendance_confirmed` | erster `wpcap_ticket_checked_in` eines Tickets (`method` `check_in`) oder `wpcap_attendance_confirmed` (`wpcap_confirm_attendance()`); einmal je Ticket – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `method`, `source` |
 | `ticket_transferred` | `wpcap_ticket_transferred` (Übertragung im Bestellportal, Inhaberwechsel bei der Zuweisung, „Inhaber ändern“ im Admin) – seit 1.2.0 | `ticket_id`, `public_id`, `order_id`, `ticket_type_id`, `occurrence_id`, `source` (`portal`, `assign`, `admin`), `holder_changes`; keine Adressen, kein Code |
+| `consent_granted` | `wpcap_consent_granted` (Einwilligung eines Teilnehmerfelds erteilt, Checkbox mit „Einwilligung“ oder Feldtyp „Einwilligung (protokolliert)“) – seit 1.4.0 | `log_id` (Kennung des Protokolleintrags, Idempotenz), `ticket_id`, `public_id`, `order_id`, `occurrence_id`, `field_id`, `field_key`, `field_type` (`checkbox`/`consent`), `text_version` (SHA-256 der Textfassung), `source`, `at` (UTC), `state` `granted`; keine Adresse, kein Text |
+| `consent_withdrawn` | `wpcap_consent_withdrawn` (Widerruf, Ende durch Inhaberwechsel oder Übertragung, Datenlöschung) – seit 1.4.0 | wie `consent_granted`, `state` `withdrawn`, `source` z. B. `portal`, `admin`, `holder_change`, `transfer`, `privacy_erasure` |
 
-`$payload` = `[ 'version' => 1, 'contract_version' => '1.2.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
+`$payload` = `[ 'version' => 1, 'contract_version' => '1.4.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
 'data' ]`; `version` bleibt für alle 1.x-Vertragsversionen 1. Payloads enthalten nur Kennungen und Zustände –
 keine Namen, E-Mail-Adressen, Ticket- oder Gutscheincodes. Ein Grund (`reason`) ist immer ein Code
 (`refund_12`, `order_cancelled`, `woocommerce_order_trash` …); Freitext eines Admins, Partners oder

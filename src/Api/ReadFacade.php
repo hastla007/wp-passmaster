@@ -322,9 +322,9 @@ final class ReadFacade {
 	}
 
 	/**
-	 * Consents of tickets: participant fields marked as consent (`wpcap_consent_log`, latest row per ticket and
-	 * field) and fields of type `consent` (`wpcap_consents`, Sales\Consents: newest record per ticket and field,
-	 * withdrawn when it has a withdrawal time). An active field of the ticket type without any record is
+	 * Consents of tickets: participant fields marked as consent and fields of type `consent` (both in
+	 * `wpcap_consent_log` since E-17, latest row per ticket and field; records of `wpcap_consents` not yet
+	 * migrated: newest record per ticket and field, withdrawn when it has a withdrawal time). An active field of the ticket type without any record is
 	 * `never_given` (like Sales\Consents::missing_for_ticket()). Per ticket in field order.
 	 *
 	 * @param array<int,array{ticket_id:mixed,ticket_type_id:mixed}> $tickets Tickets.
@@ -342,9 +342,13 @@ final class ReadFacade {
 		$id_list = implode( ',', array_fill( 0, count( $ticket_ids ), '%d' ) );
 		$fields = (array) $wpdb->get_results( $wpdb->prepare( "SELECT field_id,ticket_type_id,field_key,field_type,status FROM %i WHERE (consent=1 OR field_type='consent') AND ticket_type_id IN (" . $type_list . ') ORDER BY position,field_id', array_merge( array( $p . 'wpcap_participant_fields' ), $type_ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
 		$state = array(); // ticket_id => field_id => array( action, text_version, at ).
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,field_id,action,text_version,created_at FROM %i WHERE ticket_id IN (' . $id_list . ') AND field_id>0 ORDER BY log_id', array_merge( array( $p . 'wpcap_consent_log' ), $ticket_ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
+		// E-17 (schema 3.18.9): fields of type consent are logged here too; their text version stays the version
+		// label of the field (as in the former `wpcap_consents` records), checkbox consents keep the SHA-256.
+		$version = \PassCaptain\Consents::unified_ready() ? "COALESCE(NULLIF(ct.version_label,''),l.text_version)" : 'l.text_version';
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT l.ticket_id,l.field_id,l.action,' . $version . ' AS text_version,l.created_at FROM %i l LEFT JOIN %i ct ON ct.text_id=l.text_id WHERE l.ticket_id IN (' . $id_list . ') AND l.field_id>0 ORDER BY l.log_id', array_merge( array( $p . 'wpcap_consent_log', $p . 'wpcap_consent_texts' ), $ticket_ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholder list, literal version column.
 			$state[ (int) $row['ticket_id'] ][ (int) $row['field_id'] ] = array( \PassCaptain\Consents::GRANTED === $row['action'] ? 'granted' : 'withdrawn', (string) $row['text_version'], (string) $row['created_at'] );
 		}
+		// Records not yet moved by the E-17 migration (deferred upgrade still pending).
 		if ( \PassCaptain\Privacy::has_table( 'wpcap_consents' ) ) {
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ticket_id,field_id,text_version,granted_at,withdrawn_at FROM %i WHERE ticket_id IN (' . $id_list . ') ORDER BY consent_id', array_merge( array( $p . 'wpcap_consents' ), $ticket_ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholder list.
 				$withdrawn = null !== $row['withdrawn_at'];

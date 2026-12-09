@@ -104,7 +104,7 @@ check( 'PASS-WF-02: the webhook event id of the check-out is stable (type + chec
 $p22_c_out = $p22_conn_of_ticket( $p22_conn->of( 'ticket_checked_out' ), $p22_adm[0]->ticket_id );
 $p22_co = $p22_c_out[0]['payload']['data'] ?? array();
 check( 'PASS-WF-02: connector ticket_checked_out once with ticket ids, source, device and area', 1 === count( $p22_c_out ) && $p22_has( $p22_co, array_merge( $p22_conn_ticket_keys, array( 'source', 'device_id', 'area_id' ) ) ) && $p22_adm[0]->public_id === $p22_co['public_id'] && (int) $p22_adm[0]->order_id === $p22_co['order_id'] && $p22_s['occ'] === $p22_co['occurrence_id'] && 'web' === $p22_co['source'] );
-check( 'PASS-WF-02: connector ticket_checked_out names contract 1.3.0', '1.3.0' === ( $p22_c_out[0]['payload']['contract_version'] ?? '' ) && 'ticket_checked_out' === ( $p22_c_out[0]['payload']['event'] ?? '' ) );
+check( 'PASS-WF-02: connector ticket_checked_out names the current contract version', PassCaptain\Integrations\ConnectorEvents::CONTRACT_VERSION === ( $p22_c_out[0]['payload']['contract_version'] ?? '' ) && 'ticket_checked_out' === ( $p22_c_out[0]['payload']['event'] ?? '' ) );
 
 /* ---- 2. attendance.confirmed: first real check-in vs. wpcap_confirm_attendance() ---- */
 $p22_w_att = $p22_of_ticket( $p22_hooks( 'attendance.confirmed' ), $p22_adm[0]->public_id );
