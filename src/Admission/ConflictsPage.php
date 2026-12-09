@@ -114,7 +114,7 @@ final class ConflictsPage {
 				<?php if ( 'open' === $row->status ) : ?>
 					<?php Forms::open_form( 'wpcap_admission_resolve_conflict', 'wpcap_admission_resolve_conflict_' . $row->conflict_id ); Forms::hidden( 'conflict_id', $row->conflict_id ); ?>
 						<?php Forms::select( 'resolution', array( '' => __( 'Klärung …', 'pass-captain' ) ) + $resolutions, '', '', Forms::aria_label( __( 'Klärung', 'pass-captain' ) ) ); ?>
-						<input type="text" name="note" maxlength="2000" placeholder="<?php esc_attr_e( 'Notiz', 'pass-captain' ); ?>">
+						<input type="text" name="note" maxlength="2000" placeholder="<?php esc_attr_e( 'Notiz', 'pass-captain' ); ?>" aria-label="<?php esc_attr_e( 'Notiz zur Klärung', 'pass-captain' ); ?>">
 						<button class="button"><?php esc_html_e( 'Klären', 'pass-captain' ); ?></button>
 					</form>
 				<?php else : ?>

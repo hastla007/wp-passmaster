@@ -156,7 +156,7 @@ final class AdminSections {
 					self::open( $event_id, 'rule_delete' );
 					Forms::hidden( 'rule_id', (int) $rule->rule_id );
 					/* translators: %s: rule name */
-					echo '<button type="submit" class="button-link-delete" aria-label="' . esc_attr( sprintf( __( 'Preisregel „%s“ entfernen', 'pass-captain' ), PriceRules::label( $rule ) ) ) . '">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form>';
+					echo '<button type="submit" class="button-link-delete" aria-label="' . esc_attr( sprintf( __( 'Preisregel „%s“ entfernen', 'pass-captain' ), PriceRules::label( $rule ) ) ) . '" data-wpcap-confirm="' . esc_attr( sprintf( /* translators: %s: rule name */ __( 'Preisregel „%s“ wirklich entfernen?', 'pass-captain' ), PriceRules::label( $rule ) ) ) . '">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form>';
 				}
 				echo '</td></tr>';
 			}
@@ -213,7 +213,9 @@ final class AdminSections {
 				if ( $editable ) {
 					self::open( $event_id, 'limit_delete' );
 					Forms::hidden( 'limit_id', (int) $limit->limit_id );
-					echo '<button type="submit" class="button-link-delete">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form>';
+					$limit_scope = self::scope_label( $limit, $occurrences, $types );
+					/* translators: %s: what the buyer limit applies to (event, occurrence or ticket type) */
+					echo '<button type="submit" class="button-link-delete" aria-label="' . esc_attr( sprintf( __( 'Käuferlimit für „%s“ entfernen', 'pass-captain' ), $limit_scope ) ) . '" data-wpcap-confirm="' . esc_attr( sprintf( /* translators: %s: what the buyer limit applies to */ __( 'Käuferlimit für „%s“ wirklich entfernen?', 'pass-captain' ), $limit_scope ) ) . '">' . esc_html__( 'Entfernen', 'pass-captain' ) . '</button></form>';
 				}
 				echo '</td></tr>';
 			}

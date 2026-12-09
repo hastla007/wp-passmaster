@@ -697,7 +697,7 @@ final class AdminPage {
 				self::button( 'finalize', array( 'id' => (int) $s->settlement_id ), __( 'Abschließen', 'pass-captain' ), __( 'Abrechnung abschließen? Danach ist sie unveränderlich und erhält eine Belegnummer.', 'pass-captain' ) );
 				self::button( 'delete_draft', array( 'id' => (int) $s->settlement_id ), __( 'Löschen', 'pass-captain' ), __( 'Entwurf löschen?', 'pass-captain' ) );
 			} elseif ( $manage && 'finalized' === $s->status ) {
-				self::button( 'mark_paid', array( 'id' => (int) $s->settlement_id ), __( 'Als ausgezahlt markieren', 'pass-captain' ), '', '<input type="text" name="reference" placeholder="' . esc_attr__( 'Zahlungsreferenz', 'pass-captain' ) . '" maxlength="190" style="width:10em"> ' );
+				self::button( 'mark_paid', array( 'id' => (int) $s->settlement_id ), __( 'Als ausgezahlt markieren', 'pass-captain' ), '', '<input type="text" name="reference" placeholder="' . esc_attr__( 'Zahlungsreferenz', 'pass-captain' ) . '" aria-label="' . esc_attr__( 'Zahlungsreferenz', 'pass-captain' ) . '" maxlength="190" style="width:10em"> ' );
 			}
 			echo '</td></tr>';
 		}
