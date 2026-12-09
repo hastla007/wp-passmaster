@@ -2663,11 +2663,6 @@ msgid "widerrufen"
 msgstr ""
 
 #. translators: %d: number of scans
-#: src/Admin/DevicesPage.php:99
-msgid "aktiv bis"
-msgstr ""
-
-#. translators: %d: number of scans
 #. translators: 1: from date, 2: to date
 #: src/Admin/DevicesPage.php:99 src/OfflineScanner/AdminPage.php:181
 #: src/OfflineScanner/AdminPage.php:182 src/Partners/AdminPage.php:625
@@ -25231,10 +25226,6 @@ msgstr ""
 msgid "IP:"
 msgstr ""
 
-#: src/Partners/AdminPage.php:619
-msgid "gültig bis"
-msgstr ""
-
 #. translators: %d: limit
 #: src/Partners/AdminPage.php:620
 #, php-format
@@ -37038,4 +37029,82 @@ msgstr ""
 
 #: src/Consents.php
 msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Admin/DevicesPage.php:99
+#, php-format
+msgid "aktiv bis %s"
+msgstr ""
+
+#: src/Admin/OrdersPage.php:1452
+msgid "Grund der Stornierung (optional)"
+msgstr ""
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:121
+#, php-format
+msgid "Supportzugriff für %s jetzt widerrufen? Die Person verliert die Rechte sofort."
+msgstr ""
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:124
+#, php-format
+msgid "Supportzugriff für %s widerrufen"
+msgstr ""
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:222
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen?"
+msgstr ""
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:227
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:1061
+msgid "Grund des Widerrufs"
+msgstr ""
+
+#: src/Admission/ConflictsPage.php:117
+msgid "Notiz zur Klärung"
+msgstr ""
+
+#. translators: %s: admission area name
+#: src/Admission/RulesPage.php:216
+#, php-format
+msgid "Person für „%s“ zuweisen (Login oder E-Mail)"
+msgstr ""
+
+#: src/BoxOffice/ShiftPage.php:485
+msgid "Grund für das Stornieren der Übergabe"
+msgstr ""
+
+#: src/Modules/Fiscalization.php:1531
+msgid "efsta-Vollstorno jetzt senden? Es gibt nur einen Sendeversuch."
+msgstr ""
+
+#. translators: %s: rule name
+#: src/Sales/AdminSections.php:159
+#, php-format
+msgid "Preisregel „%s“ wirklich entfernen?"
+msgstr ""
+
+#. translators: %s: what the buyer limit applies to (event, occurrence or ticket type)
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ entfernen"
+msgstr ""
+
+#. translators: %s: what the buyer limit applies to
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ wirklich entfernen?"
+msgstr ""
+
+#: src/Seating/AdminPage.php:295
+msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
 msgstr ""

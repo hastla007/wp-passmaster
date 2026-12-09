@@ -2654,11 +2654,6 @@ msgid "widerrufen"
 msgstr "revocado"
 
 #. translators: %d: number of scans
-#: src/Admin/DevicesPage.php:99
-msgid "aktiv bis"
-msgstr "activo hasta"
-
-#. translators: %d: number of scans
 #. translators: 1: from date, 2: to date
 #: src/Admin/DevicesPage.php:99 src/OfflineScanner/AdminPage.php:181
 #: src/OfflineScanner/AdminPage.php:182 src/Partners/AdminPage.php:625
@@ -22560,10 +22555,6 @@ msgstr "todos los eventos del organizador"
 msgid "IP:"
 msgstr "IP:"
 
-#: src/Partners/AdminPage.php:619
-msgid "gültig bis"
-msgstr "válida hasta"
-
 #. translators: %d: limit
 #: src/Partners/AdminPage.php:620
 #, php-format
@@ -37142,3 +37133,81 @@ msgstr "ID de usuario %d"
 #: src/Consents.php
 msgid "Dein Widerruf wurde festgehalten. Diese Einwilligung ist Teil deiner Bestellung; deine Bestellung und deine Tickets bleiben bestehen."
 msgstr "Tu revocación ha quedado registrada. Este consentimiento forma parte de tu pedido; tu pedido y tus entradas se mantienen."
+
+#. translators: %s: date and time
+#: src/Admin/DevicesPage.php:99
+#, php-format
+msgid "aktiv bis %s"
+msgstr "activo hasta %s"
+
+#: src/Admin/OrdersPage.php:1452
+msgid "Grund der Stornierung (optional)"
+msgstr "Motivo de la cancelación (opcional)"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:121
+#, php-format
+msgid "Supportzugriff für %s jetzt widerrufen? Die Person verliert die Rechte sofort."
+msgstr "¿Revocar ahora el acceso de soporte de %s? La persona pierde los permisos de inmediato."
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:124
+#, php-format
+msgid "Supportzugriff für %s widerrufen"
+msgstr "Revocar el acceso de soporte de %s"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:222
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen?"
+msgstr "¿Quitar a %s del personal de acceso de esta fecha?"
+
+#. translators: %s: user
+#: src/Admin/SecurityScreens.php:227
+#, php-format
+msgid "%s aus dem Einlasspersonal dieses Termins entfernen"
+msgstr "Quitar a %s del personal de acceso de esta fecha"
+
+#: src/Admin/TicketsPage.php:1061
+msgid "Grund des Widerrufs"
+msgstr "Motivo de la revocación"
+
+#: src/Admission/ConflictsPage.php:117
+msgid "Notiz zur Klärung"
+msgstr "Nota sobre la resolución"
+
+#. translators: %s: admission area name
+#: src/Admission/RulesPage.php:216
+#, php-format
+msgid "Person für „%s“ zuweisen (Login oder E-Mail)"
+msgstr "Asignar una persona a «%s» (usuario o correo electrónico)"
+
+#: src/BoxOffice/ShiftPage.php:485
+msgid "Grund für das Stornieren der Übergabe"
+msgstr "Motivo para cancelar la entrega"
+
+#: src/Modules/Fiscalization.php:1531
+msgid "efsta-Vollstorno jetzt senden? Es gibt nur einen Sendeversuch."
+msgstr "¿Enviar ahora la anulación total a efsta? Solo hay un intento de envío."
+
+#. translators: %s: rule name
+#: src/Sales/AdminSections.php:159
+#, php-format
+msgid "Preisregel „%s“ wirklich entfernen?"
+msgstr "¿Eliminar de verdad la regla de precio «%s»?"
+
+#. translators: %s: what the buyer limit applies to (event, occurrence or ticket type)
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ entfernen"
+msgstr "Eliminar el límite por comprador de «%s»"
+
+#. translators: %s: what the buyer limit applies to
+#: src/Sales/AdminSections.php:218
+#, php-format
+msgid "Käuferlimit für „%s“ wirklich entfernen?"
+msgstr "¿Eliminar de verdad el límite por comprador de «%s»?"
+
+#: src/Seating/AdminPage.php:295
+msgid "Verknüpfung mit dem Saalplan entfernen? Die Zonenzuordnung der Ticketarten geht dabei verloren."
+msgstr "¿Quitar el vínculo con el plano de la sala? Se perderá la asignación de zonas de los tipos de entrada."
