@@ -113,11 +113,10 @@ Zusatzprodukte, Pakete …) oder `noshow_fee` (Zahlungsbestellung einer No-Show-
 Tickets (`ticket_count` 0, kein `ticket.issued`), kein Ticketumsatz; Empfänger sollten sie nicht als Ticketverkauf
 verbuchen. Die Liste kann wachsen; unbekannte Werte bitte wie `standard` behandeln. Das Feld steht in allen
 Ereignissen mit Bestellobjekt (`order.paid`, `order.cancelled`, `order.refunded`, `refund.reversed`).
-Bei `order.refunded` zusätzlich `refund`: `{ "id": int, "amount_minor": int, "currency": "EUR",
-"ticket_ids": [öffentliche Ticket-IDs] }`; bei einer Vollerstattung außerhalb des Plugins
-`{ "id": null, "source": string, "full": true }`.
-"ticket_ids": [öffentliche Ticket-IDs], "kind": "tickets", "source": "admin", "lines": [{ "line_id": int,
-"ticket_type_id": int, "quantity": int }] }` – die Erstattung je Bestellung, Bestellzeile und Ticket (A675).
+Bei `order.refunded` zusätzlich `refund` (Felder `kind`, `source`, `lines` seit Schema `1.1`, A675; `packages` seit
+`1.3`): `{ "id": int, "amount_minor": int, "currency": "EUR", "ticket_ids": [öffentliche Ticket-IDs],
+"kind": "tickets", "source": "admin", "lines": [{ "line_id": int, "ticket_type_id": int, "quantity": int }],
+"packages": [] }` – die Erstattung je Bestellung, Bestellzeile und Ticket.
 Seit Schema 3.18.7 (Paket-Folgeaufgabe 1) zählt jedes Ticket für seine eigene Zeile: kauft eine Bestellung
 eine Ticketart einzeln und im Paket, können zwei Einträge dieselbe `ticket_type_id` mit verschiedener
 `line_id` tragen (Form unverändert).
@@ -145,6 +144,12 @@ PII (opt-in, nur wenn gesetzt): `attendee_email`.
 `occurrence.changed`: `changed_fields` (z. B. `["starts_at","location"]`), `revision`.
 
 **Event** (`object: "event"`, nur `event.cancelled`): `id`, `status`, `occurrence_ids`.
+
+**Einwilligung** (`object: "consent"`, `consent.granted` und `consent.withdrawn`): `consent_id` (`log:<ID>` aus dem
+Einwilligungsprotokoll; ruft ein anderes Plugin den Hook noch mit der früheren Signatur `( $consent_id, $consent )`
+auf: `consent:<ID>`), `ticket_public_id` und `order_public_id` (öffentliche IDs, leer ohne Zuordnung), `field_id`,
+`field_key` (bei der früheren Signatur leer), `text_version`, `source`, `at`, `state` (`granted` bzw. `withdrawn`).
+PII (opt-in): `attendee_email` (Adresse der Person, die eingewilligt hat).
 
 Der Filter `wpcap_webhook_payload_object` (`$object, $type`) kann `data.object` ergänzen; dabei bitte
 keine personenbezogenen Daten hinzufügen.

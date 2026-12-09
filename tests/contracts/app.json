@@ -25,9 +25,30 @@
         "area": "object|null"
       }
     },
+    "GET /app/info": {
+      "direction": "inbound",
+      "request": [],
+      "response": {
+        "api_version": "string",
+        "core_version": "string",
+        "min_app_version": "string",
+        "features": {
+          "undo": "bool",
+          "undo_reason_required": "bool",
+          "search": "bool",
+          "offline_sync": "bool",
+          "check_out": "bool",
+          "areas": "bool",
+          "batch": "bool",
+          "batch_max": "int",
+          "attendee_name": "bool"
+        },
+        "server_time": "string"
+      }
+    },
     "GET /app/me": {
       "direction": "inbound",
-      "request": {},
+      "request": [],
       "response": {
         "api_version": "string",
         "user": {
@@ -60,7 +81,7 @@
     },
     "GET /app/occurrences": {
       "direction": "inbound",
-      "request": {},
+      "request": [],
       "response": {
         "occurrences": [
           {
@@ -165,6 +186,40 @@
           }
         ],
         "offline_conflicts_are_possible": "bool"
+      }
+    },
+    "POST /app/scan/batch": {
+      "direction": "inbound",
+      "request": {
+        "tickets": [
+          "{{ticket_public_id}}"
+        ],
+        "batch_key": "{{batch_key}}",
+        "direction": "in",
+        "occurrence_id": "{{occurrence_id}}"
+      },
+      "response": {
+        "ok": "bool",
+        "batch_key": "string",
+        "direction": "string",
+        "total": "int",
+        "counts": {
+          "done": "int",
+          "already": "int",
+          "refused": "int",
+          "retry": "int"
+        },
+        "complete": "bool",
+        "results": [
+          {
+            "public_id": "string",
+            "ok": "bool",
+            "result": "string",
+            "message": "string",
+            "replayed": "bool",
+            "retryable": "bool"
+          }
+        ]
       }
     }
   }

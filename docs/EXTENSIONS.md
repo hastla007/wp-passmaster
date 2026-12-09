@@ -490,7 +490,7 @@ eingeplant.
 | `consent_granted` | `wpcap_consent_granted` (Einwilligung eines Teilnehmerfelds erteilt, Checkbox mit „Einwilligung“ oder Feldtyp „Einwilligung (protokolliert)“) – seit 1.4.0 | `log_id` (Kennung des Protokolleintrags, Idempotenz), `ticket_id`, `public_id`, `order_id`, `occurrence_id`, `field_id`, `field_key`, `field_type` (`checkbox`/`consent`), `text_version` (SHA-256 der Textfassung), `source`, `at` (UTC), `state` `granted`; keine Adresse, kein Text |
 | `consent_withdrawn` | `wpcap_consent_withdrawn` (Widerruf, Ende durch Inhaberwechsel oder Übertragung, Datenlöschung) – seit 1.4.0 | wie `consent_granted`, `state` `withdrawn`, `source` z. B. `portal`, `admin`, `holder_change`, `transfer`, `privacy_erasure` |
 
-`$payload` = `[ 'version' => 1, 'contract_version' => '1.4.0', 'event', 'occurred_at' (ISO 8601, UTC), 'site',
+`$payload` = `[ 'version' => 1, 'contract_version' => ConnectorEvents::CONTRACT_VERSION (heute '1.4.0'), 'event', 'occurred_at' (ISO 8601, UTC), 'site',
 'data' ]`; `version` bleibt für alle 1.x-Vertragsversionen 1. Payloads enthalten nur Kennungen und Zustände –
 keine Namen, E-Mail-Adressen, Ticket- oder Gutscheincodes. Ein Grund (`reason`) ist immer ein Code
 (`refund_12`, `order_cancelled`, `woocommerce_order_trash` …); Freitext eines Admins, Partners oder
@@ -515,7 +515,7 @@ Der mitgelieferte HTTP/JSON-Connector bietet weiterhin die acht Ereignisse des V
 
 ### Protokolleintrag eines Connectors
 
-Seit Vertragsversion 1.4.0 (Plugin 1.6.0, PASS-E17-01) schreibt ein Connector Einträge ins Audit-Log des Kerns über
+Seit `WPCAP_CONTRACT_VERSION` 1.4.0 (Plugin 1.6.0, PASS-E17-01) schreibt ein Connector Einträge ins Audit-Log des Kerns über
 eine öffentliche Funktion statt über die interne Klasse `PassCaptain\Audit` (die bleibt intern und ohne
 Versionszusage): `wpcap_connector_audit( $source, $action, $object_type = '', $object_id = 0, $details = [] )`
 (`PassCaptain\Integrations\ConnectorAudit::record()`), Rückgabe `true` oder `WP_Error`.
@@ -553,7 +553,7 @@ Daten gehören nicht hinein; wer eine Person meint, nennt das Ticket oder die Be
 
 ### Freigabe eines Connectors (Opt-in)
 
-Seit Vertragsversion 1.4.0 (Plugin 1.6.0, PASS-E17-01) schaltet ein Connector-Plugin seine Freigabe über zwei
+Seit `WPCAP_CONTRACT_VERSION` 1.4.0 (Plugin 1.6.0, PASS-E17-01) schaltet ein Connector-Plugin seine Freigabe über zwei
 öffentliche Funktionen, statt die Option `wpcap_enabled_connectors` selbst zu schreiben. Die Option, ihr Name und
 ihr Format gehören **nicht** zum Vertrag: Nur der Kern schreibt sie (`ConnectorRegistry::OPTION`), unter einer
 Datenbanksperre, damit zwei gleichzeitige Änderungen sich nicht gegenseitig überschreiben.
@@ -848,7 +848,7 @@ Test: `tests/integration/modules/zz_p606b_orders.php`.
 
 ## Lesedienst für Connectoren
 
-Seit Vertragsversion 1.4.0 (Plugin 1.6.0, PASS-E17-01) liest ein Connector ein Ticket oder eine Bestellung samt
+Seit `WPCAP_CONTRACT_VERSION` 1.4.0 (Plugin 1.6.0, PASS-E17-01) liest ein Connector ein Ticket oder eine Bestellung samt
 Termin, Event, Inhaber und Check-ins über einen versionierten Dienst, statt Tabellen von Pass Captain direkt
 abzufragen. Er baut auf der [Lesefassade](#lesefassade-für-zustände) auf: `ticket`, `order`, `occurrence` und
 `event` sind genau deren Arrays; Tabellen- oder Spaltennamen kommen nicht vor.
@@ -1330,7 +1330,7 @@ Die Connectoren zu BoatingSchool und LearnBoating sind eigene Projektprodukte (E
 eigenes Plugin (`learnboating-ticket-connector` 1.0.0 im Projekt-Repository, nicht Teil dieses Plugins). Er ist gegen
 Pass Captain 1.4 gebaut und hält sich in drei Punkten nicht an die Regel oben, weil es damals keinen Lese-Vertrag gab:
 Er liest sechs Tabellen des Kerns direkt, ruft die interne Klasse `PassCaptain\Audit` auf und schreibt die Option
-`wpcap_enabled_connectors` selbst. Seit Vertragsversion 1.4.0 (Plugin 1.6.0, PASS-E17-01) gibt es dafür öffentliche
+`wpcap_enabled_connectors` selbst. Seit `WPCAP_CONTRACT_VERSION` 1.4.0 (Plugin 1.6.0, PASS-E17-01) gibt es dafür öffentliche
 Funktionen; der Connector soll auf sie umstellen (Aufgabe dort: LB-15):
 
 | Bisher (intern, ohne Versionszusage) | Ersatz ab `WPCAP_CONTRACT_VERSION` 1.4.0 |

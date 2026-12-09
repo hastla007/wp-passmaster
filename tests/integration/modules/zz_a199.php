@@ -326,7 +326,7 @@ check( 'default report range ends today in the site timezone (00:30 local is alr
 /** Orders counted by the REST event report for one local day. */
 function a199_api_orders( $event, $day ) {
 	$GLOBALS['wpcap_test_transients'] = array();
-	$req = new WP_REST_Request( 'GET', '/pass-captain/v1/reports/events/' . $event );
+	$req = new WP_REST_Request( 'GET', '/pass-captain/v1/events/' . $event . '/reports/summary' );
 	$req->set_param( 'event_id', $event );
 	$req->set_param( 'from', $day );
 	$req->set_param( 'to', $day );

@@ -241,13 +241,13 @@ final class ConnectorEvents {
 		) );
 	}
 
-	/** Contract 1.3.0: a consent of a participant field was granted (both field kinds; record array of PassCaptain\Consents). */
+	/** Contract 1.4.0: a consent of a participant field was granted (both field kinds; record array of PassCaptain\Consents). */
 	public static function consent_granted( $record ) {
 		$data = self::consent_data( $record, 'granted' );
 		if ( $data ) { self::queue( 'consent_granted', 'consent_granted|' . $data['log_id'], $data ); }
 	}
 
-	/** Contract 1.3.0: a consent was withdrawn or ended (holder change, transfer, erasure). */
+	/** Contract 1.4.0: a consent was withdrawn or ended (holder change, transfer, erasure). */
 	public static function consent_withdrawn( $record ) {
 		$data = self::consent_data( $record, 'withdrawn' );
 		if ( $data ) { self::queue( 'consent_withdrawn', 'consent_withdrawn|' . $data['log_id'], $data ); }
