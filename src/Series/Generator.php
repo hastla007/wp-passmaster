@@ -210,7 +210,7 @@ final class Generator {
 		$ambiguous = array();
 		foreach ( $items as $item ) {
 			if ( ! empty( $item['past'] ) ) { continue; }
-			$when = gmdate( 'd.m.Y', strtotime( $item['date'] ) );
+			$when = (string) wp_date( \PassCaptain\Frontend\Format::date_format(), (int) strtotime( $item['date'] ), new \DateTimeZone( 'UTC' ) );
 			if ( 'gap' === ( $item['dst'] ?? '' ) ) { $gap[] = $when . ' → ' . substr( $item['local'], 11 ); }
 			if ( 'ambiguous' === ( $item['dst'] ?? '' ) ) { $ambiguous[] = $when . ' ' . substr( $item['local'], 11 ) . ' (UTC' . $item['offset'] . ')'; }
 		}

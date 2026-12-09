@@ -382,7 +382,7 @@ final class Page {
 		<p class="description"><?php esc_html_e( 'Große Stapel und Stapel mit neuen Ticketcodes werden im Hintergrund erstellt. Neue Codes gelten erst ab dem ersten Herunterladen; bis dahin bleiben die bisherigen Codes gültig. Abgebrochene oder nicht heruntergeladene Stapel ändern keine Tickets. Dateien werden nach einigen Tagen gelöscht.', 'pass-captain' ); ?></p>
 		<table class="widefat striped"><thead><tr><th><?php esc_html_e( 'Termin', 'pass-captain' ); ?></th><th><?php esc_html_e( 'Layout', 'pass-captain' ); ?></th><th><?php esc_html_e( 'Tickets', 'pass-captain' ); ?></th><th><?php esc_html_e( 'Status', 'pass-captain' ); ?></th><th></th></tr></thead><tbody>
 		<?php foreach ( $batches as $b ) : ?>
-			<tr><td>#<?php echo (int) $b->occurrence_id; ?> · <?php echo esc_html( Scope::local( $b->created_at, 'UTC', 'd.m.Y H:i' ) ); ?></td>
+			<tr><td>#<?php echo (int) $b->occurrence_id; ?> · <?php echo esc_html( Scope::local( $b->created_at, 'UTC' ) ); ?></td>
 			<td><?php echo esc_html( ( $labels[ $b->kind ] ?? $b->kind ) . ( (int) $b->with_codes ? ' · ' . __( 'neue Codes', 'pass-captain' ) : '' ) ); ?></td>
 			<td><?php echo (int) $b->done . ' / ' . (int) $b->total; ?>
 			<?php if ( (int) $b->held_by_other ) : ?><br><small>

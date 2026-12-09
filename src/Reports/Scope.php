@@ -236,19 +236,29 @@ final class Scope {
 		return \PassCaptain\Money::format( $minor, $currency );
 	}
 
-	/** Local display time for a UTC datetime. */
-	public static function local( $utc, $timezone, $format = 'd.m.Y H:i' ) {
+	/**
+	 * Local display time for a UTC datetime. Without $format (R3-06) the document date/time format
+	 * (Frontend\Format::datetime_format(): document setting, else the WordPress date_format and
+	 * time_format, else d.m.Y H:i as before); month and weekday names in the active language.
+	 *
+	 * @param string|null $utc      UTC datetime.
+	 * @param string|null $timezone Zone name ('' = UTC).
+	 * @param string|null $format   PHP date() format (null = document format).
+	 */
+	public static function local( $utc, $timezone, $format = null ) {
 		if ( empty( $utc ) ) { return ''; }
+		$format = null === $format ? \PassCaptain\Frontend\Format::datetime_format() : (string) $format;
 		try {
 			$tz = new \DateTimeZone( $timezone ?: 'UTC' );
 		} catch ( \Throwable $e ) {
 			$tz = new \DateTimeZone( 'UTC' );
 		}
 		try {
-			return ( new \DateTimeImmutable( (string) $utc, new \DateTimeZone( 'UTC' ) ) )->setTimezone( $tz )->format( $format );
+			$moment = ( new \DateTimeImmutable( (string) $utc, new \DateTimeZone( 'UTC' ) ) )->setTimezone( $tz );
 		} catch ( \Throwable $e ) {
 			return '';
 		}
+		return function_exists( 'wp_date' ) ? (string) wp_date( $format, $moment->getTimestamp(), $tz ) : $moment->format( $format );
 	}
 
 	/** Site timezone (option timezone_string, fallback UTC). */
