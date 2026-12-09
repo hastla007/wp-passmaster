@@ -1527,7 +1527,8 @@ final class Fiscalization {
 					if ( $eligible_efsta_void && empty( $void_attempted_events[ $event_id ] ) ) {
 						echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="wpcap_fiscal_submit_efsta_void"><input type="hidden" name="event_id" value="' . (int) $event_id . '">';
 						wp_nonce_field( 'wpcap_fiscal_submit_efsta_void_' . $event_id );
-						submit_button( __( 'efsta-Vollstorno senden', 'pass-captain' ), 'delete', 'submit', false );
+						// R3-04: final action with a single send attempt, so it asks first (assets/admin-confirm.js).
+						echo '<button type="submit" name="submit" class="button delete" data-wpcap-confirm="' . esc_attr__( 'efsta-Vollstorno jetzt senden? Es gibt nur einen Sendeversuch.', 'pass-captain' ) . '">' . esc_html__( 'efsta-Vollstorno senden', 'pass-captain' ) . '</button>';
 						echo '</form><small>' . esc_html__( 'Einmaliger Sendeversuch. Bei unklarem Ergebnis Anbieterstatus prüfen; keine Wiederholung auslösen.', 'pass-captain' ) . '</small>';
 					} elseif ( $eligible_efsta_void ) {
 						echo '<small>' . esc_html__( 'Sendeversuch erfolgt. Anbieterstatus prüfen; nicht erneut senden.', 'pass-captain' ) . '</small><br>';
